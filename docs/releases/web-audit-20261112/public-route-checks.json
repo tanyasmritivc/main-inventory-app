@@ -1,0 +1,192 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/solutions",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/solutions/robotics",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/solutions/workshops",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/solutions/makerspaces",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/solutions/engineering-labs",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/cad-intelligence",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/founders",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/desktop",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/pricing",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/research",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/privacy",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/terms",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/docs/api",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/docs/cad",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/signin",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/signup",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/reset-password",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/sitemap.xml",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/robots.txt",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/downloads/findez-fusion-preview.zip",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/downloads/findez-bom-template.csv",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/docs/api/chatgpt-actions.json",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/docs/api/findez-inventory.mcpb",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/worlds",
+    "status": 307,
+    "location": "/signin?redirect=%2Fworlds"
+  },
+  {
+    "path": "/inventory",
+    "status": 307,
+    "location": "/signin?redirect=%2Finventory"
+  },
+  {
+    "path": "/assist",
+    "status": 307,
+    "location": "/signin?redirect=%2Fassist"
+  },
+  {
+    "path": "/cad",
+    "status": 307,
+    "location": "/signin?redirect=%2Fcad"
+  },
+  {
+    "path": "/review",
+    "status": 307,
+    "location": "/signin?redirect=%2Freview"
+  },
+  {
+    "path": "/settings/profile",
+    "status": 307,
+    "location": "/signin?redirect=%2Fsettings%2Fprofile"
+  },
+  {
+    "path": "/settings/connections",
+    "status": 307,
+    "location": "/signin?redirect=%2Fsettings%2Fconnections"
+  },
+  {
+    "path": "/settings/api-keys",
+    "status": 307,
+    "location": "/signin?redirect=%2Fsettings%2Fapi-keys"
+  },
+  {
+    "path": "/organizations",
+    "status": 307,
+    "location": "/signin?redirect=%2Forganizations"
+  },
+  {
+    "path": "/workspaces",
+    "status": 307,
+    "location": "/signin?redirect=%2Fworkspaces"
+  },
+  {
+    "path": "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/downloads/desktop/FindEZ-0.1.2-mac-x64.dmg",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/downloads/desktop/SHA256SUMS.txt",
+    "status": 200,
+    "location": ""
+  },
+  {
+    "path": "/home",
+    "status": 307,
+    "location": "/signin?redirect=%2Fhome"
+  }
+]

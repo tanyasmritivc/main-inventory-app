@@ -1,0 +1,14 @@
+{
+  "src/lib/use-api-session.ts": {
+    "before": "f66ed8a4d568943a649af3f9fb04c0f97d511447ae8d6039644e949532f99901",
+    "after": "8354597d8afa0b5135c9387b4b0717274be4b188dfdb1306b7ade754c46cfe8f"
+  },
+  "src/app/interior-tokens.css": {
+    "before": "d0d2da78f2dd383bc17d01aa076c02deba8d6a3bc9e3a410c306ac43d1243a13",
+    "after": "4ec0b5097449f7552087933e175306dfc689d7521f2c4b7320f4ac56bb84b98b"
+  },
+  "src/__tests__/api-session-recovery.test.tsx": {
+    "before": null,
+    "after": "38451e2e8792727a0cebf1c34c6ec60c87e891b3319011b4a4f2fa0f42c489df"
+  }
+}

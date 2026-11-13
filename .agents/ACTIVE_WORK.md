@@ -1919,3 +1919,12 @@ Receipt: docs/plans/chat-import-scope-deployment.json.
 - Self-hosted web directory `/home/ubuntu/findez-solutions-entrance-20261112/frontend`, build `y0Mgp6Y_atcwBp06tkgh4`.
 - Build, source preservation, public CSS and Safari rendering checks passed. Receipt: `docs/releases/solutions-entrance-20261112/README.md`.
 - Local commit only to avoid prohibited automatic Vercel previews on push.
+
+## Web audit, 2026-11-12
+
+- Branch `fix/web-audit-20261112`. Complete web suite: 91 suites and 690 tests passed, TypeScript passed, full lint zero errors with 71 existing warnings, production dependency audit zero vulnerabilities.
+- Fixed session refresh recovery/stale-account state with four regression tests and inventory search icon/text overlap observed in Safari.
+- Read-only signed-in checks include organization navigation, CAD selection, profile, Connections, inventory search, item details and quantity editor cancel. No customer data writes.
+- Direct self-hosted production build and source preservation guards. Receipt: `docs/releases/web-audit-20261112/README.md`.
+- Local commit only to avoid automatic Vercel previews. Backend/mobile suites and real payment/OAuth/device/write acceptance are not represented as completed.
+- Final live build `essLPi5XXZJ85CQh_1Er9` at `/home/ubuntu/findez-web-audit-final-20261112/frontend`; 38 post-deploy route checks passed.
