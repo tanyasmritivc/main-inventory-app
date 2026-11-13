@@ -2,6 +2,7 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { FoundingAccessProvider, FoundingPlanCard, FoundingBanner, foundingVersion } from "@/components/founding-access/founding-access";
+import { SidebarUpgrade } from "@/components/site/sidebar-upgrade";
 
 let serial = 0;
 const old = "2025-01-01T00:00:00Z";
@@ -13,6 +14,24 @@ function fixture(id: string, createdAt = old, pathname = "/settings/plans") {
 async function settled() { await act(async () => { jest.advanceTimersByTime(601); }); }
 beforeEach(() => { jest.useFakeTimers(); localStorage.clear(); HTMLElement.prototype.scrollTo = jest.fn(); });
 afterEach(() => { cleanup(); jest.useRealTimers(); jest.restoreAllMocks(); });
+
+test("sidebar Founders Access opens Your plan in place and closes the drawer", async () => {
+  const id = `sidebar-${++serial}`;
+  localStorage.setItem(`findez_founding_seen_${id}`, "true");
+  const closeDrawer = jest.fn();
+  render(<FoundingAccessProvider accountId={id} createdAt={old} pathname="/home">
+    <SidebarUpgrade onOpen={closeDrawer} />
+  </FoundingAccessProvider>);
+  const trigger = screen.getByRole("button", { name: "Founders Access" });
+  trigger.focus(); fireEvent.click(trigger);
+  expect(closeDrawer).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("dialog", { name: "Your plan" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Founders Access" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  await act(async () => { jest.advanceTimersByTime(1); });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
 
 test("new accounts receive the signup version after settling; focus starts on the container", async () => {
   render(fixture(`fresh-${++serial}`, new Date().toISOString()));

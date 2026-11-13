@@ -1,3 +1,13 @@
+## November 13 - sidebar Founders Access plan dialog
+
+The signed-in sidebar Founders Access control now opens the existing Your plan
+dialog instead of navigating to the public founders page. Appearance and plan
+content are unchanged. Branch: fix/sidebar-founders-plan. Deployed directly to
+the self-hosted service; receipt: docs/releases/sidebar-plan-20261113.md.
+691 web tests passed, changed-file lint and production build/TypeScript passed.
+Signed-in Safari verified opening and closing the dialog on the same page.
+Local commit only because pushes trigger prohibited Vercel previews.
+
 ## Chat import scope: CI follow-up
 
 PR391 web Jest and API permissions passed. Its shared CI run43368478271 has
