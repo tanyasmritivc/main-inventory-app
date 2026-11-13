@@ -1901,3 +1901,12 @@ results or retaining destination state. No backend/auth/data changes.
 20 focused tests passed, changed-file lint and production webpack/TypeScript
 build passed. Self-hosted one-file overlay preserved 505 other source files.
 Receipt: docs/plans/chat-import-scope-deployment.json.
+
+## CAD hero art, 2026-11-12
+
+- Branch: `style/cad-hero-art-20261112`, based on `bad9f487`.
+- Complete and deployed to self-hosted production: public CAD hero canvas, responsive grid, CAD-only background dimming.
+- Receipt and live screenshots: `docs/cad-hero-art/RELEASE.md`.
+- Production build `4ob0HP8Z_9TeP9I0cLYb9`; `findez-web` directory `/home/ubuntu/findez-cad-hero-art-20261112/frontend`.
+- Commit locally only. User prohibits Vercel deployment, and this repository's remote pushes have triggered Vercel previews. No push performed for this task.
+- No backend, data, authentication, mobile, other-route or repository configuration changes.

@@ -1,10 +1,11 @@
+import {CadHeroArt} from './cad-hero-art';
 import type {CSSProperties} from 'react';
 // Server-rendered copy and sample data from the supplied CAD prototype.
-export function CadHero(){return (<section className={"c-hero"}><div className={"x-in"}>
+export function CadHero(){return (<section className={"c-hero"}><div className={"x-in"}><div className="hg"><div>
 <h1 className={"c-h1"}>{"Can you build it with what you already own?"}<span >{"CAD Intelligence compares a Fusion assembly’s parts list with your FindEZ inventory."}</span></h1>
 <div className={"x-ctas"}><a className={"x-p w lg"} href={"/downloads/findez-fusion-preview.zip"}><svg width={"15"} height={"15"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"}><path d={"M12 4v12M7 11l5 5 5-5M5 20h14"}></path></svg>{"Download the Fusion add-in"}</a><a className={"x-p d lg"} href={"/cad"}>{"Open CAD Intelligence"}</a></div>
 <p className={"x-small"}>{"Free through Founders Access. Setup takes a few minutes."}</p>
-</div></section>);}
+</div><CadHeroArt/></div></div></section>);}
 export function CadComparison(){return (<section className={"cm"} id={"cm"}><div className={"cm-st"}><canvas id={"cmc"} aria-hidden={"true"}></canvas>
 <div className={"cm-cp"}><h2 className={"x-h2"}><span className="wd" style={{transitionDelay:"0ms"}}>{"What"}</span>{" "}<span className="wd" style={{transitionDelay:"35ms"}}>{"it"}</span>{" "}<span className="wd" style={{transitionDelay:"70ms"}}>{"does."}</span><span ><span className="wd" style={{transitionDelay:"105ms"}}>{"Scroll"}</span>{" "}<span className="wd" style={{transitionDelay:"140ms"}}>{"to"}</span>{" "}<span className="wd" style={{transitionDelay:"175ms"}}>{"watch"}</span>{" "}<span className="wd" style={{transitionDelay:"210ms"}}>{"an"}</span>{" "}<span className="wd" style={{transitionDelay:"245ms"}}>{"assembly"}</span>{" "}<span className="wd" style={{transitionDelay:"280ms"}}>{"get"}</span>{" "}<span className="wd" style={{transitionDelay:"315ms"}}>{"compared."}</span></span></h2>
 <div className={"cm-ph"}><div className={"cm-r on"}><div className={"t"}>{"Read the parts list"}</div><div className={"d"}>{"The add-in exports each component and the quantity your design needs."}</div></div>

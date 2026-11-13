@@ -1,0 +1,9 @@
+/* hero art */
+.c-hero .hg{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:40px;align-items:center}
+.c-hero .c-h1{font-size:58px}
+.c-hero .c-h1 span{margin-top:20px;font:400 24px/1.45 Inter;letter-spacing:-.01em;max-width:520px}
+.hart{position:relative;aspect-ratio:1/1;width:100%;max-width:580px;justify-self:end}
+.hart canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (max-width:980px){
+ .c-hero .hg{grid-template-columns:1fr;gap:10px}.hart{justify-self:center;max-width:460px}
+}
