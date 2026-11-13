@@ -1,0 +1,17 @@
+{
+  "task": "inventory-chat-imported-records",
+  "status": "deployed",
+  "health": true,
+  "database_health": true,
+  "unrelated_python_files_preserved": 173,
+  "files": {
+    "app/services/ai_agent.py": "a993c9f8a0874054ce39137593a4a2e4700b6f047cf1f19092a4b04f9237b00d",
+    "app/services/world_imports.py": "89777b94870f37540639aac8dccc8f1a0a7a1543cff89bc246881d70d0274420"
+  },
+  "rollback": "/home/ubuntu/findez-inventory-import-release-20261113/rollback",
+  "local_tests": 1683,
+  "local_subtests": 10,
+  "production_source_focused_tests": 30,
+  "space_scope_smoke": "passed",
+  "live_browser_acceptance": "passed: cancelled orders distinguished from item rows"
+}

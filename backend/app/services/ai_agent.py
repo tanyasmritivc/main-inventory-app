@@ -496,6 +496,15 @@ _SYSTEM_PROMPT = (
     "what is missing and ask one useful question. Separate general suggestions from saved facts "
     "and never invent a project's wheel count, official requirements, compatibility or shortages.\n"
     "inventory_query supports explicit terms and field filters, counts and known-unit totals. "
+    "For imported spreadsheet columns, supplier orders, cancellations, returns, prices or original "
+    "quantities, call inventory_query with terms=[] and spreadsheet={}. This discovers original "
+    "columns and sources in the current inventory or Space. Then use spreadsheet.filters with "
+    "the discovered column names and source values; use spreadsheet.distinct_field for unique "
+    "order numbers instead of counting item rows. Imported order records are separate from "
+    "documents and Connections purchase history: an empty document or purchase search cannot "
+    "establish that no imported orders exist. Check this source before claiming absence, even "
+    "if earlier chat said there were no records. Original quantities are historical values, "
+    "not current stock. Respect complete, missing-field and pagination flags. "
     "Use inventory_knowledge_search for accessible Spaces and project discovery, inventory_recall "
     "for an item's actual events, and documents_list for metadata. Document titles are not contents. "
     "An empty search is only a scoped search result; it does not prove physical absence. Failed "
@@ -548,6 +557,19 @@ _TOOLS: list[dict[str, Any]] = [
                 'type': 'object',
                 'properties': {
                     'terms': {'type': 'array', 'maxItems': 12, 'items': {'type': 'string'}},
+                    'spreadsheet': {'type': 'object', 'description': 'Read original imported rows instead of inventory text search. Start with {} to discover columns. Requires empty terms; only space_id is allowed in the outer filters.', 'properties': {
+                        'filename': {'type': 'string'}, 'sheet': {'type': 'string'},
+                        'item_id': {'type': 'string'}, 'group_by': {'type': 'string'},
+                        'distinct_field': {'type': 'string'},
+                        'fields': {'type': 'array', 'maxItems': 20, 'items': {'type': 'string'}},
+                        'offset': {'type': 'integer'}, 'field_offset': {'type': 'integer'},
+                        'group_offset': {'type': 'integer'},
+                        'filters': {'type': 'array', 'maxItems': 8, 'items': {'type': 'object', 'properties': {
+                            'field': {'type': 'string'},
+                            'op': {'type': 'string', 'enum': ['equals', 'contains', 'blank', 'not_blank', 'above', 'below']},
+                            'value': {'type': 'string'},
+                        }, 'required': ['field']}},
+                    }},
                     'filters': {'type': 'object', 'properties': {
                         'location': {'type': 'string'}, 'category': {'type': 'string'},
                         'brand': {'type': 'string'}, 'space_id': {'type': 'string'},
@@ -850,6 +872,12 @@ def _execute_tool_call(*, user_id: str, tool_name: str, args: dict,
         return get_project_readiness(kit_id=args['kit_id'], user_id=user_id)
 
     if tool_name == 'inventory_query':
+        if 'spreadsheet' in args:
+            from app.services.world_imports import read_scoped
+            filters = args.get('filters') or {}
+            if args.get('terms') or set(filters) - {'space_id'}:
+                raise ValueError('Use spreadsheet filters and empty terms for original imported rows.')
+            return read_scoped(user_id, args['spreadsheet'], space_id=filters.get('space_id'))
         return query_inventory(user_id=user_id, terms=args['terms'], filters=args.get('filters'))
 
     if tool_name == 'inventory_knowledge_search':

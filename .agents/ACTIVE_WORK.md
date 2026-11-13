@@ -1,3 +1,18 @@
+## November 13 - inventory chat imported records (deployed)
+
+Owner: Codex, `fix/inventory-chat-imported-records`. Inventory and Space chat now
+read original spreadsheet columns through the existing inventory_query tool.
+The read remains inventory/Space-scoped and distinguishes distinct order IDs
+from item rows and original quantities from current stock. Only ai_agent.py and
+world_imports.py were deployed; 173 other production Python files were preserved.
+All 1,683 backend tests plus ten subtests pass, as do 30 focused tests against
+fresh production source and a production Space-boundary smoke check. API and
+DB health pass. Live Safari acceptance returned 8 cancelled orders across 113
+item rows from the user's 380-row imported spreadsheet. No inventory writes,
+schema changes, mobile release, Vercel or Render deployment. See
+`docs/plans/inventory-chat-imported-records.md`. Source is committed locally;
+no push because repository automation can create prohibited Vercel previews.
+
 ## November 12 - imported item knowledge (deployed, PR392)
 
 Owner: Codex, `fix/chat-imported-record-knowledge`. Runtime `3a59f7c1` is

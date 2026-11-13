@@ -144,6 +144,58 @@ def execute(actor, world, **arguments):
                                  'workspace_name': inv['workspace']['name']})
                 if not complete or len(page) < 500:
                     break
+    return summarize(rows, query, world, complete, scanned, schemas, sources)
+
+
+def read_scoped(user_id, arguments, space_id=None):
+    """Reuse import analysis without expanding the current inventory/Space boundary."""
+    from uuid import UUID
+    from app.services.inventory_scope import current_inventory
+    from app.services.supabase_client import get_supabase_admin
+
+    if 'inventory_id' in arguments:
+        raise ValueError('Use the selected inventory.')
+    query = ImportQuery.model_validate(arguments, strict=True)
+    scope = current_inventory.get()
+    inventory_id = scope.inventory_id if scope else 'personal'
+    selected_space = getattr(scope, 'chat_space_id', None)
+    if selected_space and space_id and space_id != selected_space:
+        raise ValueError('Use the selected Space.')
+    space_id = str(UUID(selected_space or space_id)) if selected_space or space_id else None
+    client = get_supabase_admin()
+    rows, schemas, sources = [], {}, Counter()
+    complete, scanned = True, 0
+    for offset in range(0, 10001, 500):
+        request = client.table('items').select('item_id,name,quantity,location,import_data').eq('user_id', user_id)
+        if space_id:
+            request = request.eq('space_id', space_id)
+        if query.item_id:
+            request = request.eq('item_id', str(UUID(query.item_id)))
+        page = request.order('item_id').range(offset, offset + 499).execute().data or []
+        for row in page:
+            if scanned >= 10000:
+                complete = False
+                break
+            scanned += 1
+            data = row.get('import_data')
+            if not isinstance(data, dict) or not source_fields(row):
+                continue
+            if query.filename is not None and normalized(data.get('filename')) != normalized(query.filename):
+                continue
+            if query.sheet is not None and normalized(data.get('sheet')) != normalized(query.sheet):
+                continue
+            sources[(inventory_id, data.get('filename'), data.get('sheet'))] += 1
+            for field in source_fields(row):
+                schemas.setdefault(normalized(field.get('name')), field.get('name'))
+            rows.append({**row, 'inventory_id': inventory_id})
+        if not complete or len(page) < 500:
+            break
+    result = summarize(rows, query, 'selected_inventory', complete, scanned, schemas, sources)
+    result['scope'] = {'inventory_id': inventory_id, 'space_id': space_id}
+    return result
+
+
+def summarize(rows, query, world, complete, scanned, schemas, sources):
     requested = [f.field for f in query.filters] + query.fields + [f for f in (query.group_by, query.distinct_field) if f]
     unknown = [name for name in requested if normalized(name) not in schemas]
     ambiguous = sorted({name for name in requested if any(len(values(row, name)) > 1 for row in rows)})
