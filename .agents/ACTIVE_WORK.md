@@ -1910,3 +1910,12 @@ Receipt: docs/plans/chat-import-scope-deployment.json.
 - Production build `4ob0HP8Z_9TeP9I0cLYb9`; `findez-web` directory `/home/ubuntu/findez-cad-hero-art-20261112/frontend`.
 - Commit locally only. User prohibits Vercel deployment, and this repository's remote pushes have triggered Vercel previews. No push performed for this task.
 - No backend, data, authentication, mobile, other-route or repository configuration changes.
+
+## Solutions hero entrance, 2026-11-12
+
+- Complete and live on `https://www.findez.ai/solutions`.
+- Branch `style/solutions-hero-entrance-20261112`, based on `dda2589b`.
+- Only runtime change is Solutions CSS: staggered heading, actions and map entrance; no full-page fade; reduced-motion safe.
+- Self-hosted web directory `/home/ubuntu/findez-solutions-entrance-20261112/frontend`, build `y0Mgp6Y_atcwBp06tkgh4`.
+- Build, source preservation, public CSS and Safari rendering checks passed. Receipt: `docs/releases/solutions-entrance-20261112/README.md`.
+- Local commit only to avoid prohibited automatic Vercel previews on push.
