@@ -1,16 +1,40 @@
 # Inventory classification and AI Inventory Enrichment
 
-Local feature draft on `feat/inventory-classification-enrichment`. Not deployed
-or enabled. User selected real product photos only. No generated illustrations.
+Prepared on `feat/inventory-classification-enrichment`; NOT deployed or enabled.
+User selected real product photos only. No generated illustrations.
 
-The user explicitly requested deployment on November 15 after the local delivery.
-Deployment authorization is recorded; validation and network access are still
-required. The renewed SSH probe cannot resolve openstack.ftctools.com in this
-session. A request to run the SSH probe outside the sandbox was then rejected
-by the tool policy because sandbox escalation is disabled. The public site
-returned HTTP 200 through curl. No remote inspection succeeded and no migration,
-restart or activation was attempted. Deployment needs a session with working,
-authorized SSH execution; user deployment consent is already recorded.
+Application deployment is authorized. The latest instructions require separate
+explicit production database migration approval, which has not been received.
+Ordinary approved SSH/SCP commands worked for this rehearsal; no alternate tool,
+credential transfer, or escalation bypass was used. Prior compound-command access
+failures were session restrictions, not evidence that the server was down.
+No production migration, service restart, activation, or customer test write occurred.
+
+## Exact migration for review
+
+File: `backend/supabase/migrations/086_inventory_intelligence.sql`
+
+SHA-256: `f882faa02a353ff5c2bc95ccb8561f58709df7feb4f564ae534014b5ed8be3bc`
+
+Remote identical copy:
+`/home/ubuntu/findez-intelligence-release-20261115/086_inventory_intelligence.sql`
+
+Within one transaction, with a 5-second lock timeout and 60-second statement timeout:
+
+- Add `items.inventory_role`, default `unclassified`, with the seven-value check.
+- Add `app_inventory_intelligence_settings`, `app_item_enrichment`, and
+  `app_enrichment_image_cleanup`, protected by RLS and service-role grants.
+- Add two queue indexes, seven functions, and three triggers for enqueueing,
+  stale-identity invalidation, and durable image-cleanup receipts.
+- Extend the existing `findez_delete_inventory_contents(uuid,uuid,text)` allowlist
+  by ONLY `app_item_enrichment` and `app_inventory_intelligence_settings`.
+  Preserve the newer production personalization entries and all other safeguards.
+- Notify PostgREST to reload its schema.
+
+No historical backfill. Existing items get the neutral `unclassified` default;
+existing photos, quantities, import values, reorder policies and decisions are
+unchanged. New items and identity edits may enqueue suggestions after migration;
+the worker remains stopped until application rollout and provider checks complete.
 
 ## Implemented
 
@@ -44,49 +68,112 @@ authorized SSH execution; user deployment consent is already recorded.
 - Web uses existing appearance variables and font. Native imports also enqueue
   through the database, but no native review screen or mobile binary is included.
 
-## Verification
+## Validation results
 
-- Full backend: 1,716 tests plus ten subtests passed.
-- Full web: 46 suites, 329 tests passed.
-- TypeScript passed. Changed-file lint has zero errors; 22 pre-existing warnings
-  remain in the large inventory page and spreadsheet modal.
-- Focused image/queue/API checks passed after adding the download deadline and
-  supported-raster allowlist.
-- PostgreSQL rehearsal remains BLOCKED: this sandbox denies local socket access
-  and shared-memory attachment. The disposable cluster was stopped. A fixture at
-  `backend/tests/sql/inventory_intelligence.sql` is prepared but not executed.
-- Production build remains BLOCKED: default Turbopack rejects the shared external
-  node_modules symlink; the documented Webpack build reaches the existing Google
-  font downloads and fails because fonts.googleapis.com cannot resolve here.
-- No production database, customer inventory, provider, worker, VM, or TestFlight
-  changes. No visual/live-provider acceptance claimed.
+The exact migration above passed all 13 checks in
+`docs/plans/inventory-enrichment-rehearsal-results.json`.
+Runner: `backend/tests/sql/inventory_intelligence_rehearsal.py`.
 
-## Required rollout gates
+- Fresh production schema-only dump restored into a Docker PostgreSQL 17 container
+  with `--network none`, using synthetic records only. Schema SHA-256:
+  `08dabcee18b5d2c0402af71e68015e235a0072d593269f87ed054a6f6c1e11f1`.
+- All original row hashes across 114 tables match after migration, ignoring only
+  the intentionally added classification column. No legacy jobs are queued.
+- All original columns, ACLs, RLS policies, constraints, indexes and triggers match.
+  The only existing function difference is the two reviewed allowlist additions;
+  its existing permissions are unchanged.
+- Anon/authenticated roles cannot directly access new tables or mutation RPCs;
+  service role has the worker permission. Approval races use the service role.
+- Simultaneous approvals are idempotent. Concurrent manual photos win; identity
+  edits and inventory moves invalidate old approvals; authority loss denies writes.
+- Concurrent workers claim different jobs; stale lease completions cannot overwrite
+  the newer attempt.
+- The non-destructive pause rollback passed twice: all rows are preserved, and new
+  imports no longer create enrichment jobs.
+- Earlier composed-fixture SQL checks also passed bulk rejection without partial
+  writes, timezone scheduling, role/alert separation, existing-photo preservation,
+  cleanup receipts and deletion in the composed fixture.
+- Production-source web build passed with Webpack and the existing production
+  environment. All 72 web suites / 543 tests passed across the full run and the
+  focused rerun after restoring a missing account-deletion test fixture.
+- Production-source backend: 1,415 passed / 301 failed. Unchanged production with
+  the same repository tests: 1,379 passed / 304 failed. NO new failures were introduced;
+  older chat mocks and absent documentation fixtures account for baseline differences.
+- Source guard passed: 679 original snapshot files and 23 feature files checked.
+  Exact originals/candidate hashes are in `inventory-enrichment-source-manifest.json`;
+  result is `inventory-enrichment-source-validation.json` in this directory.
 
-1. Reconcile this narrow patch with fresh production source and actual schema.
-   Production is a composite tree; never reset or replace the full checkout.
-2. In an empty disposable database, run api_key_rls.sql, then
-   inventory_intelligence.sql. Rehearse 086 on a fresh isolated production restore
-   and compare unrelated data, permissions, dependencies and object definitions.
-   Add concurrent approval/edit/move/revocation and worker-lease acceptance before
-   enabling. The inventory-removal guard must still reject unknown dependencies.
-3. The November 15 deployment request authorizes this feature rollout. Complete
-   the migration review above before using that authorization; do not ask for
-   deployment permission again. Migration adds roles and queue/settings/cleanup tables,
-   functions and triggers; existing item images/quantities/policies are unchanged.
-4. Apply migration, confirm schema reload, deploy only changed backend files, then
-   enable FINDEZ_INVENTORY_INTELLIGENCE_ENABLED=true. Worker additionally requires
-   FINDEZ_ENRICHMENT_WORKER_ENABLED=true. Concurrency defaults to 2, maximum 4.
-   `backend/deploy/findez-enrichment.service.example` is a template; replace paths
-   and user from the inspected live API service. It contains no secrets.
-5. Build the web with local dependencies and available font downloads, setting
-   NEXT_PUBLIC_INVENTORY_INTELLIGENCE=true only after backend readiness. Verify
-   light/dark layouts, phone widths, current inventory isolation, bulk receipts,
-   failed provider handling, real photo approval and existing-photo preservation.
-6. Verify real barcode/catalog provider configuration and worker capacity. A
-   scheduled start is not a promise of morning completion for huge imports.
-7. Keep repository pushes disabled while its automation can create prohibited
-   Vercel previews. Deploy only to the established self-hosted environment.
+## Known limits and pre-existing issue
 
-Disable the web/API feature flags and stop the worker for rollback. Keep the
-additive schema and approved images/roles; do not discard user approvals.
+`commerce_connections` and `recognition_observations` already exist as inventory
+foreign-key dependencies but are absent from the existing deletion allowlist.
+The baseline and migrated copies both reject inventory deletion with
+`Unreviewed inventory dependency`. This migration preserves that fail-closed
+behavior and does not silently expand scope to repair unrelated deletion semantics.
+
+This is a schema-only rehearsal with synthetic data, not a complete customer-data
+restore. Live provider matching, authenticated public UI acceptance and actual
+worker throughput remain unverified. Do these before enabling processing; never
+modify customer inventory as a test. Existing barcode/catalog matching has no
+promise of finding every part. The last observed server free disk was 615 MB;
+recheck available space before activation and do not remove unrelated staging.
+
+## Rollback plan
+
+Rollback is additive and non-destructive; do not drop the new tables/column or
+restore an old whole database over newer customer activity.
+
+1. If the migration transaction fails, ON_ERROR_STOP plus its transaction prevents
+   partial schema activation. Do not enable the app or worker. Inspect the result.
+2. If later activation or health checks fail, stop the feature's new
+   `findez-enrichment` worker first. Keep it disabled. Remove only this feature's
+   newly created systemd overrides, never existing overrides or environment files.
+   The final override filenames must be recorded at activation and sort after the
+   existing web overrides; confirm systemctl's effective WorkingDirectory.
+3. Restore ONLY modified backend files from
+   `/home/ubuntu/findez-intelligence-release-20261115/rollback/backend/`, and remove
+   only newly added feature files whose hashes still match the deployed manifest.
+   Refuse overwrite if another deployment has changed a file.
+4. Return `findez-web` to its retained previous release:
+   `/home/ubuntu/findez-sidebar-plan-20261113/frontend`.
+   Removing this feature's newly added web override restores the existing configuration.
+   Backend remains `/home/ubuntu/findez/backend` with its existing venv and env files.
+5. Apply `backend/deploy/pause_inventory_intelligence.sql` to disable ONLY
+   `item_intelligence_insert` and `item_intelligence_identity`. This script was
+   rehearsed twice. It retains approved values, all review/cleanup receipts,
+   existing customer data, and unrelated triggers.
+   SHA-256: `144d6901786012205ce8d79adb745d0cf6fca9ecc589316576895d03dcb7c16e`.
+6. Reload systemd and restart only the affected `findez` and/or `findez-web`
+   services. Verify local `/health`, `/health/db`, and public HTTPS behavior.
+   Leave the worker stopped if any check fails. Record resulting hashes/status.
+
+Original-source rollback archive (12 previously existing feature files):
+`/home/ubuntu/findez-intelligence-release-20261115/findez-intelligence-rollback-source.tgz`
+
+Archive SHA-256: `c801e5a70093585ec312477ad79774524c44d61535dfdbd3c47c948d60742737`.
+Original backend/web source snapshots are retained in the same staging directory.
+No environment files or credentials are included in the rollback archive.
+The production function's original definition is also in the schema-only snapshot;
+no automatic destructive down-migration is planned.
+
+## Remaining activation gates
+
+1. Obtain explicit approval for the exact migration hash above. Approval has NOT
+   been received; application deployment approval alone does not satisfy it.
+2. Immediately before any activation rerun
+   `backend/deploy/verify_inventory_intelligence_release.py` against the staged
+   manifest, confirm effective service paths, and recheck the original deletion
+   function/schema has not changed. Reconcile and retest any drift.
+3. Apply only the reviewed migration and tested source changes using the existing
+   self-hosted production environment. No git pull/reset/checkout replacement.
+   Build is already successful; a runtime source change requires rebuilding.
+4. Verify schema reload and local API/database health before the dependent web
+   release. Record feature-specific systemd filenames and the actual worker env
+   configuration without copying or printing credentials. Use existing API env.
+5. Complete authenticated read-only public UI/provider acceptance and confirm
+   flags/settings before starting the worker. No native review binary is included.
+6. Record deployed hashes, validation and rollback path; execute the rollback above
+   on activation/health failure. Do not push into Vercel/Render automation.
+
+Disposable QA container `findez-intelligence-qa-20261115` and its before/after
+rehearsal databases remain for inspection. Preserve other tasks' staging and QA.

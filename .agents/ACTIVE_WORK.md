@@ -1,19 +1,20 @@
-## November 15 - inventory intelligence (in progress)
+## November 15 - inventory intelligence (prepared; migration approval pending)
 
-Owner: Codex, `feat/inventory-classification-enrichment`. Implementing item purpose
-suggestions, explicit-threshold stock semantics and overnight real-photo review.
-User selected real product photos only. No generated images or automatic photo
-assignment. Migration 086 and worker are not applied or enabled in production.
-Backend and web review are implemented locally in this isolated feature lane.
-1,716 backend tests plus ten subtests and 329 web tests pass; TypeScript passes.
-SQL rehearsal is blocked by sandbox socket/shared-memory restrictions. Web build
-is blocked by unavailable Google font DNS. No live verification or native binary.
-User explicitly requested deployment on November 15; permission is recorded.
-A renewed SSH probe still cannot resolve the production hostname in this session.
-The tool policy rejected sandbox escalation for SSH. Public HTTPS returns 200.
-No remote changes were made. Keep activation disabled until validation completes
-and do not push into Vercel automation. See
-`docs/plans/inventory-enrichment.md`.
+Owner: Codex, `feat/inventory-classification-enrichment`. Application deployment
+is authorized, but separate production migration approval is not yet received.
+Exact migration 086 SHA-256:
+`f882faa02a353ff5c2bc95ccb8561f58709df7feb4f564ae534014b5ed8be3bc`.
+Production-schema rehearsal passed all 13 checks with synthetic records in a
+network-isolated QA container, including concurrent decisions and pause rollback.
+114-table original row hashes and unrelated schema/permissions were preserved.
+Existing deletion guard still rejects its pre-existing commerce/recognition
+unknown dependencies; unchanged by this task. Production-source web build and
+72 web suites pass. Backend candidate introduces no failures versus the unchanged
+production baseline. Original/candidate source hash guard passes (679/23 files).
+Rollback source copies and non-destructive pause SQL are prepared. No production
+schema, source, service or customer-inventory changes activated. No worker started.
+Live provider/UI acceptance remains pending; do not push into Vercel automation.
+See `docs/plans/inventory-enrichment.md` for exact migration, evidence and rollback.
 
 ## November 13 - inventory chat imported records (deployed)
 

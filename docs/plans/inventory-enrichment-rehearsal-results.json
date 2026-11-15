@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "schema_sha256": "08dabcee18b5d2c0402af71e68015e235a0072d593269f87ed054a6f6c1e11f1",
+  "migration_sha256": "f882faa02a353ff5c2bc95ccb8561f58709df7feb4f564ae534014b5ed8be3bc",
+  "pause_sha256": "144d6901786012205ce8d79adb745d0cf6fca9ecc589316576895d03dcb7c16e",
+  "databases": [
+    "intelligence_before_dd91ec92",
+    "intelligence_after_dd91ec92"
+  ],
+  "checks": [
+    "exact migration commits against fresh production schema with synthetic legacy rows",
+    "all original row hashes unchanged across 114 tables; no historical backfill",
+    "all original columns, ACLs, RLS policies, constraints, indexes and triggers preserved",
+    "only existing function change is two new deletion-allowlist entries; permissions preserved",
+    "pre-existing unknown-dependency deletion rejection remains fail-closed",
+    "new tables and mutation RPCs deny anon/authenticated; worker role has required access",
+    "simultaneous approvals are idempotent",
+    "concurrent manual photo wins over queued approval",
+    "concurrent identity edit invalidates stale approval",
+    "concurrent inventory move cannot receive the old inventory suggestion",
+    "concurrent authority loss denies approval after the authority lock",
+    "workers claim distinct jobs; expired lease completion cannot overwrite a newer attempt",
+    "repeatable pause rollback preserves all rows and prevents new enrichment jobs"
+  ],
+  "limitation": "Schema-only production clone, synthetic records; no customer data or live providers."
+}

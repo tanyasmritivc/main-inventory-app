@@ -13,7 +13,7 @@ BEGIN
  INSERT INTO public.items(item_id,user_id,inventory_id,name,category,quantity,location,import_data)
  VALUES(item,actor,inv,'iPhone','Electronics',1,'Shelf','{"filename":"test.csv","sheet":"Items","fields":[]}');
  INSERT INTO public.items(item_id,user_id,inventory_id,name,category,quantity,location,image_url,import_data)
- VALUES(existing,actor,inv,'Existing photo','Other',1,'Shelf','https://existing.invalid/photo.jpg','{}');
+ VALUES(existing,actor,inv,'Existing photo','Other',1,'Shelf','https://existing.invalid/photo.jpg','{"filename":"test.csv","sheet":"Items","fields":[]}');
  PERFORM pg_temp.check((SELECT count(*)=2 FROM app_item_enrichment WHERE item_id=item),'import queues role and photo');
  PERFORM pg_temp.check(NOT EXISTS(SELECT 1 FROM app_item_enrichment WHERE item_id=existing AND kind='image'),'existing photo is never queued');
  PERFORM pg_temp.check((SELECT due_at>now() AND due_at<now()+interval '26 hours' FROM app_item_enrichment WHERE item_id=item AND kind='image'),'photo is scheduled for next overnight run');

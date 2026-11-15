@@ -1,5 +1,7 @@
 -- Reviewed suggestions only. Apply after existing inventory authority migrations.
 BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
 ALTER TABLE public.items ADD COLUMN IF NOT EXISTS inventory_role text NOT NULL DEFAULT 'unclassified';
 ALTER TABLE public.items ADD CONSTRAINT item_inventory_role_valid CHECK (inventory_role IN
  ('personal_asset','consumable','replenishable_supply','equipment','retail_stock','raw_material','unclassified'));
@@ -181,8 +183,12 @@ DO $$
 DECLARE definition text; marker text := '''connector_import_sessions'')';
 BEGIN
  definition:=pg_get_functiondef('public.findez_delete_inventory_contents(uuid,uuid,text)'::regprocedure);
- IF position(marker IN definition)=0 THEN RAISE EXCEPTION 'Review inventory deletion guard before migration 086'; END IF;
- EXECUTE replace(definition,marker,'''connector_import_sessions'',''app_item_enrichment'',''app_inventory_intelligence_settings'')');
+ -- Production also includes the reviewed personalization dependencies. Preserve
+ -- that expanded allowlist rather than replacing the function with older SQL.
+ IF position(marker IN definition)=0 THEN marker:='''personalization_notifications'')'; END IF;
+ IF position(marker IN definition)=0 OR position('Unreviewed inventory dependency' IN definition)=0
+ THEN RAISE EXCEPTION 'Review inventory deletion guard before migration 086'; END IF;
+ EXECUTE replace(definition,marker,left(marker,length(marker)-1)||',''app_item_enrichment'',''app_inventory_intelligence_settings'')');
 END $$;
 CREATE TABLE public.app_enrichment_image_cleanup (
  path text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now()
