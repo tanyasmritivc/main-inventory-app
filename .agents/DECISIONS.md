@@ -1,3 +1,13 @@
+## November 15 - inventory meaning and reviewed real photos
+
+User chose real product photos only for AI Inventory Enrichment. No generated
+images or generic category fallbacks. Suggestion approval must recheck the item
+identity, inventory permissions and absence of an existing image. Classification
+and reorder policy are independent: a quantity of one or a replenishable role
+alone cannot create a low-stock warning. Existing explicit policies survive
+classification changes. Implementation is local and disabled pending migration
+validation and production approval; see docs/plans/inventory-enrichment.md.
+
 ## November 11 — Image-only follow-up preserves Auto Extract analysis
 
 The crop-first request must not alter the newly deployed whole-photo analysis,

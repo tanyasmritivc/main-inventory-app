@@ -7,7 +7,7 @@ from app.services import inventory_query as q, world_chat as w
 from app.services.inventory_scope import current_inventory
 
 @pytest.mark.parametrize('row,low,out', [
-    ({'quantity': 0}, True, True),
+    ({'quantity': 0}, False, True),
     ({'quantity': 1}, False, False),
     ({'quantity': None, 'reorder_enabled': True, 'reorder_threshold': 5}, False, False),
     ({'quantity': 3, 'reorder_enabled': True, 'reorder_threshold': 3}, True, False),
@@ -26,16 +26,17 @@ def test_stock_query_filters_before_paging_and_does_not_stop_at_500():
     query = Mock()
     for method in ('select','eq','or_','order','range'):
         getattr(query, method).return_value = query
-    page = [{'item_id': str(i), 'name': 'M3 screw', 'quantity': 0} for i in range(500)]
-    query.execute.side_effect = [SimpleNamespace(data=page), SimpleNamespace(data=[{'item_id':'last','name':'M3 nut','quantity':0}])]
+    page = [{'item_id': str(i), 'name': 'M3 screw', 'quantity': 0, 'reorder_enabled':True, 'reorder_threshold':0} for i in range(500)]
+    query.execute.side_effect = [SimpleNamespace(data=page), SimpleNamespace(data=[{'item_id':'last','name':'M3 nut','quantity':0,'reorder_enabled':True,'reorder_threshold':0}])]
     db = Mock(); db.table.return_value = query
     with patch.object(q, 'get_supabase_admin', return_value=db), patch.object(q, 'search_memory_candidates') as broad:
         result = q.query_inventory(user_id='owner', terms=[], filters={'stock_status':'low'})
     broad.assert_not_called()
     assert result['record_count'] == 501 and result['complete'] is True
     assert query.range.call_args_list[1].args == (500,999)
-    assert all(call.args == ('user_id','owner') for call in query.eq.call_args_list)
-    assert all(call.args == ('quantity.eq.0,reorder_enabled.eq.true',) for call in query.or_.call_args_list)
+    assert [call.args for call in query.eq.call_args_list].count(('user_id','owner')) == 2
+    assert ('reorder_enabled', True) in [call.args for call in query.eq.call_args_list]
+    query.or_.assert_not_called()
 
 
 def test_combined_stock_filters_and_terms_are_respected():

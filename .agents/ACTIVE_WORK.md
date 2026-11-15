@@ -1,3 +1,16 @@
+## November 15 - inventory intelligence (in progress)
+
+Owner: Codex, `feat/inventory-classification-enrichment`. Implementing item purpose
+suggestions, explicit-threshold stock semantics and overnight real-photo review.
+User selected real product photos only. No generated images or automatic photo
+assignment. Migration 086 and worker are not applied or enabled in production.
+Backend and web review are implemented locally in this isolated feature lane.
+1,716 backend tests plus ten subtests and 329 web tests pass; TypeScript passes.
+SQL rehearsal is blocked by sandbox socket/shared-memory restrictions. Web build
+is blocked by unavailable Google font DNS. No live verification or native binary.
+Keep activation disabled and do not push into Vercel automation. See
+`docs/plans/inventory-enrichment.md`.
+
 ## November 13 - inventory chat imported records (deployed)
 
 Owner: Codex, `fix/inventory-chat-imported-records`. Inventory and Space chat now

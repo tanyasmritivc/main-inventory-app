@@ -1,4 +1,6 @@
 "use client";
+import Link from "@/components/site/inventory-link";
+import { intelligenceEnabled } from "@/lib/inventory-intelligence";
 import { canEditInventory } from "@/lib/inventory-selection";
 
 import { useCallback, useEffect, useState } from "react";
@@ -122,6 +124,7 @@ export function ReviewQueueClient() {
         <div><h1>Review</h1><p>Uncertain captures wait here instead of becoming incorrect inventory.</p></div>
         <button type="button" className="product-button" onClick={() => void load()} disabled={loading}><RefreshCw size={15} />Refresh</button>
       </header>
+      {intelligenceEnabled && <p><Link href="/review/enrichment" className="workspace-button">Review product photos and classifications</Link></p>}
       {error && <div className="notice-error">{error}</div>}
       {notice && <div className="notice-success">{notice}</div>}
       {loading && items.length === 0 ? <div className="review-empty"><span className="loading-spinner" />Loading Review…</div> : null}

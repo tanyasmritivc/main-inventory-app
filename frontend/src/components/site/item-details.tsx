@@ -1,4 +1,7 @@
 "use client";
+import { ItemClassification } from "@/components/site/item-classification";
+import { intelligenceEnabled } from "@/lib/inventory-intelligence";
+import { activeInventory } from "@/lib/inventory-selection";
 import { type InventoryItem, itemDisplayName } from "@/lib/api";
 import { type PhotoContext } from "@/lib/item-photos";
 import { ItemPhotoGallery } from "@/components/site/item-photo-gallery";
@@ -85,6 +88,9 @@ export function ItemDetails({
           </dl>
         </section>
       ) : null}
+      {intelligenceEnabled && activeInventory() && (!context || context.kind === "personal") && <ItemClassification
+        key={`${item.item_id}:${item.inventory_role}`} itemId={item.item_id} role={item.inventory_role ?? "unclassified"}
+        canEdit={canEdit} onChanged={role => onChanged?.({ ...item, inventory_role: role })} />}
       <ItemPhotoGallery
         itemId={item.item_id}
         context={context}

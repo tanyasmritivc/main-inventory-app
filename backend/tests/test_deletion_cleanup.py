@@ -23,7 +23,7 @@ def test_cleanup_keeps_shared_objects_and_only_removes_recorded_owner_paths():
     files=[{'kind':'image','url':'https://host/storage/v1/object/public/item-images/actor/photo.jpg','owner':'actor'},
            {'kind':'document','path':'actor/docs/manual.pdf','owner':'actor'}]
     client=fake(files,referenced=True)
-    with patch.object(cleanup,'get_supabase_raw',return_value=client),patch.object(cleanup,'get_settings',return_value=SimpleNamespace(supabase_storage_bucket='item-images')):
+    with patch.object(cleanup,'get_supabase_raw',return_value=client),patch.object(cleanup,'get_settings',return_value=SimpleNamespace(findez_inventory_intelligence_enabled=False, supabase_storage_bucket='item-images')):
         assert cleanup.clean_inventory_files('inventory')
     client.storage.from_.assert_called_once_with('documents')
     client.storage.from_.return_value.remove.assert_called_once_with(['actor/docs/manual.pdf'])
@@ -59,7 +59,7 @@ def test_signed_public_and_embedded_reference_urls_resolve_to_same_path():
         if name=='messages': q.execute.return_value=SimpleNamespace(data=[{'content':'Look at https://host/storage/v1/object/public/item-images/actor/photo.jpg'}])
         return q
     client.table.side_effect=table
-    with patch.object(cleanup,'get_settings',return_value=SimpleNamespace(supabase_storage_bucket='item-images')):
+    with patch.object(cleanup,'get_settings',return_value=SimpleNamespace(findez_inventory_intelligence_enabled=False, supabase_storage_bucket='item-images')):
         assert 'actor/photo.jpg' in cleanup._references(client)[0]
 
 
@@ -88,7 +88,7 @@ def test_cleanup_keeps_departed_members_team_files_and_chat_photos():
             q.execute.return_value = SimpleNamespace(data=[{'content': 'Retained conversation', 'answer_context': {'photo_path': 'departed/chat.jpg'}}])
         return q
     client.table.side_effect = table
-    with patch.object(cleanup, 'get_settings', return_value=SimpleNamespace(supabase_storage_bucket='item-images')):
+    with patch.object(cleanup, 'get_settings', return_value=SimpleNamespace(findez_inventory_intelligence_enabled=False, supabase_storage_bucket='item-images')):
         images, documents, _ = cleanup._references(client)
     assert 'departed/docs/shared.pdf' in documents
     assert 'departed/chat.jpg' in images

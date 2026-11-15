@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     find_api_job_timeout_seconds: float = 90.0
     find_api_poll_interval_seconds: float = 0.75
 
+    findez_inventory_intelligence_enabled: bool = False
+
     go_upc_api_key: str | None = None
     upcitemdb_user_key: str | None = None
     upcitemdb_key_type: str = "3scale"

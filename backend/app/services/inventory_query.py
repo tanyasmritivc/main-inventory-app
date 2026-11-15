@@ -16,7 +16,10 @@ def match_item(row: dict, terms: list[str]) -> str | None:
 
 def _filter(row: dict, filters: dict) -> bool:
     for key, value in filters.items():
-        if key in ('location', 'category', 'brand'):
+        if key == 'inventory_role':
+            if row.get('inventory_role', 'unclassified') != value:
+                return False
+        elif key in ('location', 'category', 'brand'):
             if not all(_word(token) in {_word(t) for t in _tokens(str(row.get(key) or ''))}
                        for token in _tokens(value)):
                 return False
@@ -29,7 +32,7 @@ def _filter(row: dict, filters: dict) -> bool:
                 if quantity != 0:
                     return False
             elif value == 'low':
-                if quantity != 0 and not (row.get('reorder_enabled') is True and threshold is not None and quantity <= threshold):
+                if not (row.get('reorder_enabled') is True and threshold is not None and quantity <= threshold):
                     return False
             else:
                 raise ValueError('Choose low or out for stock status')
@@ -68,7 +71,7 @@ def _stock_candidates(*, user_id: str, terms: list[str], filters: dict) -> dict:
     for offset in range(0, 10000, 500):
         query = client.table('items').select('*').eq('user_id', user_id)
         query = (query.eq('quantity', 0) if filters['stock_status'] == 'out'
-                 else query.or_('quantity.eq.0,reorder_enabled.eq.true'))
+                 else query.eq('reorder_enabled', True))
         page = query.order('item_id').range(offset, offset + 499).execute().data or []
         for row in page:
             if _filter(row, filters) and (not terms or match_item(row, terms)):

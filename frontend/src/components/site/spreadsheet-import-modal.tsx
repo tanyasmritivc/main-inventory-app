@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "@/components/site/inventory-link";
+import { intelligenceEnabled } from "@/lib/inventory-intelligence";
 import { useState } from "react";
 import { CheckCircle2, Loader2, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -76,6 +78,7 @@ export function SpreadsheetImportModal({ spaceName, token, onSuccess }: Props) {
           </div>
           <div style={{ fontSize: 18, fontFamily: "var(--font-syne)", fontWeight: 600, color: "var(--ink)", marginTop: 16 }}>Import complete!</div>
           <div style={{ fontSize: 14, color: "var(--light-muted)", marginTop: 6 }}>{insertedCount ?? 0} items added to {spaceName}</div>
+          {intelligenceEnabled && <p style={{ fontSize: 13, marginTop: 16 }}>Photo suggestions run overnight. <DialogClose asChild><Link href="/review/enrichment">Review suggestions and set your time zone</Link></DialogClose></p>}
           <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
             <DialogClose asChild>
               <button type="button" style={{ background: "var(--control-primary)", color: "var(--ink)", border: "none", borderRadius: 7, padding: "10px 22px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>

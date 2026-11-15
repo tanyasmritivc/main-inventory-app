@@ -1,4 +1,5 @@
 "use client";
+import { intelligenceEnabled } from "@/lib/inventory-intelligence";
 import { activeInventory, assertInventory, canEditInventory } from "@/lib/inventory-selection";
 import { MoveSpaceInventory } from "@/components/site/move-space-inventory";
 import { useInventoryRouter } from "@/components/site/inventory-link";
@@ -1323,6 +1324,8 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
             </>}
             <button type="button" onClick={() => exportCsv(visibleItems, selectedSpace || 'findez-inventory')} style={toolbarBtnStyle}><Download size={14} />Export CSV</button>
           </div>
+
+          {intelligenceEnabled && <p><Link href="/review/enrichment" className="workspace-button">Review photo and classification suggestions</Link></p>}
 
           {/* Space search + category pills */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>

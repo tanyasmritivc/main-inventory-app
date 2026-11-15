@@ -76,6 +76,17 @@ def _references(client):
             offset += PAGE
             if offset >= MAX_REFERENCE_ROWS:
                 raise ValueError('Reference scan needs maintenance review')
+    if get_settings().findez_inventory_intelligence_enabled:
+        for offset in range(0, MAX_REFERENCE_ROWS, PAGE):
+            rows = client.table('app_item_enrichment').select('result').in_('status', ['ready','approved','processing','queued']).order('id').range(offset, offset + PAGE - 1).execute().data
+            if not isinstance(rows, list):
+                raise ValueError('Enrichment references could not be confirmed')
+            for row in rows:
+                path = (row.get('result') or {}).get('storage_path')
+                if path: images.add(path)
+            if len(rows) < PAGE: break
+        else:
+            raise ValueError('Enrichment reference scan needs maintenance review')
     return images, documents, profiles
 
 
