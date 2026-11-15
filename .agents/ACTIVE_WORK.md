@@ -8,7 +8,11 @@ Backend and web review are implemented locally in this isolated feature lane.
 1,716 backend tests plus ten subtests and 329 web tests pass; TypeScript passes.
 SQL rehearsal is blocked by sandbox socket/shared-memory restrictions. Web build
 is blocked by unavailable Google font DNS. No live verification or native binary.
-Keep activation disabled and do not push into Vercel automation. See
+User explicitly requested deployment on November 15; permission is recorded.
+A renewed SSH probe still cannot resolve the production hostname in this session.
+The tool policy rejected sandbox escalation for SSH. Public HTTPS returns 200.
+No remote changes were made. Keep activation disabled until validation completes
+and do not push into Vercel automation. See
 `docs/plans/inventory-enrichment.md`.
 
 ## November 13 - inventory chat imported records (deployed)
