@@ -1,3 +1,23 @@
+## November 16 — Every World game uses the open Space
+
+Count it and Where is it now accept one selected room on both mobile and web,
+with an explicit foreign-item Space-ID filter and no cross-room answer choices.
+The picker and quiz progress name the room. Insufficient local inventory explains
+prerequisites instead of borrowing another room. Switching rooms clears transient
+quiz/daily/leaderboard/results, and active Find it rounds block room activation.
+Find it validates the returned scope before requesting that room's leaderboard.
+Canonical inventory and existing global XP progression are unchanged.
+
+20 tests passed across client and layout/game suites, including mobile and browser
+room switching, foreign question/answer rejection and wrong-scope daily responses.
+TypeScript, changed-file ESLint and production build passed. Live build
+J1ZI5LK3EtoxvllpDFpMq at /home/ubuntu/findez-world-space-games-20261116/frontend.
+The guarded two-runtime-file overlay preserves 674 unrelated source files;
+14 routes/40 static chunks, public game bundle and all app services verified.
+No backend/schema/native changes, customer writes, Git push or Vercel preview.
+Existing app loads it on reopening World. Physical-device acceptance remains
+unverified. Receipt: docs/plans/findez-world-space-games-release.json.
+
 ## November 16 — Mobile World header and bottom dock
 
 Removed the mobile header gradient that produced a hard horizontal edge across

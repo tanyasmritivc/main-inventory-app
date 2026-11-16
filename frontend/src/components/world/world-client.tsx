@@ -21,7 +21,7 @@ import type { Award, Daily, Layout, Progress, Room, Scene, SceneCatalog, SceneSe
 
 type PublicRoom = Pick<Room, 'name' | 'layout' | 'items' | 'capped' | 'storage'>;
 type Panel = 'menu' | 'spaces' | 'browse' | 'storage' | 'level' | 'quests' | 'add' | 'games' | 'daily' | 'quiz' | 'result' | 'share' | 'levelup' | 'search' | null;
-type Quiz = { game: 'count' | 'where'; questions: Question[]; index: number; right: number; chosen: string | null; ref: string };
+type Quiz = { spaceId: string; spaceName: string; game: 'count' | 'where'; questions: Question[]; index: number; right: number; chosen: string | null; ref: string };
 type Race = { data: Daily; index: number; started: number; penalty: number };
 type Move = { item: WorldItem; destination: Destination; layout: Layout; previous: Layout };
 const TOUR = [
@@ -95,8 +95,10 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   }, [award]);
 
   const activate = useCallback(async (room: Room, force = false) => {
+    if (raceRef.current && current.current?.id !== room.id) throw new Error('End this round before changing Spaces.');
     if (!force) await writer.current?.flush();
     if (!alive.current) return;
+    if (current.current?.id !== room.id) { setQuiz(null); setDaily(null); setBoard([]); setResult(null); }
     writer.current?.dispose(); writer.current = null;
     current.current = room; layout.current = reconcileLayout(room); loaded.current = true;
     setSelected(room); setGuideHidden(false); setContents(null); setScan(null); setScanFrame(null); setSelection(null); setPlacing(null); setSaveState(''); setUndoMove(null);
@@ -177,7 +179,8 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     if (!room || room.sample || room.public) { setBolt('Choose one of your Spaces to play Find it.'); return; }
     setPanel('daily'); setDaily(null); setBoard([]);
     const value = await request<Daily>('/world/daily?scope_id=' + room.id);
-    const scores = await request<{ scores: typeof board }>('/world/daily/leaderboard?scope_id=' + value.scope_id);
+    if (value.scope_id !== room.id) throw new Error('This round does not belong to the open Space. Please try again.');
+    const scores = await request<{ scores: typeof board }>('/world/daily/leaderboard?scope_id=' + room.id);
     if (alive.current && current.current?.id === room.id) { setDaily(value); setBoard(scores.scores); }
   }, [request]);
   const finishRace = useCallback(async (finished: Race) => {
@@ -214,14 +217,16 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   function explore() { setMode('explore'); scene.current?.setMode(false); setPlacing(null); }
   function openPanel(value: Panel) { setContents(null); setScan(null); scene.current?.clearScan(); setPanel(value); }
   function startQuiz(game: 'count' | 'where') {
-    explore(); const questions = quizQuestions(embedded ? (selected ? [selected] : []) : rooms, game);
-    if (!questions.length) { const text = game === 'count' ? 'Add items with quantities to play Count it.' : 'Give items different recorded storage places to play Where is it?'; if (embedded) { setResult({ title: 'Get this Space ready', text }); openPanel('result'); } else setBolt(text); return; }
-    setQuiz({ game, questions, index: 0, right: 0, chosen: null, ref: crypto.randomUUID() }); openPanel('quiz');
+    const room = current.current;
+    if (!room || room.sample || room.public || raceRef.current) return;
+    explore(); const questions = quizQuestions(room, game);
+    if (!questions.length) { const text = game === 'count' ? 'Add items with quantities to play Count it.' : 'Give items different recorded storage places to play Where is it?'; setResult({ title: 'Get this Space ready', text: `${room.name}: ${text}` }); openPanel('result'); return; }
+    setQuiz({ spaceId: room.id, spaceName: room.name, game, questions, index: 0, right: 0, chosen: null, ref: crypto.randomUUID() }); openPanel('quiz');
   }
   async function nextQuestion() {
-    if (!quiz) return;
+    if (!quiz || quiz.spaceId !== current.current?.id) return;
     if (quiz.index + 1 < quiz.questions.length) { setQuiz({ ...quiz, index: quiz.index + 1, chosen: null }); return; }
-    const submit = async () => { await award('game', quiz.ref, { game: quiz.game, right: quiz.right }); setResult({ title: 'You know your stuff', text: `${quiz.right} of ${quiz.questions.length} right` }); setPanel('result'); };
+    const submit = async () => { await award('game', quiz.ref, { game: quiz.game, right: quiz.right }); setResult({ title: 'You know your stuff', text: `${quiz.right} of ${quiz.questions.length} right in ${quiz.spaceName}` }); setPanel('result'); };
     try { await submit(); } catch (e) { fail(e); setResult({ title: 'Round complete', text: `${quiz.right} right. XP has not been confirmed yet.`, retry: submit }); setPanel('result'); }
   }
   async function finishTour() { setTour(null); if (accountId) await award('tour', accountId); }
@@ -341,9 +346,9 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
       {panel === 'add' && selected?.can_edit && accountId && <ItemForm key={selected.id} accountId={accountId} room={selected} onBusy={value => { busyRef.current = value; setBusy(value); }} saved={async (itemId, added) => { await writer.current?.flush(); await refreshRooms(selected.id); close(); if (added) await award('add', itemId).catch(fail); setBolt(added ? 'Your item has a home now.' : 'Added to the quantity of your existing item. Its storage assignment is unchanged.'); scene.current?.pop(itemId); scene.current?.scan(itemId); }} />}
       {panel === 'storage' && selected?.can_edit && accountId && <StorageForm key={selected.id} accountId={accountId} spaceId={selected.id} onBusy={value => { busyRef.current = value; setBusy(value); }} saved={async () => { await writer.current?.flush(); await refreshRooms(selected.id); close(); setBolt('Storage area added. Choose Build to move it into place.'); }} />}
       {panel === 'share' && selected?.can_edit && accountId && <SharePanel key={selected.id} accountId={accountId} spaceId={selected.id} />}
-      {panel === 'games' && <>{embedded && <p className="world-game-purpose">Train your memory of {selected?.name || 'this Space'}. Find items, recall quantities, and learn their recorded places.</p>}<div className="games"><button className="game" disabled={busy || !!selected?.sample || !selected} onClick={() => void run(loadDaily)}><b>Find it</b><span>Five things in {selected?.name || 'this Space'}. Tap each one as fast as you can. A wrong tap adds 2 seconds. Under 15 seconds earns three stars.</span></button><button className="game" onClick={() => startQuiz('count')}><b>Count it</b><span>How many do you have? {embedded ? 'Questions from this Space.' : 'Five questions from your inventory.'}</span></button><button className="game" onClick={() => startQuiz('where')}><b>Where is it?</b><span>Pick the place where each item lives.</span></button></div></>}
+      {panel === 'games' && <><p className="world-game-purpose">Playing in <strong>{selected?.name || 'this Space'}</strong>. Every game uses only this Space’s items and recorded places.</p><div className="games"><button className="game" disabled={busy || !!selected?.sample || !selected} onClick={() => void run(loadDaily)}><b>Find it</b><span>Five things in {selected?.name || 'this Space'}. Tap each one as fast as you can. A wrong tap adds 2 seconds. Under 15 seconds earns three stars.</span></button><button className="game" disabled={busy || !selected || !!selected.sample || !!selected.public} onClick={() => startQuiz('count')}><b>Count it</b><span>How many do you have? Questions from this Space.</span></button><button className="game" disabled={busy || !selected || !!selected.sample || !!selected.public} onClick={() => startQuiz('where')}><b>Where is it?</b><span>Pick the place where each item lives.</span></button></div></>}
       {panel === 'daily' && (daily ? <><p>Five real items in {selected?.name}. Open storage or Unplaced items to find them. Wrong taps add 2 seconds.</p>{embedded && <p className="muted">Goal: learn this Space so you can find your things faster later.</p>}{daily.score != null ? <p>Already played today: {daily.score.toFixed(1)} seconds. Come back tomorrow.</p> : !dailyVisible ? <p>Today’s round needs five visible items in this Space. Keep adding your real inventory and check back tomorrow.</p> : <button className="btn" disabled={busy} onClick={() => { const value = { data: daily, index: 0, started: performance.now(), penalty: 0 }; raceRef.current = value; setRace(value); setSamples(false); setContents(null); scene.current?.focusItems([], null); setWrong(0); close(); }}>Let’s find them</button>}<ol className="board">{board.map((s, i) => <li key={i}><span>{s.name}{s.you ? ' (you)' : ''}</span><span>{s.seconds.toFixed(1)}s</span></li>)}</ol></> : <p role="status">Preparing today’s round...</p>)}
-      {panel === 'quiz' && quiz && currentQuestion && <><p className="muted">{quiz.index + 1}/{quiz.questions.length}</p><h3>{quiz.game === 'count' ? `How many ${currentQuestion.item.name} do you have?` : `Where is ${currentQuestion.item.name}?`}</h3><div className="opts">{currentQuestion.options.map(option => <button className={'opt' + (quiz.chosen !== null ? option === currentQuestion.answer ? ' right' : option === quiz.chosen ? ' wrong' : '' : '')} key={option} disabled={quiz.chosen !== null} onClick={() => { const correct = option === currentQuestion.answer; setQuiz({ ...quiz, chosen: option, right: quiz.right + (correct ? 1 : 0) }); setBolt(correct ? 'You know your stuff.' : 'Not quite. Now you know.'); }}>{option}</button>)}</div>{quiz.chosen !== null && <button className="btn" disabled={busy} onClick={() => void run(nextQuestion)}>{quiz.index + 1 === quiz.questions.length ? 'Finish' : 'Next'}</button>}</>}
+      {panel === 'quiz' && quiz && currentQuestion && <><p className="muted">{quiz.spaceName} · {quiz.index + 1}/{quiz.questions.length}</p><h3>{quiz.game === 'count' ? `How many ${currentQuestion.item.name} do you have?` : `Where is ${currentQuestion.item.name}?`}</h3><div className="opts">{currentQuestion.options.map(option => <button className={'opt' + (quiz.chosen !== null ? option === currentQuestion.answer ? ' right' : option === quiz.chosen ? ' wrong' : '' : '')} key={option} disabled={quiz.chosen !== null} onClick={() => { const correct = option === currentQuestion.answer; setQuiz({ ...quiz, chosen: option, right: quiz.right + (correct ? 1 : 0) }); setBolt(correct ? 'You know your stuff.' : 'Not quite. Now you know.'); }}>{option}</button>)}</div>{quiz.chosen !== null && <button className="btn" disabled={busy} onClick={() => void run(nextQuestion)}>{quiz.index + 1 === quiz.questions.length ? 'Finish' : 'Next'}</button>}</>}
       {panel === 'result' && result && <>{result.seconds != null && <p className="stars" aria-label={`${result.seconds < 15 ? 3 : result.seconds < 25 ? 2 : 1} stars`}>{result.seconds < 15 ? '★★★' : result.seconds < 25 ? '★★☆' : '★☆☆'}</p>}<p>{result.text}</p>{embedded && !result.retry && result.seconds != null && <button className="btn" onClick={() => startQuiz('where')}>Practice locations</button>}{result.retry ? <button className="btn" disabled={busy} onClick={() => void run(result.retry!)}>Save result</button> : <div className="row"><button className="btn" onClick={() => void navigator.clipboard.writeText(`FindEZ World: ${result.text}${result.seconds != null ? ' in Find it' : ''}\n${location.origin}/world`).then(() => setBolt('Copied your result.')).catch(fail)}>Copy result</button><button className="btn ghost" onClick={() => void run(loadDaily)}>Leaderboard</button></div>}</>}
       {panel === 'search' && <><label className="world-sr" htmlFor="world-search">Item name</label><input id="world-search" type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your items" /><div className="world-search-results">{rooms.flatMap(room => room.items.filter(item => item.name.toLowerCase().includes(query.toLowerCase())).map(item => ({ room, item }))).slice(0, 60).map(({ room, item }) => <button key={item.id} onClick={() => void run(async () => { await activate(room); close(); scene.current?.scan(item.id); })}>{item.name}<small>{placeLine(item) || room.name}</small></button>)}</div></>}
     </WorldDialog>}

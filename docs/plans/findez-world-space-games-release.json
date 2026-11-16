@@ -1,0 +1,32 @@
+{
+  "deployed": true,
+  "build_id": "J1ZI5LK3EtoxvllpDFpMq",
+  "live_path": "/home/ubuntu/findez-world-space-games-20261116/frontend",
+  "previous_path": "/home/ubuntu/findez-world-mobile-dock-20261116/frontend",
+  "rollback_dropin": "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-world-mobile-landscape.conf",
+  "preserved_files": 674,
+  "changed_files": {
+    "src/components/world/world-client.tsx": "21bdd2b13da4cc192aed3400d83b756cb88a7ccb4581d330a2e2b1338f5b60de",
+    "src/components/world/games.ts": "b4dd213a312f59baefe53ffa3dffe952e383c9e362acdf624a8a8400f866c978"
+  },
+  "checks": {
+    "routes": {
+      "/": 200,
+      "/signin": 200,
+      "/world": 200,
+      "/world?embed=1": 200,
+      "/world/s/invalid": 404,
+      "/world/s/thisisnotarealworldtoken12345": 404,
+      "/cad-intelligence": 200,
+      "/docs/cad": 200,
+      "/worlds/personal": 307,
+      "/inventory": 307,
+      "/settings/profile": 307,
+      "/downloads/findez-fusion-workspace.zip": 200,
+      "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg": 200,
+      "/.well-known/apple-app-site-association": 200
+    },
+    "static_chunks": 40,
+    "world_privacy_headers": true
+  }
+}

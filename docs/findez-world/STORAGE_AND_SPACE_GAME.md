@@ -18,7 +18,11 @@ Find it requests the current Space UUID for both daily targets and leaderboard;
 score submissions retain that UUID. Switching Spaces/samples is disabled during a
 round. The tray remains usable to select targets. Sample rooms cannot start this
 game. Clients also reject targets outside the selected Space. Count it and Where
-is it are unchanged.
+is it now use the selected Space on both mobile and web; their question builder
+accepts one room and rejects explicitly foreign item Space IDs. All place choices
+come from that room. Switching rooms clears quiz, daily, leaderboard and result
+state. The game picker and quiz progress identify the current room. Find it also
+rejects a response with a different scope before requesting a leaderboard.
 
 Backend migration 089 replaces only findez_world_daily. It authorizes Space
 access using the existing role function, chooses deterministic targets from the

@@ -7,8 +7,8 @@ export function shuffled<T>(values: T[], random = Math.random): T[] {
   for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; }
   return result;
 }
-export function quizQuestions(rooms: Room[], game: 'count' | 'where'): Question[] {
-  const items = rooms.filter(r => !r.sample && !r.public).flatMap(r => r.items);
+export function quizQuestions(room: Room | null, game: 'count' | 'where'): Question[] {
+  const items = room && !room.sample && !room.public ? room.items.filter(item => !item.space_id || item.space_id === room.id) : [];
   const places = [...new Set(items.map(placeLine).filter(Boolean))];
   return shuffled(items.filter(i => game === 'count' ? Number.isFinite(i.quantity) : !!placeLine(i) && places.length > 1)).slice(0, 5).map(item => {
     const answer = game === 'count' ? String(item.quantity) : placeLine(item);

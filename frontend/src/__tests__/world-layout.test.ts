@@ -24,9 +24,9 @@ test('a dense real Space stays within layout limits and has stable positions on 
 });
 test('quiz does not invent unknown quantities or expose a place with no alternative', () => {
   const value = room({ items: [{ id: 'one', name: 'Screws', quantity: null, location: 'Workshop' }, { id: 'two', name: 'Bolts', quantity: 0, location: 'Workshop' }] });
-  expect(quizQuestions([value], 'count').map(q => q.answer)).toEqual(['0']);
-  expect(quizQuestions([value], 'where')).toEqual([]);
-  expect(quizQuestions([{ ...value, sample: 'lab' }], 'count')).toEqual([]);
+  expect(quizQuestions(value, 'count').map(q => q.answer)).toEqual(['0']);
+  expect(quizQuestions(value, 'where')).toEqual([]);
+  expect(quizQuestions({ ...value, sample: 'lab' }, 'count')).toEqual([]);
 });
 test('layout saves serialize revisions and coalesce unsent positions', async () => {
   let finish!: (value: { revision: number }) => void;
@@ -46,4 +46,18 @@ test('conflicting saves stop further writes until the Space is reloaded', async 
   await expect(writer.flush()).rejects.toThrow('Conflict'); writer.queue({ ...empty(), floor: 1 });
   await expect(writer.flush()).rejects.toThrow('Conflict');
   expect(send).toHaveBeenCalledTimes(1); expect(state).toHaveBeenLastCalledWith('error', failure); writer.dispose();
+});
+
+test('quiz questions and place choices reject items belonging to another Space', () => {
+  const value = room({ items: [
+    { id: 'local-a', name: 'Screw', quantity: 2, space_id: 'space', location: 'Workshop', bin: 'Drawer' },
+    { id: 'local-b', name: 'Bolt', quantity: 4, space_id: 'space', location: 'Workshop', bin: 'Shelf' },
+    { id: 'foreign', name: 'Other item', quantity: 99, space_id: 'other', location: 'Other room', bin: 'Cabinet' },
+  ] });
+  for (const game of ['count', 'where'] as const) {
+    const questions = quizQuestions(value, game);
+    expect(questions).toHaveLength(2);
+    expect(questions.every(q => q.item.space_id === 'space')).toBe(true);
+    expect(questions.flatMap(q => q.options).some(option => option.includes('Other room') || option.includes('Cabinet') || option === '99')).toBe(false);
+  }
 });

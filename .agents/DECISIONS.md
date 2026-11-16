@@ -1,3 +1,11 @@
+## November 16 — All World games belong to one Space
+
+Find it, Count it and Where is it use only the currently opened real Space on
+mobile and web. Quiz construction accepts a single room; answer alternatives
+cannot be drawn from other rooms. Empty/insufficient rooms explain prerequisites
+rather than borrowing other inventory. Room switching clears transient game state.
+Existing global XP progression is retained; this is not a new inventory model.
+
 ## November 16 — World presentation and daily scope
 
 World storage grouping is derived from existing bin/area assignments and is never

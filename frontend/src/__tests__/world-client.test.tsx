@@ -241,13 +241,13 @@ test('mobile World keeps features reachable through its compact dock, menu and S
   fireEvent.click(screen.getByRole('button', { name: 'End this round' }));
 });
 
-test('mobile quizzes use the chosen Space and explain when a round cannot start', async () => {
+test.each([true, false])('quizzes use the chosen Space and explain when a round cannot start (embedded=%s)', async embedded => {
   const own = { ...room, items: [{ id: 'own', name: 'Local screw', quantity: 3, location: 'Workshop' }] };
   const other = { ...room, id: 'other', name: 'Other Space', items: [{ id: 'outside', name: 'Outside part', quantity: 900, location: 'Other Space' }] };
   request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : { spaces: [own, other], scopes: [] });
-  render(<WorldClient accountId="actor" embedded />);
+  render(<WorldClient accountId="actor" embedded={embedded} />);
   await waitFor(() => expect(engine.load).toHaveBeenCalled());
-  expect((screen.getByRole('button', { name: 'Start Find it' }) as HTMLButtonElement).disabled).toBe(true);
+  if (embedded) expect((screen.getByRole('button', { name: 'Start Find it' }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
   fireEvent.click(screen.getByRole('button', { name: /Count it How many/ }));
   expect(screen.getByRole('heading', { name: 'How many Local screw do you have?' })).toBeTruthy();
@@ -256,4 +256,24 @@ test('mobile quizzes use the chosen Space and explain when a round cannot start'
   fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
   fireEvent.click(screen.getByRole('button', { name: /Where is it\? Pick/ }));
   expect(screen.getByRole('dialog', { name: 'Get this Space ready' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  if (embedded) fireEvent.click(screen.getByRole('button', { name: 'Spaces: Workshop' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Other Space' }));
+  await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe('other'));
+  fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
+  fireEvent.click(screen.getByRole('button', { name: /Count it How many/ }));
+  expect(screen.getByRole('heading', { name: 'How many Outside part do you have?' })).toBeTruthy();
+  expect(screen.queryByText(/Local screw/)).toBeNull();
+  expect(screen.getByText('Other Space · 1/1')).toBeTruthy();
+});
+
+test('Find it rejects a response scoped to another room before loading its leaderboard', async () => {
+  request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : path === '/world/spaces' ? { spaces: [room], scopes: [] } : { scope_id: 'foreign', available: true, targets: [], score: null });
+  render(<WorldClient accountId="actor" embedded />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
+  fireEvent.click(screen.getByRole('button', { name: /Find it Five things/ }));
+  expect(await screen.findByText('This round does not belong to the open Space. Please try again.')).toBeTruthy();
+  expect(request.mock.calls.some(([, path]) => path.includes('/leaderboard'))).toBe(false);
+  expect(screen.queryByRole('button', { name: 'Let’s find them' })).toBeNull();
 });
