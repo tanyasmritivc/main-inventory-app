@@ -1,20 +1,17 @@
-## November 15 - inventory intelligence (prepared; migration approval pending)
+## November 15 - inventory intelligence (deployed)
 
-Owner: Codex, `feat/inventory-classification-enrichment`. Application deployment
-is authorized, but separate production migration approval is not yet received.
-Exact migration 086 SHA-256:
-`f882faa02a353ff5c2bc95ccb8561f58709df7feb4f564ae534014b5ed8be3bc`.
-Production-schema rehearsal passed all 13 checks with synthetic records in a
-network-isolated QA container, including concurrent decisions and pause rollback.
-114-table original row hashes and unrelated schema/permissions were preserved.
-Existing deletion guard still rejects its pre-existing commerce/recognition
-unknown dependencies; unchanged by this task. Production-source web build and
-72 web suites pass. Backend candidate introduces no failures versus the unchanged
-production baseline. Original/candidate source hash guard passes (679/23 files).
-Rollback source copies and non-destructive pause SQL are prepared. No production
-schema, source, service or customer-inventory changes activated. No worker started.
-Live provider/UI acceptance remains pending; do not push into Vercel automation.
-See `docs/plans/inventory-enrichment.md` for exact migration, evidence and rollback.
+Owner: Codex, `feat/inventory-classification-enrichment`. User explicitly approved
+migration 086 hash f882faa02a353ff5c2bc95ccb8561f58709df7feb4f564ae534014b5ed8be3bc
+following the 13-check production-schema rehearsal. Applied once. API, web and
+new findez-enrichment worker active; health and authenticated public review pass.
+Catalog real-photo download and live classification verified without inventory
+writes. External barcode provider unconfigured. New imports only; web review.
+23 feature files verified and 667 unrelated source files preserved. First rollout
+rolled back on an incorrect OpenAPI check, then resumed after schema verification;
+receipt and non-destructive rollback instructions are in docs/plans/inventory-enrichment.md.
+No push into Vercel/Render automation; no native binary. Existing unrelated
+inventory deletion dependency guard remains unchanged. Coordinate future releases
+against the current source/release, not the old production git HEAD.
 
 ## November 13 - inventory chat imported records (deployed)
 

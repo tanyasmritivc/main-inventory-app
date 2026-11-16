@@ -1,14 +1,14 @@
 # Inventory classification and AI Inventory Enrichment
 
-Prepared on `feat/inventory-classification-enrichment`; NOT deployed or enabled.
-User selected real product photos only. No generated illustrations.
+Deployed November 15, 2026 to FindEZ's existing self-hosted production server.
+User approved the exact migration after rehearsal, then migration 086 was applied
+once. The API, web and overnight worker are active; API/database health and the
+authenticated public review page pass. Real product photos only.
 
-Application deployment is authorized. The latest instructions require separate
-explicit production database migration approval, which has not been received.
-Ordinary approved SSH/SCP commands worked for this rehearsal; no alternate tool,
-credential transfer, or escalation bypass was used. Prior compound-command access
-failures were session restrictions, not evidence that the server was down.
-No production migration, service restart, activation, or customer test write occurred.
+Deployment receipt: `inventory-enrichment-deployment-receipt.json`.
+Ordinary approved SSH/SCP commands were used, without credential transfer or
+access-policy bypass. No customer inventory was modified for testing. No Vercel,
+Render, native binary release, or historical-item backfill.
 
 ## Exact migration for review
 
@@ -34,7 +34,7 @@ Within one transaction, with a 5-second lock timeout and 60-second statement tim
 No historical backfill. Existing items get the neutral `unclassified` default;
 existing photos, quantities, import values, reorder policies and decisions are
 unchanged. New items and identity edits may enqueue suggestions after migration;
-the worker remains stopped until application rollout and provider checks complete.
+the worker was enabled only after application rollout and provider checks passed.
 
 ## Implemented
 
@@ -111,12 +111,14 @@ The baseline and migrated copies both reject inventory deletion with
 `Unreviewed inventory dependency`. This migration preserves that fail-closed
 behavior and does not silently expand scope to repair unrelated deletion semantics.
 
-This is a schema-only rehearsal with synthetic data, not a complete customer-data
-restore. Live provider matching, authenticated public UI acceptance and actual
-worker throughput remain unverified. Do these before enabling processing; never
-modify customer inventory as a test. Existing barcode/catalog matching has no
-promise of finding every part. The last observed server free disk was 615 MB;
-recheck available space before activation and do not remove unrelated staging.
+The database rehearsal used a schema-only clone and synthetic data, not a full
+customer-data restore. Live classification returned personal_asset for a synthetic
+iPhone example without changing alert policy. Verified-catalog brand/part matching
+successfully downloaded and normalized a real product photo (219,781 bytes).
+The external Go-UPC barcode provider is not configured; catalog matching is
+available, but unmatched products receive No match. Overnight throughput has not
+yet been measured in production. The last observed free disk was about 612 MB;
+preserve unrelated staging and coordinate future builds accordingly.
 
 ## Rollback plan
 
@@ -128,8 +130,8 @@ restore an old whole database over newer customer activity.
 2. If later activation or health checks fail, stop the feature's new
    `findez-enrichment` worker first. Keep it disabled. Remove only this feature's
    newly created systemd overrides, never existing overrides or environment files.
-   The final override filenames must be recorded at activation and sort after the
-   existing web overrides; confirm systemctl's effective WorkingDirectory.
+   Exact override paths are recorded in the deployment receipt. Both basenames
+   contain 40 z characters followed by `-inventory-intelligence.conf`.
 3. Restore ONLY modified backend files from
    `/home/ubuntu/findez-intelligence-release-20261115/rollback/backend/`, and remove
    only newly added feature files whose hashes still match the deployed manifest.
@@ -156,24 +158,41 @@ No environment files or credentials are included in the rollback archive.
 The production function's original definition is also in the schema-only snapshot;
 no automatic destructive down-migration is planned.
 
-## Remaining activation gates
+## Deployment record
 
-1. Obtain explicit approval for the exact migration hash above. Approval has NOT
-   been received; application deployment approval alone does not satisfy it.
-2. Immediately before any activation rerun
-   `backend/deploy/verify_inventory_intelligence_release.py` against the staged
-   manifest, confirm effective service paths, and recheck the original deletion
-   function/schema has not changed. Reconcile and retest any drift.
-3. Apply only the reviewed migration and tested source changes using the existing
-   self-hosted production environment. No git pull/reset/checkout replacement.
-   Build is already successful; a runtime source change requires rebuilding.
-4. Verify schema reload and local API/database health before the dependent web
-   release. Record feature-specific systemd filenames and the actual worker env
-   configuration without copying or printing credentials. Use existing API env.
-5. Complete authenticated read-only public UI/provider acceptance and confirm
-   flags/settings before starting the worker. No native review binary is included.
-6. Record deployed hashes, validation and rollback path; execute the rollback above
-   on activation/health failure. Do not push into Vercel/Render automation.
+- Exact migration approval received in the user's “yes” reply after the rehearsal
+  and hash review. Migration 086 committed once; it was not reapplied on retry.
+- First activation rolled back because its check expected `/openapi.json`, which
+  production intentionally disables. Original source/services were restored and
+  both enqueue triggers paused successfully; the additive schema was retained.
+  `activation-first-attempt.json` remains in the remote release directory.
+- Corrected the deployment check to require HTTP 401 for anonymous enrichment
+  access. The retained paused schema matched the rehearsed paused clone fingerprint.
+  The resume script enabled only the two approved enqueue triggers. No runtime
+  source change or rebuild was needed for this check correction.
+- Application activated at 2026-11-16T00:01:03Z. API and database health passed;
+  public homepage returned 200. Build ID: `KeBLTtH7OHg1GD_bbZSQ-`.
+- Active web: `/home/ubuntu/findez-intelligence-release-20261115/candidate/frontend`.
+  Backend remains `/home/ubuntu/findez/backend`. Previous web release retained.
+- Read-only authenticated Chrome acceptance opened an inventory's review page:
+  settings, filters, review controls and All caught up loaded without errors.
+  No historical jobs were expected; no customer decisions/settings were changed.
+- `findez-enrichment` installed, enabled and active with zero restarts. Uses the
+  existing backend venv and environment files, concurrency 2. Its reviewed unit is
+  `backend/deploy/findez-enrichment.production.service`; hash is in the receipt.
+- Final verification matched all 23 deployed feature files and preserved all
+  667 unchanged source files. All three services active. Receipt finalized at
+  2026-11-16T00:09:47Z. No repository push into deployment automation.
+- The committed activation script records this specific release and its guarded
+  recovery, not a general redeploy command. Do not rerun it on the deployed state.
+  Source preflight intentionally expects pre-deployment originals and will reject
+  the already activated tree. Coordinate any later release against fresh snapshots.
+
+To use: open an inventory and choose **Review photo and classification suggestions**.
+Set its time zone in Overnight photo settings. New spreadsheet imports without
+photos are eligible for the next 02:00 run. Review and approve suggestions before
+images/classifications are applied. Review is on the web; native imports enqueue
+through the same database but no native review screen was shipped.
 
 Disposable QA container `findez-intelligence-qa-20261115` and its before/after
 rehearsal databases remain for inspection. Preserve other tasks' staging and QA.

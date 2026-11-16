@@ -1,0 +1,24 @@
+[Unit]
+Description=FindEZ inventory classification and real-photo enrichment
+After=network-online.target findez.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/findez/backend
+EnvironmentFile=/home/ubuntu/findez/.env
+EnvironmentFile=/home/ubuntu/findez-gmail-20261111/gmail.env
+Environment=FINDEZ_INVENTORY_INTELLIGENCE_ENABLED=true
+Environment=FINDEZ_ENRICHMENT_WORKER_ENABLED=true
+Environment=FINDEZ_ENRICHMENT_CONCURRENCY=2
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/ubuntu/findez-backend-security-20261018/venv/bin/python -m app.services.enrichment.worker
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,63 @@
+{
+  "migration_sha256": "f882faa02a353ff5c2bc95ccb8561f58709df7feb4f564ae534014b5ed8be3bc",
+  "status": "deployed",
+  "worker_started": true,
+  "rollback_directory": "/home/ubuntu/findez-intelligence-release-20261115/rollback",
+  "overrides": [
+    "/etc/systemd/system/findez.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-inventory-intelligence.conf",
+    "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-inventory-intelligence.conf"
+  ],
+  "migration_applied": true,
+  "provider_probe": {
+    "barcode_provider_configured": false,
+    "classification": {
+      "role": "personal_asset",
+      "confidence": "high",
+      "alerts_changed": false,
+      "suggestion_only": true
+    },
+    "real_photo_match": false,
+    "provider_calls_succeeded": true,
+    "catalog_real_photo_download": true,
+    "normalized_photo_bytes": 219781,
+    "catalog_match_basis": "brand_and_part_number"
+  },
+  "source_preflight": {
+    "passed": true,
+    "original_files_checked": 679,
+    "feature_files_checked": 23,
+    "errors": []
+  },
+  "retained_migration_schema_verified": true,
+  "anonymous_enrichment_access": 401,
+  "deployed_backend_hashes": {
+    "backend/app/api/router.py": "c913f7b23dcf8dd09700c3ce1125cc3d626612a13ca5be288d9a3a478ce3613b",
+    "backend/app/api/routes/enrichment.py": "bb849fe1b73f6710517e41e492d29d2650359cc245787fa750ad5e90ebf9f0c8",
+    "backend/app/core/config.py": "34e92f3426221f421196b620ca329a661e175a22e13fc0e4f1d2dabb4a59e1ff",
+    "backend/app/services/ai_agent.py": "abf41134a7a87de40878a2eea0de36563fb06e9e6e04436e218c0e32cf2b2e85",
+    "backend/app/services/deletion_cleanup.py": "c28bb9c4c2fb397e61c89774d4607d244885924c28e11738fd90bf4d4867fcb5",
+    "backend/app/services/enrichment/__init__.py": "256218020726ec4048ed65d186608b84e9c8c440c3d0f97cd5f54da49f888d57",
+    "backend/app/services/enrichment/classification.py": "a70b76a8d00229c4f19083c0f3bb4faa0dbae9400b4faaaad6ee63af03e0a2d4",
+    "backend/app/services/enrichment/download.py": "6ff7008bdf4ae26c7c4316d15ac85bcd4cb05eae3eb9d49190c9c85d1ddff235",
+    "backend/app/services/enrichment/photos.py": "cc718854d32d71070372471bf3c219a8e009c442941c3e092780050708c99030",
+    "backend/app/services/enrichment/worker.py": "9db2b5febdb4a2e643a9cbe68f7592af54130d31949f028a4dfd45e87bef1099",
+    "backend/app/services/inventory_query.py": "c36cf6ca56c71ef1b78235853bd5b36c710b6d4d458952e4f24d8e28cb090031",
+    "backend/app/services/world_insights.py": "84c64e48f5ea9fe1a5d3ab33761144edb53b684c62caa42b9d1fc41c5ea28685"
+  },
+  "api_health": "ok",
+  "database_health": "ok",
+  "public_homepage": 200,
+  "web_build_id": "KeBLTtH7OHg1GD_bbZSQ-",
+  "activated_at_utc": "2026-11-16T00:01:03Z",
+  "worker_enabled": true,
+  "worker_restarts": 0,
+  "worker_service_sha256": "2850b6e04fe09fda51a673cb0678fa64b46215d3eb226d714b8d17c49cf700b4",
+  "unchanged_source_files_verified": 667,
+  "public_review_verification": "Signed-in Chrome: selected inventory, loaded All caught up, review controls visible; no writes.",
+  "limitations": [
+    "External barcode photo provider is not configured; verified catalog matching is available.",
+    "No historical-item backfill; new imports and qualifying edits enqueue suggestions.",
+    "No native review UI binary released; review is on the web."
+  ],
+  "finished_at_utc": "2026-11-16T00:09:47Z"
+}

@@ -1,3 +1,13 @@
+## November 15 - inventory classification and enrichment deployed
+
+Migration 086 explicitly approved and applied once. Self-hosted API/web and overnight
+worker are live; health, anonymous denial, authenticated review UI, classification
+provider and verified-catalog photo download pass. Suggestions require approval;
+existing photos and explicit reorder policies are preserved. No historical backfill,
+external barcode provider, or native review binary. 667 unrelated source files
+preserved. See docs/plans/inventory-enrichment.md and its deployment receipt for
+exact hashes, limits, retained release and non-destructive rollback.
+
 ## November 11 - Crop-first Auto Extract deployed
 
 Runtime 9807c471 deployed 08:27:34 UTC. One-file image-only follow-up adds regional
