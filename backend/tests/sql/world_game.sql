@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
--- Run only in a disposable database with migration 088 already applied.
+-- Run only in a disposable database with migrations 088 and 089 already applied.
 -- Pass the backend world_rules.transaction_rules() JSON as the psql rules variable.
 BEGIN;
 CREATE TEMP TABLE world_test_rules AS SELECT :'rules'::jsonb AS rules;
@@ -128,6 +128,40 @@ BEGIN
  denied:=false;
  BEGIN PERFORM findez_world_daily(c,org); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
  PERFORM pg_temp.check_world(denied,'outsider daily blocked');
+ -- Space rounds are independent of the organization and each other.
+ daily:=findez_world_daily(a,sid);
+ PERFORM pg_temp.check_world(jsonb_array_length(daily->'targets')=5,'Space has five targets');
+ PERFORM pg_temp.check_world(daily->'targets'=findez_world_daily(b,sid)->'targets','Space viewer sees identical targets');
+ PERFORM pg_temp.check_world(NOT EXISTS(SELECT 1 FROM jsonb_array_elements_text(daily->'targets') t JOIN items i ON i.item_id=t::uuid WHERE i.space_id<>sid),'all targets are in selected Space');
+ PERFORM pg_temp.check_world(daily->'score'='null'::jsonb,'organization score does not leak into Space');
+ result:=findez_world_score(a,sid,17,cfg);
+ PERFORM pg_temp.check_world((result->>'seconds')::int=17,'Space score accepted');
+ result:=findez_world_score(a,sid,28,cfg);
+ PERFORM pg_temp.check_world((result->>'seconds')::int=17,'Space score replay keeps best');
+ s:=findez_create_organization_space(a,org,'Second World test Space',jsonb_build_object(a,NULL));
+ other:=(s->>'id')::uuid;
+ result:=findez_world_daily(a,other);
+ PERFORM pg_temp.check_world(jsonb_array_length(result->'targets')=0,'empty Space cannot borrow organization items');
+ PERFORM pg_temp.check_world(result->'score'='null'::jsonb,'Space scores are isolated');
+ -- Recreate only this test round after adding >400 records, to check the renderer boundary.
+ DELETE FROM world_daily_challenges WHERE scope_id=other;
+ INSERT INTO items(item_id,user_id,inventory_id,space_id,name,category,quantity,location)
+ SELECT gen_random_uuid(),a,(s->>'inventory_id')::uuid,other,'Bounded item '||n,'Other',1,'Second World test Space' FROM generate_series(1,405) n;
+ result:=findez_world_daily(a,other);
+ PERFORM pg_temp.check_world(NOT EXISTS(SELECT 1 FROM jsonb_array_elements_text(result->'targets') t WHERE t::uuid NOT IN(SELECT item_id FROM items WHERE space_id=other ORDER BY item_id LIMIT 400)),'targets stay within visible 400 records');
+ denied:=false;
+ BEGIN PERFORM findez_world_daily(c,sid); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
+ PERFORM pg_temp.check_world(denied,'outsider Space targets blocked');
+ denied:=false;
+ BEGIN PERFORM findez_world_score(c,sid,15,cfg); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
+ PERFORM pg_temp.check_world(denied,'outsider Space score blocked');
+ -- A stale challenge cannot score after one target leaves the Space.
+ DELETE FROM items WHERE item_id=(daily->'targets'->>0)::uuid;
+ PERFORM pg_temp.check_world(jsonb_array_length(findez_world_daily(a,sid)->'targets')=0,'deleted target invalidates round without reroll');
+ denied:=false;
+ BEGIN PERFORM findez_world_score(a,sid,10,cfg); EXCEPTION WHEN check_violation THEN denied:=true; END;
+ PERFORM pg_temp.check_world(denied,'stale Space round cannot score');
+ RAISE NOTICE 'PASS: Space-only targets, viewer access, separate scores, projection cap, stale targets and outsider denial';
  RAISE NOTICE 'PASS: authorization, canonical placement/undo, stale writes, XP idempotency/caps, quests, tour, streak, locked style and deterministic daily scores';
 END $$;
 -- Verify actual authenticated RLS, not only service checks.

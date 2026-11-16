@@ -1,3 +1,10 @@
+## November 16 — World presentation and daily scope
+
+World storage grouping is derived from existing bin/area assignments and is never
+persisted as new inventory, Spaces or physical storage. Unplaced means no known
+bin/area assignment, not a replacement for items.location. Find it targets and
+scores use the selected Space UUID; retain legacy scope rounds for compatibility.
+
 ## November 16 - World reuses canonical inventory
 
 User decision: World is a new visual experience for the existing FindEZ inventory.

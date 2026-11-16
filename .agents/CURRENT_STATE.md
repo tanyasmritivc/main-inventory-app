@@ -1,3 +1,15 @@
+## November 16 — Space-scoped World daily challenges
+
+Migration 089 replaces only findez_world_daily: existing Space role checks,
+deterministic targets from the World projection's first 400 canonical records,
+and stale-target invalidation. Existing organization/personal rounds remain
+compatible; scores are separately keyed by Space UUID without a table/API change.
+Disposable SQL and selected-account live route checks pass. Production transaction
+verified 64 users, 25 Spaces, 2,294 items, membership, World data, other functions,
+policies and the changed function ACL unchanged. Migration is copied into live
+backend source; no service restart was needed. No Git push. Web release receipt
+is in sibling web repo docs/findez-world/storage-release.json.
+
 ## November 15 — Organisation/Space backend and web deployed
 
 User explicitly authorized “deploy”, including migration 087. Final deployment:
