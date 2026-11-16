@@ -1,0 +1,43 @@
+{
+  "deployed": true,
+  "build_id": "THpcfNfhkEOeJaj9D78_Z",
+  "live_path": "/home/ubuntu/findez-world-mobile-experience-20261116/frontend",
+  "previous_path": "/home/ubuntu/findez-world-mobile-landscape-final-20261116/frontend",
+  "rollback_dropin": "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-world-mobile-landscape.conf",
+  "preserved_files": 669,
+  "changed_files": {
+    "src/components/world/world-client.tsx": "81be947056f651a03d3603f0b1a3285e938412cdb2138bdd28215681298fa2ff",
+    "src/components/world/world.css": "c0e11faa58ee7f1fbb38921c689ceefc78ac6d03289162b7fd8fe118d156b92e",
+    "src/components/world/scene.js": "52b7bd7d5503a38f57dfa79dd8168e5b939ece567e9db0eb8142e5d673f96b58",
+    "src/components/world/storage-browser.tsx": "bc221f06f1b6030f25d2515cf039bdf44c85823e6a18da9870c2f24b43f37006",
+    "src/components/world/world-dialog.tsx": "096d9d88e46d62864a24fdba33d3158ae817b97a25e85cb2555f750327c14fb4",
+    "src/components/world/space-mission.tsx": "0de423fa2c2cb28f31b0fd7fa76e72ed39b0e336bc9a01a18d89a26750ce3724",
+    "src/components/world/world-mobile.css": "d377a994fa5701f32d8baadca49a1483ec181c8a1ef72a4158a1775b61a15ffb"
+  },
+  "checks": {
+    "routes": {
+      "/": 200,
+      "/signin": 200,
+      "/world": 200,
+      "/world?embed=1": 200,
+      "/world/s/invalid": 404,
+      "/world/s/thisisnotarealworldtoken12345": 404,
+      "/cad-intelligence": 200,
+      "/docs/cad": 200,
+      "/worlds/personal": 307,
+      "/inventory": 307,
+      "/settings/profile": 307,
+      "/downloads/findez-fusion-workspace.zip": 200,
+      "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg": 200,
+      "/.well-known/apple-app-site-association": 200
+    },
+    "static_chunks": 40,
+    "world_privacy_headers": true
+  },
+  "focused_tests": 24,
+  "typescript": "passed",
+  "changed_typescript_lint": "passed",
+  "public_mobile_css_verified": true,
+  "device_acceptance": "unverified",
+  "native_build_required": false
+}

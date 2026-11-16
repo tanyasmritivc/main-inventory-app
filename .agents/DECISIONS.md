@@ -1281,3 +1281,33 @@ work. Candidate and post-restart checks cover 14 routes and 39 static chunks.
 Receipt: docs/plans/findez-world-mobile-layout-release.json. Local commit only;
 no push, Vercel preview, public Showcase or public App Store submission.
 
+
+## November 16 — Mobile World purpose and spacing
+
+Mobile World now presents a Know your Space mission, direct daily Find it start,
+existing quest rewards and a follow-up to practice locations. Mobile Count it and
+Where is it now draw only from the selected Space, like Find it. Empty rounds
+explain the missing inventory requirements. Existing score/XP APIs are unchanged.
+
+One inspector at a time prevents Build tools, contents and scans overlapping.
+Storage lists have fixed header/close/filter and pagination with independently
+scrolling items. Filters open on demand without losing input focus. Modal titles
+and close buttons stay visible while forms scroll. Consistent spacing/type and
+grouped Build controls retain every existing action. Scene sizing reserves the
+visible inspector width. Desktop layout wrappers preserve the original controls;
+mobile rules are scoped to the embedded view.
+
+24 focused checks, TypeScript, changed TS/TSX lint and production build passed.
+Component/CSS visual QA covers 844x390, 568x320 and keyboard-height 844x180, including
+mission, game choices, long targets, item lists, Build and form save/close. These
+previews mock the renderer; physical-device and actual keyboard acceptance remain
+unverified. No production inventory, memberships or backend behavior changed.
+
+Live build THpcfNfhkEOeJaj9D78_Z at
+/home/ubuntu/findez-world-mobile-experience-20261116/frontend. Guarded seven-file
+overlay preserves 669 unrelated source files. Candidate/live checks: 14 routes,
+40 chunks; public mobile CSS and web/backend/enrichment services verified.
+The existing native app loads this update when World is reopened; no new native
+binary is needed. No push or Vercel preview. Receipt:
+docs/plans/findez-world-mobile-experience-release.json.
+

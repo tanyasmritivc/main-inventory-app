@@ -20,6 +20,6 @@ export function WorldDialog({ title, children, close }: { title: string; childre
     return () => { element?.removeEventListener('keydown', key); before?.focus(); };
   }, [close]);
   return <><div className="world-modal-shield" /><section ref={ref} className="card world-dialog" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-    <button className="x" aria-label="Close" onClick={close}>×</button><h2>{title}</h2>{children}
+    <header className="world-dialog-header"><h2>{title}</h2><button className="x" aria-label="Close" onClick={close}>×</button></header><div className="world-dialog-body">{children}</div>
   </section></>;
 }

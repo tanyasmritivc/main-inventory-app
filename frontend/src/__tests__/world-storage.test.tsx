@@ -36,3 +36,20 @@ test('contents pages bound rendered items, search all records, filter categories
   expect(screen.getByText('No matching items.')).toBeTruthy();
   expect(onPage.mock.lastCall?.[0]).toEqual([]);
 });
+
+test('mobile contents shows items first, keeps pagination separate and exposes filters on demand', () => {
+  const onPage = jest.fn();
+  render(<StorageBrowser embedded group={storageGroups(room).at(-1)!} capped={false} playing onPage={onPage} onItem={jest.fn()} close={jest.fn()} />);
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByRole('button', { name: /Part 0 Parts/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+  const search = screen.getByRole('textbox', { name: 'Search contents' });
+  search.focus();
+  fireEvent.change(search, { target: { value: 'Part 39' } });
+  expect(document.activeElement).toBe(search);
+  expect(onPage.mock.lastCall?.[0]).toEqual(['39']);
+  fireEvent.click(screen.getByRole('button', { name: 'Filter •' }));
+  expect(screen.getByRole('button', { name: /Part 39 Tools/ })).toBeTruthy();
+  expect(screen.getByRole('navigation', { name: 'Contents pages' })).toBeTruthy();
+});

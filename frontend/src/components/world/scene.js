@@ -777,7 +777,7 @@ listen(root, 'keydown', event => {
 function sizeAll() {
   const w = Math.max(1, Math.round(root.clientWidth)), h = Math.max(1, Math.round(root.clientHeight)), dpr = Math.min(devicePixelRatio || 1, 3);
   const embedded = root.hasAttribute('data-embedded');
-  const side = embedded ? (build ? (root.querySelector('.bbar')?.getBoundingClientRect().width || 260) + 12 : 0) : h <= 520 && w >= 600 && build ? 300 : 0, ppu = Math.min((w - side - 24) / roomW, h * .74 / roomH);
+  const side = embedded ? (root.hasAttribute('data-side') ? (root.querySelector('.world-purpose,.world-contents,.card:not(.world-dialog),.bbar')?.getBoundingClientRect().width || 280) + 20 : 0) : h <= 520 && w >= 600 && build ? 300 : 0, ppu = Math.min((w - side - 24) / roomW, h * .74 / roomH);
   Pd = Math.max(1, Math.round(roomW * ppu * dpr / 820));
   cssW = w; cssH = h; const DW = Math.round(w * dpr), DH = Math.round(h * dpr);
   const W = Math.ceil(DW / Pd), H = Math.ceil(DH / Pd);
@@ -828,6 +828,8 @@ function frame(now) {
 }
 controls.addEventListener('change', () => { dirty = true; });
 const observer = new ResizeObserver(sizeAll); observer.observe(root);
+const panelObserver = new MutationObserver(() => { if (!disposed) sizeAll(); });
+if (root.hasAttribute('data-embedded')) panelObserver.observe(root, { attributes: true, attributeFilter: ['data-side'] });
 for (const element of root.querySelectorAll('[data-world-top],[data-world-bottom]')) observer.observe(element);
 listen(document, 'visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { dirty = true; raf = requestAnimationFrame(frame); } });
 sizeAll(); flyTo(0, true); raf = requestAnimationFrame(frame);
@@ -859,7 +861,7 @@ return {
   setFloor(index) { if (!build) return; historyPush(); layout.floor = index; paint(index); changed(); },
   setMuted(value) { muted = value; },
   dispose() {
-    if (disposed) return; disposed = true; cancelAnimationFrame(raf); observer.disconnect(); listeners.forEach(remove => remove()); controls.dispose();
+    if (disposed) return; disposed = true; cancelAnimationFrame(raf); observer.disconnect(); panelObserver.disconnect(); listeners.forEach(remove => remove()); controls.dispose();
     clearScan(); disposeTree(scene); disposeTree(pScene);
     BXC.forEach(geometry => geometry.dispose()); ICO.dispose(); Object.values(mats).forEach(m => m.dispose()); Object.values(basics).forEach(m => m.dispose()); roomMats.forEach(m => m.dispose());
     const texturesToDispose = new Set([GRAD, SKY, wallTex, blockTex, tileTex, bgt, ...textures, ...Object.values(THEME_TEX).flat()]); texturesToDispose.forEach(t => t.dispose());
