@@ -1,3 +1,14 @@
+## November 15 - compact inventory enrichment UI deployed
+
+Web-only compact review layout and inventory error/retry presentation are live.
+Active web: /home/ubuntu/findez-enrichment-ui-20261115/frontend, build
+SS2nsm5wAoylGh3pXe0Dn. Fresh organization-spaces source preserved (512 unchanged
+files); four runtime files overlaid after hash guards. Focused tests, types,
+production build, responsive visual QA and authenticated read-only acceptance
+pass. Original reported load failure was not reproduced; no backend/data changes.
+See docs/plans/inventory-enrichment-ui.md for validation limits and rollback.
+No push; preserve this release when deploying subsequent work.
+
 ## November 15 - inventory intelligence (deployed)
 
 Owner: Codex, `feat/inventory-classification-enrichment`. User explicitly approved

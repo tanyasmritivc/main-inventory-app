@@ -62,3 +62,49 @@ test('quantity alone never activates a home low-stock warning', () => {
   expect(configuredLowStock({ quantity: 1, reorder_enabled: true, reorder_threshold: 2 })).toBe(true);
   expect(configuredLowStock({ quantity: 1, reorder_enabled: true })).toBe(false);
 });
+
+test('empty review hides bulk actions and unnecessary pagination', async () => {
+  request.mockResolvedValue({ ...fixture(), items: [] });
+  render(<InventoryEnrichmentClient />);
+  await screen.findByText('No suggestions yet');
+  expect(screen.queryByLabelText('Select ready on this page')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Approve selected/ })).toBeNull();
+  expect(screen.queryByRole('navigation', { name: 'Suggestion pages' })).toBeNull();
+  expect(screen.getByText(/2:00 AM · America\/Los Angeles/)).toBeTruthy();
+});
+
+test('failed refresh replaces the empty success state with a recoverable error', async () => {
+  request.mockResolvedValueOnce({ ...fixture(), items: [] }).mockRejectedValueOnce(new Error('Unavailable'));
+  render(<InventoryEnrichmentClient />);
+  await screen.findByText('No suggestions yet');
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  await screen.findByText('Suggestions unavailable');
+  expect(screen.queryByText('No suggestions yet')).toBeNull();
+  expect(screen.getByRole('alert')).toBeTruthy();
+});
+
+test('changing the filter keeps its own empty state and resets pagination', async () => {
+  request.mockResolvedValue({ ...fixture(), items: [] });
+  render(<InventoryEnrichmentClient />);
+  await screen.findByText('No suggestions yet');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Show suggestions' }), { target: { value: 'image' } });
+  await screen.findByText('No photo suggestions');
+  expect(request).toHaveBeenLastCalledWith('?offset=0&kind=image');
+});
+
+import { InventoryEnrichmentLink, InventoryReadError } from '@/components/site/inventory-enrichment-link';
+
+test('inventory read failure offers retry without claiming the inventory is empty', () => {
+  const retry = jest.fn();
+  const view = render(<InventoryReadError message="Failed to load inventory" loading={false} onRetry={retry} />);
+  expect(screen.getByRole('alert').textContent).toContain('Inventory couldn’t be loaded');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(retry).toHaveBeenCalledTimes(1);
+  view.rerender(<InventoryReadError message="Failed to load inventory" loading onRetry={retry} />);
+  expect((screen.getByRole('button', { name: 'Loading…' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test('compact inventory entry keeps a descriptive accessible link', () => {
+  render(<InventoryEnrichmentLink />);
+  expect(screen.getByRole('link', { name: 'Review photo and classification suggestions' }).getAttribute('href')).toBe('/review/enrichment');
+});

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, ChevronDown, Clock3, RefreshCw, SlidersHorizontal } from "lucide-react";
 import Link from "@/components/site/inventory-link";
 import { ApiError } from "@/lib/api";
 import { useApiSession } from "@/lib/use-api-session";
@@ -80,46 +81,62 @@ export function InventoryEnrichmentClient() {
     finally { setBusy(false); }
   }
   const ready = data?.items.filter(row => row.status === "ready") ?? [];
-  return <main className={styles.page}>
-    <Link href="/review" className="workspace-muted">Back to review</Link>
-    <header className={styles.header}><div><h1>AI Inventory Enrichment</h1><p className="workspace-muted">Real product photos and item classifications, ready for your review.</p></div><button className="workspace-button" onClick={() => void load()} disabled={loading || busy || !accountId}>Refresh</button></header>
-    <p className={styles.help}>New spreadsheet imports are checked overnight. Approve only the suggestions that match your exact item. Existing photos and stock alert settings stay as you set them.</p>
-    {(error || sessionError) && <p role="alert">{error || sessionError}</p>}
-    {notice && <p role="status">{notice}</p>}
-    {data && <>
-      <details className={styles.settings}><summary>Overnight photo settings</summary><p>Start at 2:00 AM ({data.settings.timezone}). Large imports and provider delays can take longer.</p>
-        <label><input type="checkbox" checked={data.settings.images_enabled} disabled={busy || !data.can_edit} onChange={e => void saveSettings(e.target.checked, data.settings.timezone)} /> Suggest photos for new imports</label>
-        <p>Only a product identifier is sent to the photo provider. No generated images.</p>
-        {data.can_edit && <button className="workspace-button" disabled={busy} onClick={() => void saveSettings(data.settings.images_enabled, Intl.DateTimeFormat().resolvedOptions().timeZone)}>Use my time zone</button>}
-      </details>
-      <nav className={styles.toolbar} aria-label="Suggestion filters">
-        <label>Show <select value={kind} disabled={busy} onChange={e => { setKind(e.target.value); setOffset(0); }}><option value="all">All suggestions</option><option value="image">Product photos</option><option value="classification">Classifications</option></select></label>
-        {data.can_edit && <><label><input type="checkbox" checked={ready.length > 0 && ready.every(row => selected.includes(row.id))} disabled={!ready.length || busy || loading} onChange={e => setSelected(e.target.checked ? ready.map(row => row.id) : [])} /> Select ready on this page</label><button className="workspace-button" disabled={!selected.length || busy || loading} onClick={() => void decide(selected, "approve")}>Approve selected ({selected.length})</button><button className="workspace-button" disabled={!selected.length || busy || loading} onClick={() => void decide(selected, "reject")}>Reject selected</button></>}
-      </nav>
-      {!data.can_edit && <p className="workspace-muted">View only. An inventory editor can approve suggestions.</p>}
-    </>}
-    {loading || sessionLoading ? <p role="status">Loading suggestions...</p> : data && <>
-      {!data.items.length && <section className={styles.empty}><h2>All caught up</h2><p>New imports will appear here. You can also change an item’s classification or upload a photo from its details.</p><Link className="workspace-button" href="/inventory">Open inventory</Link></section>}
-      <div className={styles.grid}>{data.items.map(row => <article className={styles.card} key={row.id}>
-        {row.kind === "image" && row.status === "ready" && row.has_preview && <Photo id={row.id} name={row.name} />}
-        <div className={styles.body}><div className={styles.cardHeader}><small>{row.kind === "image" ? "Product photo" : "Classification"}</small>{row.status === "ready" && data.can_edit && <label><input type="checkbox" aria-label={`Select ${row.name} ${row.kind}`} checked={selected.includes(row.id)} disabled={busy} onChange={e => setSelected(current => e.target.checked ? [...current, row.id] : current.filter(id => id !== row.id))} /> Select</label>}</div>
-          <h2>{row.name || "Unnamed item"}</h2>
-          {row.kind === "classification" && row.result.role && <p className={styles.role}>{inventoryRoles[row.result.role]}</p>}
-          {row.result.product_name && <p>{row.result.product_name}</p>}
-          {row.result.confidence && <p className="workspace-muted">{row.result.confidence} confidence{row.result.match_basis ? ` · ${row.result.match_basis.replaceAll("_", " ")}` : ""}</p>}
-          {row.status === "queued" && <p className="workspace-muted">Scheduled {new Date(row.due_at).toLocaleString()}</p>}
-          {row.status === "processing" && <p role="status">Preparing suggestion...</p>}
-          {row.result.reason && <p className="workspace-muted">{row.result.reason}</p>}
-          {row.kind === "classification" && <p className="workspace-muted">Classification does not enable alerts. Set a minimum in Restock if needed.</p>}
-          {row.result.source_url?.startsWith("https://") && <a href={row.result.source_url} target="_blank" rel="noopener noreferrer">View product source</a>}
-          <div className={styles.actions}>
-            {data.can_edit && row.status === "ready" && <><button className="workspace-button workspace-button-primary" disabled={busy} onClick={() => void decide([row.id], "approve")}>Approve</button><button className="workspace-button" disabled={busy} onClick={() => void decide([row.id], "reject")}>Reject</button></>}
-            {data.can_edit && ["no_match", "failed"].includes(row.status) && <button className="workspace-button" disabled={busy} onClick={() => void decide([row.id], "retry")}>Retry</button>}
-            <Link className="workspace-button" href={`/inventory?item=${encodeURIComponent(row.item_id)}`}>{data.can_edit ? row.kind === "image" ? "Upload my photo" : "Change classification" : "View item"}</Link>
+  const hasItems = !!data?.items.length;
+  const hasPages = offset > 0 || data?.next_offset != null;
+  return <section className={styles.page} aria-label="AI Inventory Enrichment">
+    <Link href="/inventory" className={styles.back}><ArrowLeft size={14} aria-hidden="true" /> Back to inventory</Link>
+    <header className={styles.header}>
+      <div><h1>AI Inventory Enrichment</h1><p>Review suggested photos and classifications before they’re saved.</p></div>
+      <button className={styles.button} onClick={() => void load()} disabled={loading || busy || !accountId}><RefreshCw size={14} aria-hidden="true" /> Refresh</button>
+    </header>
+    {(error || sessionError) && <div className={styles.message} role="alert">{error || sessionError}</div>}
+    {notice && <div className={styles.message} role="status">{notice}</div>}
+    {data && <details className={styles.settings}>
+      <summary><Clock3 size={16} aria-hidden="true" /><span>Overnight photos</span><span className={styles.schedule}>{data.settings.images_enabled ? `2:00 AM · ${data.settings.timezone.replaceAll("_", " ")}` : "Paused"}</span><span className={styles.settingsLabel}><SlidersHorizontal size={14} aria-hidden="true" /> Settings<ChevronDown size={14} className={styles.chevron} aria-hidden="true" /></span></summary>
+      <div className={styles.settingsBody}>
+        <div><label><input type="checkbox" checked={data.settings.images_enabled} disabled={busy || !data.can_edit} onChange={e => void saveSettings(e.target.checked, data.settings.timezone)} /> Suggest photos for new imports</label><p>Real product photos only. Large imports may take longer.</p></div>
+        <div><p>Time zone: {data.settings.timezone.replaceAll("_", " ")}</p>{data.can_edit && <button className={styles.button} disabled={busy} onClick={() => void saveSettings(data.settings.images_enabled, Intl.DateTimeFormat().resolvedOptions().timeZone)}>Use my time zone</button>}</div>
+        <p className={styles.privacy}>Only product identifiers are sent to the photo provider. Existing photos and stock alert settings stay unchanged.</p>
+      </div>
+    </details>}
+    <div className={styles.review} aria-busy={loading || sessionLoading}>
+      <div className={styles.reviewHeader}><h2>Suggestions</h2>
+        {data && <label className={styles.filter}><span className={styles.srOnly}>Show suggestions</span><select aria-label="Show suggestions" value={kind} disabled={busy || loading} onChange={e => { setKind(e.target.value); setOffset(0); }}><option value="all">All suggestions</option><option value="image">Product photos</option><option value="classification">Classifications</option></select></label>}
+      </div>
+      {data?.can_edit && ready.length > 0 && !error && <div className={styles.bulk}>
+        <label><input type="checkbox" aria-label="Select ready on this page" checked={ready.every(row => selected.includes(row.id))} disabled={busy || loading} onChange={e => setSelected(e.target.checked ? ready.map(row => row.id) : [])} /> Select ready ({ready.length})</label>
+        {selected.length > 0 && <div className={styles.actions}><button className={`${styles.button} ${styles.primary}`} disabled={busy || loading} onClick={() => void decide(selected, "approve")}>Approve selected ({selected.length})</button><button className={styles.button} disabled={busy || loading} onClick={() => void decide(selected, "reject")}>Reject selected</button></div>}
+      </div>}
+      {data && !data.can_edit && <p className={styles.viewer}>View only. An inventory editor can approve suggestions.</p>}
+      {loading || sessionLoading ? <div className={styles.empty} role="status"><p>Loading suggestions…</p></div> : error || sessionError ? <div className={styles.empty}><h3>Suggestions unavailable</h3><p>Refresh to try again. Your saved items haven’t changed.</p></div> : data && <>
+        {!hasItems && <div className={styles.empty}>
+          <span className={styles.emptyIcon}><Check size={20} aria-hidden="true" /></span>
+          <h3>{offset > 0 ? "No more suggestions" : kind === "all" ? "No suggestions yet" : kind === "image" ? "No photo suggestions" : "No classification suggestions"}</h3>
+          <p>{offset > 0 ? "Go to the previous page to review earlier suggestions." : "Suggestions from new items appear here. Photos from new spreadsheet imports are checked overnight."}</p>
+          {offset === 0 && <Link className={styles.button} href="/inventory">Open inventory</Link>}
+        </div>}
+        {hasItems && <div className={styles.grid}>{data.items.map(row => <article className={styles.card} key={row.id}>
+          {row.kind === "image" && row.status === "ready" && row.has_preview && <Photo id={row.id} name={row.name} />}
+          <div className={styles.body}>
+            <div className={styles.cardHeader}><span>{row.kind === "image" ? "Product photo" : "Classification"}</span><span className={styles.badge}>{({ ready: "Ready to review", queued: "Scheduled", processing: "Processing", no_match: "No match", failed: "Try again" } as Record<string, string>)[row.status] ?? row.status.replaceAll("_", " ")}</span></div>
+            <h3>{row.name || "Unnamed item"}</h3>
+            {row.kind === "classification" && row.result.role && <p className={styles.role}>{inventoryRoles[row.result.role]}</p>}
+            {row.result.product_name && <p>{row.result.product_name}</p>}
+            {row.result.confidence && <p className={styles.muted}>{row.result.confidence} confidence{row.result.match_basis ? ` · ${row.result.match_basis.replaceAll("_", " ")}` : ""}</p>}
+            {row.status === "queued" && <p className={styles.muted}>Scheduled {new Date(row.due_at).toLocaleString()}</p>}
+            {row.status === "processing" && <p role="status">Preparing suggestion…</p>}
+            {row.result.reason && <p className={styles.muted}>{row.result.reason}</p>}
+            {row.result.source_url?.startsWith("https://") && <a className={styles.source} href={row.result.source_url} target="_blank" rel="noopener noreferrer">View product source ↗</a>}
+            <div className={styles.actions}>
+              {data.can_edit && row.status === "ready" && <><label className={styles.selection}><input type="checkbox" aria-label={`Select ${row.name} ${row.kind}`} checked={selected.includes(row.id)} disabled={busy} onChange={e => setSelected(current => e.target.checked ? [...current, row.id] : current.filter(id => id !== row.id))} /><span className={styles.srOnly}>Select suggestion</span></label><button className={`${styles.button} ${styles.primary}`} disabled={busy} onClick={() => void decide([row.id], "approve")}>Approve</button><button className={styles.button} disabled={busy} onClick={() => void decide([row.id], "reject")}>Reject</button></>}
+              {data.can_edit && ["no_match", "failed"].includes(row.status) && <button className={styles.button} disabled={busy} onClick={() => void decide([row.id], "retry")}>Retry</button>}
+              <Link className={styles.textLink} href={`/inventory?item=${encodeURIComponent(row.item_id)}`}>{data.can_edit ? row.kind === "image" ? "Upload my photo" : "Change classification" : "View item"}</Link>
+            </div>
           </div>
-        </div>
-      </article>)}</div>
-      <div className={styles.toolbar}><button className="workspace-button" disabled={offset === 0 || busy} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><span>Page {Math.floor(offset / 20) + 1}</span><button className="workspace-button" disabled={data.next_offset === null || busy} onClick={() => setOffset(data.next_offset ?? offset)}>Next</button></div>
-    </>}
-  </main>;
+        </article>)}</div>}
+        {hasPages && <nav className={styles.pagination} aria-label="Suggestion pages"><button className={styles.button} disabled={offset === 0 || busy || loading} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><span>Page {Math.floor(offset / 20) + 1}</span><button className={styles.button} disabled={data.next_offset === null || busy || loading} onClick={() => setOffset(data.next_offset ?? offset)}>Next</button></nav>}
+      </>}
+    </div>
+    <p className={styles.footer}>Only approved suggestions are saved. Classification does not enable alerts.</p>
+  </section>;
 }
