@@ -1,3 +1,12 @@
+## November 15 - one font family across the website
+
+User explicitly requests the same font on all pages. Use bundled Inter for
+headings, body, controls, navigation, dialogs and AI replies on every web route.
+Keep semantic code/pre/kbd/samp monospace, and preserve component sizes/weights.
+This supersedes older web-specific display/system/Source Sans family exceptions.
+The global named-layer policy prevents legacy component rules or route CSS order
+from reintroducing mismatches. Native fonts are unaffected.
+
 ## November 15 - inventory meaning and reviewed real photos
 
 User chose real product photos only for AI Inventory Enrichment. No generated

@@ -1560,3 +1560,25 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
   .label-toolbar { align-items: stretch; flex-direction: column; padding-bottom: 10px; }.label-toolbar .product-input { max-width: none; }
   .team-title-row { max-width: calc(100% - 90px); }.app-frame .team-title-select { min-width: 0; max-width: 100%; }
 }
+
+/* One website typeface, including portals and route-specific legacy styles.
+   Keep this policy in a named layer: important layer rules outrank unlayered
+   legacy/inline font declarations regardless of route CSS loading order.
+   Only family changes; sizes, weights, spacing and responsive layouts remain
+   owned by their components. Code samples retain semantic monospace. */
+@layer findez-typography {
+  :root {
+    --font-ui: var(--font-app-inter, var(--font-inter, Arial)), Arial, sans-serif;
+    --font-ui-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body,
+  body * {
+    font-family: var(--font-ui) !important;
+  }
+
+  body :is(code, pre, kbd, samp),
+  body :is(code, pre, kbd, samp) * {
+    font-family: var(--font-ui-code) !important;
+  }
+}

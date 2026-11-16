@@ -1,3 +1,13 @@
+## November 15 - website font unification deployed
+
+All web routes use existing Inter for visible text; semantic code stays monospace.
+Sizes/weights/layout preserved. Active web release:
+/home/ubuntu/findez-font-unification-20261115/frontend (build yml4eiXi8IkeY3rF6aTpV).
+Single globals.css overlay on fresh production source; 514 unrelated files
+preserved. 335 local tests, TypeScript, production build and browser cascade/live
+visual checks pass. No backend/data/native changes. See
+docs/plans/web-font-unification.md for exact receipt and rollback. No push.
+
 ## November 15 - compact inventory enrichment UI deployed
 
 Web-only compact review layout and inventory error/retry presentation are live.
