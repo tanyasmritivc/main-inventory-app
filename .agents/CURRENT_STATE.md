@@ -1,3 +1,21 @@
+## November 16 — Mobile World header and bottom dock
+
+Removed the mobile header gradient that produced a hard horizontal edge across
+the room, and removed the footer-wide fade. The bottom tools now sit in a centered
+500px maximum-width dock with balanced button proportions; long Space names
+truncate without hiding Storage, Search or Add. All controls retain 44px minimum
+touch height. Extra header clearance avoids the native close button covering the
+FIND label. This is an embedded-only CSS change; no inventory or native changes.
+
+Twelve existing client tests and production build passed. Actual component/CSS
+previews checked at 844x390 and 568x320, with the final small-phone dock fully
+visible. Renderer is mocked in those previews; physical-device acceptance remains
+unverified. Live build Ep3l7TEwuK-JdO8TcBA9k at
+/home/ubuntu/findez-world-mobile-dock-20261116/frontend preserves 675 unrelated
+source files. Candidate/live checks cover 14 routes and 40 chunks; public CSS and
+all three app services verified. Reopen World to load the change. No new binary,
+Git push or Vercel preview. Receipt: docs/plans/findez-world-mobile-dock-release.json.
+
 ## November 16 — Compact mobile World popups
 
 Embedded World dialogs are centered and content-sized, capped at 480px wide
