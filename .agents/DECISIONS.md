@@ -1,3 +1,13 @@
+## November 15 — Organisations and Spaces
+
+The requested product hierarchy is Organisations -> Spaces. Existing organisation,
+team and inventory membership rows and roles remain intact. Organisation membership
+provides a viewer floor for every Space; it does not grant editing. Standalone
+teams become organisations without combining their rosters. Personal is an
+organisation, with the existing personal world/history alias retained. Legacy
+container IDs remain internal compatibility storage for items, files and old links.
+Never delete those containers as a hierarchy migration or re-enrol existing users.
+
 ## Keep a crawlable raster website favicon (2026-10-18)
 
 Use stable PNG/ICO website icon URLs with the existing approved app mark. Keep

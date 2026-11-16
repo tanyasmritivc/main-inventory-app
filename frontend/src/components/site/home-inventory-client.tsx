@@ -13,7 +13,6 @@ import sheetStyles from "./imported-spreadsheet.module.css";
 
 import toolbarStyles from "./inventory-toolbar.module.css";
 import { activeInventory, assertInventory, canDeleteSpace, canEditInventory } from "@/lib/inventory-selection";
-import { MoveSpaceInventory } from "@/components/site/move-space-inventory";
 import { useInventoryRouter } from "@/components/site/inventory-link";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -269,7 +268,6 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
   const [createSpaceLoading, setCreateSpaceLoading] = useState(false);
   const [newSpaceName, setNewSpaceName] = useState('');
   const canEdit = canEditInventory();
-  const [movingSpace, setMovingSpace] = useState<Space | null>(null);
   const [joinSpaceOpen, setJoinSpaceOpen] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joinSpaceError, setJoinSpaceError] = useState<string | null>(null);
@@ -961,7 +959,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
         <div>
           {selectedSpace && !viewingSharedSpace && (          <button
             type="button"
-            onClick={() => { const selected=activeInventory(); if(selected){router.push(worldHref(selected.workspace.organization_id || 'personal','spaces'));return;} setSelectedSpace(null); setViewingSharedSpace(null); setCategoryFilter(''); setQuery(''); }}
+            onClick={() => { const selected=activeInventory(); if(selected){router.push(worldHref(selected.workspace.world_key || selected.workspace.organization_id || 'personal','spaces'));return;} setSelectedSpace(null); setViewingSharedSpace(null); setCategoryFilter(''); setQuery(''); }}
             style={{ fontSize: 13, color: 'var(--text-secondary)', background: 'transparent', border: 'none', cursor: 'pointer', letterSpacing: '-0.01em', marginBottom: 20, padding: 0, fontFamily: FONT }}
           >
             ← My Spaces
@@ -1521,7 +1519,6 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" side="top">
                         <DropdownMenuItem onSelect={() => void onRenameSpace(spaceObj)}>Rename space</DropdownMenuItem>
-                        {activeInventory() && <DropdownMenuItem onSelect={() => setMovingSpace(spaceObj)}>Move to inventory</DropdownMenuItem>}
                         <DropdownMenuSeparator />
                         {canDeleteSpace() && <DropdownMenuItem variant="destructive" onSelect={() => void onDeleteSpace(spaceObj)}>Delete space</DropdownMenuItem>}
                       </DropdownMenuContent>
@@ -1625,7 +1622,6 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
 
       {/* ── Dialogs ───────────────────────────────────────────────────────── */}
 
-      {movingSpace && <MoveSpaceInventory space={movingSpace} onClose={() => setMovingSpace(null)} onMoved={() => { setMovingSpace(null); setSelectedSpace(null); void refreshAll(); }} />}
       {/* New Space */}
       <Dialog open={createSpaceOpen} onOpenChange={(open) => { setCreateSpaceOpen(open); if (!open) { setCreateSpaceError(null); setNewSpaceName(''); } }}>
         <DialogContent className="findez-form-dialog" style={{ maxWidth: 560 }}>

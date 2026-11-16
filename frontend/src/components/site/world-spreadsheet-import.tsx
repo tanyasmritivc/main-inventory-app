@@ -35,7 +35,7 @@ function ScopedSpreadsheetImport({file, accountId, worldId, onClose}: Props) {
     <DialogDescription>{destination ? `Save to ${destination.name}` : "Choose a Space for your items."}</DialogDescription>
     {error && <p role="alert">{error}</p>}
     {!destination && <div>{!inventories && !error && <p role="status">Loading Spaces...</p>}
-      {inventories?.map(i => <section key={i.inventory_id}><h3>{i.name}</h3>{i.spaces.map(s =>
+      {inventories?.map(i => <section key={i.inventory_id}>{i.spaces.map(s =>
         <button className="button-secondary" key={s.id} onClick={() => setDestination({inventoryId: i.inventory_id, spaceId: s.id, name: s.name})}>{s.name}</button>)}</section>)}
       {inventories && !inventories.some(i => i.spaces.length) && <p>Create a Space before importing.</p>}
     </div>}
