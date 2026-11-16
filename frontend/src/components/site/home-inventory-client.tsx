@@ -1,4 +1,6 @@
 "use client";
+import { InventoryEnrichmentLink, InventoryReadError } from "./inventory-enrichment-link";
+import { intelligenceEnabled } from "@/lib/inventory-intelligence";
 import { PhotoScanHint } from "./photo-scan-hint";
 import { SpaceExtraction } from "./space-extraction";
 import { SpaceInfoLine } from "./web-refresh-ui";
@@ -255,6 +257,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
   const [categoryFilter, setCategoryFilter] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inventoryReadError, setInventoryReadError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const [spaceCapture, setSpaceCapture] = useState<{file: File; inventoryId: string; worldId: string; spaceId: string; spaceName: string}>();
@@ -367,9 +370,10 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
       const q = (queryOverride ?? query).trim();
       const res = await searchItems({ token: t, query: q });
       setItems(res?.items ?? []);
+      setInventoryReadError(null);
       if (!q) { setAllItems(res?.items ?? []); adoptRestock((res?.items ?? []).map(item => item.item_id)); }
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Failed to load inventory'));
+      setInventoryReadError(errorMessage(err, 'Failed to load inventory'));
     } finally {
       setLoading(false);
     }
@@ -392,12 +396,13 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
 
         if (!active) return;
         if (itemsResult.status === 'fulfilled') {
+          setInventoryReadError(null);
           adoptRestock((itemsResult.value?.items ?? []).map(item => item.item_id));
           setAllItems(itemsResult.value?.items ?? []);
           setItems(itemsResult.value?.items ?? []);
         } else {
           console.error('[init] searchItems failed:', itemsResult.reason);
-          setError(errorMessage(itemsResult.reason, 'Failed to load inventory'));
+          setInventoryReadError(errorMessage(itemsResult.reason, 'Failed to load inventory'));
         }
 
         if (spacesResult.status === 'fulfilled') {
@@ -965,7 +970,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
             ← My Spaces
           </button>)}
           <h1>{viewingSharedSpace?.spaceName ?? (selectedSpace ? selectedSpace : props.mode === 'home' ? 'Home' : props.mode === 'spaces' ? 'Spaces' : 'Items')}</h1>
-          {selectedSpace && <div className="refresh-space-summary"><p>{(itemsBySpace[selectedSpace] ?? []).length} items</p><SpaceInfoLine
+          {selectedSpace && !loading && !inventoryReadError && <div className="refresh-space-summary"><p>{(itemsBySpace[selectedSpace] ?? []).length} items</p><SpaceInfoLine
             units={(itemsBySpace[selectedSpace] ?? []).reduce((sum, item) => sum + item.quantity, 0)}
             low={(itemsBySpace[selectedSpace] ?? []).filter(item => needsBuying(restock.plan[item.item_id], item.quantity)).length}
             addedAt={(itemsBySpace[selectedSpace] ?? []).map(item => item.created_at).filter(Boolean).sort()[0]}
@@ -1029,10 +1034,11 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
         </div>
       )}
 
+      {inventoryReadError && <InventoryReadError message={inventoryReadError} loading={loading} onRetry={() => void load()} />}
       {error ? <p style={{ fontSize: 13, color: 'var(--danger-ink)', marginBottom: 12 }}>{error}</p> : null}
       {success ? <p role="status" style={{ fontSize: 13, color: 'var(--success-ink)', marginBottom: 12 }}>{success}</p> : null}
 
-      {!selectedSpace && props.mode !== 'home' && !showInventoryTable && initSettled && !loading && (
+      {!selectedSpace && props.mode !== 'home' && !showInventoryTable && initSettled && !loading && !inventoryReadError && (
         <InventoryStats items={allItems} spaces={spaces} lowStock={lowStockCount} />
       )}
 
@@ -1308,6 +1314,8 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
             </p>}
           </>}
           {canEdit && <PhotoScanHint />}
+          {intelligenceEnabled && <InventoryEnrichmentLink />}
+
           {/* Space search + category pills */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
             <input
@@ -1336,7 +1344,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
           </div>
 
           {/* Items table */}
-          {visibleItems.length === 0 && !loading ? (
+          {inventoryReadError && visibleItems.length === 0 ? null : visibleItems.length === 0 && !loading ? (
             <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--light-panel)', borderRadius: 12, border: '1px dashed var(--light-line-strong)' }}>
               <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 4px' }}>{query.trim() || categoryFilter ? 'No matching items in this Space' : 'No items in this space yet'}</p>
               {query.trim() || categoryFilter ? <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>Try another search or clear the filters.</p> : canEdit && <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>Use the toolbar above to add items</p>}
