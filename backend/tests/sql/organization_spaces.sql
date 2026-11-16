@@ -92,6 +92,8 @@ BEGIN
 END $$;
 DO $$ DECLARE a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); personal uuid; org uuid; saved jsonb; sid uuid; inv uuid; denied boolean;
 BEGIN
+ PERFORM set_config('request.headers','{}',true);
+ PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
  INSERT INTO auth.users(id,email,email_confirmed_at) VALUES(a,a||'@example.invalid',now()),(b,b||'@example.invalid',now());
  personal:=findez_ensure_personal_organization(a);
  PERFORM findez_create_organization_space(a,personal,'Private Space',jsonb_build_object(a,NULL));

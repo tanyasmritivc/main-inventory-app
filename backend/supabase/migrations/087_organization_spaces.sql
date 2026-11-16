@@ -159,7 +159,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.findez_create_organization_space(p_actor uuid,p_organization uuid,p_name text,p_space_limits jsonb DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE org public.app_organizations; inv public.app_inventories; saved public.spaces; space_limit integer; compatibility_team uuid;
+DECLARE org public.app_organizations; inv public.app_inventories; saved public.spaces; space_limit integer; compatibility_team uuid; prior_headers text; prior_claims text;
 BEGIN
  IF NOT public.findez_actor_active(p_actor) OR p_name IS NULL OR length(btrim(p_name)) NOT BETWEEN 1 AND 100 THEN RAISE insufficient_privilege; END IF;
  SELECT * INTO org FROM public.app_organizations WHERE organization_id=p_organization FOR UPDATE;
@@ -177,11 +177,16 @@ BEGIN
   IF NOT EXISTS(SELECT 1 FROM public.app_personal_organizations WHERE organization_id=p_organization) THEN
    -- Keep shared ownership/account-deletion custody on its established internal
    -- team path. This container never appears as another level in the product.
+   prior_headers:=current_setting('request.headers',true); prior_claims:=current_setting('request.jwt.claims',true);
+   PERFORM set_config('request.headers','{}',true);
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
    INSERT INTO public.teams(name,owner_user_id,program,custom_category,join_code,organization_id)
-    VALUES('Organisation '||p_organization::text,org.owner_user_id,'custom','Project',upper(substr(replace(gen_random_uuid()::text,'-',''),1,6)),p_organization)
+    VALUES('Organisation '||p_organization::text,org.owner_user_id,'custom','Project',public.findez_workspace_join_code(),p_organization)
     RETURNING team_id INTO compatibility_team;
    INSERT INTO public.team_memberships(team_id,user_id,role) VALUES(compatibility_team,org.owner_user_id,'owner');
    SELECT * INTO inv FROM public.app_inventories WHERE team_id=compatibility_team ORDER BY is_default DESC,inventory_id LIMIT 1;
+   PERFORM set_config('request.headers',coalesce(prior_headers,''),true);
+   PERFORM set_config('request.jwt.claims',coalesce(prior_claims,''),true);
   END IF;
   IF inv.inventory_id IS NULL THEN
    INSERT INTO public.app_inventories(owner_user_id,created_by_user_id,name,organization_id,team_id,access_mode)
@@ -275,10 +280,16 @@ NOTIFY pgrst,'reload schema';
 
 -- Direct authenticated reads use the same organization membership floor.
 -- Private conversations and personal notes retain their existing policies.
+CREATE OR REPLACE FUNCTION public.findez_organization_space_read(p_inventory uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT public.findez_inventory_role(p_inventory,auth.uid()) IS NOT NULL
+$$;
+REVOKE ALL ON FUNCTION public.findez_organization_space_read(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.findez_organization_space_read(uuid) TO authenticated;
 DO $$ DECLARE resource text; BEGIN
  FOREACH resource IN ARRAY ARRAY['spaces','items','bins'] LOOP
   EXECUTE format('DROP POLICY IF EXISTS organization_member_read ON public.%I',resource);
-  EXECUTE format('CREATE POLICY organization_member_read ON public.%I FOR SELECT TO authenticated USING (public.findez_inventory_role(inventory_id,auth.uid()) IS NOT NULL)',resource);
+  EXECUTE format('CREATE POLICY organization_member_read ON public.%I FOR SELECT TO authenticated USING (public.findez_organization_space_read(inventory_id))',resource);
  END LOOP;
 END $$;
 
