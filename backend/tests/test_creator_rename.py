@@ -22,6 +22,9 @@ def organization(db):
 def test_org_and_workspace_owners_rename_only_the_name(api):
     client, db = api
     org = organization(db)
+    # The organization guard reads this existing table without changing records.
+    # Initialize the fake's lazy table before taking the preservation snapshot.
+    db.rows['app_personal_organizations'] = []
     before = deepcopy(db.rows)
     for path, name in [(f'/organizations/{org}', 'Acme Company'), (f'/inventory-workspaces/{TEAM}', 'October Client')]:
         response = client.patch(path, json={'name': f'  {name}  ', 'owner_user_id': OTHER})

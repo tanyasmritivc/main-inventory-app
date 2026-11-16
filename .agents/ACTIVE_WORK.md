@@ -1,3 +1,16 @@
+## November 16 - FindEZ World backend deployed; web/mobile next
+
+Owner: this task, feat/findez-world-backend. Migration 088 and API are live.
+World is a visual projection of canonical Spaces/items/bins; Showcase deferred.
+All 64 users, 25 Spaces, 2,294 items and existing memberships/roles/functions/
+policies preserved. 183 unrelated API source files preserved. Public API and DB
+health pass; anonymous World requests denied. Backend tests: 1,717 plus ten
+subtests; fresh live-source candidate: 49; disposable SQL/concurrency checks pass.
+Live selected-account read contracts pass. Live mutation probes rolled back and
+preserved stock. See docs/findez-world/IMPLEMENTATION.md and backend-release.json.
+Current web changed independently to findez-cad-downloads-20261115/frontend;
+preserve that latest source when building World. No web/mobile World deployment yet.
+
 ## November 15 — Organisation/Space backend and web deployed
 
 User explicitly authorized “deploy”, including migration 087. Final deployment:

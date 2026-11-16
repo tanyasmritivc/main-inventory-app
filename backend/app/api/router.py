@@ -93,3 +93,6 @@ api_router.include_router(world_chat_router)
 
 from app.api.routes.personalization import router as personalization_router
 api_router.include_router(personalization_router)
+
+from app.api.routes.world_game import router as world_game_router
+api_router.include_router(world_game_router)

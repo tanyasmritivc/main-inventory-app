@@ -1,3 +1,13 @@
+## November 16 - World reuses canonical inventory
+
+User decision: World is a new visual experience for the existing FindEZ inventory.
+Keep items.location as its Space/location. Reuse spaces.id, items.item_id and
+bins.id; never create duplicate Spaces for rendering. Separate storage areas and
+item-area associations are World metadata. Existing items.bin_id remains the
+canonical bin. World placements cannot change quantity, identity or Space.
+Showcase is deferred entirely: no submission, approval, public gallery or new
+platform-admin permission. Explicit private share links remain in scope.
+
 ## November 15 — Organisations and Spaces
 
 The requested product hierarchy is Organisations -> Spaces. Existing organisation,
