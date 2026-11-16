@@ -1,0 +1,25 @@
+{
+  "deployed": true,
+  "health": true,
+  "database_health": true,
+  "preserved_existing_app_files": 183,
+  "files": {
+    "app/services/world_rules.py": "4777e2187f6aeafc8968684cb3d7266716d73650292a266ef6640764e0350798",
+    "app/schemas/world_game.py": "68075288c97115194b2c41fd891674e35366b99e717a80f44ffedf699497ab6f",
+    "app/services/world_game.py": "cd8ff616eb2f01a9754cb17db5f990ee934765f235298154d7cd6467ba403e12",
+    "app/api/routes/world_game.py": "bfd39cc32ff79061c54f12b5d6d6fce80a376e9e45db16d7e13e69065abff5af",
+    "app/api/router.py": "fae13f62a49a5b766277e1483513e3118547a08e5a57e61eaa6561bc8738b8f7",
+    "supabase/migrations/088_world_game.sql": "6a5752820203913c031ae988ba8e4009dbb9fa4707c24d1ae65c8a7ec324359a"
+  },
+  "migration_applied": true,
+  "existing_data_preserved": true,
+  "people": 64,
+  "spaces": 25,
+  "items": 2294,
+  "backend_tests": 1717,
+  "candidate_tests": 49,
+  "sql_concurrency_passed": true,
+  "live_transaction_probes_rolled_back": true,
+  "web_delivered": false,
+  "mobile_delivered": false
+}

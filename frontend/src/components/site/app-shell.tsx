@@ -50,6 +50,7 @@ import { ContextChat, hasContextChat } from "./context-chat";
 import { FoundingAccessProvider, FoundingBanner } from "@/components/founding-access/founding-access";
 
 import { SessionLocation } from "./session-location";
+import { WorldInvitation } from "@/components/world/world-invitation";
 
 const PENDING_SIGNUP_PROFILE_KEY = "findez_pending_signup_profile";
 
@@ -455,6 +456,7 @@ export function AppShell({
             </nav>
           )}
           <div className="app-topbar-spacer" />
+          <Link className="app-command-trigger" style={{ width: "auto", minWidth: "max-content", padding: "0 10px", fontSize: 12 }} href="/world">World</Link>
           <button
             className="app-command-trigger"
             aria-label="Go to a page"
@@ -473,6 +475,7 @@ export function AppShell({
             avatarUrl={avatarUrl}
           />
         </header>
+        {userId && <WorldInvitation key={userId} accountId={userId} worldId={pathname.match(/^\/worlds\/([^/]+)/)?.[1] || "personal"} />}
         <main id="app-main" className="app-main" tabIndex={-1}>
           <div className="app-content">{children}</div>
         </main>

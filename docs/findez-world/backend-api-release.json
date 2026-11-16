@@ -1,0 +1,15 @@
+{
+  "deployed": true,
+  "health": true,
+  "database_health": true,
+  "preserved_existing_app_files": 183,
+  "files": {
+    "app/services/world_rules.py": "4777e2187f6aeafc8968684cb3d7266716d73650292a266ef6640764e0350798",
+    "app/schemas/world_game.py": "68075288c97115194b2c41fd891674e35366b99e717a80f44ffedf699497ab6f",
+    "app/services/world_game.py": "d59ae57ba6718df68acd1333bc9cb4a390a45d564301a9ed7d10a47a125dd43d",
+    "app/api/routes/world_game.py": "bfd39cc32ff79061c54f12b5d6d6fce80a376e9e45db16d7e13e69065abff5af",
+    "app/api/router.py": "fae13f62a49a5b766277e1483513e3118547a08e5a57e61eaa6561bc8738b8f7",
+    "supabase/migrations/088_world_game.sql": "6a5752820203913c031ae988ba8e4009dbb9fa4707c24d1ae65c8a7ec324359a"
+  },
+  "public_storage_geometry": true
+}

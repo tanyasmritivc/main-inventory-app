@@ -1,3 +1,13 @@
+## November 16 - FindEZ World web deployed
+
+World is live at https://www.findez.ai/world. Existing inventory/Space/bin IDs,
+location semantics and memberships are preserved. No public Showcase or platform
+admin. See docs/findez-world/IMPLEMENTATION.md and web-release.json for tests,
+signed-in acceptance and exact rollback. Final candidate overlays five World files
+on the newer Fusion AI production source and preserves its other 667 files.
+Backend migration 088 and API are deployed; mobile beta delivery is in progress in
+findez-org-spaces-mobile. Source commits stay local to avoid Vercel previews.
+
 ## November 15 — Organisation/Space backend and web deployed
 
 User explicitly authorized “deploy”, including migration 087. Final deployment:

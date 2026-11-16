@@ -35,6 +35,7 @@
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.4.0",
     "three": "0.147.0",
+    "three-world": "npm:three@0.160.0",
     "zxing-wasm": "^2.2.4"
   },
   "devDependencies": {

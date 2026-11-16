@@ -1,3 +1,10 @@
+## November 16 - World projects existing inventory
+
+World is an optional visual client of existing Spaces, bins and items. Keep
+items.location as the Space/location. Use separate internal placement metadata;
+never create duplicate Spaces or a second inventory. Showcase, moderation and
+platform-admin permissions are deferred. Preserve memberships and editing rules.
+
 ## November 15 — Organisations and Spaces
 
 The requested product hierarchy is Organisations -> Spaces. Existing organisation,

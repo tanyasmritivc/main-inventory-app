@@ -1,0 +1,35 @@
+{
+  "deployed": true,
+  "build_id": "5GsfqE3XXT7Q-XJp16QHP",
+  "live_path": "/home/ubuntu/findez-world-json-20261116/frontend",
+  "previous_path": "/home/ubuntu/findez-fusion-ai-current-20261115/frontend",
+  "rollback_dropin": "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-world-json.conf",
+  "preserved_files": 667,
+  "changed_files": {
+    "src/components/world/world-client.tsx": "5a208f31cb0d7d5318008cac933bbcd066e64531de847d494dcff1588fe68f7c",
+    "src/components/world/item-form.tsx": "2678f5ae7415ba344db10f3e2d468c33c4544322a885aaca3568d01417838ed3",
+    "src/components/world/share-panel.tsx": "cd1a21a0ef1161ac50e701bba8edcc677175b9638dd86ea34d7faac77f0f4e8c",
+    "src/components/world/storage-form.tsx": "3e7a10575d5599b6da403c1cb2dc2b38bf7e827ab5cf278d6d8be2727aaf4e1d",
+    "src/components/world/world.css": "2fa448100ee9cc33d95dd79f4b0e5639f0d85e261135f803e06a350018f9e7ac"
+  },
+  "checks": {
+    "routes": {
+      "/": 200,
+      "/signin": 200,
+      "/world": 200,
+      "/world?embed=1": 200,
+      "/world/s/invalid": 404,
+      "/world/s/thisisnotarealworldtoken12345": 404,
+      "/cad-intelligence": 200,
+      "/docs/cad": 200,
+      "/worlds/personal": 307,
+      "/inventory": 307,
+      "/settings/profile": 307,
+      "/downloads/findez-fusion-workspace.zip": 200,
+      "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg": 200,
+      "/.well-known/apple-app-site-association": 200
+    },
+    "static_chunks": 39,
+    "world_privacy_headers": true
+  }
+}
