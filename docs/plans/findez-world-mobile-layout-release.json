@@ -1,0 +1,33 @@
+{
+  "deployed": true,
+  "build_id": "fDtG2-4SynhFl-_6-B2nP",
+  "live_path": "/home/ubuntu/findez-world-mobile-landscape-final-20261116/frontend",
+  "previous_path": "/home/ubuntu/findez-world-mobile-landscape-20261116/frontend",
+  "rollback_dropin": "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-world-mobile-landscape.conf",
+  "preserved_files": 671,
+  "changed_files": {
+    "src/components/world/scene.js": "0288053aac6d77093811e361f404ddbdf3daa6ff79289a3065efed09dfc2b575",
+    "src/components/world/world-client.tsx": "61cfb3c4a25de44df21ef06b9b9b9c3b96b008390bfa4b33d7998395ff3096e9",
+    "src/components/world/world.css": "3a3f8984686fd54de4de2101254256a3a552894851fc63799499f8d3d895e6b5"
+  },
+  "checks": {
+    "routes": {
+      "/": 200,
+      "/signin": 200,
+      "/world": 200,
+      "/world?embed=1": 200,
+      "/world/s/invalid": 404,
+      "/world/s/thisisnotarealworldtoken12345": 404,
+      "/cad-intelligence": 200,
+      "/docs/cad": 200,
+      "/worlds/personal": 307,
+      "/inventory": 307,
+      "/settings/profile": 307,
+      "/downloads/findez-fusion-workspace.zip": 200,
+      "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg": 200,
+      "/.well-known/apple-app-site-association": 200
+    },
+    "static_chunks": 39,
+    "world_privacy_headers": true
+  }
+}

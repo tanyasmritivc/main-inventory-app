@@ -18,7 +18,7 @@ import type { SceneCallbacks, ScanFrame, Destination } from './scene';
 import type { Award, Daily, Layout, Progress, Room, Scene, SceneCatalog, SceneSelection, WorldItem } from './types';
 
 type PublicRoom = Pick<Room, 'name' | 'layout' | 'items' | 'capped' | 'storage'>;
-type Panel = 'storage' | 'level' | 'quests' | 'add' | 'games' | 'daily' | 'quiz' | 'result' | 'share' | 'levelup' | 'search' | null;
+type Panel = 'menu' | 'spaces' | 'browse' | 'storage' | 'level' | 'quests' | 'add' | 'games' | 'daily' | 'quiz' | 'result' | 'share' | 'levelup' | 'search' | null;
 type Quiz = { game: 'count' | 'where'; questions: Question[]; index: number; right: number; chosen: string | null; ref: string };
 type Race = { data: Daily; index: number; started: number; penalty: number };
 type Move = { item: WorldItem; destination: Destination; layout: Layout; previous: Layout };
@@ -250,17 +250,22 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   const readyQuests = progress?.quests.filter(q => !q.claimed && q.progress >= q.goal).length || 0;
   const currentQuestion = quiz?.questions[quiz.index];
 
-  return <div className="fz-world" data-embedded={embedded || undefined} ref={root}>
+  const spaceButtons = <>{visibleRooms.map(room => <button className="chip-btn" key={room.id} disabled={!!race || !!move || busy} aria-pressed={selected?.id === room.id} onClick={() => void run(() => chooseRoom(room))}>{room.name}</button>)}
+        {!publicData && rooms.length > 0 && <button className="chip-btn" disabled={!!race || !!move || busy || !catalog} aria-pressed={samples} onClick={() => void run(async () => { const next = (samples ? rooms : sampleRooms)[0]; if (next) await chooseRoom(next); })}>{samples ? 'My spaces' : 'Sample spaces'}</button>}
+      </>;
+
+  return <div className="fz-world" data-embedded={embedded || undefined} data-mode={mode} ref={root}>
     <div id="stage" data-world-stage aria-label="3D inventory world. Tap an object to scan it. Scroll or pinch to zoom." />
     {(loading || !catalog) && !error && <div className="loading" role="status">Building your world...</div>}
     <div className="ui top" data-world-top>
-      <div className="brand"><b>FindEZ World</b><span>how FIND sees your stuff</span></div>
+      <div className="brand"><b>{embedded ? 'FIND world' : 'FindEZ World'}</b><span>how FIND sees your stuff</span></div>
       {!embedded && !publicData && <Link className="world-back" href="/worlds/personal" onClick={e => { if (saveState === 'saving' || move) { e.preventDefault(); void run(async () => { await writer.current?.flush(); if (!move) router.push('/worlds/personal'); }); } }}>Back to FindEZ</Link>}
-      <nav className="modes" aria-label="World mode"><button aria-pressed={mode === 'explore'} onClick={() => { explore(); close(); }}>Explore</button>
+      <nav className="modes" aria-label="World mode"><button aria-pressed={mode === 'explore'} onClick={() => { explore(); close(); if (embedded) { setContents(null); setScan(null); scene.current?.focusItems([], null); } }}>Explore</button>
         {!publicData && <button id="m-challenge" disabled={!!race || !!move} onClick={() => { explore(); openPanel('games'); }}>Find it</button>}
         {selected?.can_edit && !selected.sample && <button id="m-build" disabled={!!race || !!move || saveState === 'error'} aria-pressed={mode === 'build'} onClick={() => { close(); setMode('build'); scene.current?.setMode(true); setBolt('Tap a piece, then tap the floor. Drag to move. R turns, D copies, Delete removes decoration.'); }}>Build</button>}
       </nav>
-      {!publicData && <div className="hud">
+      {embedded && <button className="hb world-mobile-menu" onClick={() => openPanel('menu')}>Menu</button>}
+      {!publicData && !embedded && <div className="hud">
         <button id="bLvl" className="hb" onClick={() => openPanel('level')}>Level {progress?.level || 1}{progress ? ` · ${progress.xp_to_next_level} XP to go${progress.streak ? ` · ${progress.streak} day streak` : ''}` : ''}</button>
         <button id="bQuests" className="hb" onClick={() => openPanel('quests')}>Quests{readyQuests ? ` · ${readyQuests} ready` : ''}</button>
         {selected?.can_edit && <button id="bAdd" className="hb dark" disabled={!!race || !!move || busy} onClick={() => openPanel('add')}>+ Add item</button>}
@@ -269,8 +274,8 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
         <span className="world-save" role="status">{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved' : saveState === 'error' ? 'Not saved' : ''}</span>
       </div>}
       {publicData && <Link className="hb" href="/signup">Make your own on FindEZ</Link>}
-      {selected?.sample && <p className="sample-note">{rooms.length ? 'Sample space. Explore for inspiration.' : 'Save your first space to see your own stuff here.'}</p>}
-      {selected?.capped && <p className="sample-note">Showing the first 400 items. Your full inventory is available in FindEZ.</p>}
+      {!embedded && selected?.sample && <p className="sample-note">{rooms.length ? 'Sample space. Explore for inspiration.' : 'Save your first space to see your own stuff here.'}</p>}
+      {!embedded && selected?.capped && <p className="sample-note">Showing the first 400 items. Your full inventory is available in FindEZ.</p>}
     </div>
     {error && <div className="world-alert" role="alert"><span>{error}</span><button onClick={() => location.reload()}>Reload World</button><button aria-label="Dismiss error" onClick={() => setError('')}>×</button></div>}
     {contentsGroup && !panel && !move && <StorageBrowser key={selected!.id + contentsGroup.key} group={contentsGroup} capped={!!selected?.capped} playing={!!race} onPage={showContentsPage} close={() => { setContents(null); scene.current?.focusItems([], null); }} onItem={item => { if (raceRef.current) { callbacks.current?.onTap(item); } else { setContents(null); scene.current?.scan(item.id); } }} />}
@@ -282,8 +287,8 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     {scanFrame && scan && !panel && !race && <><div className="tag3d" style={{ left: scanFrame.x, top: scanFrame.y - 16 }}>{scanFrame.phase >= 2 && scan.quantity != null ? `${scan.quantity} · ` : ''}{scan.name}</div>{scanFrame.brackets && <div className="world-scan-box" style={scanFrame.box} />}</>}
     {race && <div className={'target' + (wrong ? ' shake' : '')} key={wrong}><span>{race.index + 1}/5</span><b>{race.data.targets[race.index].name}</b><time>{elapsed.toFixed(1)}s</time><button aria-label="End this round" onClick={() => { raceRef.current = null; setRace(null); }}>×</button></div>}
     <div className="ui bottom" data-world-bottom>
-      {mode !== 'build' && <p className="hint">{selected?.sample || publicData ? 'Tap anything to see how FIND sees it.' : 'Open storage to explore its contents. Unplaced items are kept in the tray.'} Scroll or pinch to zoom in.</p>}
-      {groups.length > 0 && <div className="world-storage-rail" aria-label="Storage in this Space"><button className="tb" aria-pressed={!contents && !scan} onClick={() => { setContents(null); setScan(null); scene.current?.focusItems([], null); }}>Room overview</button>{groups.map(group => <button className="tb" key={group.key} disabled={!!move || busy} aria-pressed={contents === group.key} onClick={() => { setScan(null); scene.current?.clearScan(); setContents(group.key); }}><span>{group.name}</span><b>{group.items.length}{selected?.capped ? '+' : ''}</b></button>)}</div>}
+      {!embedded && mode !== 'build' && <p className="hint">{selected?.sample || publicData ? 'Tap anything to see how FIND sees it.' : 'Open storage to explore its contents. Unplaced items are kept in the tray.'} Scroll or pinch to zoom in.</p>}
+      {!embedded && groups.length > 0 && <div className="world-storage-rail" aria-label="Storage in this Space"><button className="tb" aria-pressed={!contents && !scan} onClick={() => { setContents(null); setScan(null); scene.current?.focusItems([], null); }}>Room overview</button>{groups.map(group => <button className="tb" key={group.key} disabled={!!move || busy} aria-pressed={contents === group.key} onClick={() => { setScan(null); scene.current?.clearScan(); setContents(group.key); }}><span>{group.name}</span><b>{group.items.length}{selected?.capped ? '+' : ''}</b></button>)}</div>}
       {mode === 'build' && catalog && <div className="bbar"><div className="btools">
         <button className="tb" onClick={() => { scene.current?.setPlacing(null); setPlacing(null); }}>Cursor</button><button className="tb" onClick={() => scene.current?.undo()}>Undo</button><button className="tb" onClick={() => scene.current?.redo()}>Redo</button>
         <button className="tb" disabled={!selection && !placing} onClick={() => scene.current?.rotate(1)}>Turn</button><button className="tb" disabled={selection?.kind !== 'piece'} onClick={() => scene.current?.duplicate()}>Copy</button><button className="tb" disabled={selection?.kind !== 'piece'} onClick={() => scene.current?.remove()}>Remove</button>
@@ -294,15 +299,34 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
         {!styles && <div className="cats">{catalog.categories.map(([id, name]) => <button className="cat" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>{name}</button>)}</div>}
         <div className="thumbs">{styles ? catalog.themes.map(theme => { const locked = theme.level > (progress?.best_level || 1); return <button className={'thumb' + (locked ? ' locked' : '')} key={theme.id} onClick={() => locked ? setBolt(`Reach level ${theme.level} to unlock ${theme.name}.`) : scene.current?.setFloor(theme.id)}>{theme.image && <img src={theme.image} alt="" />}<span>{theme.name}</span>{locked && <em>Level {theme.level}</em>}</button>; }) : catalog.pieces.filter(p => p.category === category).map(piece => { const level = progress?.rules.locks[piece.id] || 1, locked = level > (progress?.best_level || 1); return <button className={'thumb' + (locked ? ' locked' : '')} key={piece.id} aria-pressed={placing === piece.id} onClick={() => { if (locked) setBolt(`Reach level ${level} to unlock the ${piece.name.toLowerCase()}. Add items and finish quests to get there.`); else { const next = placing === piece.id ? null : piece.id; setPlacing(next); scene.current?.setPlacing(next); } }}>{piece.image && <img src={piece.image} alt="" />}<span>{piece.name}</span>{locked && <em>Level {level}</em>}</button>; })}</div>
       </div></div>}
-      <div className="spaces" aria-label="Spaces">{visibleRooms.map(room => <button className="chip-btn" key={room.id} disabled={!!race || !!move || busy} aria-pressed={selected?.id === room.id} onClick={() => void run(() => chooseRoom(room))}>{room.name}</button>)}
-        {!publicData && rooms.length > 0 && <button className="chip-btn" disabled={!!race || !!move || busy || !catalog} aria-pressed={samples} onClick={() => void run(async () => { const next = (samples ? rooms : sampleRooms)[0]; if (next) await chooseRoom(next); })}>{samples ? 'My spaces' : 'Sample spaces'}</button>}
-      </div>
+      {!embedded && <div className="spaces" aria-label="Spaces">{spaceButtons}</div>}
+      {embedded && <nav className="world-mobile-dock" aria-label="World tools">
+        <button className="tb world-space-picker" disabled={!!race || !!move || busy} onClick={() => openPanel('spaces')} aria-label={`Spaces: ${selected?.name || 'Choose a Space'}`}>{selected?.name || 'Spaces'} ▾</button>
+        <button className="tb" disabled={!groups.length || !!move || busy} onClick={() => openPanel('browse')}>Storage</button>
+        <button className="tb" disabled={!!race || !!move} onClick={() => openPanel('search')}>Search</button>
+        {selected?.can_edit && <button className="tb" disabled={!!race || !!move || busy} onClick={() => openPanel('add')}>+ Item</button>}
+      </nav>}
     </div>
     {bolt && catalog?.bolt && !panel && tour === null && <div className="bolt in" style={{ bottom: mode === 'build' ? 250 : 90 }} aria-live="polite"><img src={catalog.bolt} alt="Bolt" /><div className="say">{bolt}</div></div>}
     {xp && <div className="xpf" key={xp.key} style={{ left: '50%', top: '32%' }}>+{xp.amount} XP</div>}
     {undoMove && <div className="toast">Item moved<button className="tact" disabled={busy} onClick={() => void run(undoMove)}>Undo</button><button className="tact" aria-label="Dismiss" onClick={() => setUndoMove(null)}>×</button></div>}
     {move && <WorldDialog title={`Move ${move.item.name}?`} close={cancelMove}><p>Move to {move.destination?.name || 'no storage area'} in {selected?.name}?</p><div className="row"><button className="btn" disabled={busy} onClick={() => void run(confirmMove)}>Move</button><button className="btn ghost" disabled={busy} onClick={cancelMove}>Cancel</button></div></WorldDialog>}
-    {panel && <WorldDialog title={panel === 'level' ? `Level ${progress?.level || 1}` : panel === 'levelup' ? `Level ${levelAward?.level}!` : panel === 'quests' ? 'Your quests' : panel === 'add' ? 'Add your stuff' : panel === 'games' ? 'Pick a game' : panel === 'daily' ? 'Find it' : panel === 'quiz' ? quiz?.game === 'count' ? 'Count it' : 'Where is it?' : panel === 'storage' ? 'Add storage area' : panel === 'share' ? 'Share your space' : panel === 'search' ? 'Find an item' : result?.title || 'Round complete'} close={dismiss}>
+    {panel && <WorldDialog title={panel === 'menu' ? 'World menu' : panel === 'spaces' ? 'Choose a Space' : panel === 'browse' ? 'Storage in this Space' : panel === 'level' ? `Level ${progress?.level || 1}` : panel === 'levelup' ? `Level ${levelAward?.level}!` : panel === 'quests' ? 'Your quests' : panel === 'add' ? 'Add your stuff' : panel === 'games' ? 'Pick a game' : panel === 'daily' ? 'Find it' : panel === 'quiz' ? quiz?.game === 'count' ? 'Count it' : 'Where is it?' : panel === 'storage' ? 'Add storage area' : panel === 'share' ? 'Share your space' : panel === 'search' ? 'Find an item' : result?.title || 'Round complete'} close={dismiss}>
+      {panel === 'menu' && <div className="world-mobile-actions">
+        <button className="btn ghost" onClick={() => openPanel('level')}>Level {progress?.level || 1} · {progress?.xp || 0} XP</button>
+        <button className="btn ghost" onClick={() => openPanel('quests')}>Quests{readyQuests ? ` · ${readyQuests} ready` : ''}</button>
+        <button className="btn ghost" disabled={!!race || !!move} onClick={() => openPanel('search')}>Find an item</button>
+        {selected?.can_edit && <button className="btn ghost" disabled={!!race || !!move || busy} onClick={() => openPanel('add')}>Add item</button>}
+        <button className="btn ghost" onClick={() => { explore(); close(); setTour(0); }}>Help & tour</button>
+        <button className="btn ghost" aria-pressed={!muted} onClick={() => { setMuted(!muted); scene.current?.setMuted(!muted); }}>{muted ? 'Sound off' : 'Sound on'}</button>
+        {selected?.can_edit && <button className="btn ghost" disabled={!!race || !!move || busy} onClick={() => void run(async () => { await writer.current?.flush(); openPanel('share'); })}>Share Space</button>}
+        <p className="muted">{saveState === 'saving' ? 'Saving...' : saveState === 'error' ? 'Layout not saved. Reload World before making more changes.' : selected?.name}</p>
+      </div>}
+      {panel === 'spaces' && <div className="world-mobile-list">{spaceButtons}</div>}
+      {panel === 'browse' && <div className="world-mobile-list">
+        {selected?.capped && <p>Showing the first 400 records. Your full inventory is available in FindEZ.</p>}
+        {groups.map(group => <button className="btn ghost" key={group.key} onClick={() => { close(); setScan(null); setContents(group.key); }}><b>{group.name}</b><span>{group.items.length}{selected?.capped ? '+' : ''} items</span></button>)}
+      </div>}
       {panel === 'level' && progress && <><p>{progress.xp} XP this season · {progress.xp_to_next_level ? `${progress.xp_to_next_level} XP to the next level` : 'Top level reached'}</p><p className="muted">{progress.season.name} · Lifetime rank {progress.lifetime_rank} · {progress.lifetime_xp} lifetime XP</p><dl className="facts">{Object.entries(progress.rules.xp).map(([kind, amount]) => <div className="world-fact" key={kind}><dt>{kind === 'spot' ? 'Give a new item a spot' : kind}</dt><dd>+{amount} XP</dd></div>)}</dl><p className="muted">Daily limits apply. Repeat scans and retried actions do not award XP again. Unlocked pieces stay yours across seasons.</p></>}
       {panel === 'levelup' && levelAward && <><p>New things to make your space your own.</p><ul>{levelAward.new_unlocks.pieces.map(id => <li key={id}>{catalog?.pieces.find(p => p.id === id)?.name || id}</li>)}{levelAward.new_unlocks.styles.map(id => <li key={id}>{catalog?.themes.find(t => t.id === id)?.name}</li>)}</ul><button className="btn" onClick={() => { close(); if (selected?.can_edit) { setMode('build'); scene.current?.setMode(true); setStyles(true); } }}>See your new pieces</button></>}
       {panel === 'quests' && <ul className="quests">{progress?.quests.map(q => <li key={q.id}><span>{q.title}<br /><em>{q.progress}/{q.goal} · {q.xp} XP</em></span>{q.claimed ? <em>Collected</em> : <button className="btn sm" disabled={busy || q.progress < q.goal} onClick={() => void run(async () => { await showAward(await request<Award>(`/world/quests/${q.id}/claim`, {})); })}>Collect</button>}</li>)}</ul>}

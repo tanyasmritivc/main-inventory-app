@@ -167,3 +167,58 @@ test('Find it refuses a round containing targets from another Space', async () =
   expect(await screen.findByText(/five visible items in this Space/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Let’s find them' })).toBeNull();
 });
+
+test('mobile World keeps features reachable through its compact dock, menu and Space picker', async () => {
+  const mobileRoom = { ...room, layout: structuredClone(layout), item_count: 40, items: Array.from({ length: 40 }, (_, i) => ({ id: `mobile-item-${i}`, name: `Precision workshop component with a long descriptive name ${i + 1}`, category: i % 2 ? 'Tools' : 'Parts', quantity: 25, location: 'Workshop' })) };
+  request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : path === '/world/spaces' ? { spaces: [mobileRoom], scopes: [] } : path.includes('/leaderboard') ? { scores: [] } : path.startsWith('/world/daily?') ? { scope_id: mobileRoom.id, available: true, score: null, targets: mobileRoom.items.slice(0, 5).map(item => ({ ...item, space_id: mobileRoom.id })) } : { revision: 3 });
+  render(<WorldClient accountId="actor" embedded />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  // Optional HTML fixtures use actual component markup/CSS for viewport inspection.
+  const output = (globalThis as { WORLD_VISUAL_OUTPUT?: string }).WORLD_VISUAL_OUTPUT;
+  const capture = (name: string) => {
+    if (!output) return;
+    const fs = jest.requireActual<typeof import('fs')>('fs');
+    fs.mkdirSync(output, { recursive: true });
+    const css = fs.readFileSync('src/components/world/world.css', 'utf8');
+    fs.writeFileSync(`${output}/${name}.html`, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0}:root{--font-world-inter:Arial;--font-world-mono:monospace;--font-world-serif:Georgia}${css}</style></head><body>${document.body.innerHTML}<script>const r=document.querySelector('.fz-world');const size=()=>{r.style.setProperty('--tb',r.querySelector('[data-world-top]').offsetHeight+'px');r.style.setProperty('--bb',r.querySelector('[data-world-bottom]').offsetHeight+'px');};size();new ResizeObserver(size).observe(r);</script></body></html>`);
+  };
+  act(() => callbacks.onReady({ categories: [['furniture', 'Furniture'], ['tools', 'Tools']], pieces: Array.from({ length: 24 }, (_, i) => ({ id: `piece-${i}`, name: `Workbench ${i + 1}`, category: 'furniture', image: '' })), themes: [], bolt: '', samples: [] }));
+  capture('explore');
+  expect(screen.queryByRole('button', { name: /Level/ })).toBeNull();
+  expect(screen.getByRole('navigation', { name: 'World tools' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+  capture('menu');
+  expect(screen.getByRole('button', { name: /Level 1/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Quests' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Help & tour' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Share Space' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Spaces: Workshop' }));
+  capture('spaces');
+  fireEvent.click(screen.getByRole('button', { name: 'Workshop' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
+  capture('storage');
+  fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
+  capture('contents');
+  expect(screen.getByRole('complementary', { name: 'Unplaced items contents' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
+  expect(screen.queryByRole('complementary')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Build' }));
+  capture('build');
+  expect(screen.getByRole('button', { name: 'Storage area' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '+ Item' }));
+  capture('add');
+  expect(screen.getByRole('textbox', { name: 'Name' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
+  fireEvent.click(screen.getByRole('button', { name: /Find it Five things/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Let’s find them' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
+  fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
+  capture('race');
+  expect(screen.getByRole('button', { name: 'End this round' })).toBeTruthy();
+  expect(screen.getByRole('complementary', { name: 'Unplaced items contents' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'End this round' }));
+});

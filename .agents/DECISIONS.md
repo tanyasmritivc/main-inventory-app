@@ -1257,3 +1257,27 @@ permanent deletions but cannot confirm them: the signed-in key owner must review
 the saved impact and type the exact resource name in FindEZ. Expired or changed
 previews require a new request. Chat Space creation requires an explicit named
 request and the selected editable inventory. No submitted mobile app changes.
+
+## November 16 — Mobile World landscape layout
+
+The embedded mobile World now has one compact mode toolbar, a persistent Space/
+Storage/Search/Add dock, a Menu for progress/help/share and scrollable panels.
+Build tools use a bounded right sidebar; renderer fitting accounts for its width.
+Find it target/time/end controls remain beside the open contents panel. Forms and
+panels stay within small landscape and keyboard-height viewports with 16px inputs.
+Regular web World keeps its existing controls and layout. Canonical inventory,
+Spaces, storage and permissions remain unchanged; no backend/data writes.
+
+22 focused tests across five suites, TypeScript and changed-file ESLint passed
+(existing scene warnings only). Actual component/CSS previews inspected at
+844x390, 568x320 and keyboard-height 844x180; Build choices, long-name Find it
+contents, pagination and form actions scroll into view. These checks mock the
+3D engine; physical iOS acceptance remains unverified.
+
+Self-hosted production build fDtG2-4SynhFl-_6-B2nP is live at
+/home/ubuntu/findez-world-mobile-landscape-final-20261116/frontend. The guarded
+three-file overlay preserves 671 unrelated source files, including current CAD
+work. Candidate and post-restart checks cover 14 routes and 39 static chunks.
+Receipt: docs/plans/findez-world-mobile-layout-release.json. Local commit only;
+no push, Vercel preview, public Showcase or public App Store submission.
+
