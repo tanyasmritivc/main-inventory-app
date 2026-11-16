@@ -1,0 +1,50 @@
+{
+  "deployed": true,
+  "build_id": "TO7dk2ZWYEaFPFwnP41-w",
+  "live_path": "/home/ubuntu/findez-world-buttons-20261116/frontend",
+  "previous_path": "/home/ubuntu/findez-fusion-031-20261116/frontend",
+  "rollback_dropin": "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-world-buttons.conf",
+  "preserved_files": 671,
+  "changed_files": {
+    "src/components/world/world-client.tsx": "b686b31d5baf58146391c9308f7fcf59b321c0d6cd32dab4aba4de8a0f987856"
+  },
+  "checks": {
+    "routes": {
+      "/": 200,
+      "/signin": 200,
+      "/world": 200,
+      "/world?embed=1": 200,
+      "/world/s/invalid": 404,
+      "/world/s/thisisnotarealworldtoken12345": 404,
+      "/cad-intelligence": 200,
+      "/docs/cad": 200,
+      "/worlds/personal": 307,
+      "/inventory": 307,
+      "/settings/profile": 307,
+      "/downloads/findez-fusion-workspace.zip": 200,
+      "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg": 200,
+      "/.well-known/apple-app-site-association": 200
+    },
+    "static_chunks": 39,
+    "world_privacy_headers": true
+  },
+  "regression_tests": {
+    "passed": 16,
+    "suites": 4,
+    "new_tests_failed_before_fix": 3
+  },
+  "typescript": "passed",
+  "eslint": "passed",
+  "live_ui": [
+    "Web Auto Extract QA",
+    "Fastener DB",
+    "Sample spaces -> Robotics lab",
+    "Garage",
+    "Kitchen",
+    "Desk",
+    "Workshop",
+    "Robotics lab",
+    "My spaces -> Test Party"
+  ],
+  "inventory_writes": "none from acceptance clicks; existing World initial-layout metadata may initialize on first room view"
+}

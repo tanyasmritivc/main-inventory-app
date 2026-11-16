@@ -1,3 +1,21 @@
+## November 16 - World Space button fix deployed
+
+Click handlers set the shared action busy flag before calling chooseRoom, whose
+second busy check then silently discarded every room selection. Removed that
+redundant check; the outer action guard still serializes switches. Sample/My spaces
+now activates the destination room and changes the visible buttons only after the
+previous layout flush succeeds. Failed saves retain the selected room and list.
+
+Three new regressions failed before the fix; all 16 focused World tests now pass,
+with TypeScript, changed-file lint and production build clean. Latest web release:
+/home/ubuntu/findez-world-buttons-20261116/frontend, build TO7dk2ZWYEaFPFwnP41-w.
+One World runtime file overlaid on the newer Fusion 0.3.1 release; 671 other source
+files preserved. Candidate/live checks passed for 14 routes and 39 static chunks.
+Safari verified both other real Spaces, all five samples, and My spaces returning
+to Test Party with matching selected button and scene. No item inventory writes.
+No backend/mobile changes or Git push. Exact rollback and checks:
+docs/findez-world/space-buttons-release.json.
+
 ## November 16 - FindEZ World web deployed
 
 World is live at https://www.findez.ai/world. Existing inventory/Space/bin IDs,

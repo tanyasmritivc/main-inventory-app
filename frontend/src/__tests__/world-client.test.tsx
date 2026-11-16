@@ -15,6 +15,48 @@ const layout: Layout = { v: 2, floor: 0, pieces: [], places: { 'item:item': { x:
 const room: Room = { id: 'space', name: 'Workshop', inventory_id: 'inventory', items: [{ id: 'item', name: 'Screws', quantity: 3, location: 'Workshop' }], bins: [{ id: 'bin', name: 'Bin 4' }], storage_areas: [], can_edit: true, revision: 2, layout, item_count: 1, capped: false };
 const progress: Progress = { xp: 0, level: 1, xp_to_next_level: 100, lifetime_xp: 0, lifetime_rank: 1, best_level: 1, streak: 0, tour_done: true, season: { id: 'season', name: 'Season' }, quests: [], unlocks: { pieces: [], styles: [] }, rules: { levels: [0,100], locks: {}, styles: [], xp: {}, caps: {} } };
 beforeEach(() => { jest.clearAllMocks(); Object.defineProperty(globalThis, 'structuredClone', { configurable: true, value: <T,>(v: T): T => JSON.parse(JSON.stringify(v)) }); });
+test('Space buttons load each selected real room', async () => {
+  const spaces = ['Test Party', 'Web Auto Extract QA', 'Fastener DB'].map((name, i) => ({ ...room, id: `space-${i}`, name, can_edit: false }));
+  request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : { spaces, scopes: [] });
+  render(<WorldClient accountId="actor" embedded={false} />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  for (const target of [spaces[1], spaces[2], spaces[0]]) {
+    fireEvent.click(screen.getByRole('button', { name: target.name }));
+    await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe(target.id));
+    expect(screen.getByRole('button', { name: target.name }).getAttribute('aria-pressed')).toBe('true');
+  }
+  expect(request.mock.calls.every(([, , options]) => !options?.method)).toBe(true);
+});
+test('sample and My spaces switches load a matching room and every sample is selectable', async () => {
+  request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : { spaces: [{ ...room, can_edit: false }], scopes: [] });
+  render(<WorldClient accountId="actor" embedded={false} />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: 'Sample spaces' }));
+  await waitFor(() => expect(engine.load.mock.lastCall?.[0].sample).toBe('lab'));
+  for (const name of ['garage', 'kitchen', 'desk', 'workshop', 'lab']) {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await waitFor(() => expect(engine.load.mock.lastCall?.[0].sample).toBe(name));
+    expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'My spaces' }));
+  await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe(room.id));
+  expect(screen.getByRole('button', { name: room.name }).getAttribute('aria-pressed')).toBe('true');
+  expect(request.mock.calls.every(([, , options]) => !options?.method)).toBe(true);
+});
+test('a failed layout flush keeps the real room and buttons together when switching to samples', async () => {
+  request.mockImplementation(async (_account, path) => {
+    if (path === '/world/me') return progress;
+    if (path === '/world/spaces') return { spaces: [{ ...room, layout: null, revision: 0 }], scopes: [] };
+    throw new Error('Layout save failed');
+  });
+  render(<WorldClient accountId="actor" embedded={false} />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: 'Sample spaces' }));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(engine.load.mock.lastCall?.[0].id).toBe(room.id);
+  expect(screen.getByRole('button', { name: room.name }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.queryByRole('button', { name: 'My spaces' })).toBeNull();
+});
 test('initial World layout reaches the real transport as JSON with its content type', async () => {
   const originalFetch = global.fetch;
   const transport = jest.fn(async (url: string, options: RequestInit) => {

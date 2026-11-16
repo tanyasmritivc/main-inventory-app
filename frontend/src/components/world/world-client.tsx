@@ -197,7 +197,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     };
   }, [accountId, award, fail, finishRace, panel, move, tour]);
 
-  async function chooseRoom(room: Room) { if (move || busyRef.current) return; await activate(room); setPanel(null); }
+  async function chooseRoom(room: Room) { if (move) return; await activate(room); setSamples(!!room.sample); setPanel(null); }
   function explore() { setMode('explore'); scene.current?.setMode(false); setPlacing(null); }
   function openPanel(value: Panel) { setScan(null); scene.current?.clearScan(); setPanel(value); }
   function startQuiz(game: 'count' | 'where') {
@@ -234,7 +234,8 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     setUndoMove(() => undo);
   }
   function cancelMove() { if (busyRef.current) return; if (move && current.current) { layout.current = move.previous; scene.current?.load({ ...current.current, items: current.current.items.map(item => ({ ...item, photo: privateImageSrc(item.photo, accountId) })) }, move.previous); scene.current?.setMode(mode === 'build'); setMove(null); } }
-  const visibleRooms: Room[] = samples && catalog ? catalog.samples.map(s => ({ id: 'sample:' + s.id, name: s.name, sample: s.id, items: [], bins: [], storage_areas: [], can_edit: false, revision: 0, layout: null, item_count: 0, capped: false })) : rooms;
+  const sampleRooms: Room[] = catalog ? catalog.samples.map(s => ({ id: 'sample:' + s.id, name: s.name, sample: s.id, items: [], bins: [], storage_areas: [], can_edit: false, revision: 0, layout: null, item_count: 0, capped: false })) : [];
+  const visibleRooms = samples ? sampleRooms : rooms;
   const dailyVisible = daily?.available && daily.targets.every(t => rooms.some(r => r.id === t.space_id && r.items.some(i => i.id === t.id)));
   const readyQuests = progress?.quests.filter(q => !q.claimed && q.progress >= q.goal).length || 0;
   const currentQuestion = quiz?.questions[quiz.index];
@@ -282,7 +283,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
         <div className="thumbs">{styles ? catalog.themes.map(theme => { const locked = theme.level > (progress?.best_level || 1); return <button className={'thumb' + (locked ? ' locked' : '')} key={theme.id} onClick={() => locked ? setBolt(`Reach level ${theme.level} to unlock ${theme.name}.`) : scene.current?.setFloor(theme.id)}>{theme.image && <img src={theme.image} alt="" />}<span>{theme.name}</span>{locked && <em>Level {theme.level}</em>}</button>; }) : catalog.pieces.filter(p => p.category === category).map(piece => { const level = progress?.rules.locks[piece.id] || 1, locked = level > (progress?.best_level || 1); return <button className={'thumb' + (locked ? ' locked' : '')} key={piece.id} aria-pressed={placing === piece.id} onClick={() => { if (locked) setBolt(`Reach level ${level} to unlock the ${piece.name.toLowerCase()}. Add items and finish quests to get there.`); else { const next = placing === piece.id ? null : piece.id; setPlacing(next); scene.current?.setPlacing(next); } }}>{piece.image && <img src={piece.image} alt="" />}<span>{piece.name}</span>{locked && <em>Level {level}</em>}</button>; })}</div>
       </div></div>}
       <div className="spaces" aria-label="Spaces">{visibleRooms.map(room => <button className="chip-btn" key={room.id} disabled={!!move || busy} aria-pressed={selected?.id === room.id} onClick={() => void run(() => chooseRoom(room))}>{room.name}</button>)}
-        {!publicData && rooms.length > 0 && <button className="chip-btn" disabled={!!race || !!move} aria-pressed={samples} onClick={() => setSamples(!samples)}>{samples ? 'My spaces' : 'Sample spaces'}</button>}
+        {!publicData && rooms.length > 0 && <button className="chip-btn" disabled={!!race || !!move || busy || !catalog} aria-pressed={samples} onClick={() => void run(async () => { const next = (samples ? rooms : sampleRooms)[0]; if (next) await chooseRoom(next); })}>{samples ? 'My spaces' : 'Sample spaces'}</button>}
       </div>
     </div>
     {bolt && catalog?.bolt && !panel && tour === null && <div className="bolt in" style={{ bottom: mode === 'build' ? 250 : 90 }} aria-live="polite"><img src={catalog.bolt} alt="Bolt" /><div className="say">{bolt}</div></div>}
