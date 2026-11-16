@@ -1,7 +1,7 @@
 # FindEZ World implementation
 
 Status: backend and migration 088 deployed on November 16 UTC. Existing data and
-access were preserved. Web is deployed. Mobile World source is implemented; native beta delivery is in progress.
+access were preserved. Web is deployed. Apple acknowledged mobile beta 1.1.5 (223); native acceptance remains pending.
 
 ## User decisions override the supplied prototype
 
@@ -133,7 +133,12 @@ create/revoke probes passed inside one transaction that was rolled back. No stoc
 layout, share or XP probe writes were retained. A daily challenge snapshot is the
 only World metadata created by the read checks. See backend-release.json.
 
-Mobile beta delivery is in progress. Source commits stay local because the standing
+Apple Transporter acknowledged mobile beta 1.1.5 (223), source c04427c4, after
+1,398 host tests passed and clean analysis. Strict archive/export verification
+passed. Native keyboard/orientation and create/return checks remain unverified.
+Processing/tester availability is pending; requested testing notes are prepared
+but could not be saved before the build record becomes available. Source commits
+stay local because the standing
 prohibition on Vercel previews prevents an unverified push-triggered deployment.
 
 ## Web delivery - November 16 UTC

@@ -5,8 +5,11 @@ location semantics and memberships are preserved. No public Showcase or platform
 admin. See docs/findez-world/IMPLEMENTATION.md and web-release.json for tests,
 signed-in acceptance and exact rollback. Final candidate overlays five World files
 on the newer Fusion AI production source and preserves its other 667 files.
-Backend migration 088 and API are deployed; mobile beta delivery is in progress in
-findez-org-spaces-mobile. Source commits stay local to avoid Vercel previews.
+Backend migration 088 and API are deployed. Apple Transporter acknowledged
+mobile 1.1.5 (223), source c04427c4, from findez-org-spaces-mobile. All 1,398 host
+tests, analysis and signed-package checks pass; native acceptance and tester
+availability remain unverified. Testing note publication awaits the build record.
+Source commits stay local to avoid Vercel previews.
 
 ## November 15 — Organisation/Space backend and web deployed
 
