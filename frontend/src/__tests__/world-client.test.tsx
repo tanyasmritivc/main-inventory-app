@@ -5,7 +5,7 @@ import { accountRequest } from '@/lib/account-request';
 import type { SceneCallbacks } from '@/components/world/scene';
 import type { Layout, Progress, Room } from '@/components/world/types';
 let callbacks: SceneCallbacks;
-const engine = { load: jest.fn(), setMode: jest.fn(), setPlacing: jest.fn(), rotate: jest.fn(), duplicate: jest.fn(), remove: jest.fn(), undo: jest.fn(), redo: jest.fn(), setFloor: jest.fn(), clearScan: jest.fn(), scan: jest.fn(), pop: jest.fn(), setMuted: jest.fn(), dispose: jest.fn() };
+const engine = { focusItems: jest.fn(), load: jest.fn(), setMode: jest.fn(), setPlacing: jest.fn(), rotate: jest.fn(), duplicate: jest.fn(), remove: jest.fn(), undo: jest.fn(), redo: jest.fn(), setFloor: jest.fn(), clearScan: jest.fn(), scan: jest.fn(), pop: jest.fn(), setMuted: jest.fn(), dispose: jest.fn() };
 jest.mock('@/components/world/scene', () => ({ createWorldScene: (_root: unknown, value: SceneCallbacks) => { callbacks = value; value.onReady({ categories: [], pieces: [], themes: [], bolt: '', samples: ['lab', 'garage', 'kitchen', 'desk', 'workshop'].map(id => ({ id, name: id })) }); return engine; } }));
 jest.mock('@/lib/account-request', () => ({ accountRequest: jest.fn() }));
 jest.mock('@/lib/supabase/browser', () => ({ createSupabaseBrowserClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'actor' }, access_token: 'test-only-token' } }, error: null }) } }) }));
@@ -110,4 +110,60 @@ test('a committed storage move remains undoable when its visual layout save fail
   const writes = request.mock.calls.filter(([, path]) => path.startsWith('/world/placements'));
   expect(writes[1][2]!.body).toEqual({ area_id: null, bin_id: null, expected_area_id: null, expected_bin_id: 'bin' });
   expect(await screen.findByText(/storage assignment was restored/)).toBeTruthy();
+});
+
+test('Find it targets and leaderboard use the selected Space and lock switching during a round', async () => {
+  const items = Array.from({ length: 5 }, (_, n) => ({ id: `part-${n}`, name: `Part ${n}`, space_id: 'space-two', location: 'Second Space' }));
+  const spaces = [{ ...room, can_edit: false }, { ...room, id: 'space-two', name: 'Second Space', can_edit: false, items }];
+  const daily = { scope_id: 'space-two', day: '2026-11-16', available: true, targets: items, score: null };
+  request.mockImplementation(async (_account, path) => {
+    if (path === '/world/me') return progress;
+    if (path === '/world/spaces') return { spaces, scopes: ['organization'] };
+    if (path === '/world/daily?scope_id=space-two') return daily;
+    if (path === '/world/daily/leaderboard?scope_id=space-two') return { scores: [] };
+    throw new Error('Unexpected request: ' + path);
+  });
+  render(<WorldClient accountId="actor" embedded={false} />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: 'Second Space' }));
+  await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe('space-two'));
+  fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
+  fireEvent.click(screen.getByRole('button', { name: /Find it Five things/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Let’s find them' }));
+  expect(request).toHaveBeenCalledWith('actor', '/world/daily?scope_id=space-two', {});
+  expect(request).toHaveBeenCalledWith('actor', '/world/daily/leaderboard?scope_id=space-two', {});
+  expect((screen.getByRole('button', { name: 'Workshop' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Part 0 Item/ }));
+  expect(screen.getByText('2/5')).toBeTruthy();
+  expect(request.mock.calls.every(([, , options]) => !options?.method)).toBe(true);
+});
+
+test('opening storage and returning to overview changes rendering without inventory writes', async () => {
+  request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : { spaces: [{ ...room, can_edit: false }], scopes: [] });
+  render(<WorldClient accountId="actor" embedded={false} />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  act(() => callbacks.onStorage('bin:bin'));
+  expect(screen.getByRole('complementary', { name: 'Bin 4 contents' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
+  expect(engine.focusItems).toHaveBeenCalledWith(['item'], 'unplaced');
+  fireEvent.click(screen.getByRole('button', { name: 'Room overview' }));
+  expect(engine.focusItems).toHaveBeenLastCalledWith([], null);
+  expect(screen.queryByRole('complementary')).toBeNull();
+  expect(request.mock.calls.every(([, , options]) => !options?.method)).toBe(true);
+});
+
+test('Find it refuses a round containing targets from another Space', async () => {
+  request.mockImplementation(async (_account, path) => {
+    if (path === '/world/me') return progress;
+    if (path === '/world/spaces') return { spaces: [{ ...room, can_edit: false }], scopes: ['organization'] };
+    if (path.includes('/leaderboard')) return { scores: [] };
+    return { scope_id: room.id, available: true, score: null, targets: Array.from({ length: 5 }, () => ({ id: 'item', space_id: 'another-space' })) };
+  });
+  render(<WorldClient accountId="actor" embedded={false} />);
+  await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
+  fireEvent.click(screen.getByRole('button', { name: /Find it Five things/ }));
+  expect(await screen.findByText(/five visible items in this Space/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Let’s find them' })).toBeNull();
 });

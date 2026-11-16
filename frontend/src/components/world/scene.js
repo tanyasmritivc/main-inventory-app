@@ -1,3 +1,4 @@
+import { storageGroups } from './storage-groups';
 // Model makers, room textures, sample scenes and pixel shader ported from the supplied prototype.
 // Only this module imports the World renderer version; existing 3D pages retain theirs.
 import * as THREE from 'three-world';
@@ -489,6 +490,7 @@ const PIECES={
 };
 const KW=[[/screw|bolt|nut|washer|nail/i,'screws'],[/gear|sprocket|pulley/i,'gears'],[/batter/i,'battery'],[/servo|motor/i,'servo'],[/wire|cable|cord|usb/i,'cables'],[/drill|driver/i,'drill'],[/wrench|hex|allen|key/i,'hexkeys'],[/tape/i,'tape'],[/laptop|computer|tablet/i,'laptop'],[/plant/i,'plant'],[/book|notebook/i,'books'],[/mug|cup/i,'mugs'],[/pen|pencil|marker/i,'pens'],[/headphone/i,'headphones'],[/clamp/i,'clamps'],[/spool|filament|solder/i,'spool'],[/lemon|fruit|apple|orange/i,'fruit'],[/paint|spray/i,'cans'],[/toolbox/i,'toolbox']];
 // React owns UI, auth, inventory mutations and confirmed persistence.
+let visibleItems = new Set();
 let current = null, layout = null, build = false, placing = null, ghost = null, generation = 0;
 let selected = null, down = null, drag = null, scanState = null, raf = 0;
 let roomShell = buildRoom, muted = false, audioContext = null;
@@ -562,10 +564,18 @@ function clearScan() {
   if (scanState) for (const [mesh, material] of scanState.meshes) mesh.material = material;
   scanState = null; callbacks.onScanFrame?.(null); dirty = true;
 }
+function objectBounds(object) {
+  // Labels are clickable UI, never a storage surface or a rider's physical bounds.
+  const badge = object.userData.storageBadge;
+  if (badge) object.remove(badge);
+  const box = new THREE.Box3().setFromObject(object);
+  if (badge) object.add(badge);
+  return box;
+}
 function setSelection(object) {
   selected = object; ring.visible = !!object;
   if (object) {
-    const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+    const size = objectBounds(object).getSize(new THREE.Vector3());
     ring.scale.setScalar(Math.max(size.x, size.z) / 2 + .2);
   }
   callbacks.onSelect?.(object ? { id: object.userData.key, kind: object.userData.kind,
@@ -610,8 +620,24 @@ function rebuild() {
     current.bins.forEach(bin => {
       const position = layout.places['bin:' + bin.id]; if (position) addObject(mk.bin(), 'bin:' + bin.id, 'bin', position, { id: bin.id, name: bin.name }, 'emptybin');
     });
-    const sizeLimit = current.items.length > 80 ? .34 : current.items.length > 25 ? .55 : 1.1;
-    current.items.forEach(item => {
+    if (!current.public) for (const group of storageGroups(current)) {
+      const object = objects.find(o => o.userData.key === group.key);
+      if (!object) continue;
+      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 80;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#efeeea'; ctx.fillRect(0, 0, 512, 80);
+      ctx.strokeStyle = '#151515'; ctx.lineWidth = 8; ctx.strokeRect(0, 0, 512, 80);
+      ctx.fillStyle = '#151515'; ctx.font = 'bold 26px monospace'; ctx.textAlign = 'center';
+      const label = group.name.length > 23 ? group.name.slice(0, 22) + '…' : group.name;
+      ctx.fillText(label + ' · ' + group.items.length + (current.capped ? '+' : ''), 256, 49, 480);
+      const texture = new THREE.CanvasTexture(canvas); texture.magFilter = THREE.NearestFilter;
+      const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
+      const height = objectBounds(object).getSize(new THREE.Vector3()).y;
+      badge.position.y = height + .35; badge.scale.set(2.8, .44, 1); badge.renderOrder = 20; object.add(badge); object.userData.storageBadge = badge;
+    }
+    const displayed = current.public ? current.items : current.items.filter(item => visibleItems.has(item.id));
+    const sizeLimit = displayed.length === 1 ? 1.1 : current.items.length > 80 ? .34 : current.items.length > 25 ? .55 : 1.1;
+    displayed.forEach(item => {
       const position = layout.places[canonicalKey(item)]; if (!position) return;
       const kind = KW.find(([pattern]) => pattern.test(item.name))?.[1];
       const model = labelModel(item, kind), size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
@@ -639,7 +665,7 @@ function surface(position, self, excluded = []) {
     if (object === self || excluded.includes(object)) continue;
     const data = object.userData, height = PIECES[data.type]?.surf;
     if (!height && data.kind !== 'area' && data.kind !== 'bin') continue;
-    const box = new THREE.Box3().setFromObject(object);
+    const box = objectBounds(object);
     if (position.x > box.min.x + .08 && position.x < box.max.x - .08 && position.z > box.min.z + .08 && position.z < box.max.z - .08) y = Math.max(y, box.max.y);
   }
   return Math.min(4.8, y);
@@ -663,8 +689,13 @@ function place(event) {
 function pop(object) { if (!reduce && object) pops.push({ object, start: performance.now(), scale: object.scale.clone() }); }
 function scan(object) {
   if (!object || object.userData.kind !== 'item') return;
+  if (!current.sample && !current.public && (visibleItems.size !== 1 || !visibleItems.has(object.userData.item.id))) {
+    const id = object.userData.item.id; visibleItems = new Set([id]); rebuild();
+    object = objects.find(o => o.userData.kind === 'item' && o.userData.item.id === id);
+    if (!object) return;
+  }
   clearScan(); const meshes = []; object.traverse(mesh => { if (mesh.isMesh) meshes.push([mesh, mesh.material]); });
-  const box = new THREE.Box3().setFromObject(object), center = box.getCenter(new THREE.Vector3()), radius = box.getSize(new THREE.Vector3()).length() / 2;
+  const box = objectBounds(object), center = box.getCenter(new THREE.Vector3()), radius = box.getSize(new THREE.Vector3()).length() / 2;
   const distance = cam.position.distanceTo(center); depthMat.uniforms.uMin.value = distance - radius; depthMat.uniforms.uMax.value = distance + radius;
   scanState = { object, meshes, start: performance.now(), top: new THREE.Vector3(center.x, box.max.y, center.z) };
   callbacks.onScan?.(object.userData.item); dirty = true;
@@ -675,7 +706,7 @@ listen(R.domElement, 'pointerdown', event => {
   const object = hit(event); if (!object) return;
   controls.enabled = false; setSelection(object);
   const position = floor(event) || object.position;
-  const box = new THREE.Box3().setFromObject(object);
+  const box = objectBounds(object);
   const riders = objects.filter(o => o !== object && o.position.x >= box.min.x && o.position.x <= box.max.x && o.position.z >= box.min.z && o.position.z <= box.max.z && Math.abs(o.position.y - box.max.y) < .25);
   drag = { object, start: copy(layout), moved: false, offsetX: object.position.x - position.x, offsetZ: object.position.z - position.z, riders };
 }, { capture: true });
@@ -715,7 +746,7 @@ listen(window, 'pointerup', event => {
   const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y); down = null;
   if (moved > 7 || event.target !== R.domElement) return;
   if (build) { if (placing) place(event); else setSelection(hit(event)); }
-  else { const object = hit(event); if (object?.userData.kind === 'item') { if (callbacks.onTap?.(object.userData.item) !== false) scan(object); } }
+  else { const object = hit(event); if (object?.userData.kind === 'item') { if (callbacks.onTap?.(object.userData.item) !== false) scan(object); } else if (object && !current.public && ['bin', 'area'].includes(object.userData.kind)) callbacks.onStorage?.(object.userData.key); }
 });
 listen(window, 'pointercancel', () => { if (drag) { layout = drag.start; drag = null; controls.enabled = true; rebuild(); } down = null; });
 function rotate(direction) {
@@ -805,7 +836,7 @@ function catalog() {
   const thumbnail = make => {
     const scene2 = new THREE.Scene(); scene2.add(new THREE.HemisphereLight('#f4f7ff', '#8d92a2', 1.75));
     const light = new THREE.DirectionalLight('#fff4e2', 1.9); light.position.set(5, 22, 13); scene2.add(light);
-    const object = make(); scene2.add(object); const box = new THREE.Box3().setFromObject(object), center = box.getCenter(new THREE.Vector3()), radius = box.getSize(new THREE.Vector3()).length() / 2;
+    const object = make(); scene2.add(object); const box = objectBounds(object), center = box.getCenter(new THREE.Vector3()), radius = box.getSize(new THREE.Vector3()).length() / 2;
     const camera = new THREE.OrthographicCamera(-radius * 1.2, radius * 1.2, radius, -radius, .1, 100); camera.position.copy(center).addScaledVector(DIR, 30); camera.lookAt(center);
     renderer.render(scene2, camera); const result = renderer.domElement.toDataURL('image/png'); disposeTree(object); return result;
   };
@@ -817,10 +848,11 @@ function catalog() {
 }
 try{callbacks.onReady?.(catalog())}catch{callbacks.onReady?.({categories:CATS,pieces:Object.entries(PIECES).map(([id,p])=>({id,name:p.n,category:p.cat,image:''})),themes:THEMES.map((t,id)=>({id,name:t.n,level:t.lv||1,image:themePrev(id)})),bolt:'',samples:SP.map(s=>({id:s.id,name:s.label}))})}
 return {
-  load(room, value) { if (disposed) return; current = room; layout = copy(value); undoStack.length = redoStack.length = 0; rebuild(); sizeAll(); flyTo(0, true); },
+  load(room, value) { if (disposed) return; current = room; visibleItems = new Set(); layout = copy(value); undoStack.length = redoStack.length = 0; rebuild(); sizeAll(); flyTo(0, true); },
   setMode(value) { build = !!value && !!current?.can_edit && !current?.public && !current?.sample; buildGrid.visible = build; setPlacing(null); clearScan(); setSelection(null); sizeAll(); },
   setPlacing, rotate, duplicate, remove, undo, redo, clearScan,
-  scan(id) { scan(objects.find(o => o.userData.item?.id === id)); },
+  focusItems(ids, storageKey) { if (!current || current.sample || current.public) return; visibleItems = new Set(ids.slice(0, 12)); rebuild(); if (storageKey) setSelection(objects.find(o => o.userData.key === storageKey) || null); },
+  scan(id) { if (current && !current.public && !current.sample && !visibleItems.has(id)) { visibleItems = new Set([id]); rebuild(); } scan(objects.find(o => o.userData.item?.id === id)); },
   pop(id) { pop(objects.find(o => o.userData.item?.id === id)); },
   setFloor(index) { if (!build) return; historyPush(); layout.floor = index; paint(index); changed(); },
   setMuted(value) { muted = value; },

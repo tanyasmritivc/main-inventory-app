@@ -3,6 +3,7 @@ export type ScanFrame = { phase: number; x: number; y: number; box: { left: numb
 export type Destination = { kind: 'bin' | 'area'; id: string; name: string } | null;
 export type SceneCallbacks = {
   onReady(catalog: SceneCatalog): void;
+  onStorage(key: string): void;
   onScan(item: WorldItem): void;
   onScanFrame(frame: ScanFrame | null): void;
   onSelect(selection: SceneSelection): void;

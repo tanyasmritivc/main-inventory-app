@@ -38,6 +38,7 @@ export type SceneCatalog = {
 export type Scene = {
   load(room: Room, layout: Layout): void;
   setMode(build: boolean): void;
+  focusItems(ids: string[], storageKey: string | null): void;
   setPlacing(type: string | null): void;
   rotate(direction: number): void;
   duplicate(): void; remove(): void; undo(): void; redo(): void;

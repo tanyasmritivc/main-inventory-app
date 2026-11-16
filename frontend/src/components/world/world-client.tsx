@@ -1,6 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- Renderer thumbnails and inventory stickers are generated at runtime. */
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { accountRequest } from '@/lib/account-request';
@@ -10,6 +10,8 @@ import { LayoutWriter } from './layout-writer';
 import { quizQuestions, type Question } from './games';
 import { ItemForm, placementBody } from './item-form';
 import { SharePanel } from './share-panel';
+import { storageGroups } from './storage-groups';
+import { StorageBrowser } from './storage-browser';
 import { StorageForm } from './storage-form';
 import { WorldDialog } from './world-dialog';
 import type { SceneCallbacks, ScanFrame, Destination } from './scene';
@@ -43,7 +45,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   const root = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null), writer = useRef<LayoutWriter | null>(null);
   const alive = useRef(true), current = useRef<Room | null>(null), layout = useRef<Layout>(emptyLayout()), callbacks = useRef<SceneCallbacks | null>(null);
   const raceRef = useRef<Race | null>(null), busyRef = useRef(false), loaded = useRef(false), pendingBuild = useRef(new Set<string>()), tourShown = useRef(false);
-  const [rooms, setRooms] = useState<Room[]>(publicData ? [publicRoom(publicData)] : []), [scopes, setScopes] = useState<string[]>([]);
+  const [rooms, setRooms] = useState<Room[]>(publicData ? [publicRoom(publicData)] : []);
   const [selected, setSelected] = useState<Room | null>(null), [catalog, setCatalog] = useState<SceneCatalog | null>(null), [progress, setProgress] = useState<Progress | null>(null);
   const [loading, setLoading] = useState(!publicData), [error, setError] = useState(''), [saveState, setSaveState] = useState(''), [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<Panel>(null), [mode, setMode] = useState<'explore' | 'build'>('explore'), [samples, setSamples] = useState(false);
@@ -54,6 +56,11 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   const [daily, setDaily] = useState<Daily | null>(null), [board, setBoard] = useState<{ name: string; seconds: number; you: boolean }[]>([]);
   const [race, setRace] = useState<Race | null>(null), [elapsed, setElapsed] = useState(0), [wrong, setWrong] = useState(0), [quiz, setQuiz] = useState<Quiz | null>(null);
   const [result, setResult] = useState<{ title: string; text: string; seconds?: number; retry?: () => Promise<void> } | null>(null), [query, setQuery] = useState('');
+
+  const [contents, setContents] = useState<string | null>(null);
+  const groups = useMemo(() => selected ? storageGroups(selected) : [], [selected]);
+  const contentsGroup = groups.find(g => g.key === contents);
+  const showContentsPage = useCallback((ids: string[], key: string) => { scene.current?.focusItems(ids, key); }, []);
 
   const request = useCallback(<T,>(path: string, body?: Record<string, unknown>, method = 'POST'): Promise<T> => {
     if (!accountId) return Promise.reject(new Error('Sign in to change your World.'));
@@ -89,7 +96,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     if (!alive.current) return;
     writer.current?.dispose(); writer.current = null;
     current.current = room; layout.current = reconcileLayout(room); loaded.current = true;
-    setSelected(room); setScan(null); setScanFrame(null); setSelection(null); setPlacing(null); setSaveState(''); setUndoMove(null);
+    setSelected(room); setContents(null); setScan(null); setScanFrame(null); setSelection(null); setPlacing(null); setSaveState(''); setUndoMove(null);
     const renderRoom = { ...room, items: room.items.map(item => ({ ...item, photo: room.public ? item.photo : privateImageSrc(item.photo, accountId) })) };
     scene.current?.load(renderRoom, layout.current); scene.current?.setMode(false); setMode('explore');
     if (room.can_edit && !room.sample && !room.public) {
@@ -110,7 +117,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   const refreshRooms = useCallback(async (selectId?: string) => {
     const response = await request<{ spaces: Room[]; scopes: string[] }>('/world/spaces');
     if (!alive.current) return;
-    setRooms(response.spaces); setScopes(response.scopes);
+    setRooms(response.spaces);
     const next = response.spaces.find(r => r.id === (selectId || current.current?.id));
     if (next) await activate(next);
     return response.spaces;
@@ -121,7 +128,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     let cancelled = false;
     if (!publicData) {
       Promise.all([request<{ spaces: Room[]; scopes: string[] }>('/world/spaces'), request<Progress>('/world/me')]).then(([data, me]) => {
-        if (cancelled) return; setRooms(data.spaces); setScopes(data.scopes); setProgress(me); setLoading(false); setSamples(!data.spaces.length);
+        if (cancelled) return; setRooms(data.spaces); setProgress(me); setLoading(false); setSamples(!data.spaces.length);
       }).catch(e => { if (!cancelled) { setLoading(false); fail(e); } });
     }
     return () => { cancelled = true; alive.current = false; writer.current?.dispose(); };
@@ -133,6 +140,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
       scene.current = module.createWorldScene(root.current, {
         onReady: value => { setCatalog(value); setCategory(value.categories[0]?.[0] || 'furniture'); },
         onScan: item => callbacks.current?.onScan(item), onScanFrame: frame => callbacks.current?.onScanFrame(frame),
+        onStorage: key => callbacks.current?.onStorage(key),
         onSelect: value => callbacks.current?.onSelect(value), onLayout: (value, added) => callbacks.current?.onLayout(value, added),
         onMove: (...args) => callbacks.current?.onMove(...args), onTap: item => callbacks.current?.onTap(item) ?? true, onError: fail,
       });
@@ -162,12 +170,13 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   }, [race]);
 
   const loadDaily = useCallback(async () => {
+    const room = current.current;
+    if (!room || room.sample || room.public) { setBolt('Choose one of your Spaces to play Find it.'); return; }
     setPanel('daily'); setDaily(null); setBoard([]);
-    const scope = current.current?.organization_id || scopes[0];
-    const value = await request<Daily>('/world/daily' + (scope ? '?scope_id=' + scope : ''));
+    const value = await request<Daily>('/world/daily?scope_id=' + room.id);
     const scores = await request<{ scores: typeof board }>('/world/daily/leaderboard?scope_id=' + value.scope_id);
-    if (alive.current) { setDaily(value); setBoard(scores.scores); }
-  }, [request, scopes]);
+    if (alive.current && current.current?.id === room.id) { setDaily(value); setBoard(scores.scores); }
+  }, [request]);
   const finishRace = useCallback(async (finished: Race) => {
     const seconds = Math.min(3600, Math.max(2, (performance.now() - finished.started) / 1000 + finished.penalty));
     raceRef.current = null; setRace(null);
@@ -181,8 +190,9 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   }, [request, showAward, fail]);
   useEffect(() => {
     callbacks.current = {
+      onStorage: key => { if (!panel && !move && tour === null) { setScan(null); setContents(key); } },
       onReady: setCatalog, onScanFrame: setScanFrame, onSelect: setSelection, onError: fail,
-      onScan: item => { setScan(item); setPanel(null); if (accountId && !current.current?.sample && !current.current?.public) void award('scan', item.id).catch(fail); },
+      onScan: item => { setContents(null); setScan(item); setPanel(null); if (accountId && !current.current?.sample && !current.current?.public) void award('scan', item.id).catch(fail); },
       onLayout: (value, added) => { layout.current = value; const present = new Set(value.pieces.map(p => p.id)); for (const id of pendingBuild.current) if (!present.has(id)) pendingBuild.current.delete(id); added.forEach(id => pendingBuild.current.add(id)); writer.current?.queue(value); setPlacing(null); },
       onMove: (item, destination, value, previous) => { setMove({ item, destination, layout: value, previous }); scene.current?.setMode(false); },
       onTap: item => {
@@ -197,9 +207,9 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     };
   }, [accountId, award, fail, finishRace, panel, move, tour]);
 
-  async function chooseRoom(room: Room) { if (move) return; await activate(room); setSamples(!!room.sample); setPanel(null); }
+  async function chooseRoom(room: Room) { if (move || raceRef.current) return; await activate(room); setSamples(!!room.sample); setPanel(null); }
   function explore() { setMode('explore'); scene.current?.setMode(false); setPlacing(null); }
-  function openPanel(value: Panel) { setScan(null); scene.current?.clearScan(); setPanel(value); }
+  function openPanel(value: Panel) { setContents(null); setScan(null); scene.current?.clearScan(); setPanel(value); }
   function startQuiz(game: 'count' | 'where') {
     explore(); const questions = quizQuestions(rooms, game);
     if (!questions.length) { setBolt(game === 'count' ? 'Add items with quantities to play Count it.' : 'Give items different places to play Where is it?'); return; }
@@ -236,7 +246,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
   function cancelMove() { if (busyRef.current) return; if (move && current.current) { layout.current = move.previous; scene.current?.load({ ...current.current, items: current.current.items.map(item => ({ ...item, photo: privateImageSrc(item.photo, accountId) })) }, move.previous); scene.current?.setMode(mode === 'build'); setMove(null); } }
   const sampleRooms: Room[] = catalog ? catalog.samples.map(s => ({ id: 'sample:' + s.id, name: s.name, sample: s.id, items: [], bins: [], storage_areas: [], can_edit: false, revision: 0, layout: null, item_count: 0, capped: false })) : [];
   const visibleRooms = samples ? sampleRooms : rooms;
-  const dailyVisible = daily?.available && daily.targets.every(t => rooms.some(r => r.id === t.space_id && r.items.some(i => i.id === t.id)));
+  const dailyVisible = daily?.available && daily.scope_id === selected?.id && daily.targets.length === 5 && daily.targets.every(t => t.space_id === selected.id && selected.items.some(i => i.id === t.id));
   const readyQuests = progress?.quests.filter(q => !q.claimed && q.progress >= q.goal).length || 0;
   const currentQuestion = quiz?.questions[quiz.index];
 
@@ -263,6 +273,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
       {selected?.capped && <p className="sample-note">Showing the first 400 items. Your full inventory is available in FindEZ.</p>}
     </div>
     {error && <div className="world-alert" role="alert"><span>{error}</span><button onClick={() => location.reload()}>Reload World</button><button aria-label="Dismiss error" onClick={() => setError('')}>×</button></div>}
+    {contentsGroup && !panel && !move && <StorageBrowser key={selected!.id + contentsGroup.key} group={contentsGroup} capped={!!selected?.capped} playing={!!race} onPage={showContentsPage} close={() => { setContents(null); scene.current?.focusItems([], null); }} onItem={item => { if (raceRef.current) { callbacks.current?.onTap(item); } else { setContents(null); scene.current?.scan(item.id); } }} />}
     {scan && !panel && !race && <section className="card" aria-label="Item scan" aria-live="polite">
       <button className="x" aria-label="Close scan" onClick={() => { setScan(null); scene.current?.clearScan(); }}>×</button>
       <div className="steps">{['Find', 'Identify', 'Number', 'Detail'].map((step, i) => <span key={step} className={'step' + ((scanFrame?.phase || 0) >= i ? ' on' : '')}>{step}</span>)}</div>
@@ -271,7 +282,8 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
     {scanFrame && scan && !panel && !race && <><div className="tag3d" style={{ left: scanFrame.x, top: scanFrame.y - 16 }}>{scanFrame.phase >= 2 && scan.quantity != null ? `${scan.quantity} · ` : ''}{scan.name}</div>{scanFrame.brackets && <div className="world-scan-box" style={scanFrame.box} />}</>}
     {race && <div className={'target' + (wrong ? ' shake' : '')} key={wrong}><span>{race.index + 1}/5</span><b>{race.data.targets[race.index].name}</b><time>{elapsed.toFixed(1)}s</time><button aria-label="End this round" onClick={() => { raceRef.current = null; setRace(null); }}>×</button></div>}
     <div className="ui bottom" data-world-bottom>
-      {mode !== 'build' && <p className="hint">Tap anything to see how FIND sees it. Scroll or pinch to zoom in.</p>}
+      {mode !== 'build' && <p className="hint">{selected?.sample || publicData ? 'Tap anything to see how FIND sees it.' : 'Open storage to explore its contents. Unplaced items are kept in the tray.'} Scroll or pinch to zoom in.</p>}
+      {groups.length > 0 && <div className="world-storage-rail" aria-label="Storage in this Space"><button className="tb" aria-pressed={!contents && !scan} onClick={() => { setContents(null); setScan(null); scene.current?.focusItems([], null); }}>Room overview</button>{groups.map(group => <button className="tb" key={group.key} disabled={!!move || busy} aria-pressed={contents === group.key} onClick={() => { setScan(null); scene.current?.clearScan(); setContents(group.key); }}><span>{group.name}</span><b>{group.items.length}{selected?.capped ? '+' : ''}</b></button>)}</div>}
       {mode === 'build' && catalog && <div className="bbar"><div className="btools">
         <button className="tb" onClick={() => { scene.current?.setPlacing(null); setPlacing(null); }}>Cursor</button><button className="tb" onClick={() => scene.current?.undo()}>Undo</button><button className="tb" onClick={() => scene.current?.redo()}>Redo</button>
         <button className="tb" disabled={!selection && !placing} onClick={() => scene.current?.rotate(1)}>Turn</button><button className="tb" disabled={selection?.kind !== 'piece'} onClick={() => scene.current?.duplicate()}>Copy</button><button className="tb" disabled={selection?.kind !== 'piece'} onClick={() => scene.current?.remove()}>Remove</button>
@@ -282,7 +294,7 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
         {!styles && <div className="cats">{catalog.categories.map(([id, name]) => <button className="cat" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>{name}</button>)}</div>}
         <div className="thumbs">{styles ? catalog.themes.map(theme => { const locked = theme.level > (progress?.best_level || 1); return <button className={'thumb' + (locked ? ' locked' : '')} key={theme.id} onClick={() => locked ? setBolt(`Reach level ${theme.level} to unlock ${theme.name}.`) : scene.current?.setFloor(theme.id)}>{theme.image && <img src={theme.image} alt="" />}<span>{theme.name}</span>{locked && <em>Level {theme.level}</em>}</button>; }) : catalog.pieces.filter(p => p.category === category).map(piece => { const level = progress?.rules.locks[piece.id] || 1, locked = level > (progress?.best_level || 1); return <button className={'thumb' + (locked ? ' locked' : '')} key={piece.id} aria-pressed={placing === piece.id} onClick={() => { if (locked) setBolt(`Reach level ${level} to unlock the ${piece.name.toLowerCase()}. Add items and finish quests to get there.`); else { const next = placing === piece.id ? null : piece.id; setPlacing(next); scene.current?.setPlacing(next); } }}>{piece.image && <img src={piece.image} alt="" />}<span>{piece.name}</span>{locked && <em>Level {level}</em>}</button>; })}</div>
       </div></div>}
-      <div className="spaces" aria-label="Spaces">{visibleRooms.map(room => <button className="chip-btn" key={room.id} disabled={!!move || busy} aria-pressed={selected?.id === room.id} onClick={() => void run(() => chooseRoom(room))}>{room.name}</button>)}
+      <div className="spaces" aria-label="Spaces">{visibleRooms.map(room => <button className="chip-btn" key={room.id} disabled={!!race || !!move || busy} aria-pressed={selected?.id === room.id} onClick={() => void run(() => chooseRoom(room))}>{room.name}</button>)}
         {!publicData && rooms.length > 0 && <button className="chip-btn" disabled={!!race || !!move || busy || !catalog} aria-pressed={samples} onClick={() => void run(async () => { const next = (samples ? rooms : sampleRooms)[0]; if (next) await chooseRoom(next); })}>{samples ? 'My spaces' : 'Sample spaces'}</button>}
       </div>
     </div>
@@ -297,8 +309,8 @@ export function WorldClient({ accountId, embedded, publicData }: { accountId?: s
       {panel === 'add' && selected?.can_edit && accountId && <ItemForm key={selected.id} accountId={accountId} room={selected} onBusy={value => { busyRef.current = value; setBusy(value); }} saved={async (itemId, added) => { await writer.current?.flush(); await refreshRooms(selected.id); close(); if (added) await award('add', itemId).catch(fail); setBolt(added ? 'Your item has a home now.' : 'Added to the quantity of your existing item. Its storage assignment is unchanged.'); scene.current?.pop(itemId); scene.current?.scan(itemId); }} />}
       {panel === 'storage' && selected?.can_edit && accountId && <StorageForm key={selected.id} accountId={accountId} spaceId={selected.id} onBusy={value => { busyRef.current = value; setBusy(value); }} saved={async () => { await writer.current?.flush(); await refreshRooms(selected.id); close(); setBolt('Storage area added. Choose Build to move it into place.'); }} />}
       {panel === 'share' && selected?.can_edit && accountId && <SharePanel key={selected.id} accountId={accountId} spaceId={selected.id} />}
-      {panel === 'games' && <div className="games"><button className="game" disabled={busy} onClick={() => void run(loadDaily)}><b>Find it</b><span>Five things across your spaces. Tap each one as fast as you can. A wrong tap adds 2 seconds. Under 15 seconds earns three stars.</span></button><button className="game" onClick={() => startQuiz('count')}><b>Count it</b><span>How many do you have? Five questions from your inventory.</span></button><button className="game" onClick={() => startQuiz('where')}><b>Where is it?</b><span>Pick the place where each item lives.</span></button></div>}
-      {panel === 'daily' && (daily ? <><p>Five real items. Wrong taps add 2 seconds. Switch Spaces using the chips below.</p>{daily.score != null ? <p>Already played today: {daily.score.toFixed(1)} seconds. Come back tomorrow.</p> : !dailyVisible ? <p>Today’s round needs five visible items in this organization. Keep adding your real inventory and check back tomorrow.</p> : <button className="btn" disabled={busy} onClick={() => { const value = { data: daily, index: 0, started: performance.now(), penalty: 0 }; raceRef.current = value; setRace(value); setSamples(false); setWrong(0); close(); }}>Let’s find them</button>}<ol className="board">{board.map((s, i) => <li key={i}><span>{s.name}{s.you ? ' (you)' : ''}</span><span>{s.seconds.toFixed(1)}s</span></li>)}</ol></> : <p role="status">Preparing today’s round...</p>)}
+      {panel === 'games' && <div className="games"><button className="game" disabled={busy || !!selected?.sample || !selected} onClick={() => void run(loadDaily)}><b>Find it</b><span>Five things in {selected?.name || 'this Space'}. Tap each one as fast as you can. A wrong tap adds 2 seconds. Under 15 seconds earns three stars.</span></button><button className="game" onClick={() => startQuiz('count')}><b>Count it</b><span>How many do you have? Five questions from your inventory.</span></button><button className="game" onClick={() => startQuiz('where')}><b>Where is it?</b><span>Pick the place where each item lives.</span></button></div>}
+      {panel === 'daily' && (daily ? <><p>Five real items in {selected?.name}. Open storage or Unplaced items to find them. Wrong taps add 2 seconds.</p>{daily.score != null ? <p>Already played today: {daily.score.toFixed(1)} seconds. Come back tomorrow.</p> : !dailyVisible ? <p>Today’s round needs five visible items in this Space. Keep adding your real inventory and check back tomorrow.</p> : <button className="btn" disabled={busy} onClick={() => { const value = { data: daily, index: 0, started: performance.now(), penalty: 0 }; raceRef.current = value; setRace(value); setSamples(false); setContents(null); scene.current?.focusItems([], null); setWrong(0); close(); }}>Let’s find them</button>}<ol className="board">{board.map((s, i) => <li key={i}><span>{s.name}{s.you ? ' (you)' : ''}</span><span>{s.seconds.toFixed(1)}s</span></li>)}</ol></> : <p role="status">Preparing today’s round...</p>)}
       {panel === 'quiz' && quiz && currentQuestion && <><p className="muted">{quiz.index + 1}/{quiz.questions.length}</p><h3>{quiz.game === 'count' ? `How many ${currentQuestion.item.name} do you have?` : `Where is ${currentQuestion.item.name}?`}</h3><div className="opts">{currentQuestion.options.map(option => <button className={'opt' + (quiz.chosen !== null ? option === currentQuestion.answer ? ' right' : option === quiz.chosen ? ' wrong' : '' : '')} key={option} disabled={quiz.chosen !== null} onClick={() => { const correct = option === currentQuestion.answer; setQuiz({ ...quiz, chosen: option, right: quiz.right + (correct ? 1 : 0) }); setBolt(correct ? 'You know your stuff.' : 'Not quite. Now you know.'); }}>{option}</button>)}</div>{quiz.chosen !== null && <button className="btn" disabled={busy} onClick={() => void run(nextQuestion)}>{quiz.index + 1 === quiz.questions.length ? 'Finish' : 'Next'}</button>}</>}
       {panel === 'result' && result && <>{result.seconds != null && <p className="stars" aria-label={`${result.seconds < 15 ? 3 : result.seconds < 25 ? 2 : 1} stars`}>{result.seconds < 15 ? '★★★' : result.seconds < 25 ? '★★☆' : '★☆☆'}</p>}<p>{result.text}</p>{result.retry ? <button className="btn" disabled={busy} onClick={() => void run(result.retry!)}>Save result</button> : <div className="row"><button className="btn" onClick={() => void navigator.clipboard.writeText(`FindEZ World: ${result.text}${result.seconds != null ? ' in Find it' : ''}\n${location.origin}/world`).then(() => setBolt('Copied your result.')).catch(fail)}>Copy result</button><button className="btn ghost" onClick={() => void run(loadDaily)}>Leaderboard</button></div>}</>}
       {panel === 'search' && <><label className="world-sr" htmlFor="world-search">Item name</label><input id="world-search" type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your items" /><div className="world-search-results">{rooms.flatMap(room => room.items.filter(item => item.name.toLowerCase().includes(query.toLowerCase())).map(item => ({ room, item }))).slice(0, 60).map(({ room, item }) => <button key={item.id} onClick={() => void run(async () => { await activate(room); close(); scene.current?.scan(item.id); })}>{item.name}<small>{placeLine(item) || room.name}</small></button>)}</div></>}

@@ -1,0 +1,87 @@
+{
+  "deployed": true,
+  "build_id": "9X8LLrXqH-mGuQfx3xSCt",
+  "live_path": "/home/ubuntu/findez-world-storage-final-20261116/frontend",
+  "previous_path": "/home/ubuntu/findez-world-storage-20261116/frontend",
+  "rollback_dropin": "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-world-storage-final.conf",
+  "preserved_files": 672,
+  "changed_files": {
+    "src/components/world/scene.js": "bdd1e708c56ffb57fdb1e9eda7af258575907c0e3eab88abccbf59e4d0d3aaee",
+    "src/components/world/world-client.tsx": "c51e97acaabe24caaf744b8436f3e5cf2573816a33d941dd7289e9ac778e1aef"
+  },
+  "checks": {
+    "routes": {
+      "/": 200,
+      "/signin": 200,
+      "/world": 200,
+      "/world?embed=1": 200,
+      "/world/s/invalid": 404,
+      "/world/s/thisisnotarealworldtoken12345": 404,
+      "/cad-intelligence": 200,
+      "/docs/cad": 200,
+      "/worlds/personal": 307,
+      "/inventory": 307,
+      "/settings/profile": 307,
+      "/downloads/findez-fusion-workspace.zip": 200,
+      "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg": 200,
+      "/.well-known/apple-app-site-association": 200
+    },
+    "static_chunks": 39,
+    "world_privacy_headers": true
+  },
+  "feature": "World storage overview and Space-scoped Find it",
+  "backend_migration": "089_world_space_daily.sql",
+  "backend_migration_sha256": "7597e11472f1d45176eac6f764ae0cbd213c4dce97e629ca8fab693ce48ebdb1",
+  "canonical_data_preserved": {
+    "auth.users": 64,
+    "public.bins": 0,
+    "public.items": 2294,
+    "public.teams": 11,
+    "public.spaces": 25,
+    "public.profiles": 32,
+    "public.team_shares": 14,
+    "public.team_members": 2,
+    "public.world_shares": 0,
+    "public.world_layouts": 5,
+    "public.world_seasons": 1,
+    "public.world_progress": 2,
+    "public.app_inventories": 110,
+    "public.world_season_xp": 2,
+    "public.world_xp_events": 18,
+    "public.team_memberships": 15,
+    "public.app_organizations": 77,
+    "public.world_item_places": 0,
+    "public.world_daily_scores": 0,
+    "public.world_storage_areas": 0,
+    "public.world_quest_progress": 5,
+    "public.app_inventory_members": 1,
+    "public.app_physical_locations": 0,
+    "public.world_daily_challenges": 2,
+    "public.app_organization_members": 89
+  },
+  "validation": {
+    "world_tests": 21,
+    "suites": 5,
+    "typescript": "passed",
+    "production_build": "passed",
+    "sql": "Space/legacy scope, access, scores, stale targets, 400 record boundary passed",
+    "live_api": "3 selected-account Space daily and leaderboard checks passed",
+    "safari": "clean 380-record overview, tray/search/scan, Space-scoped round and locked switching verified before final preview-size refinement",
+    "post_refinement_safari": "not repeated because user switched to another Safari task",
+    "inventory_writes_by_qa": false,
+    "score_submitted_by_qa": false
+  },
+  "source_files": {
+    "src/components/world/scene.js": "bdd1e708c56ffb57fdb1e9eda7af258575907c0e3eab88abccbf59e4d0d3aaee",
+    "src/components/world/scene.d.ts": "938b466bc26e587d621d661cbf24d4522036edab0424630023174fce8839be3b",
+    "src/components/world/types.ts": "d6dc9dce1dfe73164a6e91c2911b1fe0ef994fb88ed96897719798d5cea0c2cd",
+    "src/components/world/world-client.tsx": "c51e97acaabe24caaf744b8436f3e5cf2573816a33d941dd7289e9ac778e1aef",
+    "src/components/world/world.css": "c0e11faa58ee7f1fbb38921c689ceefc78ac6d03289162b7fd8fe118d156b92e",
+    "src/components/world/storage-groups.ts": "8e1bdea11f8b977f71b7e32ee4e79bc69675131d46ffffda102f68942bae685e",
+    "src/components/world/storage-browser.tsx": "9044b8a84f6fbc1d2603f65384d1b359e00fc8d3e8dd48b679624fac2ffd378f"
+  },
+  "rollback_before_feature": {
+    "web": "Remove both the 140-z world-storage-final and 130-z world-storage service drop-ins, daemon-reload and restart findez-web. This returns to /home/ubuntu/findez-cad-labels-20261116/frontend if no subsequent release supersedes these. Inspect current WorkingDirectory first.",
+    "backend": "The migration is backward compatible. If needed, restore only /home/ubuntu/findez-world-storage-20261116/before-daily.sql using the existing DB operator workflow; preserve game tables/history."
+  }
+}

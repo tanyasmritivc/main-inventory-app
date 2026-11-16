@@ -1,3 +1,13 @@
+## November 16 — World storage overview and Space-scoped Find it
+
+Implemented read-only storage grouping, an Unplaced tray, category/name filters,
+12-record pages and focused item scans in the existing pixel-art UI. Find it uses
+the selected Space UUID for targets, scores and leaderboard; switching is locked
+during the round. Canonical inventory, locations and membership remain unchanged.
+21 World tests and TypeScript/build pass; migration 089 and SQL assertions pass.
+See docs/findez-world/STORAGE_AND_SPACE_GAME.md and storage-release.json for
+acceptance, release/rollback and limitations. No mobile source changes or push.
+
 ## November 16 - World Space button fix deployed
 
 Click handlers set the shared action busy flag before calling chooseRoom, whose
