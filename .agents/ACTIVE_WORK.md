@@ -1931,3 +1931,10 @@ Live Safari acceptance passed: the same question completed in 17.82257 seconds
 with one world_query, versus 178.841448 seconds and eight reads before the fix.
 The response includes saved zero-stock records and item links. No inventory
 writes were performed; one verification chat was saved in the test account.
+
+World public storage geometry, November 16: integration found the shared renderer
+needed anonymous storage kinds alongside anonymous layout positions. Added only
+World public response storage descriptors (opaque ID and kind; names follow the
+existing location opt-in). No schema or inventory changes. 30 World tests pass,
+including storage privacy. Guarded service-only update deployed; API and database
+health passed. Web and TestFlight delivery are still in progress.

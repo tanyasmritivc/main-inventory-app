@@ -79,6 +79,22 @@ def test_public_projection_hides_identity_counts_location_and_photos():
     assert 'photo' not in result['items'][0]
 
 
+def test_shared_storage_keeps_geometry_without_identity_or_location_labels():
+    ident = str(uuid4())
+    data = {'name': 'Private lab', 'layout': {'v': 2, 'floor': 0, 'pieces': [],
+            'places': {'area:' + ident: {'x': 1, 'z': 2}}}, 'capped': False, 'items': [],
+            'storage_areas': [{'id': ident, 'kind': 'shelf', 'name': 'Secret cabinet'}]}
+    share = {'token': 'x' * 32, 'show_counts': False, 'show_locations': False, 'show_photos': False}
+    result = game.public_projection(data, share)
+    storage = result['storage'][0]
+    assert set(storage) == {'id', 'kind'}
+    assert storage['kind'] == 'shelf'
+    assert result['layout']['places'][storage['id']] == {'x': 1, 'z': 2}
+    assert ident not in str(result) and 'Secret cabinet' not in str(result)
+    share['show_locations'] = True
+    assert game.public_projection(data, share)['storage'][0]['name'] == 'Secret cabinet'
+
+
 def test_placement_cannot_change_inventory_identity_or_quantity():
     for key in ('location', 'space_id', 'name', 'quantity', 'inventory_id'):
         with pytest.raises(ValidationError):

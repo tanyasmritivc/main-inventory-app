@@ -227,8 +227,18 @@ def public_projection(data, share):
                  'pieces': [{k: p[k] for k in ('t', 'x', 'z', 'r', 'y') if k in p} for p in layout['pieces']],
                  'places': {opaque(k): v for k, v in layout['places'].items()}}
     result = {'name': data['name'] if share['show_locations'] else 'Shared space', 'layout': projected,
-              'items': [], 'capped': data['capped'],
+              'items': [], 'storage': [], 'capped': data['capped'],
               'show_counts': share['show_counts'], 'show_locations': share['show_locations'], 'show_photos': share['show_photos']}
+    # Preserve storage geometry without disclosing canonical IDs or private names.
+    for prefix, records in (('bin', data.get('bins', [])), ('area', data.get('storage_areas', []))):
+        for storage in records:
+            key = prefix + ':' + storage['id']
+            if key not in layout['places']:
+                continue
+            public_storage = {'id': opaque(key), 'kind': 'bin' if prefix == 'bin' else storage['kind']}
+            if share['show_locations']:
+                public_storage['name'] = storage['name']
+            result['storage'].append(public_storage)
     for item in data['items']:
         public = {'id': opaque('item:' + item['id']), 'name': item['name']}
         if share['show_counts']:
