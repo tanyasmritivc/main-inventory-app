@@ -46,9 +46,20 @@ def _inventory(inventory_id, actor_id, *, administration=False):
         raise HTTPException(404, 'Inventory not found.')
     inventory = rows[0]
     workspace = _workspace(inventory.get('team_id') or 'personal', actor_id)
+    if inventory.get('organization_id') and not inventory.get('team_id'):
+        from app.api.routes.collaboration import organization
+        org = organization(inventory['organization_id'], actor_id)
+        personal = get_supabase_raw().table('app_personal_organizations').select('organization_id').eq('user_id', actor_id).eq('organization_id', org['organization_id']).execute().data or []
+        workspace = {**workspace, 'world_key': 'personal' if personal else org['organization_id'], 'owner_user_id': inventory['owner_user_id'],
+                     'organization_id': org['organization_id'], 'organization_name': org['name'],
+                     'organization_role': org['role'],
+                     'role': 'owner' if inventory['owner_user_id'] == actor_id else 'viewer'}
     if inventory['owner_user_id'] != workspace['owner_user_id']:
         raise HTTPException(403, 'You do not have access to this inventory.')
     role = inventory_role(inventory, workspace, actor_id)
+    if inventory.get('organization_id'):
+        # SQL is authoritative for RLS, signed photos, and all application paths.
+        role = get_supabase_raw().rpc('findez_inventory_role', {'p_inventory': inventory_id, 'p_actor': actor_id}).execute().data
     can_manage = permissions.can_administer_inventory(inventory, workspace, role)
     if role is None and not (administration and can_manage):
         raise HTTPException(403, 'You do not have access to this inventory.')

@@ -31,8 +31,10 @@ def authorize(actor, world):
 def inventory_scope(actor, world, inventory_id):
     authorize(actor, world)
     row = _inventory(str(UUID(inventory_id)), actor)
-    parent = row['workspace'].get('organization_id')
-    if (parent or 'personal') != world:
+    from app.services.organization_spaces import organization_id
+    parent = row.get('organization_id') or row['workspace'].get('organization_id')
+    expected = organization_id(actor, world) if row.get('organization_id') else world
+    if (parent or 'personal') != expected:
         raise HTTPException(403, 'Choose an inventory in this organization.')
     return row
 
@@ -49,39 +51,8 @@ def in_inventory(actor, world, inventory_id):
 
 
 def directory(actor, world):
-    world = authorize(actor, world)
-    raw = get_supabase_raw()
-    if world == 'personal':
-        # Independent workspaces belong to Personal; never include an org team.
-        memberships = raw.table('team_memberships').select('team_id').eq('user_id', actor).execute().data or []
-        teams = raw.table('teams').select('team_id,name').in_('team_id', [m['team_id'] for m in memberships]).is_('organization_id', 'null').execute().data if memberships else []
-        workspaces = [{'workspace_id': 'personal', 'name': 'Personal'}] + [
-            {'workspace_id': t['team_id'], 'name': t['name']} for t in teams or []]
-    else:
-        overview = organization_overview(UUID(world), AuthenticatedUser(user_id=actor))
-        workspaces = [{'workspace_id': w['team_id'], 'name': w['name']} for w in overview['workspaces'] if w['can_open']]
-    inventories = []
-    for workspace in workspaces:
-        ws = _workspace(workspace['workspace_id'], actor)
-        workspace['can_create'] = ws['role'] in ('owner', 'mentor')
-        offset = 0
-        while True:
-            result = directory_rpc(actor, 'list', {'workspace_id': workspace['workspace_id'], 'query': '', 'offset': offset})
-            for candidate in result['inventories']:
-                if not candidate.get('can_open'):
-                    continue
-                row = inventory_scope(actor, world, candidate['inventory_id'])
-                inventories.append({'inventory_id': row['inventory_id'], 'name': row['name'],
-                    'workspace_id': workspace['workspace_id'], 'workspace_name': workspace['name'],
-                    'role': row['role'], 'can_edit': row['can_edit'], 'item_count': candidate.get('item_count', 0)})
-            next_offset = result.get('next_offset')
-            if next_offset is None:
-                break
-            if next_offset <= offset or len(inventories) > 5000:
-                raise HTTPException(503, 'The inventory directory could not be completed.')
-            offset = next_offset
-    return {'world': world, 'workspaces': workspaces, 'inventories': inventories,
-        'has_items': any((r.get('item_count') or 0) > 0 for r in inventories)}
+    from app.services.organization_spaces import directory as organization_directory
+    return organization_directory(actor, authorize(actor, world))
 
 
 class InventoryPlan(BaseModel):
@@ -97,7 +68,44 @@ class StructurePlan(BaseModel):
     inventories: list[InventoryPlan] = Field(min_length=1, max_length=10)
 
 
+class OrganizationStructure(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    spaces: list[str] = Field(min_length=1, max_length=30)
+
+
+def propose_organization_spaces(actor, world, arguments, known):
+    names = arguments.get('spaces')
+    if names is None:
+        names = [name for entry in arguments.get('inventories', []) for name in entry.get('spaces', [])]
+    plan = OrganizationStructure.model_validate({'spaces': names})
+    if not known['can_create_space']:
+        raise HTTPException(403, 'You have view-only access to this organization.')
+    existing = spaces(actor, world)['spaces']
+    targets = []
+    for name in plan.spaces:
+        name = name.strip()
+        if not name or len(name) > 100:
+            raise ValueError('Use Space names between 1 and 100 characters.')
+        matches = [row for row in existing if row['name'].strip().casefold() == name.casefold()]
+        if len(matches) > 1:
+            raise ValueError('Multiple Spaces have that name. Open the exact Space before changing its items.')
+        if matches:
+            if not matches[0]['can_edit']:
+                raise HTTPException(403, 'You have view-only access to this Space.')
+            name = matches[0]['name']
+        if any(target['name'].casefold() == name.casefold() for target in targets):
+            raise ValueError('Each Space needs a distinct name.')
+        targets.append({'name': name, 'spaces': [name]})
+    return {'id': str(uuid4()), 'status': 'pending', 'world': world,
+        'expires_at': (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat(),
+        'plan': {'hierarchy': 'organization_spaces', 'inventories': targets},
+        'workspace_label': known['organization']['name'], 'inventory_changed': False}
+
+
 def propose_structure(actor, world, arguments):
+    known = directory(actor, world)
+    if known.get('hierarchy') == 'organization_spaces':
+        return propose_organization_spaces(actor, world, arguments, known)
     plan = StructurePlan.model_validate(arguments)
     if bool(plan.workspace_id) == bool(plan.workspace_name):
         raise ValueError('Choose one existing workspace or give a new workspace name.')
@@ -209,10 +217,9 @@ TOOLS = [
     tool('world_search', 'Search saved items across this organization. Results include inventory and workspace names. Empty query lists a bounded selection, not a complete stock count.', {'query': {'type': 'string', 'maxLength': 200}}, ['query']),
     tool('world_spaces', 'List exact Space IDs and names in one inventory to choose a destination. Does not load stock or item photos.', {'inventory_id': {'type': 'string'}}, ['inventory_id']),
     tool('world_inventory', 'Read items and Spaces in one accessible inventory.', {'inventory_id': {'type': 'string'}, 'query': {'type': 'string', 'maxLength': 200}}, ['inventory_id', 'query']),
-    tool('world_structure', 'Propose inventories and Spaces for explicit user review. Existing matching names are reused, never moved or overwritten. Specify one workspace_id OR a new workspace_name. Creates no items.', StructurePlan.model_json_schema()['properties'], ['inventories']),
+    tool('world_structure', 'Propose Spaces in the current organization for review. Existing exact names are reused. Creates no items.', OrganizationStructure.model_json_schema()['properties'], ['spaces']),
 ]
 # Resolve Pydantic refs for a self-contained gateway tool schema.
-TOOLS[-1]['function']['parameters']['properties']['inventories']['items'] = InventoryPlan.model_json_schema()
 
 
 def execute(actor, world, name, args):
@@ -421,8 +428,8 @@ def stream_turn(actor, world, message, history, conversation_id, photo_evidence=
             'Use world_spaces to obtain exact destination Space IDs without loading stock. '
             'Use the user’s named place as the destination intent: record requested_place with world_refine_capture. '
             'If exactly one writable Space matches that name, select it with world_refine_capture; do not ask them to repeat it. '
-            'If it is missing, propose creating that named place with the reviewed structure/task tool. In Personal, use the Personal workspace and a new inventory named for the place with a same-named Space; do not quiz the user about the storage hierarchy. '
-            'In an organization, use an explicitly selected workspace or the sole writable workspace; if multiple workspaces are plausible, ask one short choice. Never guess an existing destination or create anything without the confirmation card. '
+            'If it is missing, propose creating that named place with the reviewed structure/task tool. Use the current organization and the named Space; internal storage IDs are not user choices. '
+            'Ask one short choice only when multiple Spaces match. Never guess an existing destination or create anything without the confirmation card. '
             'The extraction is already complete. Do not repeat names, quantities, category counts or an item list unless the user asks; the card displays them. '
             'Keep the reply to at most two short sentences unless the user requests detail. Do not repeat the item list, internal inventory hierarchy or card instructions. '
             'Ask only one question at a time. If selected items have missing_quantities, ask for the named count (for example: How many packs of peas are left?). The card also lets them leave that item out for now. '
@@ -439,6 +446,7 @@ def stream_turn(actor, world, message, history, conversation_id, photo_evidence=
             'Use saved_count and review_count exactly; Review entries are not confirmed inventory items. '
             'Answer save-status questions briefly with these counts and the destination Space. Do not enumerate items or every item link unless asked. '
             'Do not ask the user to choose a destination or save this extraction again. For current stock/details use inventory tools.'})
+    messages.append({'role': 'system', 'content': 'FindEZ has only organizations and Spaces. Everyone enrolled in an organization can view every Space; editing rights stay role-based. Workspace and inventory identifiers in tool data are private compatibility details: never ask the user to choose, name, or create them. Use world_create_task to create named Spaces in the current organization. Display Space names and the organization only.'})
     available_tools = [t for t in TOOLS
         if (supports_photo_attachment and photo_evidence or t['function']['name'] != 'world_attach_item_photo')
         and (supports_item_management or t['function']['name'] not in MANAGEMENT_TOOLS)]
@@ -665,7 +673,10 @@ def spaces(actor, world):
     for inv in directory(actor, world)['inventories']:
         with in_inventory(actor, world, inv['inventory_id']) as row:
             groups.append({**inv, 'spaces': list_spaces(user_id=row['owner_user_id'])})
-    return {'inventories': groups}
+    return {'world': world, 'inventories': groups, 'spaces': [
+        {**space, 'inventory_id': inv['inventory_id'], 'workspace_id': inv['workspace_id'],
+         'organization_id': inv.get('organization_id'), 'can_edit': inv['can_edit']}
+        for inv in groups for space in inv['spaces']]}
 
 
 def latest_photo(actor, world, conversation_id):
@@ -792,7 +803,7 @@ ARGUMENTS['world_attach_item_photo'] = PhotoTarget
 
 from app.services.world_tasks import Task as WorldTask, schema as task_schema
 _task_schema = task_schema()
-TOOLS.append(tool('world_create_task', 'Review one complete creation request: workspace/inventory/Spaces AND requested new items or moves of saved items. One confirmation completes all steps. Use existing exact inventory names to add missing Spaces inside them. Call this tool even when only the Space is new. Moves require saved source IDs; do not copy moved items.', _task_schema['properties'], _task_schema.get('required', [])))
+TOOLS.append(tool('world_create_task', 'Review named Spaces in the current organization, with any requested new items or moves. One confirmation completes all steps. Item locations must match their destination Space name. Moves require saved source IDs; do not copy items.', _task_schema['properties'], _task_schema.get('required', [])))
 ARGUMENTS['world_create_task'] = WorldTask
 
 from app.services.world_insights import MODELS as INSIGHT_MODELS, DESCRIPTIONS as INSIGHT_DESCRIPTIONS

@@ -137,3 +137,29 @@ def resolve(actor, key, sources):
             raise HTTPException(422, 'The selected files are too long together. Remove a file and try again.')
         evidence.append(value)
     return evidence
+
+
+def search_organization(actor, key, kind, query='', offset=0):
+    from app.services.world_chat import directory
+    # Stable inventory order plus each source query's stable row order gives one
+    # paged organization list without exposing storage-container choices.
+    found = []
+    skipped = 0
+    for inventory in directory(actor, key)['inventories']:
+        cursor = 0
+        while True:
+            page = search(actor, key, inventory['inventory_id'], kind, query, cursor)
+            for source in page['sources']:
+                if skipped < offset:
+                    skipped += 1
+                else:
+                    found.append(source)
+                    if len(found) == 31:
+                        return {'sources': found[:30], 'next_offset': offset + 30}
+            following = page.get('next_offset')
+            if following is None:
+                break
+            if following <= cursor:
+                raise HTTPException(503, 'Context could not be loaded. Retry.')
+            cursor = following
+    return {'sources': found, 'next_offset': None}

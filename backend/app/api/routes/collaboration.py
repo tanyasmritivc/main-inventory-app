@@ -46,7 +46,8 @@ def organization(org_id, actor):
     orgs = raw.table('app_organizations').select('*').eq('organization_id', str(org_id)).execute().data or []
     if not orgs:
         raise HTTPException(404, 'Organization not found.')
-    return {**orgs[0], 'role': rows[0]['role']}
+    personal = raw.table('app_personal_organizations').select('organization_id').eq('organization_id', str(org_id)).execute().data or []
+    return {**orgs[0], 'role': rows[0]['role'], 'is_personal': bool(personal)}
 
 
 def members_with_names(rows, raw=None):
@@ -113,11 +114,12 @@ class AttachLocation(BaseModel):
 @router.get('/organizations')
 def organizations(user: AuthenticatedUser = Depends(get_current_user)):
     raw = get_supabase_raw()
+    personal = raw.rpc('findez_ensure_personal_organization', {'p_actor': user.user_id}).execute().data
     memberships = raw.table('app_organization_members').select('organization_id,role').eq('user_id', user.user_id).execute().data or []
     ids = [m['organization_id'] for m in memberships]
     rows = raw.table('app_organizations').select('*').in_('organization_id', ids).order('name').execute().data if ids else []
     roles = {m['organization_id']: m['role'] for m in memberships}
-    return {'organizations': [{**r, 'role': roles[r['organization_id']]} for r in rows or []]}
+    return {'organizations': [{**r, 'role': roles[r['organization_id']], 'is_personal': r['organization_id'] == personal} for r in rows or []]}
 
 
 @router.post('/organizations')
@@ -289,6 +291,8 @@ def _transfer_owner(scope, resource, body, user):
             'p_target': str(body.user_id), 'p_name': body.name,
         }).execute().data
     except APIError as exc:
+        if exc.code == '23514' and exc.message == 'Personal organization ownership cannot be transferred.':
+            raise HTTPException(409, 'Your personal organization stays with your account. Shared organizations can transfer ownership.') from None
         errors = {'42501': (403, 'Only the owner or an organization administrator can transfer ownership.'),
                   '23514': (422, 'Choose a current member with a confirmed, active account.'),
                   '22023': (409, 'The name changed. Reopen the transfer confirmation.'),
@@ -413,4 +417,32 @@ def remove_resource(kind: RemovalKind, resource_id: UUID, body: ResourceRemoval,
     from app.services.deletion_cleanup import clean_inventory_files
     for inventory_id in result.get('cleanup_inventories', []):
         background_tasks.add_task(clean_inventory_files, str(UUID(inventory_id)))
+    return result
+
+
+class OrganizationSetup(BaseModel):
+    request_id: UUID
+    name: str = Field(min_length=1, max_length=100)
+    space: str = Field(min_length=1, max_length=100)
+    personal: bool = False
+
+
+@router.post('/organization-setup')
+def setup_organization(body: OrganizationSetup, user: AuthenticatedUser = Depends(get_current_user)):
+    from app.services.limits import resolve_effective_limits
+    if not body.name.strip() or not body.space.strip():
+        raise HTTPException(422, 'Enter an organization and Space name.')
+    limits = resolve_effective_limits(user.user_id)[0]
+    try:
+        result = get_supabase_raw().rpc('findez_setup_organization', {
+            'p_actor': user.user_id, 'p_request': str(body.request_id),
+            'p_name': body.name.strip(), 'p_space': body.space.strip(), 'p_personal': body.personal,
+            'p_space_limits': {user.user_id: limits.get('spaces')},
+        }).execute().data
+    except APIError as exc:
+        if exc.code in ('42501', '23505', '23514'):
+            raise HTTPException(409, 'Setup could not complete. Check your access, Space name and plan limit.') from None
+        raise
+    if not isinstance(result, dict) or not result.get('organization_id') or not result.get('space', {}).get('id'):
+        raise HTTPException(503, 'Setup could not be confirmed. Retry to check this same request.')
     return result

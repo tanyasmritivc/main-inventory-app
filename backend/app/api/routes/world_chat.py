@@ -33,10 +33,13 @@ class Question(BaseModel):
 
 
 @router.get('/chat-sources')
-def sources(world_id: str, inventory_id: UUID, kind: str,
+def sources(world_id: str, kind: str, inventory_id: UUID | None = None,
             query: str = Query('', max_length=100), offset: int = Query(0, ge=0, le=10000),
             user: AuthenticatedUser = Depends(get_current_user)):
-    return JSONResponse(chat_sources.search(user.user_id, world.world_key(world_id), str(inventory_id), kind, query, offset), headers={'Cache-Control': 'private, no-store'})
+    key = world.world_key(world_id)
+    result = (chat_sources.search(user.user_id, key, str(inventory_id), kind, query, offset) if inventory_id
+              else chat_sources.search_organization(user.user_id, key, kind, query, offset))
+    return JSONResponse(result, headers={'Cache-Control': 'private, no-store'})
 
 
 @router.post('/chat-files')
@@ -58,6 +61,18 @@ def directory(world_id: str, user: AuthenticatedUser = Depends(get_current_user)
 @router.get('/spaces')
 def spaces(world_id: str, user: AuthenticatedUser = Depends(get_current_user)):
     return world.spaces(user.user_id, world.world_key(world_id))
+
+
+class NewOrganizationSpace(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+@router.post('/spaces')
+def create_space(world_id: str, body: NewOrganizationSpace, user: AuthenticatedUser = Depends(get_current_user)):
+    from app.services.organization_spaces import create_space as create
+    if not body.name.strip():
+        raise HTTPException(422, 'Enter a Space name.')
+    return create(user.user_id, world.world_key(world_id), body.name)
 
 
 @router.get('/resources/{inventory_id}/{kind}/{resource_id}')
@@ -273,10 +288,8 @@ class Decision(BaseModel):
 def decide(request: Request, world_id: str, action_id: UUID, body: Decision, user: AuthenticatedUser = Depends(get_current_user)):
     key = world.authorize(user.user_id, world.world_key(world_id))
     from app.services.limits import resolve_effective_limits
-    owners = {user.user_id}
-    for workspace in world.directory(user.user_id, key)['workspaces']:
-        owners.add(world._workspace(workspace['workspace_id'], user.user_id)['owner_user_id'])
-    limits = {owner: resolve_effective_limits(owner)[0] for owner in owners}
+    from app.services.organization_spaces import owner_limits
+    limits = owner_limits(user.user_id, key)
     space_limits = {owner: value.get('spaces') for owner, value in limits.items()}
     try:
         if body.supports_task_actions:

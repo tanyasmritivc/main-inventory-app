@@ -17,7 +17,7 @@ def configure(db):
     return org
 
 
-def test_admin_enters_restricted_inventory_without_workspace_assignment_and_demotion_revokes(api):
+def test_admin_demotion_keeps_organization_view_but_revokes_editing(api):
     client,db=api
     configure(db)
     headers={'x-test-actor':OTHER}
@@ -26,6 +26,11 @@ def test_admin_enters_restricted_inventory_without_workspace_assignment_and_demo
     assert result.json()['inventory']['role']=='admin'
     assert client.get(f'/inventories/{TEAM_INV}/spaces',headers=headers).status_code==200
     db.rows['app_organization_members'][1]['role']='member'
+    result=client.get(f'/inventories/{TEAM_INV}',headers=headers)
+    assert result.status_code==200,result.text
+    assert result.json()['inventory']['role']=='viewer'
+    assert result.json()['inventory']['can_edit'] is False
+    db.rows['app_organization_members']=[m for m in db.rows['app_organization_members'] if m['user_id']!=OTHER]
     assert client.get(f'/inventories/{TEAM_INV}',headers=headers).status_code==403
 
 

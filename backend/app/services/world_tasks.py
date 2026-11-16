@@ -35,7 +35,17 @@ class Task(Model):
     inventories: list[Destination] = Field(min_length=1, max_length=10)
 
 
-def schema(model=Task):
+class SpaceDestination(Model):
+    name: str = Field(min_length=1, max_length=100)
+    items: list[NewItem] = Field(default_factory=list, max_length=100)
+    moves: list[MoveItem] = Field(default_factory=list, max_length=100)
+
+
+class OrganizationTask(Model):
+    spaces: list[SpaceDestination] = Field(min_length=1, max_length=10)
+
+
+def schema(model=OrganizationTask):
     """Inline nested models for gateways without JSON Schema ref support."""
     root = model.model_json_schema()
     definitions = root.pop('$defs', {})
@@ -53,6 +63,9 @@ def schema(model=Task):
 def propose(actor, world, args):
     from app.services import world_chat as w
     from app.services.supabase_client import get_supabase_raw
+    if 'spaces' in args:
+        requested = OrganizationTask.model_validate(args, strict=True)
+        args = {'inventories': [{**space.model_dump(), 'spaces': [space.name]} for space in requested.spaces]}
     task = Task.model_validate(args, strict=True)
     if sum(len(i.items) + len(i.moves) for i in task.inventories) > 100:
         raise ValueError('Keep a creation request to at most 100 item changes.')
