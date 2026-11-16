@@ -29,5 +29,9 @@
     },
     "static_chunks": 39,
     "world_privacy_headers": true
-  }
+  },
+  "source_commit": "a1259d4b",
+  "public_mobile_css_verified": true,
+  "backend_service": "findez.service active",
+  "enrichment_service": "findez-enrichment.service active"
 }
