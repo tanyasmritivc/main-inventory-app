@@ -1,3 +1,24 @@
+## November 16 — Compact mobile World popups
+
+Embedded World dialogs are centered and content-sized, capped at 480px wide
+and 320px tall with viewport/safe-area margins. Short briefings no longer stretch
+to fill the screen. Longer content scrolls inside a bounded body while the title
+and 44px close button remain visible. Two-column menu actions and horizontal game
+rows retain readable spacing; a lighter backdrop keeps the room visible.
+
+CSS-only change scoped to embedded World. Existing actions, inventory, desktop
+World and native build 224 are unchanged. Twelve existing World client tests and
+production build passed. Actual component/CSS previews inspected at 844x390 and
+568x320 (menu, briefing, Space picker, and scrolling to the last game choice).
+The preview mocks the renderer; physical iOS acceptance remains unverified.
+
+Live build WDLRQBvjTwT6PFZd5LUTj at
+/home/ubuntu/findez-world-mobile-popups-20261116/frontend. Guarded one-file overlay
+preserves 675 unrelated source files; 14 routes and 40 static chunks checked.
+Public CSS and web/backend/enrichment service health verified. Reopen World in
+the existing mobile app to load it. No push or Vercel preview. Receipt:
+docs/plans/findez-world-mobile-popups-release.json.
+
 ## November 16 — Mobile World purpose and spacing
 
 Mobile World now presents a Know your Space mission, direct daily Find it start,
