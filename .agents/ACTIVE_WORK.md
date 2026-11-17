@@ -1,3 +1,25 @@
+## November 16 - Shared compact World layout on web and mobile
+
+Private desktop World now shares the compact app controls: top mode rail, centered
+bottom dock, Space chooser, Menu, one inspector and bounded scrollable popups.
+The viewport fills the available window without stacked toolbar overflow. The
+renderer fits the room around visible panels. Short mission/scan cards fit their
+content. Native close-button clearance remains app-only; narrow browser forms and
+short keyboard-height views retain accessible actions. Existing Space-only games,
+inventory semantics, public-share privacy and backend behavior are unchanged.
+
+21 tests passed across client and layout/game suites, including both native and
+web control flows. TypeScript, changed-file lint and production build passed.
+Component/CSS previews checked at 1280x800, 900x600 and 390x844 (mocked renderer).
+Live signed-in Safari verified the complete room, compact dock, content-sized
+mission, and contained Menu opening/closing without clipping.
+Live build viAP1vGWlS8VbLfDRjkJ_ at /home/ubuntu/findez-world-shared-layout-20261116/frontend.
+Guarded three-file release preserves 676 unrelated files, including the concurrent
+CAD BOM release. Candidate/live checks passed 14 routes and 40 chunks; all three
+app services active. Receipt: docs/plans/findez-world-shared-layout-release.json.
+No backend/schema/native changes, customer data edits, Git push or Vercel preview.
+Physical-device acceptance remains unverified; reopen World to load the update.
+
 ## November 16 — Every World game uses the open Space
 
 Count it and Where is it now accept one selected room on both mobile and web,

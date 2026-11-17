@@ -1,3 +1,11 @@
+## November 16 - Shared World controls on web and mobile
+
+Private World uses one compact presentation on desktop and in the app: a top mode
+rail, centered bottom dock, Space chooser, one inspector, and contained scrollable
+dialogs. Layout mode is independent of the native embedded flag, which still
+controls native close-button clearance. Room fitting reserves space for the
+visible inspector. Public-share behavior and privacy remain unchanged.
+
 ## November 16 — All World games belong to one Space
 
 Find it, Count it and Where is it use only the currently opened real Space on

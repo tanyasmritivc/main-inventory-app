@@ -21,9 +21,10 @@ test('Space buttons load each selected real room', async () => {
   render(<WorldClient accountId="actor" embedded={false} />);
   await waitFor(() => expect(engine.load).toHaveBeenCalled());
   for (const target of [spaces[1], spaces[2], spaces[0]]) {
+    fireEvent.click(screen.getByRole('button', { name: /^Spaces:/ }));
     fireEvent.click(screen.getByRole('button', { name: target.name }));
     await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe(target.id));
-    expect(screen.getByRole('button', { name: target.name }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: `Spaces: ${target.name}` })).toBeTruthy();
   }
   expect(request.mock.calls.every(([, , options]) => !options?.method)).toBe(true);
 });
@@ -31,16 +32,19 @@ test('sample and My spaces switches load a matching room and every sample is sel
   request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : { spaces: [{ ...room, can_edit: false }], scopes: [] });
   render(<WorldClient accountId="actor" embedded={false} />);
   await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: /^Spaces:/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Sample spaces' }));
   await waitFor(() => expect(engine.load.mock.lastCall?.[0].sample).toBe('lab'));
   for (const name of ['garage', 'kitchen', 'desk', 'workshop', 'lab']) {
+    fireEvent.click(screen.getByRole('button', { name: /^Spaces:/ }));
     fireEvent.click(screen.getByRole('button', { name }));
     await waitFor(() => expect(engine.load.mock.lastCall?.[0].sample).toBe(name));
-    expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: `Spaces: ${name}` })).toBeTruthy();
   }
+  fireEvent.click(screen.getByRole('button', { name: /^Spaces:/ }));
   fireEvent.click(screen.getByRole('button', { name: 'My spaces' }));
   await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe(room.id));
-  expect(screen.getByRole('button', { name: room.name }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', { name: `Spaces: ${room.name}` })).toBeTruthy();
   expect(request.mock.calls.every(([, , options]) => !options?.method)).toBe(true);
 });
 test('a failed layout flush keeps the real room and buttons together when switching to samples', async () => {
@@ -51,10 +55,11 @@ test('a failed layout flush keeps the real room and buttons together when switch
   });
   render(<WorldClient accountId="actor" embedded={false} />);
   await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: /^Spaces:/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Sample spaces' }));
   expect(await screen.findByRole('alert')).toBeTruthy();
   expect(engine.load.mock.lastCall?.[0].id).toBe(room.id);
-  expect(screen.getByRole('button', { name: room.name }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', { name: `Spaces: ${room.name}` })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'My spaces' })).toBeNull();
 });
 test('initial World layout reaches the real transport as JSON with its content type', async () => {
@@ -68,7 +73,7 @@ test('initial World layout reaches the real transport as JSON with its content t
   request.mockImplementation(jest.requireActual('@/lib/account-request').accountRequest);
   try {
     render(<WorldClient accountId="actor" embedded={false} />);
-    await screen.findByText('Saved');
+    await waitFor(() => expect(transport.mock.calls.some(([, options]) => options.method === 'PUT')).toBe(true));
     const write = transport.mock.calls.find(([, options]) => options.method === 'PUT');
     expect(write?.[0]).toContain('/world/layouts/space');
     expect(JSON.parse(write![1].body as string)).toMatchObject({ revision: 0, layout: { v: 2 } });
@@ -125,6 +130,7 @@ test('Find it targets and leaderboard use the selected Space and lock switching 
   });
   render(<WorldClient accountId="actor" embedded={false} />);
   await waitFor(() => expect(engine.load).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: /^Spaces:/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Second Space' }));
   await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe('space-two'));
   fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
@@ -132,7 +138,8 @@ test('Find it targets and leaderboard use the selected Space and lock switching 
   fireEvent.click(await screen.findByRole('button', { name: 'Let’s find them' }));
   expect(request).toHaveBeenCalledWith('actor', '/world/daily?scope_id=space-two', {});
   expect(request).toHaveBeenCalledWith('actor', '/world/daily/leaderboard?scope_id=space-two', {});
-  expect((screen.getByRole('button', { name: 'Workshop' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: 'Spaces: Second Space' }) as HTMLButtonElement).disabled).toBe(true);
+  if (!screen.queryByRole('dialog', { name: 'Storage in this Space' })) fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
   fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
   fireEvent.click(screen.getByRole('button', { name: /Part 0 Item/ }));
   expect(screen.getByText('2/5')).toBeTruthy();
@@ -145,11 +152,12 @@ test('opening storage and returning to overview changes rendering without invent
   await waitFor(() => expect(engine.load).toHaveBeenCalled());
   act(() => callbacks.onStorage('bin:bin'));
   expect(screen.getByRole('complementary', { name: 'Bin 4 contents' })).toBeTruthy();
+  if (!screen.queryByRole('dialog', { name: 'Storage in this Space' })) fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
   fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
   expect(engine.focusItems).toHaveBeenCalledWith(['item'], 'unplaced');
-  fireEvent.click(screen.getByRole('button', { name: 'Room overview' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
   expect(engine.focusItems).toHaveBeenLastCalledWith([], null);
-  expect(screen.queryByRole('complementary')).toBeNull();
+  expect(screen.queryByRole('complementary', { name: 'Unplaced items contents' })).toBeNull();
   expect(request.mock.calls.every(([, , options]) => !options?.method)).toBe(true);
 });
 
@@ -168,10 +176,10 @@ test('Find it refuses a round containing targets from another Space', async () =
   expect(screen.queryByRole('button', { name: 'Let’s find them' })).toBeNull();
 });
 
-test('mobile World keeps features reachable through its compact dock, menu and Space picker', async () => {
+test.each([true, false])('World keeps features reachable through its compact dock, menu and Space picker (embedded=%s)', async embedded => {
   const mobileRoom = { ...room, layout: structuredClone(layout), item_count: 40, items: Array.from({ length: 40 }, (_, i) => ({ id: `mobile-item-${i}`, name: `Precision workshop component with a long descriptive name ${i + 1}`, category: i % 2 ? 'Tools' : 'Parts', quantity: 25, location: 'Workshop' })) };
   request.mockImplementation(async (_account, path) => path === '/world/me' ? progress : path === '/world/spaces' ? { spaces: [mobileRoom], scopes: [] } : path.includes('/leaderboard') ? { scores: [] } : path.startsWith('/world/daily?') ? { scope_id: mobileRoom.id, available: true, score: null, targets: mobileRoom.items.slice(0, 5).map(item => ({ ...item, space_id: mobileRoom.id })) } : { revision: 3 });
-  render(<WorldClient accountId="actor" embedded />);
+  render(<WorldClient accountId="actor" embedded={embedded} />);
   await waitFor(() => expect(engine.load).toHaveBeenCalled());
   // Optional HTML fixtures use actual component markup/CSS for viewport inspection.
   const output = (globalThis as { WORLD_VISUAL_OUTPUT?: string }).WORLD_VISUAL_OUTPUT;
@@ -180,7 +188,7 @@ test('mobile World keeps features reachable through its compact dock, menu and S
     const fs = jest.requireActual<typeof import('fs')>('fs');
     fs.mkdirSync(output, { recursive: true });
     const css = fs.readFileSync('src/components/world/world.css', 'utf8') + fs.readFileSync('src/components/world/world-mobile.css', 'utf8');
-    fs.writeFileSync(`${output}/${name}.html`, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0}:root{--font-world-inter:Arial;--font-world-mono:monospace;--font-world-serif:Georgia}${css}</style></head><body>${document.body.innerHTML}<script>const r=document.querySelector('.fz-world');const size=()=>{r.style.setProperty('--tb',r.querySelector('[data-world-top]').offsetHeight+'px');r.style.setProperty('--bb',r.querySelector('[data-world-bottom]').offsetHeight+'px');};size();new ResizeObserver(size).observe(r);</script></body></html>`);
+    fs.writeFileSync(`${output}/${embedded ? '' : 'web-'}${name}.html`, `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0}:root{--font-world-inter:Arial;--font-world-mono:monospace;--font-world-serif:Georgia}${css}</style></head><body>${document.body.innerHTML}<script>const r=document.querySelector('.fz-world');const size=()=>{r.style.setProperty('--tb',r.querySelector('[data-world-top]').offsetHeight+'px');r.style.setProperty('--bb',r.querySelector('[data-world-bottom]').offsetHeight+'px');};size();new ResizeObserver(size).observe(r);</script></body></html>`);
   };
   act(() => callbacks.onReady({ categories: [['furniture', 'Furniture'], ['tools', 'Tools']], pieces: Array.from({ length: 24 }, (_, i) => ({ id: `piece-${i}`, name: `Workbench ${i + 1}`, category: 'furniture', image: '' })), themes: [], bolt: '', samples: [] }));
   capture('explore');
@@ -208,6 +216,7 @@ test('mobile World keeps features reachable through its compact dock, menu and S
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
   capture('storage');
+  if (!screen.queryByRole('dialog', { name: 'Storage in this Space' })) fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
   fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
   capture('contents');
   expect(screen.getByRole('complementary', { name: 'Unplaced items contents' })).toBeTruthy();
@@ -234,6 +243,7 @@ test('mobile World keeps features reachable through its compact dock, menu and S
   fireEvent.click(screen.getByRole('button', { name: /Find it Five things/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Let’s find them' }));
   fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
+  if (!screen.queryByRole('dialog', { name: 'Storage in this Space' })) fireEvent.click(screen.getByRole('button', { name: 'Storage' }));
   fireEvent.click(screen.getByRole('button', { name: /Unplaced items/ }));
   capture('race');
   expect(screen.getByRole('button', { name: 'End this round' })).toBeTruthy();
@@ -257,7 +267,7 @@ test.each([true, false])('quizzes use the chosen Space and explain when a round 
   fireEvent.click(screen.getByRole('button', { name: /Where is it\? Pick/ }));
   expect(screen.getByRole('dialog', { name: 'Get this Space ready' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-  if (embedded) fireEvent.click(screen.getByRole('button', { name: 'Spaces: Workshop' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Spaces: Workshop' }));
   fireEvent.click(screen.getByRole('button', { name: 'Other Space' }));
   await waitFor(() => expect(engine.load.mock.lastCall?.[0].id).toBe('other'));
   fireEvent.click(screen.getByRole('button', { name: 'Find it' }));

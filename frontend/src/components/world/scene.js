@@ -776,8 +776,8 @@ listen(root, 'keydown', event => {
 
 function sizeAll() {
   const w = Math.max(1, Math.round(root.clientWidth)), h = Math.max(1, Math.round(root.clientHeight)), dpr = Math.min(devicePixelRatio || 1, 3);
-  const embedded = root.hasAttribute('data-embedded');
-  const side = embedded ? (root.hasAttribute('data-side') ? (root.querySelector('.world-purpose,.world-contents,.card:not(.world-dialog),.bbar')?.getBoundingClientRect().width || 280) + 20 : 0) : h <= 520 && w >= 600 && build ? 300 : 0, ppu = Math.min((w - side - 24) / roomW, h * .74 / roomH);
+  const compact = root.getAttribute('data-layout') === 'compact';
+  const side = compact ? ((w > 600 || h <= 520) && root.hasAttribute('data-side') ? (root.querySelector('.world-purpose,.world-contents,.card:not(.world-dialog),.bbar')?.getBoundingClientRect().width || 280) + 20 : 0) : h <= 520 && w >= 600 && build ? 300 : 0, ppu = Math.min((w - side - 24) / roomW, h * .74 / roomH);
   Pd = Math.max(1, Math.round(roomW * ppu * dpr / 820));
   cssW = w; cssH = h; const DW = Math.round(w * dpr), DH = Math.round(h * dpr);
   const W = Math.ceil(DW / Pd), H = Math.ceil(DH / Pd);
@@ -791,7 +791,7 @@ function sizeAll() {
   const top = root.querySelector('[data-world-top]')?.offsetHeight || 110;
   const bottom = root.querySelector('[data-world-bottom]')?.offsetHeight || 80;
   root.style.setProperty('--tb', Math.round(top) + 'px');
-  if (embedded) root.style.setProperty('--bb', Math.round(bottom) + 'px');
+  if (compact) root.style.setProperty('--bb', Math.round(bottom) + 'px');
   fitZ = Math.min(Math.max(120, w - side - 28) / roomW, Math.max(120, h - top - bottom - 18) / roomH) * VIEW_H / h;
   controls.minZoom = fitZ * .75; controls.maxZoom = fitZ * 3.2;
   if (zoomGoal != null) zoomGoal = fitZ;
@@ -829,7 +829,7 @@ function frame(now) {
 controls.addEventListener('change', () => { dirty = true; });
 const observer = new ResizeObserver(sizeAll); observer.observe(root);
 const panelObserver = new MutationObserver(() => { if (!disposed) sizeAll(); });
-if (root.hasAttribute('data-embedded')) panelObserver.observe(root, { attributes: true, attributeFilter: ['data-side'] });
+if (root.getAttribute('data-layout') === 'compact') panelObserver.observe(root, { attributes: true, attributeFilter: ['data-side'] });
 for (const element of root.querySelectorAll('[data-world-top],[data-world-bottom]')) observer.observe(element);
 listen(document, 'visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { dirty = true; raf = requestAnimationFrame(frame); } });
 sizeAll(); flyTo(0, true); raf = requestAnimationFrame(frame);
@@ -853,7 +853,7 @@ function catalog() {
 try{callbacks.onReady?.(catalog())}catch{callbacks.onReady?.({categories:CATS,pieces:Object.entries(PIECES).map(([id,p])=>({id,name:p.n,category:p.cat,image:''})),themes:THEMES.map((t,id)=>({id,name:t.n,level:t.lv||1,image:themePrev(id)})),bolt:'',samples:SP.map(s=>({id:s.id,name:s.label}))})}
 return {
   load(room, value) { if (disposed) return; current = room; visibleItems = new Set(); layout = copy(value); undoStack.length = redoStack.length = 0; rebuild(); sizeAll(); flyTo(0, true); },
-  setMode(value) { build = !!value && !!current?.can_edit && !current?.public && !current?.sample; buildGrid.visible = build; setPlacing(null); clearScan(); setSelection(null); sizeAll(); if (root.hasAttribute('data-embedded')) requestAnimationFrame(() => { if (!disposed) sizeAll(); }); },
+  setMode(value) { build = !!value && !!current?.can_edit && !current?.public && !current?.sample; buildGrid.visible = build; setPlacing(null); clearScan(); setSelection(null); sizeAll(); if (root.getAttribute('data-layout') === 'compact') requestAnimationFrame(() => { if (!disposed) sizeAll(); }); },
   setPlacing, rotate, duplicate, remove, undo, redo, clearScan,
   focusItems(ids, storageKey) { if (!current || current.sample || current.public) return; visibleItems = new Set(ids.slice(0, 12)); rebuild(); if (storageKey) setSelection(objects.find(o => o.userData.key === storageKey) || null); },
   scan(id) { if (current && !current.public && !current.sample && !visibleItems.has(id)) { visibleItems = new Set([id]); rebuild(); } scan(objects.find(o => o.userData.item?.id === id)); },
