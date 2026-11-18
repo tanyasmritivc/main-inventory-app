@@ -1,3 +1,20 @@
+## November 18 - CAD hero animation restored in production
+
+The current shell-polish release omitted CadHeroArt from CadHero, while retaining
+its renderer and CSS. Restored the component and two-column hero wrapper in the
+live page, preserving all current copy, Fusion v0.5.1 links and 688 other files.
+Local source already mounted the component; added an explicit preservation note.
+Production deployment used the current live file, not this branch's older copy.
+
+Production build and TypeScript passed. Candidate/live smoke checks passed 14
+routes and 40 static assets, including assertions for the animation canvas, hero
+columns and v0.5.1 link. Safari reload visibly verified the restored wireframe
+and part labels beside the copy. All three app services remain active.
+Live: /home/ubuntu/findez-cad-restore-20261118/frontend.
+Build: 4T7M8WdtguVdHI4UHOa6I. Receipt:
+docs/plans/cad-hero-restoration-release-20261118.json.
+No backend/data/mobile changes or Git push.
+
 ## November 17 - Defined app header deployed
 
 The authenticated app topbar retains the same page background and existing 66px

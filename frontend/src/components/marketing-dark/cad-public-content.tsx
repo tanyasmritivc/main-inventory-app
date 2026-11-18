@@ -1,6 +1,7 @@
 import {CadHeroArt} from './cad-hero-art';
 import type {CSSProperties} from 'react';
 // Server-rendered copy and sample data from the supplied CAD prototype.
+// Keep the animated illustration mounted beside the hero copy.
 export function CadHero(){return (<section className={"c-hero"}><div className={"x-in"}><div className="hg"><div>
 <h1 className={"c-h1"}>{"Can you build it with what you already own?"}<span >{"CAD Intelligence compares a Fusion assembly’s parts list with your FindEZ inventory."}</span></h1>
 <div className={"x-ctas"}><a className={"x-p w lg"} href={"/downloads/findez-fusion-workspace.zip?v=0.3.0"}><svg width={"15"} height={"15"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"}><path d={"M12 4v12M7 11l5 5 5-5M5 20h14"}></path></svg>{"Download the Fusion add-in"}</a><a className={"x-p d lg"} href={"/cad"}>{"Open CAD Intelligence"}</a></div>
