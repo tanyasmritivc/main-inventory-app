@@ -1,3 +1,18 @@
+## November 17 - Defined app header deployed
+
+The authenticated app topbar retains the same page background and existing 66px
+layout, with a theme-aware bottom separator and clearer 14px medium-weight
+organization title. Controls, routes and responsive layout behavior are unchanged.
+Only web-ui-refresh.css changed. Production candidate was copied from the current
+context-tables release; 686 unrelated files and the existing CSS were preserved.
+
+Production build (including TypeScript) passed. Candidate/live smoke checks passed
+14 routes and 40 static assets. Live signed-in Safari verified the visible divider,
+matching dark background, title and existing header controls. All three app services
+remain active. No backend, database, inventory or mobile changes. No Git push.
+Live: /home/ubuntu/findez-header-20261117/frontend; build tR4VvI-iOpNpZgpcMictS.
+Receipt: docs/plans/app-header-release-20261117.json.
+
 ## November 16 - Shared compact World layout on web and mobile
 
 Private desktop World now shares the compact app controls: top mode rail, centered

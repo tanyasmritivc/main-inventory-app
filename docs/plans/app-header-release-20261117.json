@@ -1,0 +1,31 @@
+{
+  "deployed": true,
+  "build_id": "tR4VvI-iOpNpZgpcMictS",
+  "live_path": "/home/ubuntu/findez-header-20261117/frontend",
+  "previous_path": "/home/ubuntu/findez-context-tables-20261117/frontend",
+  "rollback_dropin": "/etc/systemd/system/findez-web.service.d/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-header.conf",
+  "preserved_files": 686,
+  "changed_files": {
+    "src/app/web-ui-refresh.css": "715cb71528e7171aac76862de8986010869e42dcfaf98cd171a829b5dbe9ba09"
+  },
+  "checks": {
+    "routes": {
+      "/": 200,
+      "/signin": 200,
+      "/world": 200,
+      "/world?embed=1": 200,
+      "/world/s/invalid": 404,
+      "/world/s/thisisnotarealworldtoken12345": 404,
+      "/cad-intelligence": 200,
+      "/docs/cad": 200,
+      "/worlds/personal": 307,
+      "/inventory": 307,
+      "/settings/profile": 307,
+      "/downloads/findez-fusion-workspace.zip": 200,
+      "/downloads/desktop/FindEZ-0.1.2-mac-arm64.dmg": 200,
+      "/.well-known/apple-app-site-association": 200
+    },
+    "static_chunks": 40,
+    "world_privacy_headers": true
+  }
+}
