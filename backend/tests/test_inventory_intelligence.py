@@ -161,3 +161,35 @@ def test_cleanup_preserves_a_photo_referenced_by_another_record():
     with patch('app.services.supabase_client.get_supabase_raw',return_value=db), patch('app.services.deletion_cleanup._references',return_value=({path},set(),set())), patch('app.services.storage.delete_image') as delete:
         asyncio.run(worker.cleanup_once())
     delete.assert_not_called()
+
+
+@pytest.mark.parametrize('vendor', ['goBILDA', 'GoBuilda'])
+def test_vendor_reference_finds_exact_model_despite_local_stock_number(vendor):
+    db, q = catalog([])
+    row = {'canonical_name': 'Gear', 'brand': 'goBILDA', 'part_number': 'V-123',
+           'image_url': 'https://cdn.example.com/gear.jpg', 'source_url': 'https://example.com/gear'}
+    q.execute.side_effect = [NS(data=[]), NS(data=[row])]
+    item = {'name': 'Internal gear', 'part_number': 'PN-F77', 'import_data': {'fields': [
+        {'name': 'Vendor Name', 'value': vendor}, {'name': 'Vendor Part #', 'value': 'V-123'}]}}
+    with patch.object(p, 'get_supabase_raw', return_value=db):
+        result = asyncio.run(p.suggest(item))
+    assert result['match_basis'] == 'vendor_and_part_number'
+    assert result['identity']['part_number'] == 'V-123'
+    assert ('part_number', 'V-123') in [call.args for call in q.eq.call_args_list]
+
+
+@pytest.mark.parametrize('extra, vendor, vendor_parts, maker', [
+    ({'brand': 'Other'}, 'ACME', ['A'], 'ACME'),
+    ({}, 'Distributor', ['A'], 'ACME'),
+    ({}, 'ACME', ['A', 'B'], 'ACME'),
+    ({'barcode': 'explicit-id'}, 'ACME', ['A'], 'ACME'),
+])
+def test_vendor_reference_requires_consistent_identity(extra, vendor, vendor_parts, maker):
+    db, q = catalog([])
+    q.execute.side_effect = [NS(data=[]), NS(data=[{'brand': maker, 'part_number': 'A',
+        'source_url': 'https://example.com/a', 'image_url': 'https://cdn.example.com/a.jpg'}])]
+    fields = [{'name': 'Vendor Part #', 'value': part} for part in vendor_parts]
+    fields.append({'name': 'Vendor Name', 'value': vendor})
+    with patch.object(p, 'get_supabase_raw', return_value=db):
+        result = asyncio.run(p.suggest({'name': 'Part', **extra, 'import_data': {'fields': fields}}))
+    assert 'image_url' not in result

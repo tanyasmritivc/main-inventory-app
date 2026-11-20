@@ -1,6 +1,7 @@
 -- Run AFTER api_key_rls.sql in an empty disposable database only.
 \set ON_ERROR_STOP on
 \ir ../../supabase/migrations/086_inventory_intelligence.sql
+\ir ../../supabase/migrations/20261120_enrichment_photo_approval.sql
 CREATE OR REPLACE FUNCTION pg_temp.check(ok boolean,label text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL: %',label; END IF; RAISE NOTICE 'PASS: %',label; END $$;
 BEGIN;
@@ -33,6 +34,16 @@ BEGIN
  PERFORM pg_temp.check((SELECT inventory_role='personal_asset' AND NOT reorder_enabled AND reorder_threshold IS NULL FROM items WHERE item_id=item),'classification preserves disabled stock alerts');
  receipt:=findez_enrichment_decide(actor,inv,ARRAY[classification],'approve');
  PERFORM pg_temp.check(receipt->'results'->0->>'status'='approved','approval replay is idempotent');
+ -- Match the claims present on the worker API's service-role database call.
+ PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+ UPDATE app_item_enrichment SET status='ready',result=jsonb_build_object(
+   'image_url','/storage/v1/object/public/item-images/'||actor||'/'||repeat('a',32)||'-product-review.jpg',
+   'storage_path',actor||'/'||repeat('a',32)||'-product-review.jpg','real_product_photo',true) WHERE id=photo;
+ receipt:=findez_enrichment_decide(actor,inv,ARRAY[photo],'approve');
+ PERFORM pg_temp.check(receipt->'results'->0->>'status'='approved' AND
+   (SELECT findez_item_image_path(image_url)=actor||'/'||repeat('a',32)||'-product-review.jpg' FROM items WHERE item_id=item),'approved worker image attaches under normal private-image guards');
+ PERFORM pg_temp.check(NOT EXISTS(SELECT 1 FROM app_image_previews WHERE actor_id=actor),'temporary approval grant consumed');
+ PERFORM set_config('request.jwt.claims','{}',true);
  UPDATE app_item_enrichment SET status='ready',result=jsonb_build_object('image_url','https://new.invalid/photo.jpg','storage_path',actor||'/suggestion.jpg','real_product_photo',true) WHERE id=photo;
  UPDATE items SET image_url='https://user.invalid/photo.jpg' WHERE item_id=item;
  receipt:=findez_enrichment_decide(actor,inv,ARRAY[photo],'approve');

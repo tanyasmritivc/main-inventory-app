@@ -1,3 +1,22 @@
+## November 20 UTC — imported item photo recovery
+
+Production processed all 1,495 missing historical image jobs. There are 96 ready
+manufacturer photo suggestions, 1,399 without an exact match, and no failed
+jobs. All 103 pre-existing import photos were preserved. The matcher now uses
+an explicitly labeled supplier name and part number when the verified catalog
+identifies the same maker. The approval RPC registers the exact worker preview
+inside the editor's transaction before attaching it using normal image guards.
+Future imports use the existing 02:00 inventory-local schedule.
+
+The backend suite passed 1,682 tests. All 96 previews have nonempty private JPEG
+objects. Five downloaded samples matched their recorded SHA-256 and decoded.
+A rolled-back production approval verified attachment, access, grant consumption,
+repeat approval and denial to an unauthorized actor. The isolated SQL fixture
+passed its import, scheduling, photo and approval checks before its existing
+inventory-deletion dependency guard stopped the unrelated deletion case.
+Previous production worker and RPC sources are retained in
+`/home/ubuntu/findez-photo-repair-20261120`.
+
 ## November 15 - website font unification deployed
 
 All web routes use existing Inter for visible text; semantic code stays monospace.
