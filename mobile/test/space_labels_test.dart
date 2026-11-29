@@ -83,9 +83,13 @@ void main() {
         },
       ]);
       expect(calls.last.arguments['printer_id'], 'ipp://fixture/previous');
+      expect(calls.last.arguments['paper'], 'roll50');
+      await tester.tap(find.text('Full sheet'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Print 1 label'));
       await tester.pumpAndSettle();
       expect(calls.last.arguments['printer_id'], 'ipp://fixture/printer');
+      expect(calls.last.arguments['paper'], 'sheet');
       expect(writes.length, 1);
     },
   );

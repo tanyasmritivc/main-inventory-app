@@ -11,6 +11,7 @@ import UserNotifications
   private var nativeScanCamera: NativeScanCamera?
   private var nativePresentation: NativePresentation?
   private var nativeMotion: NativeMotionPreferences?
+  private let labelRoll = LabelRoll()
   private var pushResult: FlutterResult?
   private var pushDartReady = false
   private var pushChannel: FlutterMethodChannel?
@@ -53,7 +54,7 @@ import UserNotifications
     nativeScanCamera = NativeScanCamera(messenger: registrar.messenger())
     nativeMotion = NativeMotionPreferences(messenger: registrar.messenger())
     let labels = FlutterMethodChannel(name: "com.findez.app/item-labels", binaryMessenger: registrar.messenger())
-    labels.setMethodCallHandler { call, reply in
+    labels.setMethodCallHandler { [labelRoll] call, reply in
       guard call.method == "print" else { reply(FlutterMethodNotImplemented); return }
       guard UIPrintInteractionController.isPrintingAvailable,
             let args = call.arguments as? [String: Any],
@@ -71,10 +72,20 @@ import UserNotifications
       let controller = UIPrintInteractionController.shared
       let info = UIPrintInfo(dictionary: nil)
       info.jobName = space + " labels"
-      info.outputType = .general
+      let usesRoll = args["paper"] as? String == "roll50"
+      info.outputType = usesRoll ? .grayscale : .general
       info.printerID = preferred
       controller.printInfo = info
-      controller.printPageRenderer = SpaceLabelRenderer(rows: rows, space: space)
+      controller.delegate = usesRoll ? labelRoll : nil
+      if usesRoll {
+        guard let document = labelRoll.document(rows: rows, space: space) else {
+          reply(FlutterError(code: "label_failed", message: "Could not create a QR label for the selected items.", details: nil))
+          return
+        }
+        controller.printingItem = document
+      } else {
+        controller.printPageRenderer = SpaceLabelRenderer(rows: rows, space: space)
+      }
       let completion: UIPrintInteractionController.CompletionHandler = { job, completed, error in
         if let error = error {
           reply(FlutterError(code: "print_failed", message: error.localizedDescription, details: nil))
@@ -450,7 +461,66 @@ private final class NativeMotionPreferences {
   deinit { for observer in observers { NotificationCenter.default.removeObserver(observer) } }
 }
 
-/// Lay labels out against the printer's printable area, including single-label stock.
+private func labelQR(_ url: String?, using images: CIContext) -> CGImage? {
+  guard let filter = CIFilter(name: "CIQRCodeGenerator"),
+        let data = url?.data(using: .utf8), !data.isEmpty else { return nil }
+  filter.setValue(data, forKey: "inputMessage")
+  filter.setValue("M", forKey: "inputCorrectionLevel")
+  guard let code = filter.outputImage else { return nil }
+  return images.createCGImage(code, from: code.extent)
+}
+
+final class LabelRoll: NSObject, UIPrintInteractionControllerDelegate {
+  private static let pointsPerMM: CGFloat = 72 / 25.4
+  static let size = CGSize(width: 50 * pointsPerMM, height: 28.13 * pointsPerMM)
+  private let images = CIContext()
+
+  func printInteractionController(_ controller: UIPrintInteractionController,
+                                 choosePaper paperList: [UIPrintPaper]) -> UIPrintPaper {
+    // Continuous stock can advertise a long default length. Match the roll width first.
+    let matchingWidth = paperList.filter { abs($0.paperSize.width - Self.size.width) < 1 }
+    return matchingWidth.min {
+      abs($0.paperSize.height - Self.size.height) < abs($1.paperSize.height - Self.size.height)
+    } ?? UIPrintPaper.bestPaper(forPageSize: Self.size, withPapersFrom: paperList)
+  }
+
+  func printInteractionController(_ controller: UIPrintInteractionController,
+                                 cutLengthFor paper: UIPrintPaper) -> CGFloat { Self.size.height }
+
+  func document(rows: [[String: String]], space: String) -> Data? {
+    let page = CGRect(origin: .zero, size: Self.size)
+    let content = page.insetBy(dx: 2 * Self.pointsPerMM, dy: 2 * Self.pointsPerMM)
+    var complete = !rows.isEmpty
+    let data = UIGraphicsPDFRenderer(bounds: page).pdfData { pdf in
+      for row in rows {
+        guard let image = labelQR(row["url"], using: images) else { complete = false; break }
+        pdf.beginPage()
+        let modules = CGFloat(image.width)
+        let dot: CGFloat = 72.0 / 300.0
+        let module = floor(content.height / (modules + 8) / dot) * dot
+        guard module >= dot else { complete = false; break }
+        let side = modules * module
+        let qr = CGRect(x: content.minX + 4 * module, y: content.midY - side / 2,
+                        width: side, height: side)
+        pdf.cgContext.interpolationQuality = .none
+        UIImage(cgImage: image).draw(in: qr)
+        let left = qr.maxX + 4 * module + Self.pointsPerMM
+        let text = NSMutableAttributedString(string: row["name"] ?? "", attributes: [
+          .font: UIFont.boldSystemFont(ofSize: 10), .foregroundColor: UIColor.black])
+        text.append(NSAttributedString(string: "\n" + space, attributes: [
+          .font: UIFont.systemFont(ofSize: 8), .foregroundColor: UIColor.black]))
+        let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .truncatesLastVisibleLine]
+        let limit = CGSize(width: content.maxX - left, height: content.height)
+        let height = min(content.height, ceil(text.boundingRect(with: limit, options: options, context: nil).height))
+        text.draw(with: CGRect(x: left, y: content.midY - height / 2, width: limit.width, height: height),
+                  options: options, context: nil)
+      }
+    }
+    return complete ? data : nil
+  }
+}
+
+/// Lay labels out in a grid on full sheets.
 private final class SpaceLabelRenderer: UIPrintPageRenderer {
   private let rows: [[String: String]]
   private let space: String
@@ -474,14 +544,9 @@ private final class SpaceLabelRenderer: UIPrintPageRenderer {
                        y: contentRect.minY + CGFloat(slot / columns) * h,
                        width: w, height: h).insetBy(dx: 3, dy: 3)
       let row = rows[index]
-      guard let filter = CIFilter(name: "CIQRCodeGenerator"),
-            let value = row["url"]?.data(using: .utf8) else { continue }
-      filter.setValue(value, forKey: "inputMessage")
-      filter.setValue("M", forKey: "inputCorrectionLevel")
-      guard let code = filter.outputImage,
-            let image = images.createCGImage(code, from: code.extent) else { continue }
+      guard let image = labelQR(row["url"], using: images) else { continue }
       let side = min(box.height, box.width * 0.43)
-      let quiet = side * 4 / (code.extent.width + 8)
+      let quiet = side * 4 / (CGFloat(image.width) + 8)
       let qr = CGRect(x: box.minX, y: box.midY - side/2, width: side, height: side)
       UIColor.white.setFill()
       UIRectFill(box)

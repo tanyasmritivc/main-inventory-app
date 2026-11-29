@@ -22,6 +22,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   List<InventoryItem>? items;
   final selected = <String>{};
   bool busy = false;
+  bool labelRoll = true;
   String? error, printerError;
   String get endpoint =>
       '/organizations/${widget.api.inventoryContext!.organizationId}/label-printer';
@@ -97,6 +98,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       final args = {
         'space': widget.spaceName,
         'printer_id': printerId,
+        'paper': labelRoll ? 'roll50' : 'sheet',
         'labels': [
           for (final i in chosen)
             {
@@ -161,6 +163,23 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 12),
+                        if (rows.isNotEmpty)
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(
+                                value: true,
+                                label: Text('50 mm roll'),
+                              ),
+                              ButtonSegment(
+                                value: false,
+                                label: Text('Full sheet'),
+                              ),
+                            ],
+                            selected: {labelRoll},
+                            onSelectionChanged: busy
+                                ? null
+                                : (v) => setState(() => labelRoll = v.single),
+                          ),
                         if (printerError != null) Text(printerError!),
                         if (busy) const LinearProgressIndicator(),
                         if (error != null) ...[

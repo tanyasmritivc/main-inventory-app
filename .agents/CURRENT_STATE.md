@@ -1,3 +1,7 @@
+## November 28 · iOS label roll printing
+
+Build 248 defaults to a 50 × 28.13 mm label roll. Each item gets one page with its QR and name. Full sheet retains the existing grid. Simulator checks verified page dimensions and counts for one and two items, and decoded every QR at 300 dpi. Physical Brother output still needs an on-device check.
+
 ## November 28 · Mobile Space scroll continuity
 
 Build 247 uses one vertical viewport on each Space page. The returning header floats over the list so a visible item keeps its position when the gesture ends. Focused gesture checks cover slow drags and reversals in Items, Review and Low quantity.
