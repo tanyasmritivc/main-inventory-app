@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'label_paper.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -38,17 +40,80 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
     return map;
   }
 
+  Future<Uint8List?> _labelImage() async {
+    final boundary =
+        _labelKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) return null;
+    final image = await boundary.toImage(pixelRatio: 3);
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data?.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  }
+
+  Future<void> _printLabel() async {
+    Map<String, Object>? format = LabelPaperSettings.initial;
+    final selected = await showModalBottomSheet<Map<String, Object>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, refresh) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            20 +
+                MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LabelPaperSettings(
+                enabled: true,
+                onChanged: (value) => refresh(() => format = value),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: format == null
+                    ? null
+                    : () => Navigator.pop(context, format),
+                child: const Text('Print'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    setState(() => _sharing = true);
+    try {
+      final bytes = await _labelImage();
+      if (bytes == null || !mounted) return;
+      await const MethodChannel('com.findez.app/item-labels').invokeMethod(
+        'print',
+        {...selected, 'space': widget.spaceName, 'bin_image': bytes},
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not print the bin label.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
   Future<void> _shareLabel() async {
     setState(() => _sharing = true);
     try {
-      final boundary =
-          _labelKey.currentContext?.findRenderObject()
-              as RenderRepaintBoundary?;
-      if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
-      final bytes = byteData.buffer.asUint8List();
+      final bytes = await _labelImage();
+      if (bytes == null) return;
       final tempDir = await getTemporaryDirectory();
       final file = File('${tempDir.path}/bin_label_${widget.spaceName}.png');
       await file.writeAsBytes(bytes);
@@ -301,6 +366,15 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
 
               const SizedBox(height: 20),
 
+              if (Platform.isIOS)
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _sharing ? null : _printLabel,
+                    icon: const Icon(Icons.print),
+                    label: const Text('Print bin label'),
+                  ),
+                ),
               Row(
                 children: [
                   Expanded(
@@ -361,7 +435,9 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                                     ),
                                     SizedBox(width: 8),
                                     AppText(
-                                      'Share / Print Label',
+                                      Platform.isIOS
+                                          ? 'Share label'
+                                          : 'Share / Print Label',
                                       style: TextStyle(
                                         color: AppTheme.foreground(
                                           context,

@@ -1,3 +1,7 @@
+## November 28 · Configurable iOS label paper
+
+Build 249 adds Print settings to item and bin label printing. The picker supports full sheets, label presets, and custom dimensions in inches or millimeters. The iPhone simulator produced the expected page counts and decodable item QR codes at four sizes. Physical printer acceptance is pending.
+
 ## November 28 · iOS label roll printing
 
 Build 248 defaults to a 50 × 28.13 mm label roll. Each item gets one page with its QR and name. Full sheet retains the existing grid. Simulator checks verified page dimensions and counts for one and two items, and decoded every QR at 300 dpi. Physical Brother output still needs an on-device check.

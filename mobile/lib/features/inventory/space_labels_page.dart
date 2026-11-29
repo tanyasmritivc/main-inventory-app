@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
+import 'label_paper.dart';
 
 class SpaceLabelsPage extends StatefulWidget {
   const SpaceLabelsPage({
@@ -22,7 +23,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   List<InventoryItem>? items;
   final selected = <String>{};
   bool busy = false;
-  bool labelRoll = true;
+  Map<String, Object>? paper = LabelPaperSettings.initial;
   String? error, printerError;
   String get endpoint =>
       '/organizations/${widget.api.inventoryContext!.organizationId}/label-printer';
@@ -75,7 +76,8 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   }
 
   Future<void> printSelection() async {
-    if (busy || selected.isEmpty) return;
+    final format = paper;
+    if (busy || selected.isEmpty || format == null) return;
     setState(() {
       busy = true;
       error = null;
@@ -98,7 +100,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       final args = {
         'space': widget.spaceName,
         'printer_id': printerId,
-        'paper': labelRoll ? 'roll50' : 'sheet',
+        ...format,
         'labels': [
           for (final i in chosen)
             {
@@ -164,21 +166,9 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                         ),
                         const SizedBox(height: 12),
                         if (rows.isNotEmpty)
-                          SegmentedButton<bool>(
-                            segments: const [
-                              ButtonSegment(
-                                value: true,
-                                label: Text('50 mm roll'),
-                              ),
-                              ButtonSegment(
-                                value: false,
-                                label: Text('Full sheet'),
-                              ),
-                            ],
-                            selected: {labelRoll},
-                            onSelectionChanged: busy
-                                ? null
-                                : (v) => setState(() => labelRoll = v.single),
+                          LabelPaperSettings(
+                            enabled: !busy,
+                            onChanged: (v) => setState(() => paper = v),
                           ),
                         if (printerError != null) Text(printerError!),
                         if (busy) const LinearProgressIndicator(),
@@ -234,7 +224,9 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: busy || selected.isEmpty ? null : printSelection,
+                  onPressed: busy || selected.isEmpty || paper == null
+                      ? null
+                      : printSelection,
                   icon: const Icon(Icons.print),
                   label: Text(
                     selected.isEmpty

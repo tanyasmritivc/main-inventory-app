@@ -64,7 +64,9 @@ import UserNotifications
         return
       }
       let preferred = args["printer_id"] as? String
-      guard let rows = args["labels"] as? [[String: String]], !rows.isEmpty,
+      let rows = args["labels"] as? [[String: String]] ?? []
+      let bin = (args["bin_image"] as? FlutterStandardTypedData).flatMap { UIImage(data: $0.data) }
+      guard !rows.isEmpty || bin != nil,
             let space = args["space"] as? String else {
         reply(FlutterError(code: "empty", message: "Choose items to print.", details: nil))
         return
@@ -72,12 +74,22 @@ import UserNotifications
       let controller = UIPrintInteractionController.shared
       let info = UIPrintInfo(dictionary: nil)
       info.jobName = space + " labels"
-      let usesRoll = args["paper"] as? String == "roll50"
+      let usesRoll = args["paper"] as? String != "sheet"
+      if usesRoll {
+        guard let width = args["width_mm"] as? Double, let height = args["height_mm"] as? Double,
+              labelRoll.setSize(widthMM: width, heightMM: height) else {
+          reply(FlutterError(code: "invalid_size", message: "Enter valid label dimensions.", details: nil))
+          return
+        }
+      }
       info.outputType = usesRoll ? .grayscale : .general
       info.printerID = preferred
       controller.printInfo = info
       controller.delegate = usesRoll ? labelRoll : nil
-      if usesRoll {
+      if let bin = bin {
+        if usesRoll { controller.printingItem = labelRoll.document(image: bin) }
+        else { controller.printingItem = bin }
+      } else if usesRoll {
         guard let document = labelRoll.document(rows: rows, space: space) else {
           reply(FlutterError(code: "label_failed", message: "Could not create a QR label for the selected items.", details: nil))
           return
@@ -472,24 +484,46 @@ private func labelQR(_ url: String?, using images: CIContext) -> CGImage? {
 
 final class LabelRoll: NSObject, UIPrintInteractionControllerDelegate {
   private static let pointsPerMM: CGFloat = 72 / 25.4
-  static let size = CGSize(width: 50 * pointsPerMM, height: 28.13 * pointsPerMM)
+  private var size = CGSize.zero
+  func setSize(widthMM: Double, heightMM: Double) -> Bool {
+    guard (10...1000).contains(widthMM), (10...1000).contains(heightMM) else { return false }
+    size = CGSize(width: widthMM * Self.pointsPerMM, height: heightMM * Self.pointsPerMM)
+    return true
+  }
   private let images = CIContext()
 
   func printInteractionController(_ controller: UIPrintInteractionController,
                                  choosePaper paperList: [UIPrintPaper]) -> UIPrintPaper {
     // Continuous stock can advertise a long default length. Match the roll width first.
-    let matchingWidth = paperList.filter { abs($0.paperSize.width - Self.size.width) < 1 }
+    let matchingWidth = paperList.filter { abs($0.paperSize.width - self.size.width) < 1 }
     return matchingWidth.min {
-      abs($0.paperSize.height - Self.size.height) < abs($1.paperSize.height - Self.size.height)
-    } ?? UIPrintPaper.bestPaper(forPageSize: Self.size, withPapersFrom: paperList)
+      abs($0.paperSize.height - self.size.height) < abs($1.paperSize.height - self.size.height)
+    } ?? UIPrintPaper.bestPaper(forPageSize: size, withPapersFrom: paperList)
   }
 
   func printInteractionController(_ controller: UIPrintInteractionController,
-                                 cutLengthFor paper: UIPrintPaper) -> CGFloat { Self.size.height }
+                                 cutLengthFor paper: UIPrintPaper) -> CGFloat { size.height }
+
+  func document(image: UIImage) -> Data {
+    let page = CGRect(origin: .zero, size: size)
+    let inset = min(2 * Self.pointsPerMM, min(size.width, size.height) * 0.04)
+    let bounds = page.insetBy(dx: inset, dy: inset)
+    let scale = min(bounds.width / image.size.width, bounds.height / image.size.height)
+    let fit = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+    return UIGraphicsPDFRenderer(bounds: page).pdfData { pdf in
+      pdf.beginPage()
+      pdf.cgContext.interpolationQuality = .none
+      image.draw(in: CGRect(x: bounds.midX - fit.width / 2, y: bounds.midY - fit.height / 2,
+                            width: fit.width, height: fit.height))
+    }
+  }
 
   func document(rows: [[String: String]], space: String) -> Data? {
-    let page = CGRect(origin: .zero, size: Self.size)
-    let content = page.insetBy(dx: 2 * Self.pointsPerMM, dy: 2 * Self.pointsPerMM)
+    let page = CGRect(origin: .zero, size: size)
+    let inset = min(2 * Self.pointsPerMM, min(size.width, size.height) * 0.04)
+    let content = page.insetBy(dx: inset, dy: inset)
+    let stacked = content.width < content.height
+    let qrLimit = stacked ? min(content.width, content.height * 0.60) : min(content.height, content.width * 0.48)
     var complete = !rows.isEmpty
     let data = UIGraphicsPDFRenderer(bounds: page).pdfData { pdf in
       for row in rows {
@@ -497,22 +531,25 @@ final class LabelRoll: NSObject, UIPrintInteractionControllerDelegate {
         pdf.beginPage()
         let modules = CGFloat(image.width)
         let dot: CGFloat = 72.0 / 300.0
-        let module = floor(content.height / (modules + 8) / dot) * dot
+        let module = floor(qrLimit / (modules + 8) / dot) * dot
         guard module >= dot else { complete = false; break }
         let side = modules * module
-        let qr = CGRect(x: content.minX + 4 * module, y: content.midY - side / 2,
+        let qr = CGRect(x: stacked ? content.midX - side / 2 : content.minX + 4 * module,
+                        y: stacked ? content.minY + 4 * module : content.midY - side / 2,
                         width: side, height: side)
         pdf.cgContext.interpolationQuality = .none
         UIImage(cgImage: image).draw(in: qr)
-        let left = qr.maxX + 4 * module + Self.pointsPerMM
+        let left = stacked ? content.minX : qr.maxX + 4 * module + inset / 2
+        let top = stacked ? qr.maxY + 4 * module + inset / 2 : content.minY
+        let fontSize = max(5, min(32, min(content.width, content.height) * 0.15))
         let text = NSMutableAttributedString(string: row["name"] ?? "", attributes: [
-          .font: UIFont.boldSystemFont(ofSize: 10), .foregroundColor: UIColor.black])
+          .font: UIFont.boldSystemFont(ofSize: fontSize), .foregroundColor: UIColor.black])
         text.append(NSAttributedString(string: "\n" + space, attributes: [
-          .font: UIFont.systemFont(ofSize: 8), .foregroundColor: UIColor.black]))
+          .font: UIFont.systemFont(ofSize: fontSize * 0.8), .foregroundColor: UIColor.black]))
         let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .truncatesLastVisibleLine]
-        let limit = CGSize(width: content.maxX - left, height: content.height)
-        let height = min(content.height, ceil(text.boundingRect(with: limit, options: options, context: nil).height))
-        text.draw(with: CGRect(x: left, y: content.midY - height / 2, width: limit.width, height: height),
+        let limit = CGSize(width: content.maxX - left, height: content.maxY - top)
+        let height = min(limit.height, ceil(text.boundingRect(with: limit, options: options, context: nil).height))
+        text.draw(with: CGRect(x: left, y: stacked ? top : content.midY - height / 2, width: limit.width, height: height),
                   options: options, context: nil)
       }
     }
