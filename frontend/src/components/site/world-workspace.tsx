@@ -386,17 +386,10 @@ function WorkspaceFeatureEntry({ feature, worldId }: { feature: "cad" | "connect
     : worldId === "personal" ? "/docs/connections" : `/docs/connections?organization=${encodeURIComponent(worldId)}`;
 
   return (
-    <section className={styles.page}>
-      <PageHeader className={styles.header}>
-        <div>
-          <h1>{name}</h1>
-          <p>{cad ? "Compare the parts in your design with what’s in your inventory."
-            : "Connect purchase sources and look up past orders."}</p>
-        </div>
-      </PageHeader>
+    <div className={styles.page}>
       <Link href={href} className={styles.openFeature} prefetch={false}>
-        Open {name} <ArrowUpRight size={16} aria-hidden="true" />
+        <span>Open {name}</span> <ArrowUpRight size={16} aria-hidden="true" />
       </Link>
-    </section>
+    </div>
   );
 }

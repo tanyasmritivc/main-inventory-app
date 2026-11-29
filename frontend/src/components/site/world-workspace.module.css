@@ -124,5 +124,5 @@
   font-size:14px;
   text-decoration:none;
 }
-.openFeature:hover { text-decoration:underline; text-underline-offset:3px; }
+.openFeature > span { text-decoration:underline; text-underline-offset:3px; }
 .openFeature:focus-visible { outline:2px solid currentColor; outline-offset:3px; border-radius:3px; }

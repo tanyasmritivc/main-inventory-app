@@ -20,7 +20,8 @@ test.each([
   const nav = worldNavigation(world, "Test", view);
   expect(nav.items.find(item => item.label === name)?.route).toBe(worldHref(world, view));
   expect(nav.activeRoute).toBe(worldHref(world, view));
-  render(<WorldWorkspace worldId={world} view={view} initialQuery="" />);
-  expect(await screen.findByRole("heading", { name })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open " + name }).getAttribute("href")).toBe(href);
+  const { container } = render(<WorldWorkspace worldId={world} view={view} initialQuery="" />);
+  const link = await screen.findByRole("link", { name: "Open " + name });
+  expect(link.getAttribute("href")).toBe(href);
+  expect(container.textContent?.trim()).toBe(link.textContent?.trim());
 });
