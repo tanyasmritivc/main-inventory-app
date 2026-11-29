@@ -5,7 +5,15 @@ import Link from "@/components/site/inventory-link";
 import styles from "./inventory-enrichment.module.css";
 
 export function InventoryEnrichmentLink() {
-  return <div className={styles.entryRow}><Link href="/review/enrichment" className={styles.entry} aria-label="Review photo and classification suggestions"><Sparkles size={14} aria-hidden="true" />Review AI suggestions<ArrowRight size={14} aria-hidden="true" /></Link></div>;
+  return (
+    <div className={styles.entryRow}>
+      <Link href="/review/enrichment" className={styles.entry} aria-label="Review photo and classification suggestions">
+        <Sparkles size={14} aria-hidden="true" />
+        <span className={styles.entryLabel}>Review AI suggestions</span>
+        <ArrowRight size={14} aria-hidden="true" />
+      </Link>
+    </div>
+  );
 }
 
 export function InventoryReadError({ message, loading, onRetry }: { message: string; loading: boolean; onRetry: () => void }) {
