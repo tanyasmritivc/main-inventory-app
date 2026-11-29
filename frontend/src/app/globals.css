@@ -1629,3 +1629,31 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
 .label-item-choice { display:flex; align-items:center; gap:.75rem; padding:.65rem 1rem; min-height:44px; cursor:pointer; border-bottom:1px solid var(--app-border); }
 .label-item-choice input { width:1rem; height:1rem; flex-shrink:0; }
 .label-item-choice small { color:var(--app-muted); }
+
+/* The system print sheet should paginate only the selected item labels. */
+.findez-print-job { display: none; }
+@media print {
+  html:has(.findez-print-job), body:has(> .findez-print-job) {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:has(> .findez-print-job) > :not(.findez-print-job) { display: none !important; }
+  .findez-print-job {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 5mm;
+    color-scheme: light;
+  }
+  .findez-print-job article { break-inside: avoid; border: .2mm solid #ddd; }
+  .findez-print-job article > svg { display: block; width: 100%; height: auto; }
+}
+@media print and (max-width: 100mm) {
+  .findez-print-job { display: block; }
+  .findez-print-job article { break-after: page; border: 0; }
+  .findez-print-job article:last-child { break-after: auto; }
+}

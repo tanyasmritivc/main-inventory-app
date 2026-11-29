@@ -18,40 +18,20 @@ export function OrganizationLabels({ world, account, groups, initialSpace }: {
   const space = spaces.find(s => s.id === spaceId);
   const prefPath = "/organizations/" + encodeURIComponent(world) + "/label-printer";
   const [preferred, setPreferred] = useState("");
-  const [editing, edit] = useState(false);
-  const [name, setName] = useState("");
-  const [prefError, setPrefError] = useState("");
-  const [saving, setSaving] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     function load() {
       accountRequest<PrinterPreference>(account, prefPath, { signal: controller.signal })
-        .then(r => { if (!controller.signal.aborted) { setPreferred(r.printer?.name ?? ""); setPrefError(""); } })
-        .catch(() => { if (!controller.signal.aborted) setPrefError("Could not load the team printer. You can still choose one when printing."); });
+        .then(r => { if (!controller.signal.aborted) { setPreferred(r.printer?.name ?? ""); } })
+        .catch(() => { if (!controller.signal.aborted) setPreferred(""); });
     }
     load();
     window.addEventListener("focus", load);
     return () => {controller.abort(); window.removeEventListener("focus", load);};
   }, [account, prefPath]);
-  async function save() {
-    setSaving(true);
-    try {
-      const result = await accountRequest<PrinterPreference>(account, prefPath, { method: "PUT", body: { name: name.trim() } });
-      setPreferred(result.printer?.name ?? ""); setPrefError(""); edit(false);
-    } catch { setPrefError("Could not save the organization printer. Try again."); }
-    finally { setSaving(false); }
-  }
   return <section className="product-page label-studio-page">
     <PageHeader className="product-page-header"><h1>Print labels</h1></PageHeader>
-    <div className="label-selection-heading">
-      <span><Printer size={16} aria-hidden="true" /> Team printer · <strong>{preferred || "Choose at print time"}</strong></span>
-      <button className="text-action" onClick={() => { setName(preferred); edit(!editing); }}>{editing ? "Cancel" : "Change"}</button>
-    </div>
-    {editing && <form className="label-toolbar" onSubmit={e => {e.preventDefault(); void save();}}>
-      <label>Printer name<input className="product-input" value={name} onChange={e => setName(e.target.value)} maxLength={120} placeholder="Name shown in the print dialog" /></label>
-      <button className="product-button" disabled={saving || !name.trim()}>Save for team</button>
-    </form>}
-    {prefError && <p role="status">{prefError}</p>}
+    <p>Choose a Space and the items to label. Print opens your device’s printer dialog.</p>
     <label>Space<select className="product-input" value={spaceId} onChange={e => setSpace(e.target.value)}>
       <option value="">Choose a Space</option>
       {spaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -100,8 +80,8 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
       <div className="label-picker">{items.map(i => <label key={i.item_id} className="label-item-choice"><input type="checkbox" checked={selection.has(i.item_id)} onChange={e => {
         const next = new Set(selection); if(e.target.checked) next.add(i.item_id); else next.delete(i.item_id); select(next);
       }}/>{itemDisplayName(i)} {i.part_number && <small>{i.part_number}</small>}</label>)}</div>
-      <p>{preferred ? "Select " + preferred + " in the print dialog, or choose another printer for this job." : "Choose your printer in the print dialog."}</p>
-      <button className="product-button primary" disabled={!selection.size || printing} onClick={() => void print()}><Printer size={16}/>Print {selection.size || ""} {selection.size === 1 ? "label" : "labels"}</button>
+      {preferred && <p>Team printer · {preferred}</p>}
+      <button className="product-button primary" disabled={!selection.size || printing} onClick={() => void print()}><Printer size={16}/>{printing ? "Preparing labels…" : "Print"}</button>
     </>)}
   </>;
 }

@@ -9,17 +9,14 @@ const api=accountRequest as jest.Mock;
 const groups=[{inventory_id:"inv",spaces:[{id:"s",name:"Garage"}]}];
 const items=["a","b","c"].map((id,index)=>({name:id,item_id:id,space_id:index===2?"other":"s",location:"Garage",part_number:""}));
 beforeEach(()=>{jest.clearAllMocks();});
-test("members choose a shared printer and print only selected canonical records",async()=>{
+test("Print opens the device flow with only the selected Space records",async()=>{
  api.mockImplementation(async(_,path,o)=>path.endsWith("label-printer")?{printer:{name:o.method==="PUT"?o.body.name:"Studio"}}:{items});
  render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
- await screen.findByText("Studio");
- fireEvent.click(screen.getByText("Change"));
- fireEvent.change(screen.getByLabelText("Printer name"),{target:{value:"Bench"}});
- fireEvent.click(screen.getByText("Save for team"));
- await screen.findByText("Bench");
+ await screen.findByText(/Team printer · Studio/);
+ expect(screen.queryByRole("textbox")).toBeNull();
  fireEvent.click(screen.getByText("Select entire Space"));
  fireEvent.click(screen.getByLabelText("b"));
- fireEvent.click(screen.getByText("Print 1 label"));
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(1));
  expect((printLabels as jest.Mock).mock.calls[0][0]).toEqual([{title:"a",subtitle:"Garage",details:[],data:"https://findez.ai/inventory?item=a&inventory=inv"}]);
  expect(screen.queryByLabelText("c")).toBeNull();
@@ -29,7 +26,7 @@ test("items moved before print are excluded and require a fresh selection",async
  api.mockImplementation(async(_,path)=>path.endsWith("label-printer")?{printer:null}:{items:++reads===1?items:[]});
  render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
  fireEvent.click(await screen.findByText("Select entire Space"));
- fireEvent.click(screen.getByText("Print 2 labels"));
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
  await screen.findByRole("alert");
  expect(printLabels).not.toHaveBeenCalled();
 });
