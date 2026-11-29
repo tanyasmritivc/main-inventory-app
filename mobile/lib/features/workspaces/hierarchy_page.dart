@@ -3,6 +3,8 @@ import 'organization_leave.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
@@ -440,6 +442,59 @@ class _HierarchyPageState extends State<HierarchyPage>
               ),
             ),
             actions: [
+              TextButton(
+                onPressed: () async {
+                  try {
+                    await Clipboard.setData(
+                      ClipboardData(text: result['invite_url'].toString()),
+                    );
+                    if (context.mounted)
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Invitation link copied.'),
+                        ),
+                      );
+                  } catch (_) {
+                    if (context.mounted)
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Touch and hold the invitation link to copy it.',
+                          ),
+                        ),
+                      );
+                  }
+                },
+                child: const AppText('Copy link'),
+              ),
+              Builder(
+                builder: (source) => TextButton(
+                  onPressed: () async {
+                    final box = source.findRenderObject() as RenderBox?;
+                    try {
+                      await SharePlus.instance.share(
+                        ShareParams(
+                          text: result['invite_url'].toString(),
+                          subject: 'FindEZ invitation',
+                          sharePositionOrigin: box == null
+                              ? null
+                              : box.localToGlobal(Offset.zero) & box.size,
+                        ),
+                      );
+                    } catch (_) {
+                      if (source.mounted)
+                        ScaffoldMessenger.of(source).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Sharing is unavailable. Use Copy link.',
+                            ),
+                          ),
+                        );
+                    }
+                  },
+                  child: const AppText('Share link'),
+                ),
+              ),
               if (_inventory && path.endsWith('/${widget.api.accountId}'))
                 TextButton(
                   onPressed: () => Navigator.pop(context, true),
@@ -674,7 +729,11 @@ class _HierarchyPageState extends State<HierarchyPage>
   }
 
   Future<void> _inviteOrganization() async {
-    final email = await _text('Invite member', label: 'Email', limit: 254);
+    final email = await _text(
+      'Invite member',
+      label: 'Teammate’s email',
+      limit: 254,
+    );
     if (!mounted || email == null) return;
     final role = await _choose('Organization role', {
       'member': 'Member',

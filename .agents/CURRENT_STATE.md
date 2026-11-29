@@ -1,3 +1,7 @@
+## November 29 · Organization invitations
+
+Build 252 adds Copy link and Share link to the invitation receipt and identifies the recipient field as the teammate’s email. Forty focused Flutter tests passed. Physical-device sharing remains unverified.
+
 ## November 28 · Open saved items after camera lookup
 
 Build 251 opens a matched item directly from Ask, Space camera lookup, and the Scan tab. Ask uses the authorized organization resource route. Space and shared scans load the full saved record before presenting its detail sheet. The camera navigation regression covers a view-only inventory. The analyzer and 69 focused tests passed. Physical iPhone acceptance is pending.
