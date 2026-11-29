@@ -39,12 +39,12 @@ class ReviewQueuePage extends StatefulWidget {
     required this.api,
     this.onInventoryMutated,
     this.location,
-    this.embedded = false,
+    this.headerSliver,
   });
 
   final ApiClient api;
   final String? location;
-  final bool embedded;
+  final Widget? headerSliver;
   final VoidCallback? onInventoryMutated;
 
   @override
@@ -128,8 +128,20 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
 
   @override
   Widget build(BuildContext context) {
-    final queue = RefreshIndicator(onRefresh: _load, child: _buildBody());
-    if (widget.embedded) return queue;
+    final queue = RefreshIndicator(
+      onRefresh: _load,
+      child: CustomScrollView(
+        key: widget.headerSliver == null
+            ? null
+            : const PageStorageKey('space-review'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (widget.headerSliver case final header?) header,
+          _buildBody(),
+        ],
+      ),
+    );
+    if (widget.headerSliver != null) return queue;
     return Scaffold(
       floatingActionButton: InventoryChatButton(api: widget.api),
       backgroundColor: AppTheme.adaptive(context, Colors.black),
@@ -152,150 +164,159 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
 
   Widget _buildBody() {
     if (_loading && _items.isEmpty) {
-      return const ContentLoading();
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: ContentLoading(),
+      );
     }
     if (_error != null && _items.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+      return SliverPadding(
         padding: const EdgeInsets.all(24),
-        children: [
-          const SizedBox(height: 130),
-          Icon(
-            Icons.cloud_off_outlined,
-            size: 42,
-            color: AppTheme.foreground(context, Colors.white54),
-          ),
-          const SizedBox(height: 14),
-          AppText(_error!, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _load, child: const AppText('Try again')),
-        ],
+        sliver: SliverList.list(
+          children: [
+            const SizedBox(height: 130),
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 42,
+              color: AppTheme.foreground(context, Colors.white54),
+            ),
+            const SizedBox(height: 14),
+            AppText(_error!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: _load, child: const AppText('Try again')),
+          ],
+        ),
       );
     }
     if (_items.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+      return SliverPadding(
         padding: const EdgeInsets.all(24),
-        children: [
-          SizedBox(height: 130),
-          Icon(
-            Icons.check_circle_outline_rounded,
-            size: 46,
-            color: AppTheme.foreground(context, Color(0xFF30D158)),
-          ),
-          SizedBox(height: 16),
-          AppText(
-            'Nothing needs review',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
-          ),
-          SizedBox(height: 8),
-          AppText(
-            'Unknown items saved to this Space will appear here. Tap an item to edit its details.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppTheme.foreground(context, Colors.white60),
-              height: 1.45,
+        sliver: SliverList.list(
+          children: [
+            SizedBox(height: 130),
+            Icon(
+              Icons.check_circle_outline_rounded,
+              size: 46,
+              color: AppTheme.foreground(context, Color(0xFF30D158)),
             ),
-          ),
-        ],
-      );
-    }
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
-      itemCount: _items.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(
-                  '${_items.length} ${_items.length == 1 ? 'item saved' : 'items saved'}${widget.location == null ? '' : ' in ${widget.location}'} for review. Tap an item to edit.',
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, Colors.white60),
-                    height: 1.4,
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Semantics(liveRegion: true, child: AppText(_error!)),
-                  TextButton(
-                    onPressed: _loading ? null : _load,
-                    child: const AppText('Try again'),
-                  ),
-                ],
-              ],
+            SizedBox(height: 16),
+            AppText(
+              'Nothing needs review',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
             ),
-          );
-        }
-        final item = _items[index - 1];
-        final image = (item.imageUrl ?? '').trim();
-        return Material(
-          color: AppTheme.adaptive(context, const Color(0xFF171717)),
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _open(item),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  if (image.isNotEmpty) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(11),
-                      child: PrivateImage(
-                        image,
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppText(
-                          item.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w400,
-                            fontSize: 15,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        AppText(
-                          item.scanEvidence?.reviewReasons.firstOrNull ??
-                              'Confirm this item before saving.',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppTheme.foreground(context, Colors.white60),
-                            fontSize: 12,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppTheme.foreground(context, Colors.white38),
-                  ),
-                ],
+            SizedBox(height: 8),
+            AppText(
+              'Unknown items saved to this Space will appear here. Tap an item to edit its details.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppTheme.foreground(context, Colors.white60),
+                height: 1.45,
               ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      );
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
+      sliver: SliverList.separated(
+        itemCount: _items.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
+                    '${_items.length} ${_items.length == 1 ? 'item saved' : 'items saved'}${widget.location == null ? '' : ' in ${widget.location}'} for review. Tap an item to edit.',
+                    style: TextStyle(
+                      color: AppTheme.foreground(context, Colors.white60),
+                      height: 1.4,
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Semantics(liveRegion: true, child: AppText(_error!)),
+                    TextButton(
+                      onPressed: _loading ? null : _load,
+                      child: const AppText('Try again'),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }
+          final item = _items[index - 1];
+          final image = (item.imageUrl ?? '').trim();
+          return Material(
+            color: AppTheme.adaptive(context, const Color(0xFF171717)),
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _open(item),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    if (image.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: PrivateImage(
+                          image,
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppText(
+                            item.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w400,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          AppText(
+                            item.scanEvidence?.reviewReasons.firstOrNull ??
+                                'Confirm this item before saving.',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppTheme.foreground(
+                                context,
+                                Colors.white60,
+                              ),
+                              fontSize: 12,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.foreground(context, Colors.white38),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

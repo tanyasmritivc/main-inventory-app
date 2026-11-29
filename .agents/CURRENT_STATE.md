@@ -1,3 +1,7 @@
+## November 28 · Mobile Space scroll continuity
+
+Build 247 uses one vertical viewport on each Space page. The returning header floats over the list so a visible item keeps its position when the gesture ends. Focused gesture checks cover slow drags and reversals in Items, Review and Low quantity.
+
 ## November 28 · Mobile Space scrolling header
 
 Build 246 groups the Space title, tabs and current page controls into one floating header. It scrolls out with the list and returns on a reverse scroll within Items, Review and Low quantity.

@@ -96,8 +96,45 @@ void main() {
         for (final label in labels) {
           expect(find.text(label).hitTestable(), findsNothing, reason: label);
         }
-        await tester.dragFrom(const Offset(190, 400), const Offset(0, 90));
+        // Track an actual row while reversing direction deep in the list.
+        // A second moving viewport would displace or clip it as the header opens.
+        final row = find
+            .byWidgetPredicate((widget) {
+              final text = widget is Text ? widget.data : null;
+              return text != null &&
+                  (text.startsWith('Timing belt') ||
+                      text.startsWith('Pending '));
+            })
+            .hitTestable()
+            .evaluate()
+            .firstWhere((element) {
+              final y = tester.getCenter(find.byWidget(element.widget)).dy;
+              return y > 400 && y < 650;
+            });
+        final anchor = find.byWidget(row.widget);
+        final gesture = await tester.startGesture(const Offset(180, 520));
+        await gesture.moveBy(const Offset(0, 36));
+        await tester.pump();
+        final scroll = Scrollable.of(row).position;
+        final startPixels = scroll.pixels;
+        for (final dy in [16.0, 16.0, -12.0, 16.0]) {
+          final previousPixels = scroll.pixels;
+          final before = tester.getCenter(anchor).dy;
+          await gesture.moveBy(Offset(0, dy));
+          await tester.pump(const Duration(milliseconds: 16));
+          // iOS applies touch slop at drag start. Compare the card with
+          // the distance the scroll physics actually accepted.
+          final travel = previousPixels - scroll.pixels;
+          expect(tester.getCenter(anchor).dy - before, closeTo(travel, 1));
+          expect(travel * dy, greaterThanOrEqualTo(0));
+        }
+        expect(startPixels - scroll.pixels, greaterThan(10));
+        await tester.pump(const Duration(milliseconds: 250));
+        final releasedAt = tester.getCenter(anchor).dy;
+        await gesture.up();
         await tester.pumpAndSettle();
+        expect(tester.getCenter(anchor).dy, closeTo(releasedAt, 1));
+
         for (final label in labels) {
           expect(
             find.text(label).hitTestable(),
