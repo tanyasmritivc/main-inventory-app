@@ -201,7 +201,8 @@ void main() {
       expect(find.text('Take photo'), findsOneWidget);
       expect(find.text('Choose photo'), findsOneWidget);
       expect(find.byType(ItemEditorSheet), findsNothing);
-      await tester.pageBack();
+      // The photo source sheet dismisses when its backdrop is tapped.
+      await tester.tapAt(const Offset(40, 100));
       await tester.pumpAndSettle();
       expect(find.byType(LocationItemsPage), findsOneWidget);
       expect(fixture.requests.where((r) => r.method != 'GET'), isEmpty);

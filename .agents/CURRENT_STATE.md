@@ -1,3 +1,7 @@
+## November 28 · Mobile Space scrolling header
+
+Build 246 groups the Space title, tabs and current page controls into one floating header. It scrolls out with the list and returns on a reverse scroll within Items, Review and Low quantity.
+
 ## November 28 · Mobile Space detail pages
 
 On the Items page, organization members can print labels and editors can import orders for the open Space. Swipe across to Review & low quantity or tap the tab. The review queue and low-quantity list are scoped to the open Space. Build 245 includes this mobile change.

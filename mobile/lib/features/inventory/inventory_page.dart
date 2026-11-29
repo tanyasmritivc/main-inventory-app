@@ -805,7 +805,6 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     }
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       extendBody: true,
       bottomNavigationBar: IgnorePointer(
         child: ScrollGlass(
@@ -814,109 +813,32 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         ),
       ),
       backgroundColor: AppTheme.bg(context),
-      appBar: AppBar(
-        flexibleSpace: const ScrollGlass(child: SizedBox.expand()),
-        title: _searchOpen && !_onReviewPage
-            ? TextField(
-                controller: _spaceSearchController,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Search this space',
-                  border: InputBorder.none,
-                ),
-                onChanged: (value) => setState(() => _spaceSearchQuery = value),
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => FocusScope.of(context).unfocus(),
-              )
-            : AppText(_location),
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(48 + (_syncError == null ? 0 : 44)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_syncError != null)
-                SizedBox(height: 44, child: Text(_syncError!)),
-              TabBar(
-                controller: _spaceTabs,
-                tabs: const [
-                  Tab(text: 'Items'),
-                  Tab(text: 'Review & low quantity'),
+      body: SafeArea(
+        bottom: false,
+        child: NestedScrollView(
+          controller: _listScrollController,
+          floatHeaderSlivers: true,
+          headerSliverBuilder: (context, _) => [
+            SliverFloatingHeader(
+              snapMode: FloatingHeaderSnapMode.scroll,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildSpaceAppBar(),
+                  if (_onReviewPage)
+                    _buildReviewSelector()
+                  else
+                    ..._buildItemsHeader(context),
                 ],
               ),
-            ],
-          ),
-        ),
-        centerTitle: true,
-        leading: BackButton(
-          onPressed: () => Navigator.of(context).pop(_changed),
-        ),
-        actions: [
-          if (!_onReviewPage)
-            IconButton(
-              tooltip: _searchOpen ? 'Close search' : 'Search this space',
-              icon: Icon(_searchOpen ? Icons.close : Icons.search),
-              onPressed: () => setState(() {
-                _searchOpen = !_searchOpen;
-                if (!_searchOpen) {
-                  _spaceSearchController.clear();
-                  _spaceSearchQuery = '';
-                  FocusScope.of(context).unfocus();
-                }
-              }),
             ),
-          NotificationBell(api: widget.api),
-          AppMenuButton(
-            label: 'Space options',
-            useNative: false,
-            onSelected: _onFabItemTap,
-            items: [
-              if (_hasOrderSpace && !widget.readOnly)
-                const AppMenuItem(
-                  'Import orders',
-                  'Import orders',
-                  'square.and.arrow.down',
-                ),
-              if (!widget.readOnly)
-                const AppMenuItem(
-                  'Import Spreadsheet',
-                  'Import Spreadsheet',
-                  'tablecells',
-                ),
-              if (!widget.readOnly &&
-                  (widget.api.inventoryContext == null ||
-                      widget.api.inventoryContext!.isPersonal))
-                const AppMenuItem(
-                  'Share Space',
-                  'Share Space',
-                  'square.and.arrow.up',
-                ),
-              if (widget.api.inventoryContext == null)
-                const AppMenuItem(
-                  'Join Space',
-                  'Join Space',
-                  'person.badge.plus',
-                ),
-              if (_hasOrderSpace)
-                const AppMenuItem(
-                  'Print item labels',
-                  'Print item labels',
-                  'printer',
-                ),
-              const AppMenuItem('Print Bin Label', 'Print Bin Label', 'qrcode'),
-              if (widget.api.inventoryContext == null ||
-                  widget.api.inventoryContext!.isPersonal)
-                const AppMenuItem('Members', 'Members', 'person.2'),
-            ],
+          ],
+          body: TabBarView(
+            controller: _spaceTabs,
+            physics: _fabOpen ? const NeverScrollableScrollPhysics() : null,
+            children: [_buildItemsPage(context), _buildSpaceReviewPage()],
           ),
-        ],
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: TabBarView(
-        controller: _spaceTabs,
-        physics: _fabOpen ? const NeverScrollableScrollPhysics() : null,
-        children: [_buildItemsPage(context), _buildSpaceReviewPage()],
+        ),
       ),
       floatingActionButton:
           _onReviewPage || widget.readOnly || !widget.api.canEdit
@@ -925,179 +847,261 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     );
   }
 
+  Widget _buildSpaceAppBar() {
+    final bar = AppBar(
+      primary: false,
+      flexibleSpace: const ScrollGlass(child: SizedBox.expand()),
+      title: _searchOpen && !_onReviewPage
+          ? TextField(
+              controller: _spaceSearchController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Search this space',
+                border: InputBorder.none,
+              ),
+              onChanged: (value) => setState(() => _spaceSearchQuery = value),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => FocusScope.of(context).unfocus(),
+            )
+          : AppText(_location),
+      bottom: PreferredSize(
+        preferredSize: Size.fromHeight(48 + (_syncError == null ? 0 : 44)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_syncError != null)
+              SizedBox(height: 44, child: Text(_syncError!)),
+            TabBar(
+              controller: _spaceTabs,
+              tabs: const [
+                Tab(text: 'Items'),
+                Tab(text: 'Review & low quantity'),
+              ],
+            ),
+          ],
+        ),
+      ),
+      centerTitle: true,
+      leading: BackButton(onPressed: () => Navigator.of(context).pop(_changed)),
+      actions: [
+        if (!_onReviewPage)
+          IconButton(
+            tooltip: _searchOpen ? 'Close search' : 'Search this space',
+            icon: Icon(_searchOpen ? Icons.close : Icons.search),
+            onPressed: () => setState(() {
+              _searchOpen = !_searchOpen;
+              if (!_searchOpen) {
+                _spaceSearchController.clear();
+                _spaceSearchQuery = '';
+                FocusScope.of(context).unfocus();
+              }
+            }),
+          ),
+        NotificationBell(api: widget.api),
+        AppMenuButton(
+          label: 'Space options',
+          useNative: false,
+          onSelected: _onFabItemTap,
+          items: [
+            if (_hasOrderSpace && !widget.readOnly)
+              const AppMenuItem(
+                'Import orders',
+                'Import orders',
+                'square.and.arrow.down',
+              ),
+            if (!widget.readOnly)
+              const AppMenuItem(
+                'Import Spreadsheet',
+                'Import Spreadsheet',
+                'tablecells',
+              ),
+            if (!widget.readOnly &&
+                (widget.api.inventoryContext == null ||
+                    widget.api.inventoryContext!.isPersonal))
+              const AppMenuItem(
+                'Share Space',
+                'Share Space',
+                'square.and.arrow.up',
+              ),
+            if (widget.api.inventoryContext == null)
+              const AppMenuItem(
+                'Join Space',
+                'Join Space',
+                'person.badge.plus',
+              ),
+            if (_hasOrderSpace)
+              const AppMenuItem(
+                'Print item labels',
+                'Print item labels',
+                'printer',
+              ),
+            const AppMenuItem('Print Bin Label', 'Print Bin Label', 'qrcode'),
+            if (widget.api.inventoryContext == null ||
+                widget.api.inventoryContext!.isPersonal)
+              const AppMenuItem('Members', 'Members', 'person.2'),
+          ],
+        ),
+      ],
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+    );
+    return SizedBox(height: bar.preferredSize.height, child: bar);
+  }
+
+  List<Widget> _buildItemsHeader(BuildContext context) => [
+    const SizedBox(height: 12),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(
+            '${_items.length} items · ${_totalCount()} units',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppTheme.textSecondary(context),
+            ),
+          ),
+        ),
+        if (_hasOrderSpace)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _spaceAction(
+                    title: 'Print item labels',
+                    onTap: () => _onFabItemTap('Print item labels'),
+                  ),
+                ),
+                if (!widget.readOnly && widget.api.canEdit) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _spaceAction(
+                      title: 'Import orders',
+                      onTap: () => _openOrders(importing: true),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: InventoryChatButton(
+              api: widget.api,
+              prominent: true,
+              spaceId: widget.spaceId,
+              spaceName: _location,
+            ),
+          ),
+          if (_hasOrderSpace)
+            TextButton.icon(
+              onPressed: _openOrders,
+              icon: const Icon(Icons.receipt_long_outlined, size: 18),
+              label: const Text('Orders'),
+            ),
+          if (_items.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Sort items',
+              icon: const Icon(Icons.sort),
+              onPressed: () =>
+                  showItemSortSheet(context, _sortOption, (opt) async {
+                    await saveSortPref(opt);
+                    if (mounted) {
+                      setState(() => _sortOption = opt);
+                    }
+                  }),
+            ),
+          ],
+        ],
+      ),
+    ),
+
+    if (_items.isNotEmpty)
+      Container(
+        color: AppTheme.adaptive(context, Colors.black),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Category filter pills
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(
+                height: 68,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  physics: const BouncingScrollPhysics(),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemCount: _sortedCategoryPills().length,
+                  itemBuilder: (_, i) {
+                    final pills = _sortedCategoryPills();
+                    final label = pills[i];
+                    final isActive = _selectedCategory == label;
+                    return GestureDetector(
+                      onTap: () => _onCategoryPillTapped(label),
+                      child: GlassControl(
+                        radius: 20,
+                        selected: isActive,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Center(
+                            child: AppText(
+                              label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: isActive
+                                    ? AppTheme.accentForeground(context)
+                                    : AppTheme.foreground(
+                                        context,
+                                        const Color(0x73FFFFFF),
+                                      ),
+                                fontSize: 13,
+                                fontWeight: isActive
+                                    ? FontWeight.w400
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+  ];
+
   Widget _buildItemsPage(BuildContext context) => Stack(
     children: [
       Container(
         color: AppTheme.bg(context),
         child: CustomScrollView(
           key: const PageStorageKey('space-items'),
-          controller: _listScrollController,
+          primary: true,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height:
-                    MediaQuery.paddingOf(context).top +
-                    kToolbarHeight +
-                    48 +
-                    (_syncError == null ? 12 : 56),
-              ),
-            ),
-            // Stats bar + action toolbar — scrolls away
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                    child: Text(
-                      '${_items.length} items · ${_totalCount()} units',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.textSecondary(context),
-                      ),
-                    ),
-                  ),
-                  if (_hasOrderSpace)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _spaceAction(
-                              title: 'Print item labels',
-                              onTap: () => _onFabItemTap('Print item labels'),
-                            ),
-                          ),
-                          if (!widget.readOnly && widget.api.canEdit) ...[
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _spaceAction(
-                                title: 'Import orders',
-                                onTap: () => _openOrders(importing: true),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: InventoryChatButton(
-                        api: widget.api,
-                        prominent: true,
-                        spaceId: widget.spaceId,
-                        spaceName: _location,
-                      ),
-                    ),
-                    if (_hasOrderSpace)
-                      TextButton.icon(
-                        onPressed: _openOrders,
-                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                        label: const Text('Orders'),
-                      ),
-                    if (_items.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Sort items',
-                        icon: const Icon(Icons.sort),
-                        onPressed: () => showItemSortSheet(
-                          context,
-                          _sortOption,
-                          (opt) async {
-                            await saveSortPref(opt);
-                            if (mounted) {
-                              setState(() => _sortOption = opt);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            // Search bar + category pills — pinned
-            if (_items.isNotEmpty)
-              SliverToBoxAdapter(
-                child: Container(
-                  color: AppTheme.adaptive(context, Colors.black),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Category filter pills
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: SizedBox(
-                          height: 68,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            physics: const BouncingScrollPhysics(),
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemCount: _sortedCategoryPills().length,
-                            itemBuilder: (_, i) {
-                              final pills = _sortedCategoryPills();
-                              final label = pills[i];
-                              final isActive = _selectedCategory == label;
-                              return GestureDetector(
-                                onTap: () => _onCategoryPillTapped(label),
-                                child: GlassControl(
-                                  radius: 20,
-                                  selected: isActive,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.transparent,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Center(
-                                      child: AppText(
-                                        label,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: isActive
-                                              ? AppTheme.accentForeground(
-                                                  context,
-                                                )
-                                              : AppTheme.foreground(
-                                                  context,
-                                                  const Color(0x73FFFFFF),
-                                                ),
-                                          fontSize: 13,
-                                          fontWeight: isActive
-                                              ? FontWeight.w400
-                                              : FontWeight.w400,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
             // Empty state or items list
             if (_items.isEmpty)
               SliverFillRemaining(
@@ -1392,49 +1396,39 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     final lowItems = _showLowQuantity
         ? _items.where(_isLowQuantity).toList()
         : const <InventoryItem>[];
-    return SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Review')),
-                ButtonSegment(value: true, label: Text('Low quantity')),
-              ],
-              selected: {_showLowQuantity},
-              onSelectionChanged: (value) =>
-                  setState(() => _showLowQuantity = value.single),
-            ),
-          ),
-          Expanded(
-            child: _showLowQuantity
-                ? lowItems.isEmpty
-                      ? const Center(
-                          child: Text('No low-quantity items in this Space'),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: lowItems.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (_, index) =>
-                              _buildItemRow(lowItems[index]),
-                        )
-                : ReviewQueuePage(
-                    key: ValueKey(_location),
-                    api: widget.api,
-                    location: _location,
-                    embedded: true,
-                    onInventoryMutated: () {
-                      _changed = true;
-                      unawaited(_refreshSpace());
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
+    return _showLowQuantity
+        ? lowItems.isEmpty
+              ? const Center(child: Text('No low-quantity items in this Space'))
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: lowItems.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, index) => _buildItemRow(lowItems[index]),
+                )
+        : ReviewQueuePage(
+            key: ValueKey(_location),
+            api: widget.api,
+            location: _location,
+            embedded: true,
+            onInventoryMutated: () {
+              _changed = true;
+              unawaited(_refreshSpace());
+            },
+          );
   }
+
+  Widget _buildReviewSelector() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: SegmentedButton<bool>(
+      segments: const [
+        ButtonSegment(value: false, label: Text('Review')),
+        ButtonSegment(value: true, label: Text('Low quantity')),
+      ],
+      selected: {_showLowQuantity},
+      onSelectionChanged: (value) =>
+          setState(() => _showLowQuantity = value.single),
+    ),
+  );
 
   Widget _spaceAction({required String title, required VoidCallback onTap}) =>
       Semantics(
