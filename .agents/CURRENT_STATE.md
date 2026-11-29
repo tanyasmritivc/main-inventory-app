@@ -1,6 +1,6 @@
 ## November 28 · Organization label printing
 
-The live web print layout uses the available paper width to paginate roll labels. A macOS WebKit print check at 50 × 28.13 mm produced one page per selected item with decodable QR codes.
+The live web print layout uses the available paper width to paginate roll labels. Safari’s native Brother QL-820NWB dialog was verified at 50 × 28.13 mm using a live selected item. It showed one complete roll label on one page. The two-item roll test produced two pages, and both test QR codes decoded at 300 dpi.
 
 Organization members can open Print labels in the sidebar or within a Space. Labels contain the item name, Space and a scoped item QR code. The organization printer is shared across clients. On the web, select items and press Print in the toolbar above the list. It stays visible below the workspace header as the list scrolls and opens the system dialog. A saved team printer name is displayed when available. The browser handles printer selection privately. The print stylesheet isolates the selected labels from the workspace. The production database migration, member-scoped API and website are live.
 

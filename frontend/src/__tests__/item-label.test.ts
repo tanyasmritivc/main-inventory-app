@@ -22,7 +22,9 @@ test('SVG label keeps long titles, whitespace and markup safe with a scalable QR
 test('system print sees only the selected label job and cancellation cleans up', async () => {
   const nativePrint = jest.spyOn(window, 'print').mockImplementation(() => {
     const job = document.querySelector('body > .findez-print-job');
-    expect(job?.querySelectorAll('article > svg')).toHaveLength(1);
+    expect(job?.querySelectorAll('article')).toHaveLength(1);
+    expect(job?.querySelectorAll('article > .roll-label-art')).toHaveLength(1);
+    expect(job?.querySelector('style')?.textContent).toContain('@page');
     expect(job?.textContent).toContain(item.name);
     expect(document.querySelector('iframe')).toBeNull();
     window.dispatchEvent(new Event('afterprint'));

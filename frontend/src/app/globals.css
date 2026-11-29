@@ -1653,11 +1653,13 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
   }
   .findez-print-job article { break-inside: avoid; border: .2mm solid #ddd; }
   .findez-print-job article > svg { display: block; width: 100%; height: auto; }
+  .findez-print-job .roll-label-art { display: none; }
 }
 /* Safari can keep the screen viewport width while printing to small stock. */
-@page item-roll { margin: 2mm; }
 @container label-paper (max-width: 100mm) {
-  .findez-print-job { display: block; page: item-roll; }
-  .findez-print-job article { break-after: page; border: 0; }
+  .findez-print-job { display: block; }
+  .findez-print-job article { break-after: page; border: 0; padding-top: 2mm; }
+  .findez-print-job article > svg { display: none; }
+  .findez-print-job article > .roll-label-art { display: block; max-height: 30cqw; }
   .findez-print-job article:last-child { break-after: auto; }
 }
