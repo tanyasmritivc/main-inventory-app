@@ -45,14 +45,18 @@ the worker was enabled only after application rollout and provider checks passed
   erases existing explicit reorder policies. Low-stock queries and the household
   summary require an enabled saved threshold. Zero stock remains separately
   queryable without implying an alert. Chat can filter by inventory role.
-- New spreadsheet-imported items without photos queue for the next 02:00 run in
-  the inventory's configured IANA time zone. UTC is the initial fallback; the
-  review page offers Use my time zone. No historical-item backfill is performed.
-- Real-photo matching uses the existing verified product catalog and configured
-  Go-UPC barcode provider. Original named barcode/manufacturer/MPN columns are
-  considered. Exact-name matching also requires brand and model evidence.
-  Generic names and ambiguous matches produce a visible No match state. This
-  is not a general web image search and cannot guarantee a photo for every item.
+- New items and identity edits without a photo queue for the next 02:00 run in
+  the inventory's time zone. This applies to imports and manual entry when
+  photo suggestions are enabled. The November 29 scheduling migration preserves
+  existing review decisions and timezone settings.
+- Photo review checks source-row images, verified catalog records, linked
+  product pages, edition-specific book covers, manufacturer listings and retail
+  or grocery barcode references. The worker can search a product title or brand
+  and model across categories. For manually entered names it uses the FindEZ
+  gateway to extract a public product title before an external title lookup.
+  Reviewers can inspect the source and match basis. The worker checks the actual
+  image against the inventory description and can try another product photo
+  when a picture is unusable. Unconfirmed items can remain without a suggestion.
 - Worker mirrors candidates privately with bounded downloads, public DNS checks,
   TLS hostname validation, pinned addresses, redirect validation and raster
   normalization. Repeated photos for distinct product identities are rejected.

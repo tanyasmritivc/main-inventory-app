@@ -1,7 +1,9 @@
 """Real product references only. No generated images or category fallback."""
+import asyncio
 import re
+import httpx
 from urllib.parse import urlsplit
-from app.services.catalog_service import barcode_candidates, _normalized_brand
+from app.services.catalog_service import barcode_candidates
 from app.services.supabase_client import get_supabase_raw
 
 
@@ -29,7 +31,11 @@ def product_evidence(item):
     """Read named identifiers from original columns without guessing from prose."""
     result = dict(item)
     aliases = {
-        'barcode': {'barcode', 'upc', 'ean', 'gtin'},
+        'barcode': {'barcode', 'upc', 'ean', 'gtin', 'isbn13', 'isbn', 'ean13', 'upca'},
+        'product_title': {'productname', 'producttitle', 'itemname', 'productdescription', 'partdescription', 'itemdescription', 'itemtitle', 'name', 'title'},
+        'sku': {'sku', 'stockkeepingunit'},
+        'row_photo': {'productimageurl', 'imageurl', 'photourl', 'productphotourl'},
+        'product_url': {'producturl', 'productlink'},
         'brand': {'brand', 'manufacturer'},
         'part_number': {'partnumber', 'manufacturerpartnumber', 'mpn', 'modelnumber'},
         'vendor': {'vendorname', 'vendor', 'suppliername'},
@@ -50,12 +56,11 @@ def product_evidence(item):
 
 def photo_brand(value):
     # Common spelling on imported robotics parts lists.
-    brand = _normalized_brand(value)
+    brand = ' '.join(str(value or '').casefold().replace('®', '').split())
     return 'gobilda' if brand == 'gobuilda' else brand
 
 
-async def suggest(item):
-    item = product_evidence(item)
+def catalog_photo(item):
     db = get_supabase_raw()
     barcode = str(item.get('barcode') or '').strip()
     brand, part = str(item.get('brand') or ''), str(item.get('part_number') or '').strip()
@@ -66,7 +71,7 @@ async def suggest(item):
     elif brand and part:
         query = query.eq('part_number', part); basis = 'brand_and_part_number'
     else:
-        name = str(item.get('name') or '').strip()
+        name = str(item.get('product_title') or item.get('name') or '').strip()
         if not name:
             return {'reason': 'Add a product name, barcode or manufacturer part number.'}
         query = query.eq('canonical_name', name)
@@ -89,10 +94,10 @@ async def suggest(item):
             return {'reason': 'The product reference has a conflicting brand. Check the exact identifier.'}
         if basis == 'exact_name':
             # A unique category label is not evidence of an exact product.
-            name = str(item.get('name') or '').casefold()
+            name = str(item.get('product_title') or item.get('name') or '').casefold()
             model = str(row.get('part_number') or '').strip().casefold()
             maker = str(row.get('brand') or '').strip().casefold()
-            if not model or not maker or model not in name or maker not in name:
+            if not model or not maker or not all(re.search(r'(?<!\w)' + re.escape(token) + r'(?!\w)', name) for token in (model, maker)):
                 return {'reason': 'The name does not identify an exact model. Add a barcode or manufacturer and part number.'}
         source = row.get('product_url') or row.get('source_url')
         image = row.get('image_url')
@@ -102,16 +107,66 @@ async def suggest(item):
                     'match_basis': basis, 'confidence': 'high' if basis != 'exact_name' else 'medium',
                     'reason': 'Verified catalog product reference. Confirm the model and variant before approving.',
                     'real_product_photo': True}
+
+
+async def photo_candidates(item):
+    item = product_evidence(item)
+    barcode = str(item.get('barcode') or '').strip()
+    brand, part = item.get('brand'), item.get('part_number')
+    from .product_sources import candidate, haas_photo, linked_product_photo, retail_photo, title_of
+    if public_https(item.get('row_photo')):
+        source = item.get('product_url')
+        yield candidate(title_of(item), item['row_photo'], source if public_https(source) else item['row_photo'],
+                         'imported_product_photo', barcode=barcode or None, brand=brand or None, model=part or item.get('sku'))
+    # Book covers are indexed by edition, which disambiguates bindings and translations.
+    if barcode.startswith(('978', '979')) and re.fullmatch(r'[0-9]{13}', barcode):
+        yield candidate('Book cover for ISBN ' + barcode,
+                        f'https://covers.openlibrary.org/b/isbn/{barcode}-L.jpg?default=false',
+                        f'https://openlibrary.org/isbn/{barcode}', 'isbn_edition', barcode=barcode)
+    catalog = catalog_photo(item) or {}
+    if catalog.get('image_url'):
+        yield catalog
+    outage = False
+    if (not item.get('import_data') and not barcode and not (brand and part)
+            and not item.get('product_title') and len(str(item.get('name') or '').split()) >= 2):
+        from .product_sources import public_product_terms
+        title = await asyncio.to_thread(public_product_terms, item['name'])
+        if title:
+            item['product_title'] = title
+    for lookup in (linked_product_photo, haas_photo, retail_photo):
+        try:
+            result = await lookup(item)
+        except (httpx.HTTPError, OSError, ValueError):
+            outage = True
+            continue
+        if result:
+            alternates = result.pop('alternate_photos', [])
+            yield result
+            for image in alternates:
+                yield {**result, 'image_url': image}
     if barcode and barcode.isascii() and barcode.isdigit() and len(barcode) in (8, 12, 13, 14):
         # Reuse the configured existing product provider. It receives only the
         # barcode, never private notes or spreadsheet rows.
-        from app.api.routes.items import lookup_go_upc
-        row = await lookup_go_upc(barcode)
-        if row and row.get('barcode') in barcode_candidates(barcode) and public_https(row.get('image_url')):
+        from app.api.routes.items import lookup_go_upc, lookup_openfoodfacts
+        for lookup, source in (
+            (lookup_go_upc, f'https://go-upc.com/search?q={barcode}'),
+            (lookup_openfoodfacts, f'https://world.openfoodfacts.org/product/{barcode}'),
+        ):
+            try:
+                row = await lookup(barcode)
+            except (httpx.HTTPError, OSError, ValueError):
+                outage = True
+                continue
+            if not row or row.get('barcode') not in barcode_candidates(barcode) or not public_https(row.get('image_url')):
+                continue
             if brand and row.get('brand') and photo_brand(brand) != photo_brand(row['brand']):
-                return {'reason': 'The product provider returned a conflicting brand. Add or check the exact model.'}
-            return {'image_url': row['image_url'], 'source_url': f'https://go-upc.com/search?q={barcode}',
-                    'product_name': row.get('name'), 'identity': {'barcode': barcode, 'brand': row.get('brand')},
-                    'match_basis': 'barcode', 'confidence': 'medium',
-                    'reason': 'Barcode provider match. Confirm the model and variant before approving.', 'real_product_photo': True}
-    return {'reason': 'No unique real product photo found. Add a barcode or manufacturer part number, or upload your own photo.'}
+                continue
+            yield candidate(row.get('name'), row['image_url'], source, 'barcode', barcode=barcode, brand=row.get('brand'))
+    if outage:
+        raise RuntimeError('Product directory temporarily unavailable')
+    yield {'reason': catalog.get('reason') or 'No unique product photo found. Add a product photo link, barcode, or brand and model.'}
+
+
+async def suggest(item):
+    """Return the first source for callers inspecting match evidence."""
+    return await anext(photo_candidates(item))

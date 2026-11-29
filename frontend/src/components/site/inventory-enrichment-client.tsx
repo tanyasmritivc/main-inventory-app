@@ -94,9 +94,9 @@ export function InventoryEnrichmentClient() {
     {data && <details className={styles.settings}>
       <summary><Clock3 size={16} aria-hidden="true" /><span>Overnight photos</span><span className={styles.schedule}>{data.settings.images_enabled ? `2:00 AM · ${data.settings.timezone.replaceAll("_", " ")}` : "Paused"}</span><span className={styles.settingsLabel}><SlidersHorizontal size={14} aria-hidden="true" /> Settings<ChevronDown size={14} className={styles.chevron} aria-hidden="true" /></span></summary>
       <div className={styles.settingsBody}>
-        <div><label><input type="checkbox" checked={data.settings.images_enabled} disabled={busy || !data.can_edit} onChange={e => void saveSettings(e.target.checked, data.settings.timezone)} /> Suggest photos for new imports</label><p>Real product photos only. Large imports may take longer.</p></div>
+        <div><label><input type="checkbox" checked={data.settings.images_enabled} disabled={busy || !data.can_edit} onChange={e => void saveSettings(e.target.checked, data.settings.timezone)} /> Suggest photos for items without a photo</label><p>Checks new and updated items overnight. Large imports may take longer.</p></div>
         <div><p>Time zone: {data.settings.timezone.replaceAll("_", " ")}</p>{data.can_edit && <button className={styles.button} disabled={busy} onClick={() => void saveSettings(data.settings.images_enabled, Intl.DateTimeFormat().resolvedOptions().timeZone)}>Use my time zone</button>}</div>
-        <p className={styles.privacy}>Only product identifiers are sent to the photo provider. Existing photos and stock alert settings stay unchanged.</p>
+        <p className={styles.privacy}>Lookups use product titles, brands, model numbers, barcodes, and product links. You choose which photos to save.</p>
       </div>
     </details>}
     <div className={styles.review} aria-busy={loading || sessionLoading}>
@@ -112,7 +112,7 @@ export function InventoryEnrichmentClient() {
         {!hasItems && <div className={styles.empty}>
           <span className={styles.emptyIcon}><Check size={20} aria-hidden="true" /></span>
           <h3>{offset > 0 ? "No more suggestions" : kind === "all" ? "No suggestions yet" : kind === "image" ? "No photo suggestions" : "No classification suggestions"}</h3>
-          <p>{offset > 0 ? "Go to the previous page to review earlier suggestions." : "Suggestions from new items appear here. Photos from new spreadsheet imports are checked overnight."}</p>
+          <p>{offset > 0 ? "Go to the previous page to review earlier suggestions." : "Suggestions from new items appear here. Items without a photo are checked overnight."}</p>
           {offset === 0 && <Link className={styles.button} href="/inventory">Open inventory</Link>}
         </div>}
         {hasItems && <div className={styles.grid}>{data.items.map(row => <article className={styles.card} key={row.id}>

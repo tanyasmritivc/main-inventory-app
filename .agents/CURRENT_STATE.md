@@ -1,3 +1,14 @@
+## November 29 — photo review across inventory categories
+
+The enrichment worker verifies candidate pixels and uses original product titles,
+supplier media, barcode references, ISBN covers and structured product-page images.
+Saved photos still require an editor's approval. Manual items with no photo now
+use the same overnight scheduling rule as imported items. The production trigger
+was verified for creation, identity edits and a paused inventory in a rolled-back
+fixture. Space Haas's 380 unresolved image jobs were requeued at the user's request.
+Six ready private previews were downloaded, decoded and matched to their saved
+digests. The backend suite passed 1,700 tests and ten subtests.
+
 ## November 20 UTC — imported item photo recovery
 
 Production processed all 1,495 missing historical image jobs. There are 96 ready

@@ -57,7 +57,7 @@ def test_multiple_name_matches_are_not_silently_selected():
 def test_existing_photo_skips_before_provider_lookup():
     db,q=catalog([{'item_id':'i','image_url':'already-present'}])
     job={'item_id':'i','inventory_id':'inv','kind':'image','identity':{'name':'iPhone'}}
-    with patch.object(worker,'suggest') as search:
+    with patch.object(worker,'photo_candidates') as search:
         status,result,path=asyncio.run(worker.process(job,db))
     assert status=='skipped' and path is None
     search.assert_not_called()

@@ -4,14 +4,14 @@ import hashlib
 import logging
 import os
 from .classification import infer
-from .photos import suggest
+from .photos import photo_candidates
 from .download import download_photo
+from .visual_review import depicts_item
 
 log = logging.getLogger(__name__)
 
 
 async def process(job, db):
-    from app.services.storage import upload_image
     rows = db.table('items').select('*').eq('item_id', job['item_id']).eq('inventory_id', job['inventory_id']).execute().data or []
     if not rows:
         return 'skipped', {}, None
@@ -23,10 +23,38 @@ async def process(job, db):
     settings = db.table('app_inventory_intelligence_settings').select('images_enabled').eq('inventory_id', job['inventory_id']).execute().data or []
     if item.get('image_url') or (settings and not settings[0]['images_enabled']):
         return 'skipped', {}, None
-    candidate = await suggest(job['identity'])
-    if not candidate.get('image_url'):
-        return 'no_match', candidate, None
-    content = await asyncio.to_thread(download_photo, candidate['image_url'])
+    checked = set()
+    downloaded = False
+    reason = None
+    download_error = None
+    async for candidate in photo_candidates(job['identity']):
+        url = candidate.get('image_url')
+        if not url:
+            reason = reason or candidate.get('reason')
+            continue
+        if url in checked:
+            continue
+        checked.add(url)
+        try:
+            content = await asyncio.to_thread(download_photo, url)
+        except (ValueError, OSError) as error:
+            download_error = error
+            continue
+        downloaded = True
+        if await asyncio.to_thread(depicts_item, job['identity'], candidate, content):
+            result = await store_candidate(job, db, item, candidate, content)
+            if result[0] == 'ready':
+                return result
+            reason = result[1]['reason']
+        else:
+            reason = 'The source photo could not be confirmed against this item and its visible features.'
+    if download_error and not downloaded:
+        raise download_error
+    return 'no_match', {'reason': reason}, None
+
+
+async def store_candidate(job, db, item, candidate, content):
+    from app.services.storage import upload_image
     digest = hashlib.sha256(content).hexdigest()
     # The same image on different product identities is not an exact match.
     peers = db.table('app_item_enrichment').select('identity,result').eq('inventory_id', job['inventory_id']).eq('kind', 'image').contains('result', {'image_sha256': digest}).limit(100).execute().data or []
@@ -51,8 +79,8 @@ async def run_once():
     path = None
     try:
         status, result, path = await process(job, db)
-    except Exception:
-        log.warning('Enrichment processing failed for job %s', job['id'])
+    except Exception as error:
+        log.warning('Enrichment processing failed for job %s (%s)', job['id'], type(error).__name__)
         status, result = 'failed', {'reason': 'This suggestion could not be prepared. You can retry it.'}
     try:
         saved = db.rpc('findez_enrichment_finish', {'p_id': job['id'], 'p_token': job['lease_token'], 'p_status': status, 'p_result': result}).execute().data
