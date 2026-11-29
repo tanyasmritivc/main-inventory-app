@@ -77,6 +77,9 @@ class _AuthPageState extends State<AuthPage> {
   bool _edge = false;
   double _edgeDistance = 0;
   bool _legalAccepted = false;
+  bool _confirmingProvider = false;
+  static const _eligibilityText =
+      "I'm at least 13, have any required guardian permission, and accept the Terms of Service.";
   Map<String, dynamic> get _legalAcceptance => {
     'terms_version': legalTermsVersion,
     'terms_url': legalDocumentUrl(LegalDocumentKind.terms).toString(),
@@ -128,7 +131,7 @@ class _AuthPageState extends State<AuthPage> {
       );
   }
 
-  bool _validateSignupIdentity({bool providerName = false}) {
+  bool _validateSignupIdentity() {
     if (_isLogin) return true;
     if (!_legalAccepted) {
       setState(
@@ -137,7 +140,6 @@ class _AuthPageState extends State<AuthPage> {
       );
       return false;
     }
-    if (providerName) return true;
     final firstName = _firstName.text.trim();
     final lastName = _lastName.text.trim();
     final displayName = [firstName, lastName].join(' ').trim();
@@ -156,10 +158,58 @@ class _AuthPageState extends State<AuthPage> {
     return false;
   }
 
+  Future<bool> _allowProvider(String provider) async {
+    if (_loading || _confirmingProvider || !mounted) return false;
+    if (_isLogin || _legalAccepted) return true;
+    _confirmingProvider = true;
+    try {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          scrollable: true,
+          title: Text('Sign up with $provider'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(_eligibilityText),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TermsOfServicePage(),
+                  ),
+                ),
+                child: const Text('Read Terms of Service'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Agree and continue'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || accepted != true) return false;
+      setState(() {
+        _legalAccepted = true;
+        _error = null;
+      });
+      return true;
+    } finally {
+      _confirmingProvider = false;
+    }
+  }
+
   Future<void> _oauthSignIn(OAuthProvider provider) async {
     if (_loading) return;
     if (!mounted) return;
-    if (!_validateSignupIdentity(providerName: true)) return;
+    if (!await _allowProvider(provider.name) || !mounted || _loading) return;
     setState(() {
       _loading = true;
       _oauthProviderLoading = provider;
@@ -297,17 +347,17 @@ class _AuthPageState extends State<AuthPage> {
         lastName,
       ].where((part) => part.isNotEmpty).join(' ').trim();
 
+      if (!_isLogin && _legalAccepted) {
+        await Supabase.instance.client.auth.updateUser(
+          UserAttributes(data: _legalAcceptance),
+        );
+      }
       if (displayName.isEmpty &&
           metadataDisplayName.isEmpty &&
           (providerName?.trim().isEmpty ?? true)) {
         return;
       }
 
-      if (!_isLogin && _legalAccepted) {
-        await Supabase.instance.client.auth.updateUser(
-          UserAttributes(data: _legalAcceptance),
-        );
-      }
       await Supabase.instance.client.from('profiles').upsert({
         'id': userId,
         'display_name': providerName?.trim().isNotEmpty == true
@@ -334,7 +384,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _signInWithApple() async {
     if (_loading) return;
     if (!mounted) return;
-    if (!_validateSignupIdentity(providerName: true)) return;
+    if (!await _allowProvider('Apple') || !mounted || _loading) return;
     setState(() {
       _loading = true;
       _oauthProviderLoading = OAuthProvider.apple;
@@ -443,7 +493,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _signInWithGoogle() async {
     if (_loading) return;
     if (!mounted) return;
-    if (!_validateSignupIdentity(providerName: true)) return;
+    if (!await _allowProvider('Google') || !mounted || _loading) return;
     setState(() {
       _loading = true;
       _oauthProviderLoading = OAuthProvider.google;
@@ -1086,7 +1136,7 @@ class _AuthPageState extends State<AuthPage> {
                 ? null
                 : (value) => setState(() => _legalAccepted = value ?? false),
             title: const AppText(
-              "I'm at least 13, have any required guardian permission, and accept the Terms of Service.",
+              _eligibilityText,
               style: TextStyle(fontSize: 13, height: 1.4),
             ),
           ),
@@ -1196,13 +1246,13 @@ class _AuthPageState extends State<AuthPage> {
         AuthPresentation(
           apple: () {
             if (!_loading) {
-              _isLogin = true;
+              _isLogin = false;
               unawaited(_signInWithApple());
             }
           },
           google: () {
             if (!_loading) {
-              _isLogin = true;
+              _isLogin = false;
               unawaited(_signInWithGoogle());
             }
           },

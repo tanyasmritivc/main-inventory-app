@@ -117,11 +117,12 @@ void main() {
       await tester.ensureVisible(find.text('New here? Create account'));
       await tester.tap(find.text('New here? Create account'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(CheckboxListTile));
-      await tester.tap(find.byType(CheckboxListTile));
-      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Continue with $provider'));
       await tester.tap(find.text('Continue with $provider'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign up with $provider'), findsOneWidget);
+      expect(profiles, isEmpty);
+      await tester.tap(find.text('Agree and continue'));
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.runAsync(
@@ -130,6 +131,7 @@ void main() {
       }
       expect(find.text('Enter your first and last name.'), findsNothing);
       expect(profiles, hasLength(1));
+      expect(metadata['eligibility_attested'], isTrue);
       expect(
         profiles.single['display_name'],
         provider == 'Apple' ? 'Alex Rivera' : 'Sam Chen',

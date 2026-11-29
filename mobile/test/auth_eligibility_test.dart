@@ -37,13 +37,27 @@ void main() {
         await tester.ensureVisible(button);
         await tester.tap(button);
         await tester.pumpAndSettle();
-        expect(
-          find.text(
-            'Confirm your eligibility and accept the Terms of Service to create an account.',
-          ),
-          findsOneWidget,
-          reason: label,
-        );
+        if (label == 'Create account') {
+          expect(
+            find.text(
+              'Confirm your eligibility and accept the Terms of Service to create an account.',
+            ),
+            findsOneWidget,
+          );
+        } else {
+          expect(
+            find.text('Sign up with ${label.split(' ').last}'),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<CheckboxListTile>(find.byType(CheckboxListTile))
+                .value,
+            isFalse,
+          );
+        }
       }
 
       await tester.ensureVisible(find.byType(CheckboxListTile));
