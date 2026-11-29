@@ -1306,6 +1306,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
             <button type="button" onClick={() => { setDraft((d) => ({ ...d, location: selectedSpace })); setCreateOpen(true); }} style={toolbarBtnStyle}>+ Add Item</button>
             {!activeInventory()?.team_id && <button type="button" onClick={() => { openShare(selectedSpace); }} style={toolbarBtnStyle}>Share Space</button>}
             </>}
+            {orderOrg && orderSpace && <Link href={`/worlds/${encodeURIComponent(orderOrg)}?view=labels&space=${encodeURIComponent(orderSpace.id)}`} style={toolbarBtnStyle}>Print labels</Link>}
             {ordersHref && <Link href={ordersHref} style={toolbarBtnStyle}>{canEdit ? "Import orders" : "View orders"}</Link>}
             <button type="button" onClick={() => exportCsv(visibleItems, selectedSpace || 'findez-inventory', showImportedSheet)} style={toolbarBtnStyle}><Download size={14} />Export CSV</button>
           </div>

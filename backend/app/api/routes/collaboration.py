@@ -446,3 +446,43 @@ def setup_organization(body: OrganizationSetup, user: AuthenticatedUser = Depend
     if not isinstance(result, dict) or not result.get('organization_id') or not result.get('space', {}).get('id'):
         raise HTTPException(503, 'Setup could not be confirmed. Retry to check this same request.')
     return result
+
+
+class LabelPrinter(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    printer_id: str | None = Field(default=None, min_length=1, max_length=1024)
+
+    @field_validator('name', 'printer_id', mode='before')
+    @classmethod
+    def printable_text(cls, value):
+        if isinstance(value, str):
+            if not value.isprintable():
+                raise ValueError('Enter a printable printer name or identifier.')
+            return value.strip()
+        return value
+
+
+def _label_printer(actor, org, *, change=False, printer=None):
+    try:
+        result = get_supabase_raw().rpc('findez_label_printer', {
+            'p_actor': actor, 'p_org': str(org), 'p_set': change,
+            'p_name': printer.name if printer else None,
+            'p_id': printer.printer_id if printer else None,
+        }).execute().data
+    except APIError as exc:
+        if exc.code == '42501':
+            raise HTTPException(403, 'Organization membership is required.') from None
+        raise HTTPException(503, 'The organization printer is temporarily unavailable.') from None
+    if not isinstance(result, dict) or 'printer' not in result:
+        raise HTTPException(503, 'The organization printer could not be verified.')
+    return result
+
+
+@router.get('/organizations/{organization_id}/label-printer')
+def get_label_printer(organization_id: UUID, user: AuthenticatedUser = Depends(get_current_user)):
+    return _label_printer(user.user_id, organization_id)
+
+
+@router.put('/organizations/{organization_id}/label-printer')
+def set_label_printer(organization_id: UUID, body: LabelPrinter, user: AuthenticatedUser = Depends(get_current_user)):
+    return _label_printer(user.user_id, organization_id, change=True, printer=body)

@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import styles from "./world-workspace.module.css";
 import { PageTransition } from "./page-transition";
 import { InteriorLoading } from "./interior-state";
+import { OrganizationLabels } from "./organization-labels";
 import { SupplierOrders, type OrderSpace } from "./supplier-orders";
 import { WorldTools } from "./world-tools";
 type Inventory = {
@@ -136,7 +137,7 @@ function WorldContent({
     };
   }, [accountId, worldId, revision]);
   useEffect(() => {
-    if (!directory || !["spaces", "tools", "workspaces", "orders"].includes(view)) return;
+    if (!directory || !["spaces", "tools", "workspaces", "orders", "labels"].includes(view)) return;
     let live = true;
     accountRequest<{ inventories: Inventory[] }>(
       accountId,
@@ -195,7 +196,7 @@ function WorldContent({
       if (alive.current) setBusy(false);
     }
   }
-  const chosen = view === "workspaces" ? "spaces" : ["chat", "spaces", "search", "tools", ...(worldId === "personal" ? [] : ["orders"])].includes(
+  const chosen = view === "workspaces" ? "spaces" : ["chat", "spaces", "search", "tools", ...(worldId === "personal" ? [] : ["orders","labels"])].includes(
     view,
   )
     ? view
@@ -226,6 +227,8 @@ function WorldContent({
       )}
       {!directory ? (
         !error && <InteriorLoading />
+      ) : chosen === "labels" ? (
+        <OrganizationLabels world={worldId} account={accountId} groups={groups || []} initialSpace={orderSpaceId} key={worldId + (orderSpaceId || "")} />
       ) : chosen === "orders" ? (
         <SupplierOrders key={orderSpaceId || worldId} initialSpace={orderSpaceId} world={worldId} accountId={accountId} spaces={(groups || []).flatMap<OrderSpace>(g => g.spaces?.length
           ? g.spaces.map(s => ({inventory_id:g.inventory_id, space_id:s.id, name:s.name, can_edit:g.can_edit}))

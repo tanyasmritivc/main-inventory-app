@@ -1,3 +1,7 @@
+## November 28 · Organization label printing
+
+Organization members can open Print labels in the sidebar or within a Space. Labels contain the item name, Space and a scoped item QR code. The organization printer is shared across clients. Browsers expose their system print dialog and use an explicit Save for team action to record the preferred printer name. The production database migration, member-scoped API and website are live.
+
 ## November 22 · Native public demo requests
 
 The light, two-screen `/book-demo` form validates contact details before opening the qualification questions. Only the final submit calls the API. The form submits the visitor's role, organization type, team size, referral source, selected interests, Other description, CAD software and problem statement along with contact details. The API saves supplied answers in the existing JSON details field and includes them in the team's notification. Requests from older forms and mail retries for existing records remain supported. The

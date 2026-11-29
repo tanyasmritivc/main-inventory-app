@@ -2,6 +2,7 @@ import {
   MessageSquarePlus,
   MapPin,
   Package,
+  Printer,
   Wrench,
   Boxes,
   Plug,
@@ -37,7 +38,7 @@ export function worldNavigation(
         icon: MapPin,
         section: "Organization",
       },
-      ...(world === "personal" ? [] : [{label: "Orders", route: worldHref(world, "orders"), icon: Package, section: "Organization"}]),
+      ...(world === "personal" ? [] : [{label: "Orders", route: worldHref(world, "orders"), icon: Package, section: "Organization"}, {label:"Print labels", route:worldHref(world,"labels"), icon:Printer, section:"Organization"}]),
       {
         label: "Tools",
         route: worldHref(world, "tools"),
