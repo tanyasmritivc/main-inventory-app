@@ -1,3 +1,7 @@
+## November 28 · Mobile Space detail pages
+
+On the Items page, organization members can print labels and editors can import orders for the open Space. Swipe across to Review & low quantity or tap the tab. The review queue and low-quantity list are scoped to the open Space. Build 245 includes this mobile change.
+
 ## November 28 · Space label printing
 
 Build 243 adds Print labels to the organization Spaces menu and Print item labels inside a Space. Members can select all records or individual items and use AirPrint. Build 244 presents the AirPrint sheet directly from Print. The job uses the organization preference when available and can save the changed printer when the system returns it after printing. Physical printer output requires a device and reachable printer.

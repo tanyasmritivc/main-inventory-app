@@ -4,6 +4,8 @@ import 'package:mobile/core/api_client.dart';
 import 'package:mobile/core/app_theme.dart';
 import 'package:mobile/core/inventory_context.dart';
 import 'package:mobile/features/inventory/inventory_page.dart';
+import 'package:mobile/features/inventory/space_labels_page.dart';
+import 'package:mobile/features/world/space_order_import.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'support/hierarchy_fixture.dart';
 
@@ -12,6 +14,113 @@ void main() {
   final fixture = HierarchyFixture();
   setUpAll(fixture.initialize);
   tearDownAll(() => Supabase.instance.dispose());
+  Future<void> openSpace(WidgetTester tester, {bool viewer = false}) async {
+    fixture.respond = (request) {
+      if (request.path.endsWith('/review-items')) {
+        expect(request.path, '/inventories/inv/review-items');
+        return {
+          'items': [
+            for (final name in ['Garage', 'Basement'])
+              {'id': name, 'name': 'Review $name', 'location': name},
+          ],
+        };
+      }
+      if (request.path.endsWith('/orders')) {
+        expect(request.queryParameters['space_id'], 'garage');
+        return {
+          'order_scope_id': 'garage',
+          'can_manage': true,
+          'space_orders_supported': true,
+        };
+      }
+      return <String, dynamic>{};
+    };
+    final api = ApiClient.forInventory(
+      fixture.api,
+      InventoryContext.fromJson(
+        inventory('inv', role: viewer ? 'viewer' : 'editor'),
+        accountId: fixture.account,
+        expectedInventory: 'inv',
+      ),
+      isCurrent: () => true,
+    );
+    final all = [
+      for (final (name, space, quantity) in [
+        ('Belt', 'garage', 2),
+        ('Motor', 'garage', 7),
+        ('Wheel', 'basement', 0),
+      ])
+        InventoryItem.fromJson({
+          'item_id': name,
+          'name': name,
+          'quantity': quantity,
+          'space_id': space,
+        }),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LocationItemsPage(
+          api: api,
+          location: 'Garage',
+          spaceId: 'garage',
+          items: all.where((i) => i.spaceId == 'garage').toList(),
+          allItems: all,
+          thresholds: const {'Belt': 2},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Space swipes between inventory, its review queue and low quantities',
+    (tester) async {
+      await openSpace(tester);
+      await tester.drag(find.text('Belt').hitTestable(), const Offset(-650, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Garage').hitTestable(), findsOneWidget);
+      expect(find.text('Review Garage').hitTestable(), findsOneWidget);
+      expect(find.text('Review Basement'), findsNothing);
+      await tester.tap(find.text('Low quantity').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Belt').hitTestable(), findsOneWidget);
+      expect(find.text('Motor').hitTestable(), findsNothing);
+      expect(find.text('Wheel'), findsNothing);
+      await tester.drag(find.text('Belt').hitTestable(), const Offset(650, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Motor').hitTestable(), findsOneWidget);
+      expect(find.text('Print item labels').hitTestable(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets('promoted actions open this Space in labels and order import', (
+    tester,
+  ) async {
+    await openSpace(tester);
+    await tester.tap(find.text('Print item labels').hitTestable());
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SpaceLabelsPage>(find.byType(SpaceLabelsPage)).spaceId,
+      'garage',
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import orders').hitTestable());
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SpaceOrderImport>(find.byType(SpaceOrderImport)).spaceId,
+      'garage',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('viewers can print and cannot import using the action row', (
+    tester,
+  ) async {
+    await openSpace(tester, viewer: true);
+    expect(find.text('Print item labels').hitTestable(), findsOneWidget);
+    expect(find.text('Import orders').hitTestable(), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
   for (final brightness in Brightness.values) {
     for (final empty in [false, true]) {
       testWidgets(
@@ -52,6 +161,7 @@ void main() {
                 home: LocationItemsPage(
                   api: api,
                   location: 'Workbench',
+                  spaceId: 'workbench',
                   items: items,
                   allItems: items,
                   thresholds: const {},
@@ -61,9 +171,12 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(TextField), findsNothing);
-          for (final label in ['Review', 'Low quantity']) {
+          for (final label in ['Print item labels', 'Import orders']) {
             final pill = find
-                .ancestor(of: find.text(label), matching: find.byType(Material))
+                .ancestor(
+                  of: find.text(label).hitTestable(),
+                  matching: find.byType(Material),
+                )
                 .first;
             expect(
               tester.widget<Material>(pill).color,

@@ -39,10 +39,12 @@ class ReviewQueuePage extends StatefulWidget {
     required this.api,
     this.onInventoryMutated,
     this.location,
+    this.embedded = false,
   });
 
   final ApiClient api;
   final String? location;
+  final bool embedded;
   final VoidCallback? onInventoryMutated;
 
   @override
@@ -126,6 +128,8 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
 
   @override
   Widget build(BuildContext context) {
+    final queue = RefreshIndicator(onRefresh: _load, child: _buildBody());
+    if (widget.embedded) return queue;
     return Scaffold(
       floatingActionButton: InventoryChatButton(api: widget.api),
       backgroundColor: AppTheme.adaptive(context, Colors.black),
@@ -142,7 +146,7 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
           AccountButton(api: widget.api),
         ],
       ),
-      body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
+      body: queue,
     );
   }
 
