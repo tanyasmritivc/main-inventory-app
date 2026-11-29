@@ -66,8 +66,8 @@ export function ItemDetails({
   }
   const source = purchaseSource(item);
   const fields = [
-    ["Name", item.name], ["Part number", item.part_number], ["Category", item.category],
-    ["Location", item.location || "Unsorted"], ["Quantity", String(item.quantity)],
+    ["Name", item.name], ["Part number", item.part_number], ["Quantity", String(item.quantity)],
+    ["Location", item.location || "Unsorted"], ["Category", item.category],
     ["Brand", item.brand], ["Barcode", item.barcode], ["Subcategory", item.subcategory],
     ["Date added", new Date(item.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })],
     ["Tags", item.tags?.join(", ")],
@@ -85,18 +85,22 @@ export function ItemDetails({
   return <div className="item-details">
     {showTitle && <h2>{item.name}</h2>}
     <p className="item-category">{item.category}</p>
-    {intelligenceEnabled && activeInventory() && personal && <ItemClassification
-      key={`${item.item_id}:${item.inventory_role}`} itemId={item.item_id} role={item.inventory_role ?? "unclassified"}
-      canEdit={canEdit} onChanged={role => onChanged?.({ ...item, inventory_role: role })} />}
-    <ItemPhotoGallery itemId={item.item_id} context={context} canEdit={canEdit} onChanged={onChanged} />
     <dl className="item-details-fields">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{fieldValue(label!, value)}</dd></div>)}</dl>
-    {item.import_data?.fields?.length ? <section className="item-import-details"><h3>Imported details</h3><p className="workspace-muted">{item.import_data.filename} / {item.import_data.sheet}</p><dl>{item.import_data.fields.map((field, index) => <div key={index}><dt>{field.name.trim() ? field.name : `Column ${index + 1}`}</dt><dd>{field.value === null || field.value === undefined || field.value === "" ? "Empty" : typeof field.value === "object" ? JSON.stringify(field.value) : String(field.value)}</dd></div>)}</dl></section> : null}
-    {personal && <ItemCheckout key={`checkout-${item.item_id}`} itemId={item.item_id} canEdit={canEdit} />}
-    <section className="item-info-section"><h3>Notes</h3><div className="item-text-card item-notes">{fieldValue("Notes", item.notes, "Tap to add notes...", true)}</div></section>
-    {personal && <ItemDocuments key={`documents-${item.item_id}`} itemId={item.item_id} canEdit={canEdit} />}
-    <section className="item-info-section"><header><h3>Where to buy</h3><details className="item-store-menu"><summary>Find stores</summary><div>{[["Amazon", "https://www.amazon.com/s?k="], ["Google Shopping", "https://www.google.com/search?tbm=shop&q="], ["eBay", "https://www.ebay.com/sch/i.html?_nkw="], ["Walmart", "https://www.walmart.com/search?q="], ["Target", "https://www.target.com/s?searchTerm="]].map(([name, url]) => <a key={name} href={url + encodeURIComponent(item.name)} target="_blank" rel="noopener noreferrer">{name}</a>)}</div></details></header><div className="item-text-card">{fieldValue("Where to buy", source, "Where to buy this item...")}</div>{source && purchaseLink(source) && <a className="item-source-link" href={purchaseLink(source)!} target="_blank" rel="noopener noreferrer">Open store link</a>}</section>
-    <ItemQrLabel item={item} context={context} />
-    {personal && <ItemThreshold key={`threshold-${item.item_id}`} itemId={item.item_id} canEdit={canEdit} />}
+    <ItemPhotoGallery itemId={item.item_id} context={context} canEdit={canEdit} onChanged={onChanged} />
+    {item.import_data?.fields?.length ? <details className="item-disclosure item-import-details"><summary>Imported details <span>({item.import_data.fields.length})</span></summary><p className="workspace-muted">{item.import_data.filename} / {item.import_data.sheet}</p><dl>{item.import_data.fields.map((field, index) => <div key={index}><dt>{field.name.trim() ? field.name : `Column ${index + 1}`}</dt><dd>{field.value === null || field.value === undefined || field.value === "" ? "Empty" : typeof field.value === "object" ? JSON.stringify(field.value) : String(field.value)}</dd></div>)}</dl></details> : null}
+    {personal && <details className="item-disclosure"><summary>Check out and stock settings</summary>
+      {intelligenceEnabled && activeInventory() && <ItemClassification
+        key={`${item.item_id}:${item.inventory_role}`} itemId={item.item_id} role={item.inventory_role ?? "unclassified"}
+        canEdit={canEdit} onChanged={role => onChanged?.({ ...item, inventory_role: role })} />}
+      <ItemCheckout key={`checkout-${item.item_id}`} itemId={item.item_id} canEdit={canEdit} />
+      <ItemThreshold key={`threshold-${item.item_id}`} itemId={item.item_id} canEdit={canEdit} />
+    </details>}
+    <details className="item-disclosure"><summary>{personal ? "Notes, documents and purchasing" : "Notes and purchasing"}</summary>
+      <section className="item-info-section"><h3>Notes</h3><div className="item-text-card item-notes">{fieldValue("Notes", item.notes, "Tap to add notes...", true)}</div></section>
+      {personal && <ItemDocuments key={`documents-${item.item_id}`} itemId={item.item_id} canEdit={canEdit} />}
+      <section className="item-info-section"><header><h3>Where to buy</h3><details className="item-store-menu"><summary>Find stores</summary><div>{[["Amazon", "https://www.amazon.com/s?k="], ["Google Shopping", "https://www.google.com/search?tbm=shop&q="], ["eBay", "https://www.ebay.com/sch/i.html?_nkw="], ["Walmart", "https://www.walmart.com/search?q="], ["Target", "https://www.target.com/s?searchTerm="]].map(([name, url]) => <a key={name} href={url + encodeURIComponent(item.name)} target="_blank" rel="noopener noreferrer">{name}</a>)}</div></details></header><div className="item-text-card">{fieldValue("Where to buy", source, "Where to buy this item...")}</div>{source && purchaseLink(source) && <a className="item-source-link" href={purchaseLink(source)!} target="_blank" rel="noopener noreferrer">Open store link</a>}</section>
+    </details>
+    <details className="item-disclosure"><summary>QR label and printing</summary><ItemQrLabel item={item} context={context} /></details>
     {showClose && <DialogClose asChild><button className="item-close-button" type="button" disabled={editing !== null}>Close</button></DialogClose>}
   </div>;
 }

@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ItemDetails } from "@/components/site/item-details";
 import { type InventoryItem } from "@/lib/api";
 jest.mock("@/lib/use-api-session", () => ({useApiSession: () => ({accountId:"test"})}));
@@ -18,7 +18,11 @@ test("saved import details retain exact labels, duplicate fields and structured 
     ] },
   };
   const { container } = render(<ItemDetails item={item} canEdit={false} />);
-  const imported = screen.getByRole("heading", { name: "Imported details" }).parentElement!;
+  const toggle = screen.getByText("Imported details");
+  const imported = toggle.closest("details")!;
+  expect(imported.open).toBe(false);
+  fireEvent.click(toggle);
+  expect(imported.open).toBe(true);
   expect(within(imported).getByText("Screw Length")).toBeTruthy();
   expect(within(imported).getByText("Vendor Part #")).toBeTruthy();
   expect(within(imported).getByText("0012")).toBeTruthy();

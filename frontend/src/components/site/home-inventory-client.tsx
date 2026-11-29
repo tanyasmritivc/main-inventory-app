@@ -961,7 +961,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="inventory-workspace">
+    <div className={`inventory-workspace${selectedSpace ? " " + toolbarStyles.spacePage : ""}`}>
 
       {/* Header */}
       <div className={`inventory-page-header${selectedSpace ? " refresh-space-heading" : ""}`}>
@@ -1289,65 +1289,66 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
 
 
           {/* Toolbar */}
-          <div className="refresh-space-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 20, marginBottom: 20 }}>
+          <div className={toolbarStyles.spaceActions} role="group" aria-label="Space actions">
             {canEdit && <>
-            <label style={{ ...toolbarBtnStyle, display: 'inline-flex', alignItems: 'center', userSelect: 'none' }}>
+            <label className={toolbarStyles.upload}>
               Upload Image
               <input
                 ref={uploadImageRef}
                 type="file"
                 accept="image/*"
-                style={{ display: 'none' }}
+                className="sr-only"
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) void onExtractMultiImage(f); }}
               />
             </label>
-            <button type="button" onClick={() => openSpreadsheet(selectedSpace ?? '')} style={toolbarBtnStyle}>Import Spreadsheet</button>
-            <button type="button" onClick={() => { setScanOpen(true); }} style={toolbarBtnStyle}>Scan Barcode</button>
-            <button type="button" onClick={() => { setDraft((d) => ({ ...d, location: selectedSpace })); setCreateOpen(true); }} style={toolbarBtnStyle}>+ Add Item</button>
-            {!activeInventory()?.team_id && <button type="button" onClick={() => { openShare(selectedSpace); }} style={toolbarBtnStyle}>Share Space</button>}
+            <button type="button" onClick={() => openSpreadsheet(selectedSpace ?? '')}>Import Spreadsheet</button>
+            <button type="button" onClick={() => { setScanOpen(true); }}>Scan Barcode</button>
+            <button type="button" onClick={() => { setDraft((d) => ({ ...d, location: selectedSpace })); setCreateOpen(true); }}>+ Add Item</button>
+            {!activeInventory()?.team_id && <button type="button" onClick={() => { openShare(selectedSpace); }}>Share Space</button>}
             </>}
-            {orderOrg && orderSpace && <Link href={`/worlds/${encodeURIComponent(orderOrg)}?view=labels&space=${encodeURIComponent(orderSpace.id)}`} style={toolbarBtnStyle}>Print labels</Link>}
-            {ordersHref && <Link href={ordersHref} style={toolbarBtnStyle}>{canEdit ? "Import orders" : "View orders"}</Link>}
-            <button type="button" onClick={() => exportCsv(visibleItems, selectedSpace || 'findez-inventory', showImportedSheet)} style={toolbarBtnStyle}><Download size={14} />Export CSV</button>
+            {orderOrg && orderSpace && <Link href={`/worlds/${encodeURIComponent(orderOrg)}?view=labels&space=${encodeURIComponent(orderSpace.id)}`}>Print labels</Link>}
+            {ordersHref && <Link href={ordersHref}>{canEdit ? "Import orders" : "View orders"}</Link>}
+            <button type="button" onClick={() => exportCsv(visibleItems, selectedSpace || 'findez-inventory', showImportedSheet)}><Download size={14} />Export CSV</button>
           </div>
 
-          {importedSheet && <>
-            <div className={sheetStyles.switcher} role="group" aria-label="Space view">
-              <button type="button" style={toolbarBtnStyle} aria-pressed={showImportedSheet} onClick={() => setInventoryViewSpace(null)}>Imported spreadsheet</button>
-              <button type="button" style={toolbarBtnStyle} aria-pressed={!showImportedSheet} onClick={() => setInventoryViewSpace(selectedSpace)}>Inventory</button>
-            </div>
-            {showImportedSheet && <p className={sheetStyles.hint}>
-              {importedSheet.filename}{importedSheet.sheet ? ` / ${importedSheet.sheet}` : ''}. Original imported values, including quantities and order statuses. Stock edits are shown in Inventory. Scroll sideways to see all columns. Export CSV uses this view and the current filters.
-            </p>}
-          </>}
-          {canEdit && <PhotoScanHint />}
-          {intelligenceEnabled && <InventoryEnrichmentLink />}
+          <div className={toolbarStyles.viewTools}>
+            {importedSheet && (
+              <div className={toolbarStyles.viewSwitch} role="group" aria-label="Space view">
+                <button type="button" aria-pressed={showImportedSheet} onClick={() => setInventoryViewSpace(null)}>Imported spreadsheet</button>
+                <button type="button" aria-pressed={!showImportedSheet} onClick={() => setInventoryViewSpace(selectedSpace)}>Inventory</button>
+              </div>
+            )}
+            {intelligenceEnabled && <InventoryEnrichmentLink />}
+          </div>
+          {(canEdit || (showImportedSheet && importedSheet)) && <details className={toolbarStyles.viewNotes}>
+            <summary>{showImportedSheet && importedSheet ? [importedSheet.filename, importedSheet.sheet].filter(Boolean).join(" / ") : "Photo tips"}</summary>
+            {showImportedSheet && importedSheet && <p>Original imported values, including quantities and order statuses. Stock edits are shown in Inventory. Scroll sideways to see all columns. Export CSV uses this view and the current filters.</p>}
+            {canEdit && <PhotoScanHint />}
+          </details>}
 
           {/* Space search + category pills */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+          <div className={toolbarStyles.spaceFilters}>
             <input
-              placeholder="Search items…"
+              aria-label="Search items" placeholder="Search items…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              style={{ flex: 1, minWidth: 200, background: 'var(--light-panel)', border: '1px solid var(--light-line)', borderRadius: 8, padding: '9px 14px', color: 'var(--text-primary)', fontSize: 13, outline: 'none', fontFamily: FONT }}
+              className={toolbarStyles.spaceSearch}
             />
-          </div>
-          <div className="refresh-segments" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('')}
-              aria-pressed={categoryFilter === ''}
-              style={{ background: categoryFilter === '' ? 'var(--light-raised)' : 'var(--light-panel)', color: categoryFilter === '' ? 'var(--text-primary)' : 'var(--text-secondary)', border: categoryFilter === '' ? '1px solid var(--light-line)' : '1px solid var(--light-line)', borderRadius: 99, padding: '4px 12px', fontSize: 11, cursor: 'pointer', fontFamily: FONT }}
-            >All</button>
-            {(categories ?? []).map((cat) => (
+            <div className="refresh-segments" role="group" aria-label="Filter by category">
               <button
-                key={cat}
                 type="button"
-                onClick={() => setCategoryFilter(cat)}
-                aria-pressed={categoryFilter === cat}
-                style={{ background: categoryFilter === cat ? 'var(--light-raised)' : 'var(--light-panel)', color: categoryFilter === cat ? 'var(--text-primary)' : 'var(--text-secondary)', border: categoryFilter === cat ? '1px solid var(--light-line)' : '1px solid var(--light-line)', borderRadius: 99, padding: '4px 12px', fontSize: 11, cursor: 'pointer', fontFamily: FONT }}
-              >{cat}</button>
-            ))}
+                onClick={() => setCategoryFilter('')}
+                aria-pressed={categoryFilter === ''}
+              >All</button>
+              {(categories ?? []).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  aria-pressed={categoryFilter === cat}
+                >{cat}</button>
+              ))}
+            </div>
           </div>
 
           {/* Items table */}
