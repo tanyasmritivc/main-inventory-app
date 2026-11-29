@@ -604,8 +604,13 @@ class _WorldShellState extends State<WorldShell> {
         appBar: AppBar(title: const Text('Overview')),
         body: HomePage(
           api: api,
-          onOpenAsk: (message) =>
-              _push(ChatPage(api: _chatApi, initialMessage: message)),
+          onOpenAsk: (message) => _push(
+            ChatPage(
+              api: _chatApi,
+              initialMessage: message,
+              onOpenDestination: _openChatResource,
+            ),
+          ),
           onOpenReview: () => _push(ReviewQueuePage(api: api)),
           onOpenCheckouts: () => _push(CheckoutPage(api: api)),
           onOpenSpace: (_) =>

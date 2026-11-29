@@ -1,6 +1,9 @@
 import 'package:mobile/features/world/smooth_typing_hint.dart';
 import 'package:mobile/features/world/organization_orders.dart';
 import 'dart:convert';
+import 'package:mobile/core/ui/native_presentation.dart';
+import 'package:mobile/features/scan/native_scan_camera.dart';
+import 'package:mobile/features/announcements/announcement_host.dart';
 import 'package:mobile/core/appearance_controller.dart';
 import 'package:mobile/core/ui/skeleton.dart';
 import 'dart:async';
@@ -86,6 +89,77 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('camera lookup opens the full saved item directly', (
+    tester,
+  ) async {
+    const item = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const inv = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    final defaults = fixture.respond;
+    fixture.respond = (request) {
+      if (request.path.endsWith('/captures/barcode')) {
+        return {
+          'found_in_inventory': true,
+          'inventory_id': inv,
+          'existing_item': {'item_id': item, 'name': 'Lookup summary'},
+        };
+      }
+      if (request.path.endsWith('/resources/$inv/item/$item')) {
+        return {
+          'inventory_id': inv,
+          'workspace_id': 'personal',
+          'resource': {
+            'item_id': item,
+            'name': 'Dial test indicator',
+            'part_number': 'DT-251',
+            'location': 'Tool room',
+            'quantity': 1,
+          },
+        };
+      }
+      if (request.path.endsWith('/inventories/$inv')) {
+        return {
+          'inventory': inventory(inv, workspace: 'personal', role: 'viewer'),
+        };
+      }
+      return defaults(request);
+    };
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      NativeScanCamera.channel,
+      (call) async => call.method == 'present'
+          ? {'barcode': 'https://findez.ai/inventory?item=$item&inventory=$inv'}
+          : null,
+    );
+    addTearDown(() {
+      debugNativePresentationOverride = null;
+      messenger.setMockMethodCallHandler(NativeScanCamera.channel, null);
+    });
+    await mount(tester);
+    debugNativePresentationOverride = true;
+    tester.widget<AnnouncementGate>(find.byType(AnnouncementGate)).onCapture();
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      find.text('DT-251'),
+      findsWidgets,
+      reason: fixture.requests.map((r) => r.path).join(', '),
+    );
+    expect(find.text('Lookup summary'), findsNothing);
+    expect(
+      fixture.requests.where((r) => r.path.endsWith('/captures/barcode')),
+      hasLength(1),
+    );
+    expect(
+      fixture.requests.where(
+        (r) => r.path.endsWith('/add_item') || r.path.endsWith('/update_item'),
+      ),
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   for (final canManage in [true, false]) {
     testWidgets('Empty Orders explains the next step, manage=$canManage', (

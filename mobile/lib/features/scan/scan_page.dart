@@ -1,6 +1,6 @@
 import 'package:mobile/core/notification_visit.dart';
 import '../../core/ui/photo_source_sheet.dart';
-import 'package:mobile/core/private_image.dart';
+import 'open_scanned_item.dart';
 import 'package:mobile/core/ui/glass_control.dart';
 import '../../core/app_theme.dart';
 import 'dart:async';
@@ -28,7 +28,6 @@ import 'capture_progress.dart';
 import 'review_capture.dart';
 import 'scan_inspection.dart';
 import 'qr_sheet.dart';
-import '../inventory/item_detail_sheet.dart';
 import 'package:mobile/core/ui/app_text.dart';
 
 class ScanPage extends StatefulWidget {
@@ -393,133 +392,6 @@ class _ScanPageState extends State<ScanPage> {
       return;
     }
 
-    final uuidRegex = RegExp(
-      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-      caseSensitive: false,
-    );
-    if (uuidRegex.hasMatch(trimmedBarcode)) {
-      debugPrint('[Scan] FindEZ QR detected, looking up item: $trimmedBarcode');
-      final match = InventoryCache.forContext(
-        widget.api.cacheKey,
-      ).where((i) => i.itemId == trimmedBarcode).firstOrNull;
-      if (!mounted) return;
-      if (match != null) {
-        showModalBottomSheet<void>(
-          context: context,
-          backgroundColor: AppTheme.adaptive(context, const Color(0xFF1C1C1E)),
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          builder: (_) => Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(
-                  'FOUND IN YOUR INVENTORY',
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, Color(0xFF30D158)),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                AppText(
-                  match.name,
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, Colors.white),
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                AppText(
-                  'in ${match.location}',
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, Color(0x80FFFFFF)),
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                AppText(
-                  'Qty: ${match.quantity}',
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, Color(0x80FFFFFF)),
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      showItemDetailSheet(
-                        context,
-                        item: match,
-                        api: widget.api,
-                        permission: widget.api.canEdit ? 'edit' : 'view',
-                      );
-                    },
-                    style: GlassControl.buttonStyle(
-                      context,
-                      radius: 99,
-                      base: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                    ),
-                    child: const AppText(
-                      'View Item',
-                      style: TextStyle(fontWeight: FontWeight.w400),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      } else {
-        showDialog<void>(
-          context: context,
-          builder: (_) => AlertDialog(
-            backgroundColor: AppTheme.adaptive(
-              context,
-              const Color(0xFF1C1C1E),
-            ),
-            title: AppText(
-              'Not found',
-              style: TextStyle(
-                color: AppTheme.foreground(context, Colors.white),
-              ),
-            ),
-            content: AppText(
-              'This FindEZ QR code wasn\'t found in your inventory.',
-              style: TextStyle(
-                color: AppTheme.foreground(context, Color(0x99FFFFFF)),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: AppText(
-                  'OK',
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, Colors.white),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-      return;
-    }
-
     _statusT1?.cancel();
     _statusT2?.cancel();
     _statusT3?.cancel();
@@ -559,41 +431,32 @@ class _ScanPageState extends State<ScanPage> {
       final res = await widget.api.barcodeLookup(barcode: trimmedBarcode);
       if (!mounted) return;
 
-      if (!widget.api.canEdit &&
-          (res.foundInInventory || (res.name?.trim().isNotEmpty == true))) {
-        if (res.existingItem != null) {
-          await showItemDetailSheet(
-            context,
-            item: InventoryItem.fromJson(res.existingItem!),
-            api: widget.api,
-            permission: 'view',
-          );
-        } else {
-          await _inspect([
-            ExtractedInventoryItem(
-              name: res.name!,
-              category: res.category ?? 'Other',
-              quantity: 1,
-              brand: res.brand,
-              partNumber: res.model,
-              barcode: trimmedBarcode,
-              imageUrl: res.imageUrl,
-            ),
-          ]);
-        }
+      if (res.foundInInventory) {
+        await openScannedItem(
+          context,
+          widget.api,
+          res.existingItem?['item_id']?.toString() ?? '',
+          onItemUpdated: widget.onSaved,
+        );
         return;
       }
-
-      if (res.foundInInventory && res.existingItem != null) {
-        setState(() {
-          _loading = false;
-          _scanStatus = null;
-        });
-        _statusT1?.cancel();
-        _statusT2?.cancel();
-        _statusT3?.cancel();
-        _longWaitT?.cancel();
-        await _showDuplicateItemSheet(res, trimmedBarcode);
+      if (res.name == 'Unknown QR Code') {
+        throw const AskRequestException(
+          'This item is no longer available here.',
+        );
+      }
+      if (!widget.api.canEdit && res.name?.trim().isNotEmpty == true) {
+        await _inspect([
+          ExtractedInventoryItem(
+            name: res.name!,
+            category: res.category ?? 'Other',
+            quantity: 1,
+            brand: res.brand,
+            partNumber: res.model,
+            barcode: trimmedBarcode,
+            imageUrl: res.imageUrl,
+          ),
+        ]);
         return;
       }
 
@@ -727,321 +590,6 @@ class _ScanPageState extends State<ScanPage> {
               category: 'Unsorted',
               quantity: 1,
               barcode: barcode,
-            ),
-          ),
-        ];
-      });
-    }
-  }
-
-  Future<void> _showDuplicateItemSheet(
-    BarcodeLookupResult res,
-    String barcode,
-  ) async {
-    final raw = res.existingItem!;
-    final itemId = (raw['item_id'] ?? '').toString();
-    final itemName = (raw['name'] ?? '').toString();
-    final location = (raw['location'] ?? '').toString();
-    final imageUrl = raw['image_url']?.toString();
-    final currentQty = (raw['quantity'] is num)
-        ? (raw['quantity'] as num).toInt()
-        : int.tryParse(raw['quantity']?.toString() ?? '1') ?? 1;
-
-    bool addAnyway = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) {
-        int qty = currentQty;
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) => Container(
-            decoration: BoxDecoration(
-              color: AppTheme.adaptive(ctx, Color(0xFF1C1C1E)),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              24,
-              20,
-              24,
-              24 + MediaQuery.of(ctx).viewInsets.bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppTheme.adaptive(ctx, const Color(0x33FFFFFF)),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (imageUrl != null && imageUrl.isNotEmpty) ...[
-                  Center(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: PrivateImage(
-                        imageUrl,
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                AppText(
-                  'You already have this!',
-                  style: TextStyle(
-                    color: AppTheme.foreground(ctx, Color(0xFF30D158)),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                AppText(
-                  itemName,
-                  style: TextStyle(
-                    color: AppTheme.foreground(ctx, Colors.white),
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                if (location.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  AppText(
-                    'In: $location',
-                    style: TextStyle(
-                      color: AppTheme.foreground(ctx, Color(0x73FFFFFF)),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                AppText(
-                  'Quantity',
-                  style: TextStyle(
-                    color: AppTheme.foreground(ctx, Color(0x73FFFFFF)),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: qty > 1 ? () => setSheetState(() => qty--) : null,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppTheme.adaptive(
-                            ctx,
-                            const Color(0xFF171717),
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: AppTheme.adaptiveBorder(
-                              ctx,
-                              const Color(0x14FFFFFF),
-                            ),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.remove,
-                          color: qty > 1
-                              ? AppTheme.foreground(ctx, Colors.white)
-                              : AppTheme.foreground(
-                                  ctx,
-                                  const Color(0x33FFFFFF),
-                                ),
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 56,
-                      child: AppText(
-                        '$qty',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppTheme.foreground(ctx, Colors.white),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => setSheetState(() => qty++),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppTheme.adaptive(
-                            ctx,
-                            const Color(0xFF171717),
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: AppTheme.adaptiveBorder(
-                              ctx,
-                              const Color(0x14FFFFFF),
-                            ),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.add,
-                          color: AppTheme.foreground(ctx, Colors.white),
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: qty == currentQty
-                        ? null
-                        : () async {
-                            try {
-                              await widget.api.updateItem(
-                                request: UpdateItemRequest(
-                                  itemId: itemId,
-                                  quantity: qty,
-                                ),
-                              );
-                              if (ctx.mounted) Navigator.of(ctx).pop();
-                            } catch (e) {
-                              debugPrint(
-                                '[ScanPage] quantity update error: $e',
-                              );
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: AppText(
-                                      'Couldn\'t update quantity. Try again.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                    style: GlassControl.buttonStyle(
-                      ctx,
-                      radius: 12,
-                      base: ElevatedButton.styleFrom(
-                        disabledBackgroundColor: AppTheme.adaptive(
-                          ctx,
-                          const Color(0x1AFFFFFF),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    child: const AppText(
-                      'Update Quantity',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w400,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      final item = InventoryItem(
-                        itemId: itemId,
-                        name: itemName,
-                        category: (raw['category'] ?? 'Other').toString(),
-                        quantity: currentQty,
-                        location: location,
-                        createdAt: DateTime.now(),
-                        imageUrl: imageUrl,
-                      );
-                      showItemDetailSheet(context, item: item, api: widget.api);
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.adaptive(ctx, Colors.white),
-                      side: BorderSide(
-                        color: AppTheme.adaptiveBorder(ctx, Color(0x33FFFFFF)),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const AppText(
-                      'View Item',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w400,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      addAnyway = true;
-                      Navigator.of(ctx).pop();
-                    },
-                    child: AppText(
-                      'Add anyway',
-                      style: TextStyle(
-                        color: AppTheme.foreground(ctx, Color(0x73FFFFFF)),
-                        fontSize: 13,
-                        decoration: TextDecoration.underline,
-                        decorationColor: AppTheme.foreground(
-                          ctx,
-                          Color(0x73FFFFFF),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (!mounted) return;
-    if (addAnyway) {
-      setState(() {
-        _scannedItems = [
-          _ScannedItem(
-            id: _newScannedId(),
-            item: ExtractedInventoryItem(
-              name: (res.name ?? '').trim(),
-              category: _normalizeCategory(res.category ?? 'Unsorted'),
-              quantity: 1,
-              brand: (res.brand ?? '').trim().isEmpty
-                  ? null
-                  : res.brand?.trim(),
-              partNumber: (res.model ?? '').trim().isEmpty
-                  ? null
-                  : res.model?.trim(),
-              barcode: barcode,
-              imageUrl: res.imageUrl,
             ),
           ),
         ];

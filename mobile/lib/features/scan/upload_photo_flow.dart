@@ -229,6 +229,8 @@ Future<void> runUploadPhotoFlow({
   String? preselectedSpaceId,
   required Future<void> Function() onItemsSaved,
   String? barcodeToAssociate,
+  String? shareId,
+  String permission = 'edit',
 }) async {
   // Step 1: pick image source
   final camera = await showPhotoSourceSheet(context, scanning: true);
@@ -251,6 +253,8 @@ Future<void> runUploadPhotoFlow({
           preselectedSpace: preselectedSpace,
           onItemsSaved: onItemsSaved,
           detectedBarcode: capture!.barcode,
+          shareId: shareId,
+          permission: permission,
         );
         return;
       }

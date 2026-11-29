@@ -622,6 +622,8 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
       context: context,
       api: widget.api,
       preselectedSpace: widget.shareName,
+      shareId: widget.shareId,
+      permission: widget.permission,
       onItemsSaved: () async {
         await _load();
       },
@@ -633,6 +635,8 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
       context: context,
       api: widget.api,
       preselectedSpace: widget.shareName,
+      shareId: widget.shareId,
+      permission: widget.permission,
       onItemsSaved: _load,
     );
   }

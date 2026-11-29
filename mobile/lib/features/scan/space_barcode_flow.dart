@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'open_scanned_item.dart';
 import '../../core/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -20,6 +22,8 @@ Future<void> runSpaceBarcodeFlow({
   required String preselectedSpace,
   required Future<void> Function() onItemsSaved,
   String? detectedBarcode,
+  String? shareId,
+  String permission = 'edit',
 }) async {
   final barcode =
       detectedBarcode ??
@@ -32,6 +36,21 @@ Future<void> runSpaceBarcodeFlow({
   BarcodeLookupResult lookup;
   try {
     lookup = await api.barcodeLookup(barcode: scanCode);
+    if (!context.mounted) return;
+    if (lookup.foundInInventory) {
+      await openScannedItem(
+        context,
+        api,
+        lookup.existingItem?['item_id']?.toString() ?? '',
+        shareId: shareId,
+        permission: permission,
+        onItemUpdated: () => unawaited(onItemsSaved()),
+      );
+      return;
+    }
+    if (lookup.name == 'Unknown QR Code') {
+      throw const AskRequestException('This item is no longer available here.');
+    }
   } catch (error) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(
@@ -41,25 +60,6 @@ Future<void> runSpaceBarcodeFlow({
   }
   if (!context.mounted) return;
 
-  if (lookup.foundInInventory && lookup.existingItem != null) {
-    final item = lookup.existingItem!;
-    await showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text('${item['name'] ?? 'Saved item'}'),
-        content: Text(
-          'Already in your inventory.\nLocation: ${item['location'] ?? 'Not set'}\nQuantity: ${item['quantity'] ?? 'Unknown'}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: const Text('Done'),
-          ),
-        ],
-      ),
-    );
-    return;
-  }
   final name = (lookup.name ?? '').trim();
   final isUnknown = name.isEmpty || name.toLowerCase().startsWith('unknown');
   if (isUnknown) {
@@ -120,6 +120,8 @@ Future<void> runSpaceBarcodeFlow({
         api: api,
         preselectedSpace: preselectedSpace,
         barcodeToAssociate: scanCode,
+        shareId: shareId,
+        permission: permission,
         onItemsSaved: onItemsSaved,
       );
       return;

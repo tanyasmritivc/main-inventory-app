@@ -599,6 +599,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       context: context,
       api: widget.api,
       preselectedSpace: _location,
+      permission: widget.readOnly ? 'view' : 'edit',
       preselectedSpaceId: widget.spaceId,
       onItemsSaved: () async {
         if (!mounted) return;
@@ -701,6 +702,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       context: context,
       api: widget.api,
       preselectedSpace: _location,
+      permission: widget.readOnly ? 'view' : 'edit',
       onItemsSaved: () async {
         if (!mounted) return;
         _changed = true;

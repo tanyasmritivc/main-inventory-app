@@ -1,3 +1,7 @@
+## November 28 · Open saved items after camera lookup
+
+Build 251 opens a matched item directly from Ask, Space camera lookup, and the Scan tab. Ask uses the authorized organization resource route. Space and shared scans load the full saved record before presenting its detail sheet. The camera navigation regression covers a view-only inventory. The analyzer and 69 focused tests passed. Physical iPhone acceptance is pending.
+
 ## November 28 · Apple and Google signup on iPhone
 
 Build 250 shows the existing eligibility and terms confirmation when someone chooses Apple or Google during signup. Agreeing opens the chosen provider immediately. The 23 focused signup and onboarding tests passed. Production accepts the signed app’s native client identifiers for both providers. A real-account signup on a physical iPhone remains unverified.

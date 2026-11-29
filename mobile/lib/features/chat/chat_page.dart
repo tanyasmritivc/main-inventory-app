@@ -2937,22 +2937,27 @@ class _ChatPageState extends State<ChatPage>
       widget.api.assertCurrentContext();
       if (!mounted || !current()) return;
       final existing = result['existing_item'];
-      if (result['found_in_inventory'] == true && existing is Map) {
-        await showDialog<void>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text('${existing['name'] ?? 'Saved item'}'),
-            content: Text(
-              'Already in your inventory.\nLocation: ${existing['location'] ?? 'Not set'}\nQuantity: ${existing['quantity'] ?? 'Unknown'}',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog),
-                child: const Text('Done'),
-              ),
-            ],
-          ),
+      if (result['found_in_inventory'] == true) {
+        final itemId = existing is Map ? existing['item_id'] : null;
+        final inventoryId = result['inventory_id'];
+        final open = widget.onOpenDestination;
+        if (itemId is! String || inventoryId is! String || open == null) {
+          throw const AskRequestException(
+            'This item could not be opened. Scan it again.',
+          );
+        }
+        final link = AskResourceLink(
+          kind: 'item',
+          id: itemId,
+          inventoryId: inventoryId,
+          label: 'Scanned item',
         );
+        if (AskResourceLink.parse(link.toJson()) == null) {
+          throw const AskRequestException(
+            'This scan did not identify a saved item.',
+          );
+        }
+        await open(link.toJson());
         return;
       }
       final id = result['conversation_id'] as String;
