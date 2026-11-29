@@ -36,6 +36,7 @@ import '../../core/ui/content_loading.dart';
 import '../../core/ui/glass_fab.dart';
 import '../sharing/share_space_sheet.dart';
 import 'bin_label_sheet.dart';
+import 'space_labels_page.dart';
 import 'item_detail_sheet.dart';
 import 'item_editor_sheet.dart';
 import 'item_sort.dart';
@@ -855,6 +856,12 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                   'Join Space',
                   'person.badge.plus',
                 ),
+              if (_hasOrderSpace)
+                const AppMenuItem(
+                  'Print item labels',
+                  'Print item labels',
+                  'printer',
+                ),
               const AppMenuItem('Print Bin Label', 'Print Bin Label', 'qrcode'),
               if (widget.api.inventoryContext == null ||
                   widget.api.inventoryContext!.isPersonal)
@@ -1230,6 +1237,19 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     switch (label) {
       case 'Scan Photo':
         unawaited(_uploadImage());
+      case 'Print item labels':
+        if (_hasOrderSpace) {
+          Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SpaceLabelsPage(
+                api: widget.api,
+                spaceId: widget.spaceId!,
+                spaceName: _location,
+              ),
+            ),
+          );
+        }
       case 'Import orders':
         unawaited(_openOrders(importing: true));
       case 'Import Spreadsheet':

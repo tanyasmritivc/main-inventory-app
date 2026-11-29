@@ -1,3 +1,7 @@
+## November 28 · Space label printing
+
+Build 243 adds Print labels to the organization Spaces menu and Print item labels inside a Space. Members can select all records or individual items and use AirPrint. The printer picker saves the shared organization preference through the label-printer API. Physical printer output requires a device and reachable printer.
+
 ## November 17 - Spaces counts and outlines, build 226 uploaded
 
 Apple acknowledged delivery of FindEZ 1.1.5 (226), runtime source b69dfda4.

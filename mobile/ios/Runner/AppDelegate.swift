@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import CoreImage
 import UserNotifications
 
 @main
@@ -51,6 +52,69 @@ import UserNotifications
     nativeNotifications = NativeNotifications(messenger: registrar.messenger())
     nativeScanCamera = NativeScanCamera(messenger: registrar.messenger())
     nativeMotion = NativeMotionPreferences(messenger: registrar.messenger())
+    let labels = FlutterMethodChannel(name: "com.findez.app/item-labels", binaryMessenger: registrar.messenger())
+    labels.setMethodCallHandler { call, reply in
+      guard call.method == "print" || call.method == "choose" else { reply(FlutterMethodNotImplemented); return }
+      guard UIPrintInteractionController.isPrintingAvailable,
+            let args = call.arguments as? [String: Any],
+            let view = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })?.windows.first(where: { $0.isKeyWindow }) else {
+        reply(FlutterError(code: "print_unavailable", message: "Printing is unavailable on this device.", details: nil))
+        return
+      }
+      let anchor = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+      let preferred = args["printer_id"] as? String
+      if call.method == "choose" {
+        let initial = preferred.flatMap(URL.init(string:)).flatMap { url -> UIPrinter? in
+          guard ["ipp", "ipps"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+          return UIPrinter(url: url)
+        }
+        let picker = UIPrinterPickerController(initiallySelectedPrinter: initial)
+        let completion: UIPrinterPickerController.CompletionHandler = { picker, selected, error in
+          if let error = error {
+            reply(FlutterError(code: "printer_failed", message: error.localizedDescription, details: nil))
+          } else if selected, let printer = picker.selectedPrinter {
+            reply(["name": printer.displayName, "printer_id": printer.url.absoluteString])
+          } else { reply(nil) }
+        }
+        let presented = UIDevice.current.userInterfaceIdiom == .pad
+          ? picker.present(from: anchor, in: view, animated: true, completionHandler: completion)
+          : picker.present(animated: true, completionHandler: completion)
+        if !presented { reply(FlutterError(code: "print_unavailable", message: "Could not open printer selection.", details: nil)) }
+        return
+      }
+      guard let rows = args["labels"] as? [[String: String]], !rows.isEmpty,
+            let space = args["space"] as? String else {
+        reply(FlutterError(code: "empty", message: "Choose items to print.", details: nil))
+        return
+      }
+      let controller = UIPrintInteractionController.shared
+      let info = UIPrintInfo(dictionary: nil)
+      info.jobName = space + " labels"
+      info.outputType = .general
+      info.printerID = preferred
+      controller.printInfo = info
+      controller.printPageRenderer = SpaceLabelRenderer(rows: rows, space: space)
+      let completion: UIPrintInteractionController.CompletionHandler = { job, completed, error in
+        if let error = error {
+          reply(FlutterError(code: "print_failed", message: error.localizedDescription, details: nil))
+        } else {
+          if completed, let id = job.printInfo?.printerID, id != preferred,
+             let url = URL(string: id), ["ipp","ipps"].contains(url.scheme?.lowercased() ?? "") {
+            let printer = UIPrinter(url: url)
+            reply(["name": printer.displayName, "printer_id": id])
+          } else { reply(nil) }
+        }
+      }
+      let presented: Bool
+      if UIDevice.current.userInterfaceIdiom == .pad {
+        presented = controller.present(from: CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1),
+                                       in: view, animated: true, completionHandler: completion)
+      } else {
+        presented = controller.present(animated: true, completionHandler: completion)
+      }
+      if !presented { reply(FlutterError(code: "print_unavailable", message: "Could not open AirPrint.", details: nil)) }
+    }
     let channel = FlutterMethodChannel(name: "com.findez.app/push", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { [weak self] call, result in
       switch call.method {
@@ -404,4 +468,50 @@ private final class NativeMotionPreferences {
      "preferCrossFade": UIAccessibility.prefersCrossFadeTransitions]
   }
   deinit { for observer in observers { NotificationCenter.default.removeObserver(observer) } }
+}
+
+/// Lay labels out against the printer's printable area, including single-label stock.
+private final class SpaceLabelRenderer: UIPrintPageRenderer {
+  private let rows: [[String: String]]
+  private let space: String
+  private let images = CIContext()
+  init(rows: [[String: String]], space: String) {
+    self.rows = rows
+    self.space = space
+    super.init()
+  }
+  private var columns: Int { max(1, Int(printableRect.width / 180)) }
+  private var bands: Int { max(1, Int(printableRect.height / 84)) }
+  override var numberOfPages: Int { (rows.count + columns * bands - 1) / (columns * bands) }
+  override func drawContentForPage(at pageIndex: Int, in contentRect: CGRect) {
+    let w = contentRect.width / CGFloat(columns)
+    let h = min(108, contentRect.height / CGFloat(bands))
+    let start = pageIndex * columns * bands
+    for index in start..<min(rows.count, start + columns * bands) {
+      let slot = index - start
+      let box = CGRect(x: contentRect.minX + CGFloat(slot % columns) * w,
+                       y: contentRect.minY + CGFloat(slot / columns) * h,
+                       width: w, height: h).insetBy(dx: 3, dy: 3)
+      let row = rows[index]
+      guard let filter = CIFilter(name: "CIQRCodeGenerator"),
+            let value = row["url"]?.data(using: .utf8) else { continue }
+      filter.setValue(value, forKey: "inputMessage")
+      filter.setValue("M", forKey: "inputCorrectionLevel")
+      guard let code = filter.outputImage,
+            let image = images.createCGImage(code, from: code.extent) else { continue }
+      let side = min(box.height, box.width * 0.43)
+      let quiet = side * 4 / (code.extent.width + 8)
+      let qr = CGRect(x: box.minX, y: box.midY - side/2, width: side, height: side)
+      UIColor.white.setFill()
+      UIRectFill(box)
+      UIGraphicsGetCurrentContext()?.interpolationQuality = .none
+      UIImage(cgImage: image).draw(in: qr.insetBy(dx: quiet, dy: quiet))
+      let text = NSMutableAttributedString(string: row["name"] ?? "", attributes: [
+        .font: UIFont.boldSystemFont(ofSize: 11), .foregroundColor: UIColor.black])
+      text.append(NSAttributedString(string: "\n" + space, attributes: [
+        .font: UIFont.systemFont(ofSize: 9), .foregroundColor: UIColor.darkGray]))
+      text.draw(with: CGRect(x: qr.maxX + 3, y: box.minY + 2, width: max(1, box.maxX - qr.maxX - 3),
+                             height: box.height - 2), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
+    }
+  }
 }

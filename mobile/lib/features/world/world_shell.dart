@@ -9,6 +9,7 @@ import 'first_space.dart';
 import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'organization_orders.dart';
+import '../inventory/space_labels_page.dart';
 import 'retained_tab_transition.dart';
 import '../notifications/notification_bell.dart';
 import 'dart:async';
@@ -616,6 +617,19 @@ class _WorldShellState extends State<WorldShell> {
   });
   Future<void> _selectSpacesAction(String action) async {
     switch (action) {
+      case 'labels':
+        await _guard(() async {
+          final choice = await _chooseSpace();
+          if (choice != null && mounted) {
+            await _push(
+              SpaceLabelsPage(
+                api: choice.api,
+                spaceId: choice.space['id'].toString(),
+                spaceName: choice.space['name'].toString(),
+              ),
+            );
+          }
+        });
       case 'documents':
         await _tool('Documents and notes');
       case 'people':
@@ -723,10 +737,16 @@ class _WorldShellState extends State<WorldShell> {
             ),
             AppMenuButton(
               label: 'More Spaces options',
-              items: const [
-                AppMenuItem('documents', 'Documents and notes', 'doc.text'),
-                AppMenuItem('people', 'People', 'person.2'),
-                AppMenuItem('account', 'Account settings', 'gearshape'),
+              items: [
+                if (widget.session.organizationId != null)
+                  const AppMenuItem('labels', 'Print labels', 'printer'),
+                const AppMenuItem(
+                  'documents',
+                  'Documents and notes',
+                  'doc.text',
+                ),
+                const AppMenuItem('people', 'People', 'person.2'),
+                const AppMenuItem('account', 'Account settings', 'gearshape'),
               ],
               onSelected: _selectSpacesAction,
             ),
