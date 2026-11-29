@@ -23,7 +23,7 @@ export function worldNavigation(
     organization: world === "personal" ? undefined : { id: world, name },
     personal: world === "personal",
     homeHref: home,
-    activeRoute: view === "cad" ? `/docs/cad?world=${encodeURIComponent(world)}` : worldHref(world, view),
+    activeRoute: worldHref(world, view),
     breadcrumbs: [{ label: name, href: home }],
     items: [
       {
@@ -48,13 +48,13 @@ export function worldNavigation(
       },
       {
         label: "CAD Intelligence",
-        route: `/docs/cad?world=${encodeURIComponent(world)}`,
+        route: worldHref(world, "cad"),
         icon: Boxes,
         section: "Organization",
       },
       {
         label: "Connections",
-        route: world === "personal" ? "/docs/connections" : `/docs/connections?organization=${encodeURIComponent(world)}`,
+        route: worldHref(world, "connections"),
         icon: Plug,
         section: "Organization",
       },

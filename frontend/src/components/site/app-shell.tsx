@@ -308,11 +308,11 @@ export function AppShell({
     },
     {
       label: "Connections",
-      route: "/docs/connections",
+      route: worldHref(chatWorld, "connections"),
       icon: Plug,
       section: "Account settings",
     },
-    { label: "CAD Intelligence", route: "/docs/cad", icon: Boxes, section: "Account settings" },
+    { label: "CAD Intelligence", route: worldHref(chatWorld, "cad"), icon: Boxes, section: "Account settings" },
     {
       label: "Appearance",
       route: "/settings/appearance",

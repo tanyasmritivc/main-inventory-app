@@ -35,8 +35,8 @@ test('topic search filters relevant links, announces empty results, and clears',
 test('organization context is encoded through navigation and the guide into the existing management route', async () => {
   const organization = 'org/a&b';
   const entry = worldNavigation(organization, 'Example').items.find(item => item.label === 'Connections');
-  expect(entry?.route).toBe('/docs/connections?organization=org%2Fa%26b');
-  expect(worldNavigation('personal', 'Personal').items.find(item => item.label === 'Connections')?.route).toBe('/docs/connections');
+  expect(entry?.route).toBe('/worlds/org%2Fa%26b?view=connections');
+  expect(worldNavigation('personal', 'Personal').items.find(item => item.label === 'Connections')?.route).toBe('/worlds/personal?view=connections');
   render(await ConnectionsDocumentationPage({ searchParams: Promise.resolve({ organization }) }));
   expect(screen.getAllByRole('link', { name: /Manage connections/ }).every(link => link.getAttribute('href') === '/settings/connections?organization=org%2Fa%26b')).toBe(true);
 });

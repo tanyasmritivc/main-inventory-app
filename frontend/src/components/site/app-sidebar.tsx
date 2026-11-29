@@ -1,4 +1,5 @@
 "use client";
+import { worldHref } from "@/lib/world-navigation";
 import { useInventoryRouter } from "@/components/site/inventory-link";
 
 import Link from "@/components/site/inventory-link";
@@ -95,7 +96,7 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
     icon: FileStack,
     section: "Your world",
   },
-  { label: "CAD Intelligence", route: "/docs/cad", icon: Boxes, section: "Your world", keywords: ["Fusion", "assembly", "BOM", "shortages"] },
+  { label: "CAD Intelligence", route: worldHref("personal", "cad"), icon: Boxes, section: "Your world", keywords: ["Fusion", "assembly", "BOM", "shortages"] },
   {
     label: "Review",
     route: "/review",
@@ -103,7 +104,7 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
     section: "Your world",
     keywords: ["uncertain", "confirm", "correct"],
   },
-  { label: "Connections", route: "/docs/connections", icon: Plug, section: "Your world", keywords: ["Shopify", "Amazon", "commerce", "imports"] },
+  { label: "Connections", route: worldHref("personal", "connections"), icon: Plug, section: "Your world", keywords: ["Shopify", "Amazon", "commerce", "imports"] },
   { label: "Activity", route: "/activity", icon: History, section: "You" },
   {
     label: "Notifications",

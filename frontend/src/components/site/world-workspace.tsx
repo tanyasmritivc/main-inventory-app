@@ -4,7 +4,7 @@ import Link from "next/link";
 import { rememberWorld } from "@/lib/world-entry";
 import { usePermissionRefresh } from "@/lib/use-permission-refresh";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
-import { MapPin, Plus, RefreshCw } from "lucide-react";
+import { ArrowUpRight, MapPin, Plus, RefreshCw } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { AppShell } from "./app-shell";
 import { AssistClient } from "./assist-client";
@@ -199,7 +199,7 @@ function WorldContent({
       if (alive.current) setBusy(false);
     }
   }
-  const chosen = view === "workspaces" ? "spaces" : ["chat", "spaces", "search", "tools", ...(worldId === "personal" ? [] : ["orders","labels"])].includes(
+  const chosen = view === "workspaces" ? "spaces" : ["chat", "spaces", "search", "tools", "cad", "connections", ...(worldId === "personal" ? [] : ["orders","labels"])].includes(
     view,
   )
     ? view
@@ -230,6 +230,8 @@ function WorldContent({
       )}
       {!directory ? (
         !error && <InteriorLoading />
+      ) : chosen === "cad" || chosen === "connections" ? (
+        <WorkspaceFeatureEntry feature={chosen} worldId={worldId} />
       ) : chosen === "labels" ? (
         <OrganizationLabels world={worldId} account={accountId} groups={groups || []} initialSpace={orderSpaceId} key={worldId + (orderSpaceId || "")} />
       ) : chosen === "orders" ? (
@@ -373,5 +375,28 @@ function WorldContent({
         </DialogContent>
       </Dialog>
     </AppShell>
+  );
+}
+
+function WorkspaceFeatureEntry({ feature, worldId }: { feature: "cad" | "connections"; worldId: string }) {
+  const cad = feature === "cad";
+  const name = cad ? "CAD Intelligence" : "Connections";
+  const href = cad
+    ? `/docs/cad?world=${encodeURIComponent(worldId)}`
+    : worldId === "personal" ? "/docs/connections" : `/docs/connections?organization=${encodeURIComponent(worldId)}`;
+
+  return (
+    <section className={styles.page}>
+      <PageHeader className={styles.header}>
+        <div>
+          <h1>{name}</h1>
+          <p>{cad ? "Compare the parts in your design with what’s in your inventory."
+            : "Connect purchase sources and look up past orders."}</p>
+        </div>
+      </PageHeader>
+      <Link href={href} className={styles.openFeature} prefetch={false}>
+        Open {name} <ArrowUpRight size={16} aria-hidden="true" />
+      </Link>
+    </section>
   );
 }
