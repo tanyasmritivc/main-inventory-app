@@ -68,9 +68,10 @@ type Message = ConversationMessage & {
   retrySources?: ChatSource[];
   retryPhoto?: File;
 };
-type AssistProps = { initialQuery?: string; worldId?: string; title?: string; contextual?: boolean };
+type AssistProps = { freshChat?: boolean; initialQuery?: string; worldId?: string; title?: string; contextual?: boolean };
 export function AssistClient({
   initialQuery = "",
+  freshChat = false,
   worldId,
   title,
   contextual = false,
@@ -83,11 +84,13 @@ export function AssistClient({
       title={title}
       contextual={contextual}
       initialQuery={initialQuery}
+      freshChat={freshChat}
     />
   );
 }
 function AssistClientWorkspace({
   initialQuery = "",
+  freshChat = false,
   worldId,
   title = "Ask FindEZ",
   contextual = false,
@@ -383,20 +386,27 @@ function AssistClientWorkspace({
     setOpening(false);
     setError("");
     if (!accountId) return;
-    try {
-      setInput(
-        initialQuery ||
-          localStorage.getItem(
-            `findez-ask-draft:${accountId}${draftScope}`,
-          ) ||
-          "",
-      );
-    } catch {
+    if (freshChat) {
+      selectConversation(null);
+      try { localStorage.removeItem(`findez-ask-draft:${accountId}${draftScope}`); } catch {}
       setInput(initialQuery);
+      // Once the new chat is open, a later reload can resume this conversation.
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("new") === "1") {
+        url.searchParams.delete("new");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    } else {
+      try {
+        const storedDraft = localStorage.getItem(`findez-ask-draft:${accountId}${draftScope}`);
+        setInput(initialQuery || storedDraft || "");
+      } catch {
+        setInput(initialQuery);
+      }
     }
     const generation = epoch.current;
     void loadHistory().then((list) => {
-      if (owner.current !== accountId || epoch.current !== generation || initialQuery || contextual) return;
+      if (owner.current !== accountId || epoch.current !== generation || freshChat || initialQuery || contextual) return;
       let remembered: string | null = null;
       try { remembered = localStorage.getItem(conversationResumeKey(accountId, draftScope)); } catch {}
       if (remembered && list?.some(row => row.id === remembered)) void restoreConversation(remembered);
@@ -409,7 +419,7 @@ function AssistClientWorkspace({
       controller.current?.abort();
       epoch.current++;
     };
-  }, [accountId, initialQuery, loadHistory, worldId, draftScope, contextual, restoreConversation, selectConversation]);
+  }, [accountId, freshChat, initialQuery, loadHistory, worldId, draftScope, contextual, restoreConversation, selectConversation]);
   useEffect(() => {
     if (!photo) {
       setPreview(undefined);
@@ -458,7 +468,7 @@ function AssistClientWorkspace({
   }
   useEffect(() => {
     if (!worldId) return;
-    const fresh = () => newChat();
+    const fresh = (event: Event) => { event.preventDefault(); newChat(); };
     window.addEventListener("findez-new-world-chat", fresh);
     return () => window.removeEventListener("findez-new-world-chat", fresh);
   });

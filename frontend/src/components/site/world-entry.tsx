@@ -12,7 +12,7 @@ import {
 } from "@/lib/inventory-selection";
 import { userFacingError } from "@/lib/user-facing-error";
 import { PageTransition } from "./page-transition";
-export function WorldEntry({ query = "" }: { query?: string }) {
+export function WorldEntry({ query = "", freshChat = false }: { query?: string; freshChat?: boolean }) {
   const session = useApiSession();
   return (
     <AccountEntry
@@ -20,6 +20,7 @@ export function WorldEntry({ query = "" }: { query?: string }) {
       accountId={session.accountId}
       sessionError={session.error}
       query={query}
+      freshChat={freshChat}
     />
   );
 }
@@ -27,17 +28,19 @@ function AccountEntry({
   accountId,
   sessionError,
   query,
+  freshChat,
 }: {
   accountId: string | null;
   sessionError?: string | null;
   query: string;
+  freshChat: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!accountId) return;
-    const previous = !query && rememberedPage(accountId);
+    const previous = !query && !freshChat && rememberedPage(accountId);
     if (previous) { router.replace(previous); return; }
     let live = true;
     requireInventoryContext(false);
@@ -60,12 +63,10 @@ function AccountEntry({
           remembered = localStorage.getItem(worldPreferenceKey(accountId));
         } catch {}
         const href = worldHref(chooseWorld(result.organizations, remembered));
-        router.replace(
-          href +
-            (query
-              ? `?${new URLSearchParams({ q: query.slice(0, 4000) })}`
-              : ""),
-        );
+        const params = new URLSearchParams();
+        if (query) params.set("q", query.slice(0, 4000));
+        if (freshChat) params.set("new", "1");
+        router.replace(href + (params.size ? `?${params}` : ""));
       })
       .catch((reason) => {
         if (live)
@@ -74,7 +75,7 @@ function AccountEntry({
     return () => {
       live = false;
     };
-  }, [accountId, router, query, attempt]);
+  }, [accountId, router, query, freshChat, attempt]);
   if (!error && !sessionError) return <PageTransition />;
   return (
     <main className="interior-loading inventory-loading" aria-live="polite">

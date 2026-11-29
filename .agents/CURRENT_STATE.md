@@ -1,3 +1,7 @@
+## November 29 · New chat navigation
+
+On the website, New chat and Back to chat open a blank conversation in the selected organization or personal workspace. History still opens saved conversations, and ordinary refresh can resume the active thread. The web build is live and 63 focused tests passed.
+
 ## November 28 · Print labels setup layout
 
 The organization label picker groups Space and paper size under one Print settings legend. The dropdowns align on desktop and stack on narrow screens. WebKit checked their actual positions and the sticky search and print toolbar with 380 rows.

@@ -35,7 +35,17 @@ export type AppNavItem = {
   icon: typeof Boxes;
   section: string;
   keywords?: string[];
+  newChat?: boolean;
 };
+export function navHref(item: AppNavItem) {
+  return item.newChat ? item.route + "?new=1" : item.route;
+}
+
+export function resetChatInPlace(item: AppNavItem) {
+  if (!item.newChat || location.pathname !== item.route || location.search) return false;
+  return !window.dispatchEvent(new Event("findez-new-world-chat", { cancelable: true }));
+}
+
 export const APP_NAV_ITEMS: AppNavItem[] = [
   {
     label: "Home",
@@ -298,7 +308,7 @@ export function AppSidebar({
                     return (
                       <Link
                         key={item.route}
-                        href={item.route}
+                        href={navHref(item)}
                         className={
                           active?.route === item.route ? "is-active" : ""
                         }
@@ -307,7 +317,10 @@ export function AppSidebar({
                         }
                         aria-label={item.label}
                         title={item.label}
-                        onClick={(event) => { if (item.label === "New chat" && !event.metaKey && !event.ctrlKey && !event.shiftKey) window.dispatchEvent(new Event("findez-new-world-chat")); closeDrawer(); }}
+                        onClick={(event) => {
+                          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && resetChatInPlace(item)) event.preventDefault();
+                          closeDrawer();
+                        }}
                       >
                         <Icon size={17} strokeWidth={1.7} />
                         <span>{item.label}</span>

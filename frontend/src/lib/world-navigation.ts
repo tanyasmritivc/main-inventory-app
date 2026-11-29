@@ -28,6 +28,7 @@ export function worldNavigation(
     items: [
       {
         label: "New chat",
+        newChat: true,
         route: home,
         icon: MessageSquarePlus,
         section: "Organization",

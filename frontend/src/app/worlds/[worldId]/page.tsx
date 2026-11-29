@@ -9,11 +9,12 @@ export default async function WorldPage({
   searchParams,
 }: {
   params: Promise<{ worldId: string }>;
-  searchParams: Promise<{ view?: string; q?: string; space?: string }>;
+  searchParams: Promise<{ view?: string; q?: string; space?: string; new?: string }>;
 }) {
   const { worldId } = await params;
   const query = await searchParams;
   const retained = new URLSearchParams();
+  if (query.new === "1") retained.set("new", "1");
   if (query.view) retained.set("view", query.view);
   if (query.space) retained.set("space", query.space);
   if (query.q) retained.set("q", query.q.slice(0, 4000));
@@ -23,6 +24,7 @@ export default async function WorldPage({
   return (
     <WorldWorkspace
       worldId={worldId}
+      freshChat={query.new === "1"}
       orderSpaceId={query.space}
       view={query.view || "chat"}
       initialQuery={query.q?.slice(0, 4000) || ""}

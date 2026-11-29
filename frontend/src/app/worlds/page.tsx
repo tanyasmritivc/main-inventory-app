@@ -7,12 +7,13 @@ export const metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; new?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, new: newChat } = await searchParams;
   const query = q?.slice(0, 4000) || "";
-  await requireUser(
-    `/worlds${query ? `?${new URLSearchParams({ q: query })}` : ""}`,
-  );
-  return <WorldEntry query={query} />;
+  const retained = new URLSearchParams();
+  if (query) retained.set("q", query);
+  if (newChat === "1") retained.set("new", "1");
+  await requireUser(`/worlds${retained.size ? `?${retained}` : ""}`);
+  return <WorldEntry query={query} freshChat={newChat === "1"} />;
 }

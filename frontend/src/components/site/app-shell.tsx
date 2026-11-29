@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import {
   type AppNavItem,
+  navHref,
+  resetChatInPlace,
   AppSidebar,
 } from "@/components/site/app-sidebar";
 import {
@@ -287,6 +289,7 @@ export function AppShell({
   const accountItems: AppNavItem[] = [
     {
       label: "Back to chat",
+      newChat: true,
       route: worldHref(chatWorld),
       icon: ArrowLeft,
       section: "Account",
@@ -508,7 +511,7 @@ export function AppShell({
                   <button
                     key={item.route}
                     onClick={() => {
-                      router.push(item.route);
+                      if (!resetChatInPlace(item)) router.push(navHref(item));
                       setCommandOpen(false);
                       setCommandQuery("");
                     }}

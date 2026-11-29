@@ -42,6 +42,7 @@ export function WorldWorkspace(props: {
   view: string;
   initialQuery: string;
   orderSpaceId?: string;
+  freshChat?: boolean;
 }) {
   const { accountId, error } = useApiSession();
   if (!accountId)
@@ -59,12 +60,14 @@ function WorldContent({
   view,
   initialQuery,
   orderSpaceId,
+  freshChat,
   accountId,
 }: {
   worldId: string;
   view: string;
   initialQuery: string;
   orderSpaceId?: string;
+  freshChat?: boolean;
   accountId: string;
 }) {
   const alive = useRef(true),
@@ -235,6 +238,8 @@ function WorldContent({
           : [g])}/>
       ) : chosen === "chat" || chosen === "search" ? (
         <AssistClient
+          key={freshChat ? "new" : "resume"}
+          freshChat={freshChat}
           worldId={worldId}
           initialQuery={initialQuery}
           title={

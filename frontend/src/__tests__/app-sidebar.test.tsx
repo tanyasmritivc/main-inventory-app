@@ -197,3 +197,13 @@ test.each([390, 1024])("touch navigation stays controlled by the drawer at %i pi
     window.matchMedia = original;
   }
 });
+
+test('New chat carries the fresh-chat request from another page and stays selected on the chat page', () => {
+  const route = '/worlds/workshop';
+  render(<AppSidebar onToggle={jest.fn()} sidebarOpen activeRoute={route} items={[
+    { ...APP_NAV_ITEMS[0], label: 'New chat', route, newChat: true },
+  ]} />);
+  const link = screen.getByRole('link', { name: 'New chat' });
+  expect(link.getAttribute('href')).toBe(route + '?new=1');
+  expect(link.getAttribute('aria-current')).toBe('page');
+});
