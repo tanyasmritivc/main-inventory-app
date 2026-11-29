@@ -79,7 +79,6 @@
 }
 .entryLabel {
   color: var(--app-text);
-  text-shadow: 0 0 4px rgb(255 255 255 / 58%), 0 0 10px rgb(255 255 255 / 40%);
 }
 :global(html[data-app-theme]) .entryRow .entry:focus-visible { outline: none; box-shadow: none; }
 .entryRow .entry:is(:hover, :focus-visible) .entryLabel {
