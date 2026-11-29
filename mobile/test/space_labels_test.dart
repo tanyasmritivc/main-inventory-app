@@ -25,7 +25,10 @@ void main() {
         isCurrent: () => true,
       );
       final writes = <dynamic>[];
-      Map<String, dynamic>? saved;
+      Map<String, dynamic>? saved = {
+        'name': 'Previous',
+        'printer_id': 'ipp://fixture/previous',
+      };
       fixture.respond = (r) {
         if (r.path.endsWith('/label-printer')) {
           expect(r.path, '/organizations/org-a/label-printer');
@@ -52,7 +55,7 @@ void main() {
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call);
-        return call.method == 'choose'
+        return calls.length == 1
             ? {'name': 'Shop', 'printer_id': 'ipp://fixture/printer'}
             : null;
       });
@@ -64,9 +67,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Item c'), findsNothing);
-      await tester.tap(find.text('Choose printer'));
-      await tester.pumpAndSettle();
-      expect(find.text('Shop'), findsOneWidget);
+      expect(find.text('Choose printer'), findsNothing);
       await tester.tap(find.text('Entire Space'));
       await tester.pumpAndSettle();
       expect(find.text('Print 2 labels'), findsOneWidget);
@@ -74,13 +75,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Print 1 label'));
       await tester.pumpAndSettle();
-      expect(calls.map((c) => c.method), ['choose', 'print']);
+      expect(calls.map((c) => c.method), ['print']);
       expect(calls.last.arguments['labels'], [
         {
           'name': 'Item a',
           'url': 'https://findez.ai/inventory?inventory=inv&item=a',
         },
       ]);
+      expect(calls.last.arguments['printer_id'], 'ipp://fixture/previous');
+      await tester.tap(find.text('Print 1 label'));
+      await tester.pumpAndSettle();
       expect(calls.last.arguments['printer_id'], 'ipp://fixture/printer');
       expect(writes.length, 1);
     },

@@ -54,7 +54,7 @@ import UserNotifications
     nativeMotion = NativeMotionPreferences(messenger: registrar.messenger())
     let labels = FlutterMethodChannel(name: "com.findez.app/item-labels", binaryMessenger: registrar.messenger())
     labels.setMethodCallHandler { call, reply in
-      guard call.method == "print" || call.method == "choose" else { reply(FlutterMethodNotImplemented); return }
+      guard call.method == "print" else { reply(FlutterMethodNotImplemented); return }
       guard UIPrintInteractionController.isPrintingAvailable,
             let args = call.arguments as? [String: Any],
             let view = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
@@ -62,27 +62,7 @@ import UserNotifications
         reply(FlutterError(code: "print_unavailable", message: "Printing is unavailable on this device.", details: nil))
         return
       }
-      let anchor = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
       let preferred = args["printer_id"] as? String
-      if call.method == "choose" {
-        let initial = preferred.flatMap(URL.init(string:)).flatMap { url -> UIPrinter? in
-          guard ["ipp", "ipps"].contains(url.scheme?.lowercased() ?? "") else { return nil }
-          return UIPrinter(url: url)
-        }
-        let picker = UIPrinterPickerController(initiallySelectedPrinter: initial)
-        let completion: UIPrinterPickerController.CompletionHandler = { picker, selected, error in
-          if let error = error {
-            reply(FlutterError(code: "printer_failed", message: error.localizedDescription, details: nil))
-          } else if selected, let printer = picker.selectedPrinter {
-            reply(["name": printer.displayName, "printer_id": printer.url.absoluteString])
-          } else { reply(nil) }
-        }
-        let presented = UIDevice.current.userInterfaceIdiom == .pad
-          ? picker.present(from: anchor, in: view, animated: true, completionHandler: completion)
-          : picker.present(animated: true, completionHandler: completion)
-        if !presented { reply(FlutterError(code: "print_unavailable", message: "Could not open printer selection.", details: nil)) }
-        return
-      }
       guard let rows = args["labels"] as? [[String: String]], !rows.isEmpty,
             let space = args["space"] as? String else {
         reply(FlutterError(code: "empty", message: "Choose items to print.", details: nil))
@@ -487,6 +467,7 @@ private final class SpaceLabelRenderer: UIPrintPageRenderer {
     let w = contentRect.width / CGFloat(columns)
     let h = min(108, contentRect.height / CGFloat(bands))
     let start = pageIndex * columns * bands
+    guard start < rows.count else { return }
     for index in start..<min(rows.count, start + columns * bands) {
       let slot = index - start
       let box = CGRect(x: contentRect.minX + CGFloat(slot % columns) * w,

@@ -21,7 +21,6 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   static const channel = MethodChannel('com.findez.app/item-labels');
   List<InventoryItem>? items;
   final selected = <String>{};
-  Map<String, dynamic>? printer;
   bool busy = false;
   String? error, printerError;
   String get endpoint =>
@@ -39,17 +38,6 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     return result.items.where((i) => i.spaceId == widget.spaceId).toList();
   }
 
-  Future<void> readPrinter() async {
-    final result = await widget.api.collaboration(endpoint);
-    widget.api.assertCurrentContext();
-    if (mounted) {
-      setState(() {
-        printer = result['printer'] as Map<String, dynamic>?;
-        printerError = null;
-      });
-    }
-  }
-
   Future<void> load() async {
     setState(() {
       busy = true;
@@ -63,17 +51,6 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
           selected.removeWhere((id) => !rows.any((i) => i.itemId == id));
         });
       }
-      try {
-        await readPrinter();
-      } catch (_) {
-        if (mounted) {
-          setState(() {
-            printer = null;
-            printerError =
-                'Could not load the team printer. Choose one in AirPrint.';
-          });
-        }
-      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -86,42 +63,41 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     }
   }
 
-  Future<void> action({required bool printJob}) async {
-    if (busy) return;
+  Future<String?> preferredPrinterId() async {
+    try {
+      final result = await widget.api.collaboration(endpoint);
+      return result['printer']?['printer_id'] as String?;
+    } catch (_) {
+      // AirPrint still offers the device's printers when the preference is offline.
+      return null;
+    }
+  }
+
+  Future<void> printSelection() async {
+    if (busy || selected.isEmpty) return;
     setState(() {
       busy = true;
       error = null;
+      printerError = null;
     });
     try {
       widget.api.assertCurrentContext();
-      try {
-        await readPrinter();
-      } catch (_) {
-        if (!mounted) return;
-        setState(() {
-          printer = null;
-          printerError =
-              'Team preference unavailable. Choose a printer in AirPrint.';
-        });
-      }
+      final (rows, printerId) = await (readItems(), preferredPrinterId()).wait;
       if (!mounted) return;
-      final args = <String, dynamic>{
-        'printer_id': printer?['printer_id'],
+
+      final chosen = rows.where((i) => selected.contains(i.itemId)).toList();
+      if (chosen.length != selected.length) {
+        setState(() {
+          items = rows;
+          selected.retainAll(chosen.map((i) => i.itemId));
+          error = 'This Space changed. Review the selection before printing.';
+        });
+        return;
+      }
+      final args = {
         'space': widget.spaceName,
-      };
-      if (printJob) {
-        final rows = await readItems();
-        if (!mounted) return;
-        final chosen = rows.where((i) => selected.contains(i.itemId)).toList();
-        if (chosen.length != selected.length) {
-          setState(() {
-            items = rows;
-            selected.retainAll(chosen.map((i) => i.itemId));
-            error = 'This Space changed. Review the selection before printing.';
-          });
-          return;
-        }
-        args['labels'] = [
+        'printer_id': printerId,
+        'labels': [
           for (final i in chosen)
             {
               'name': i.displayName,
@@ -130,28 +106,17 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                 'item': i.itemId,
               }).toString(),
             },
-        ];
-      }
+        ],
+      };
       widget.api.assertCurrentContext();
       final choice = await channel.invokeMapMethod<String, dynamic>(
-        printJob ? 'print' : 'choose',
+        'print',
         args,
       );
       if (choice == null || !mounted) return;
       widget.api.assertCurrentContext();
       try {
-        final saved = await widget.api.collaboration(
-          endpoint,
-          method: 'PUT',
-          data: choice,
-        );
-        widget.api.assertCurrentContext();
-        if (mounted) {
-          setState(() {
-            printer = saved['printer'];
-            printerError = null;
-          });
-        }
+        await widget.api.collaboration(endpoint, method: 'PUT', data: choice);
       } catch (_) {
         if (mounted) {
           setState(
@@ -196,15 +161,6 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 12),
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(Icons.print_outlined),
-                            title: Text(printer?['name'] ?? 'Choose printer'),
-                            subtitle: const Text('Organization printer'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: busy ? null : () => action(printJob: false),
-                          ),
-                        ),
                         if (printerError != null) Text(printerError!),
                         if (busy) const LinearProgressIndicator(),
                         if (error != null) ...[
@@ -259,9 +215,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: busy || selected.isEmpty
-                      ? null
-                      : () => action(printJob: true),
+                  onPressed: busy || selected.isEmpty ? null : printSelection,
                   icon: const Icon(Icons.print),
                   label: Text(
                     selected.isEmpty
