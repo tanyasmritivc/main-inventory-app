@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { normalizeAuthNext } from "@/lib/auth-callback";
 import { previewAuthDestination, previewPrompt } from "@/lib/landing-preview";
 import { readResume, RESUME_COOKIE } from "@/lib/app-resume";
+import { HOME_APP_CHOICE_COOKIE } from "@/lib/app-store";
 import { signInPath } from "@/lib/auth-paths";
 import { isProtectedPath } from "@/lib/protected-routes";
 
@@ -59,6 +60,10 @@ export async function proxy(request: NextRequest) {
     );
     const target = new URL(destination, request.url);
     const redirect = NextResponse.redirect(target);
+    if (pathname === "/" && !request.nextUrl.searchParams.has("redirect") && !request.nextUrl.searchParams.has("prompt")) {
+      // Carry an ordinary homepage visit through the signed-in workspace redirect.
+      redirect.cookies.set(HOME_APP_CHOICE_COOKIE, "1", { path: "/", sameSite: "lax", maxAge: 60 });
+    }
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     redirect.headers.set("Cache-Control", "private, no-store");
     return redirect;

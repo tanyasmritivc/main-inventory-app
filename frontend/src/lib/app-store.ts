@@ -24,3 +24,11 @@ export function isIosDevice(userAgent: string, maxTouchPoints = 0): boolean {
   if (/iPhone|iPad|iPod/i.test(userAgent)) return true;
   return /Macintosh/i.test(userAgent) && maxTouchPoints > 1;
 }
+
+export const HOME_APP_CHOICE_COOKIE = "findez-home-app-choice";
+
+export function openAppUniversalLink(hostname: string): string {
+  // Safari keeps same-host links in the current tab. Both hosts are associated.
+  const host = hostname === "www.findez.ai" ? "findez.ai" : "www.findez.ai";
+  return `https://${host}/open-app`;
+}

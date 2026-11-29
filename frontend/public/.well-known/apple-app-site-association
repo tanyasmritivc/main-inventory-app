@@ -7,6 +7,10 @@
         ],
         "components": [
           {
+            "/": "/open-app",
+            "comment": "Open FindEZ after a visitor chooses the mobile app"
+          },
+          {
             "/": "/join/team/*",
             "comment": "FindEZ team invitations"
           },

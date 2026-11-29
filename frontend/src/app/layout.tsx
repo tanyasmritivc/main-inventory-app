@@ -4,6 +4,7 @@ import { AppThemeDocument } from "@/components/site/use-app-theme";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono, Inter, Inter_Tight } from "next/font/google";
 import { AppDialogProvider } from "@/components/site/app-dialog-provider";
+import { MobileAppChoice } from "@/components/site/mobile-app-choice";
 import { CookieNotice } from "@/components/site/cookie-notice";
 import { APP_THEME_INIT_SCRIPT } from "@/lib/app-theme-constants";
 import { PUBLIC_SITE_DESCRIPTION, PUBLIC_SITE_TITLE, PUBLIC_SITE_URL } from "@/lib/public-positioning";
@@ -77,7 +78,7 @@ export default function RootLayout({
       </head>
       <body className={`${jakarta.className} antialiased`}>
         <Suspense fallback={null}><AppThemeDocument /></Suspense>
-        <AppDialogProvider><div style={{ minHeight: '100dvh' }}>{children}</div><CookieNotice /></AppDialogProvider>
+        <AppDialogProvider><div style={{ minHeight: '100dvh' }}>{children}</div><CookieNotice /><MobileAppChoice /></AppDialogProvider>
       </body>
     </html>
   );
