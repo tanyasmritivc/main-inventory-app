@@ -16,9 +16,17 @@ test("Print opens the device flow with only the selected Space records",async()=
  expect(screen.queryByRole("textbox")).toBeNull();
  fireEvent.click(screen.getByText("Select entire Space"));
  fireEvent.click(screen.getByLabelText("b"));
+ fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"custom"}});
+ fireEvent.change(screen.getByLabelText("Units"),{target:{value:"in"}});
+ fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:""}});
+ expect((screen.getByRole("button",{name:"Print"}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:"4"}});
+ fireEvent.change(screen.getByLabelText("Height (in)"),{target:{value:"6"}});
  fireEvent.click(screen.getByRole("button",{name:"Print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(1));
  expect((printLabels as jest.Mock).mock.calls[0][0]).toEqual([{title:"a",subtitle:"Garage",details:[],data:"https://findez.ai/inventory?item=a&inventory=inv"}]);
+ expect((printLabels as jest.Mock).mock.calls[0][1].width).toBeCloseTo(101.6);
+ expect((printLabels as jest.Mock).mock.calls[0][1].height).toBeCloseTo(152.4);
  expect(screen.queryByLabelText("c")).toBeNull();
 });
 test("items moved before print are excluded and require a fresh selection",async()=>{

@@ -3,6 +3,7 @@ import { inventoryHref } from "@/lib/inventory-selection";
 import type { InventoryItem } from "@/lib/api";
 import type { PhotoContext } from "@/lib/item-photos";
 
+export type LabelPaper = "auto" | "sheet" | { width: number; height: number };
 export type PrintableLabel = { title: string; subtitle: string; details: string[]; data: string };
 export function itemLabel(item: InventoryItem, context?: PhotoContext): PrintableLabel {
   const itemPath = `/inventory?item=${encodeURIComponent(item.item_id)}`;
@@ -16,7 +17,7 @@ function labelQr(label: PrintableLabel) {
   return QRCode.toString(label.data, { type: "svg", margin: 4, errorCorrectionLevel: "M" });
 }
 
-function renderLabel(label: PrintableLabel, qr: string, roll = false): string {
+function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width: number; height: number } = false): string {
   const viewBox = qr.match(/viewBox="([^"]+)"/)![1];
   const qrBody = qr.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   const measure = typeof CanvasRenderingContext2D !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
@@ -45,6 +46,14 @@ function renderLabel(label: PrintableLabel, qr: string, roll = false): string {
     const details = label.details.filter(detail => detail !== label.title && detail !== label.subtitle);
     const copy = text(label.title, 32, "#000", 600) + text(label.subtitle, 25, "#111") +
       details.map(detail => text(detail, 23, "#111")).join("") + text("FindEZ AI · findez.ai", 19, "#111");
+    if (typeof roll === "object") {
+      const { width, height } = roll;
+      const stacked = width < height;
+      const side = stacked ? Math.min(width, height * 0.60) : Math.min(height, width * 0.48);
+      const gap = Math.min(1, Math.min(width, height) / 20);
+      const x = stacked ? 0 : side + gap, top = stacked ? side + gap : 0;
+      return `<svg class="sized-label-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img"><title>${escapeLabel(label.title)}</title><svg x="${stacked ? (width-side)/2 : 0}" y="${stacked ? 0 : (height-side)/2}" width="${side}" height="${side}" viewBox="${viewBox}">${qrBody}</svg><svg x="${x}" y="${top}" width="${width-x}" height="${height-top}" viewBox="225 0 433 ${y}" preserveAspectRatio="xMin${stacked ? "YMin" : "YMid"} meet">${copy}</svg></svg>`;
+    }
     // Fit long descriptions independently so the QR always uses the full label height.
     return `<svg class="roll-label-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 132" role="img"><title>${escapeLabel(label.title)}</title><svg width="132" height="132" viewBox="${viewBox}">${qrBody}</svg><svg x="141" width="299" height="132" viewBox="225 0 433 ${y}" preserveAspectRatio="xMinYMid meet">${copy}</svg></svg>`;
   }
@@ -67,21 +76,39 @@ export async function saveLabel(label: PrintableLabel) {
   const a = document.createElement("a"); a.href = canvas.toDataURL("image/png");
   a.download = `${label.title.replace(/[^a-z0-9]+/gi, "-").slice(0, 80) || "findez"}-label.png`; a.click();
 }
-export async function printLabels(labels: PrintableLabel[]) {
+export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = "auto") {
   if (!labels.length) return;
+  const sized = typeof paper === "object" ? paper : null;
+  if (sized && ![sized.width, sized.height].every(n => Number.isFinite(n) && n >= 10 && n <= 1000)) {
+    throw new Error("Enter valid label dimensions.");
+  }
   const codes = await Promise.all(labels.map(labelQr));
   // Print the selected labels in the top-level document so Safari presents its
   // normal print sheet with the label artwork as the preview.
   const sheet = document.createElement("section");
   sheet.className = "findez-print-job";
+  sheet.dataset.paper = typeof paper === "string" ? paper : "label";
   sheet.setAttribute("aria-label", "Selected item labels");
   // Unnamed page margins also apply when Safari changes paper inside an open print dialog.
   const margins = document.createElement("style");
-  margins.textContent = "@page { margin: 6mm 3mm; }";
+  const inset = sized ? Math.min(2, Math.min(sized.width, sized.height) * 0.04) : 0;
+  margins.textContent = sized ? `@page { size: ${sized.width}mm ${sized.height}mm; margin: ${inset}mm; }` : "@page { margin: 6mm 3mm; }";
   sheet.append(margins);
   for (const [index, item] of labels.entries()) {
     const label = document.createElement("article");
-    label.innerHTML = renderLabel(item, codes[index]) + renderLabel(item, codes[index], true);
+    if (sized) {
+      // Leave clearance for browser rounding and honor a narrower native printable area.
+      const width = sized.width - inset * 2 - 1, height = sized.height - inset * 2 - 1;
+      label.style.width = `${width}mm`;
+      label.innerHTML = renderLabel(item, codes[index], { width, height });
+      if (height > width) {
+        // WebKit reserves feed-edge space on portrait stock. An explicit artwork
+        // height keeps a forced page break from advancing a second blank label.
+        label.querySelector("svg")!.style.height = `${sized.height * 0.87}mm`;
+      }
+    } else {
+      label.innerHTML = renderLabel(item, codes[index]) + (paper === "auto" ? renderLabel(item, codes[index], true) : "");
+    }
     sheet.append(label);
   }
   document.querySelector(".findez-print-job")?.remove();

@@ -1,3 +1,7 @@
+## November 28 · Web label paper settings
+
+Organization labels, Label Studio, and individual item QR labels now offer automatic sizing, full sheets, label presets, and custom dimensions in inches or millimeters. Production is serving the updated web build. WebKit preview checks covered Letter, A4, three presets, and a custom label, with every QR decoded. Physical printer output is unverified.
+
 ## November 28 · Organization label printing
 
 The live web print layout uses the available paper width to paginate roll labels. Safari’s native Brother QL-820NWB dialog was verified at 50 × 28.13 mm using a live selected item. It showed one complete roll label on one page. The two-item roll test produced two pages, and both test QR codes decoded at 300 dpi.

@@ -1,5 +1,7 @@
 "use client";
 
+import { LabelPrintSettings } from "./label-print-settings";
+import type { LabelPaper } from "@/lib/item-label";
 import { PageHeader } from "./app-theme-ui";
 /* eslint-disable @next/next/no-img-element */
 
@@ -22,6 +24,7 @@ type LabelRecord = {
 };
 
 export function LabelStudioClient({ initialItemId }: { initialItemId?: string }) {
+  const [paper, setPaper] = useState<LabelPaper | null>("auto");
   const { token } = useApiSession();
   const [mode, setMode] = useState<"spaces" | "items">("items");
   const [spaces, setSpaces] = useState<Space[]>([]);
@@ -141,14 +144,15 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
           {selected.size > 0 && <button className="product-button" onClick={() => setSelected(new Set())}>Clear</button>}
           <button
             className="product-button primary"
-            disabled={chosen.length === 0}
-            onClick={() => { setError(""); void printLabels(chosen).catch(() => setError("The labels could not be printed. Please try again.")); }}
+            disabled={chosen.length === 0 || !paper}
+            onClick={() => { setError(""); void printLabels(chosen, paper!).catch(() => setError("The labels could not be printed. Please try again.")); }}
           >
             <Printer size={14} /> Print / PDF{chosen.length > 0 ? ` ${chosen.length}` : ""}
           </button>
         </div>
       </PageHeader>
 
+      <LabelPrintSettings onChange={setPaper} />
       {error && <div className="product-notice error">{error}</div>}
 
       <div className="label-toolbar">

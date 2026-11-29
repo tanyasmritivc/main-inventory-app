@@ -1,5 +1,7 @@
 "use client";
 
+import { LabelPrintSettings } from "./label-print-settings";
+import type { LabelPaper } from "@/lib/item-label";
 import { useEffect, useRef, useState } from "react";
 import { Printer } from "lucide-react";
 import { accountRequest } from "@/lib/account-request";
@@ -41,6 +43,7 @@ export function OrganizationLabels({ world, account, groups, initialSpace }: {
 }
 
 function SpaceLabels({ account, space, preferred }: { account: string; space: {id: string; name: string; inventory: string}; preferred: string }) {
+  const [paper, setPaper] = useState<LabelPaper | null>("auto");
   const active = useRef(false);
   useEffect(() => {active.current=true; return () => {active.current=false;};}, []);
   const [items, setItems] = useState<InventoryItem[]>();
@@ -67,7 +70,7 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
       await printLabels(rows.map(row => ({
         title:itemDisplayName(row), subtitle:space.name, details:row.part_number ? [row.part_number] : [],
         data:"https://findez.ai/inventory?" + new URLSearchParams({item:row.item_id, inventory:space.inventory}),
-      })));
+      })), paper!);
     } catch { setError("Could not print these labels. Check access and try again."); }
     finally { setPrinting(false); }
   }
@@ -76,12 +79,13 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
     {!items && !error && <p role="status">Loading items…</p>}
     {items && (items.length === 0 ? <p>This Space has no items to label.</p> : <>
       {preferred && <p>Team printer · {preferred}</p>}
+      <LabelPrintSettings onChange={setPaper} />
       <div className="space-label-print-bar" role="group" aria-label="Label selection and printing">
         <span aria-live="polite">{selection.size} of {items.length} selected</span>
         <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
           {selection.size === items.length ? "Clear selection" : "Select entire Space"}
         </button>
-        <button className="product-button primary" disabled={!selection.size || printing} onClick={() => void print()}>
+        <button className="product-button primary" disabled={!selection.size || printing || !paper} onClick={() => void print()}>
           <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
         </button>
       </div>
