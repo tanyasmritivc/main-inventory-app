@@ -96,9 +96,25 @@ test("organization invitation exposes a pending delivery and code without adding
  const dialog=await screen.findByRole("dialog",{name:"Invitation ready"});
  expect(within(dialog).getByText(/email could not be sent/)).toBeTruthy();
  expect(within(dialog).getByText("ABCDEF234567")).toBeTruthy();
+ const user=userEvent.setup();
+ await user.click(within(dialog).getByRole("button",{name:"Copy link"}));
+ expect(await navigator.clipboard.readText()).toBe("https://www.findez.ai/join/access?code=ABCDEF234567");
  await userEvent.click(within(dialog).getByRole("button",{name:"Done"}));
  await screen.findByRole("heading",{name:"Pending invitations"});
  expect(screen.queryByRole("button",{name:"Remove"})).toBeNull();
+});
+test("the organization invite form explains a self-invite and keeps the address editable",async()=>{
+ const detail="You already belong to this organization. Enter your teammate’s email to invite them.";
+ jest.mocked(accountRequest).mockImplementation(async(_actor,path,options)=>{
+  if(options?.method) throw new ApiError("Request failed",409,detail);
+  return (path.startsWith("/access-invitations?") ? {invitations:[]} : {organization:{organization_id:"org",name:"Acme",role:"owner"},workspaces:[],members:[]}) as never;
+ });
+ render(<OrganizationDirectory organizationId="org" view="people"/>);
+ await userEvent.click(await screen.findByRole("button",{name:"Invite member"}));
+ await userEvent.type(screen.getByRole("textbox",{name:"Email"}),"owner@example.test");
+ await userEvent.click(screen.getByRole("button",{name:"Send invitation"}));
+ expect(await within(screen.getByRole("dialog")).findByText(detail)).toBeTruthy();
+ expect(screen.getByRole("textbox",{name:"Email"})).toBeTruthy();
 });
 test("pending invitation cancellation is explicit and account-bound",async()=>{
  let cancelled=false;

@@ -1,3 +1,7 @@
+## November 29 · Organization invitations
+
+The live organization invitation form explains self-invites and duplicate invitations. Senders can copy the recipient-bound link or open the system share sheet on supported browsers.
+
 ## November 18 - CAD hero animation restored in production
 
 The current shell-polish release omitted CadHeroArt from CadHero, while retaining

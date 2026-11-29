@@ -31,6 +31,7 @@ import {
   selectInventory,
 } from "@/lib/inventory-selection";
 import { userFacingError } from "@/lib/user-facing-error";
+import { ApiError } from "@/lib/api";
 import type { InvitationDelivery } from "@/lib/access-invitation";
 import {
   InvitationDeliveryDetails,
@@ -318,8 +319,17 @@ function Directory({
       else if (mode === "organization" && result.organization)
         router.push(`/organizations/${result.organization.organization_id}`);
     } catch (reason) {
-      if (live.current)
-        setError(userFacingError(reason, "The change could not be saved."));
+      if (live.current) {
+        const messages = [
+          "You already belong to this organization. Enter your teammate’s email to invite them.",
+          "This person already belongs to the organization.",
+          "A pending invitation already exists for this email. Check Pending invitations.",
+          "Invitation limit reached. Try again in an hour.",
+        ];
+        const detail = mode === "member" && reason instanceof ApiError ? reason.limitData : null;
+        setError(typeof detail === "string" && messages.includes(detail) ? detail
+          : userFacingError(reason, mode === "member" ? "Could not send the invitation. Check the recipient’s email and try again." : "The change could not be saved."));
+      }
     } finally {
       if (live.current) setBusy(false);
     }
@@ -854,7 +864,7 @@ function Directory({
                     </select>
                   </label>
                   <p className="workspace-muted">
-                    Members must accept before joining. Everyone in the organization can view every Space. Admins can manage the organization.
+                    Enter your teammate’s email. You can copy the invitation link after sending. Members must accept before joining. Everyone in the organization can view every Space. Admins can manage the organization.
                   </p>
                 </>
               ) : mode === "attach" ? (

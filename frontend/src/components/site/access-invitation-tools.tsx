@@ -6,9 +6,34 @@ import { type AccessInvitation, type InvitationDelivery, invitationRole } from "
 import { userFacingError } from "@/lib/user-facing-error";
 
 export function InvitationDeliveryDetails({ delivery }: { delivery: InvitationDelivery }) {
+  const link = useRef<HTMLInputElement>(null);
+  const [feedback, setFeedback] = useState("");
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(delivery.invite_url);
+      setFeedback("Invitation link copied.");
+    } catch {
+      link.current?.focus();
+      link.current?.select();
+      setFeedback("Select Copy to copy the highlighted invitation link.");
+    }
+  }
+  async function shareLink() {
+    try {
+      await navigator.share({ title: "FindEZ invitation", url: delivery.invite_url });
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError"))
+        setFeedback("Sharing is unavailable. Use Copy link.");
+    }
+  }
   return <div className="invitation-delivery" role="status">
     <p>{delivery.email_sent ? "Invitation sent. Access starts after acceptance." : "Invitation saved, but the email could not be sent. Share the link or code."}</p>
-    <label>Invitation link<input className="product-input" readOnly value={delivery.invite_url} onFocus={(e) => e.currentTarget.select()} /></label>
+    <label>Invitation link<input ref={link} className="product-input" readOnly value={delivery.invite_url} onFocus={(e) => e.currentTarget.select()} /></label>
+    <div className="product-actions">
+      <button type="button" className="product-button" onClick={copyLink}>Copy link</button>
+      {typeof navigator !== "undefined" && typeof navigator.share === "function" && <button type="button" className="product-button" onClick={shareLink}>Share link</button>}
+    </div>
+    {feedback && <p>{feedback}</p>}
     <p>Code: <code>{delivery.code}</code></p>
     <small className="workspace-muted">Only the invited email account can accept. Expires in 7 days.</small>
   </div>;
