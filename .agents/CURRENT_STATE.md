@@ -1,3 +1,7 @@
+## November 28 · Order import review
+
+Production keeps the submit action in the order dialog header. Historical rows can preserve absent quantities and pack sizes and retain supplier-specific statuses from the mapped source. Rows with unknown units or a supplier-specific status cannot change receipts or stock. The 380-row Haas workbook passed a rolled-back local database import and duplicate retry. WebKit checked the header action at 500 rows.
+
 ## November 28 · Web label paper settings
 
 Organization labels, Label Studio, and individual item QR labels now offer automatic sizing, full sheets, label presets, and custom dimensions in inches or millimeters. Production is serving the updated web build. WebKit preview checks covered Letter, A4, three presets, and a custom label, with every QR decoded. Physical printer output is unverified.

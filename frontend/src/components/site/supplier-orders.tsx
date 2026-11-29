@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Upload, FileSpreadsheet, PackageOpen } from "lucide-react";
 import {
   Dialog,
@@ -68,7 +69,8 @@ type Order = {
   supplier: string;
   name: string;
   sku: string;
-  ordered: number;
+  ordered: number | null;
+  purchase_quantity?: number | null;
   received: number;
   cancelled: number;
   historical: boolean;
@@ -116,6 +118,8 @@ const fields = {
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Please retry.";
 
+const sourceKey = (row: Draft) => JSON.stringify([row.source_file, row.source_sheet, row.source_row]);
+
 function readyOrderLines(rows: Draft[]) {
   return (
     rows.length > 0 &&
@@ -143,7 +147,9 @@ function ImportOrder({
   saved,
   spaceId,
   onBusy,
+  actions,
 }: {
+  actions: HTMLElement | null;
   onBusy: (value: boolean) => void;
   spaceId?: string;
   accountId: string;
@@ -161,6 +167,9 @@ function ImportOrder({
     [error, setError] = useState("");
   const lock = useRef(false),
     input = useRef<HTMLInputElement>(null);
+
+  const formId = useId();
+  const originals = useMemo(() => new Map(source?.rows.map(row => [sourceKey(row), row])), [source]);
 
   function form(selected: File) {
     const body = new FormData();
@@ -256,7 +265,22 @@ function ImportOrder({
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form id={formId} onSubmit={submit}>
+      {actions && file && !source?.space_review?.duplicate && createPortal(
+          <button
+            form={formId}
+            type="submit"
+            className="workspace-button primary"
+            disabled={busy || (!!source && mapped && !rows.length)}
+          >
+            {source
+              ? mapped
+                ? "Import order"
+                : "Apply column mapping"
+              : "Retry spreadsheet"}
+          </button>, actions
+        )}
+      {actions && error && createPortal(<p role="alert">{error}</p>, actions)}
       <fieldset disabled={busy}>
         <div className={styles.grid}>
           <label>
@@ -358,7 +382,7 @@ function ImportOrder({
                     <label key={k}>
                       {fields[k]}
                       <input
-                        required={k !== "sku"}
+                        required={k === "quantity" || k === "pack" ? !historical || !!originals.get(sourceKey(row))?.[k]?.trim() : k !== "sku"}
                         type={
                           k === "quantity" || k === "pack" ? "number" : "text"
                         }
@@ -427,19 +451,6 @@ function ImportOrder({
             ))}
           </>
         )}
-        {file && !source?.space_review?.duplicate && (
-          <button
-            className="workspace-button primary"
-            disabled={busy || (!!source && mapped && !rows.length)}
-          >
-            {source
-              ? mapped
-                ? "Import order"
-                : "Apply column mapping"
-              : "Retry spreadsheet"}
-          </button>
-        )}
-        {error && <p role="alert">{error}</p>}
       </fieldset>
     </form>
   );
@@ -542,7 +553,7 @@ function Receive({
   );
   const inventoryId = destination?.inventory_id,
     spaceId = destination?.space_id;
-  const remaining = line.ordered - line.received - line.cancelled;
+  const remaining = (line.ordered ?? 0) - line.received - line.cancelled;
   useEffect(() => {
     setItems([]);
     setItem("");
@@ -730,6 +741,7 @@ export function SupplierOrders({
   spaces,
   initialSpace,
 }: Props) {
+  const [importActions, setImportActions] = useState<HTMLDivElement | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importOpen, setImportOpen] = useState(!!initialSpace);
   const [destination, setDestination] = useState(initialSpace || "");
@@ -826,38 +838,44 @@ export function SupplierOrders({
         }}
       >
         <DialogContent className={styles.dialog}>
-          <DialogTitle>Import orders</DialogTitle>
-          <DialogDescription>
-            Complete spreadsheets import directly. Missing order details open
-            for review.
-          </DialogDescription>
-          <label>
-            Destination Space
-            <select
-              disabled={importBusy}
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-            >
-              <option value="">Choose a Space</option>
-              {spaces
-                .filter((s) => s.space_id && s.can_edit)
-                .map((s) => (
-                  <option key={s.space_id} value={s.space_id}>
-                    {s.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          {destination && (
-            <ImportOrder
-              key={destination}
-              accountId={accountId}
-              path={path}
-              saved={saved}
-              onBusy={setImportBusy}
-              spaceId={destination}
-            />
-          )}
+          <div className={styles.importHeader}>
+            <DialogTitle>Import orders</DialogTitle>
+            <div className={styles.importActions} ref={setImportActions} />
+          </div>
+          <div className={styles.importBody}>
+            <DialogDescription>
+              Purchase history can leave missing quantities and pack sizes blank.
+              Open orders need both to calculate how many units you can receive.
+            </DialogDescription>
+            <label>
+              Destination Space
+              <select
+                disabled={importBusy}
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+              >
+                <option value="">Choose a Space</option>
+                {spaces
+                  .filter((s) => s.space_id && s.can_edit)
+                  .map((s) => (
+                    <option key={s.space_id} value={s.space_id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {destination && (
+              <ImportOrder
+                key={destination}
+                accountId={accountId}
+                path={path}
+                saved={saved}
+                actions={importActions}
+                onBusy={setImportBusy}
+                spaceId={destination}
+              />
+            )}
+          </div>
         </DialogContent>
       </Dialog>
       <div className={styles.filters}>
@@ -938,7 +956,7 @@ export function SupplierOrders({
                 {l.supplier} · Order {l.order_number} · {l.sku || l.line_key}
               </p>
               <p>
-                {l.ordered} ordered · {l.received} received or reconciled ·{" "}
+                {l.ordered !== null ? `${l.ordered} ordered` : l.purchase_quantity != null ? `${l.purchase_quantity} purchased · pack size unknown` : "Ordered units unknown"} · {l.received} received or reconciled ·{" "}
                 {l.cancelled} cancelled ·{" "}
                 {l.outstanding === null
                   ? "History only"
@@ -969,8 +987,8 @@ export function SupplierOrders({
                   </p>
                 ))}
                 {data.can_manage &&
-                  !["cancelled", "returned"].includes(l.source_status) &&
-                  l.ordered > l.cancelled + l.received && (
+                  ["unknown", "ordered", "shipped", "delivered"].includes(l.source_status) &&
+                  l.ordered !== null && l.ordered > l.cancelled + l.received && (
                     <Receive
                       accountId={accountId}
                       path={path}

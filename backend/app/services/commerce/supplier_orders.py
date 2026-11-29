@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from app.services.supabase_client import get_supabase_raw
 
-from .order_tables import MAX_BYTES, MAX_ROWS, check_mapping, map_rows, read_tables
+from .order_tables import ORDER_STATUSES, MAX_BYTES, MAX_ROWS, check_mapping, map_rows, read_tables
 
 
 class Line(BaseModel):
@@ -26,18 +26,16 @@ class Line(BaseModel):
     line: str = Field(min_length=1, max_length=120)
     sku: str = Field(default="", max_length=120)
     name: str = Field(min_length=1, max_length=300)
-    quantity: int = Field(ge=1, le=1000000)
-    pack: int = Field(ge=1, le=1000000)
-    status: Literal[
-        "unknown", "ordered", "shipped", "delivered", "cancelled", "returned"
-    ] = "unknown"
+    quantity: int | None = Field(default=None, ge=1, le=1000000)
+    pack: int | None = Field(default=None, ge=1, le=1000000)
+    status: str = Field(default="unknown", min_length=1, max_length=10000)
     source_file: str = Field(max_length=240)
     source_sheet: str = Field(default="", max_length=160)
     source_row: int = Field(ge=1)
 
     @model_validator(mode="after")
     def bounded_units(self):
-        if self.quantity * self.pack > 1000000000:
+        if self.quantity is not None and self.pack is not None and self.quantity * self.pack > 1000000000:
             raise ValueError("Ordered unit count exceeds the supported range.")
         return self
 
@@ -164,7 +162,7 @@ def isolated_preview(data, filename, assignments=None, pasted=None):
     )
 
 
-def reviewed(rows, source):
+def reviewed(rows, source, *, historical=False):
     if not 1 <= len(rows) <= MAX_ROWS:
         raise HTTPException(422, "Review between 1 and 500 order lines.")
     allowed = {}
@@ -184,7 +182,12 @@ def reviewed(rows, source):
     clean = []
     for raw in rows:
         try:
-            row = Line.model_validate(raw)
+            values = dict(raw) if isinstance(raw, dict) else raw
+            if isinstance(values, dict):
+                for field in ("quantity", "pack"):
+                    if values.get(field) == "":
+                        values[field] = None
+            row = Line.model_validate(values)
         except ValidationError:
             raise HTTPException(
                 422,
@@ -195,6 +198,20 @@ def reviewed(rows, source):
             raise HTTPException(
                 422, "Select a row or attached document included in the review."
             )
+        original = allowed[pos]
+        if row.status not in ORDER_STATUSES:
+            status_col = original["mapping"].get("status")
+            if (not historical or status_col is None or status_col >= len(original["cells"])
+                    or row.status != original["cells"][status_col].strip()):
+                raise HTTPException(422, f"Row {row.source_row}: choose a supported supplier status for this order.")
+        for field, label in (("quantity", "Quantity purchased"), ("pack", "Units per pack")):
+            if getattr(row, field) is not None:
+                continue
+            column = original["mapping"].get(field)
+            supplied = column is not None and column < len(original["cells"]) and original["cells"][column].strip()
+            if not historical or supplied:
+                reason = "to receive an open order" if not historical else "because the source contains a value"
+                raise HTTPException(422, f"Row {row.source_row}: enter {label.lower()} {reason}.")
         key = (row.order, row.line)
         if pos in positions:
             raise HTTPException(422, "The same source row was selected twice.")

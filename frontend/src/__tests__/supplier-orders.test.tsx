@@ -20,6 +20,7 @@ const line = {
   sku: "SKU",
   supplier: "goBILDA",
   order_number: "123",
+  source_status: "ordered",
   line_key: "1",
   ordered: 100,
   received: 25,
@@ -302,3 +303,29 @@ test.each([true, false])(
     );
   },
 );
+
+test("history can submit an absent pack size from the header while open orders require it", async () => {
+  const row = {order: "H-1", line: "04-0053", name: "Holder", sku: "04-0053",
+    quantity: "1", pack: "", status: "delivered", source_file: "history.csv", source_sheet: "", source_row: 2};
+  api.mockImplementation(async (_actor, path) => {
+    if (path.endsWith("/preview")) return {rows: [row], assignments: [], tables: [], digest: "hash", space_review: {duplicate: false, matches: []}};
+    if (path.endsWith("/import")) return {created: 1};
+    return {...results, order_scope_id: "shelf"};
+  });
+  render(<SupplierOrders accountId="actor" world="org" initialSpace="shelf"
+    spaces={[{inventory_id: "i", space_id: "shelf", name: "Haas", can_edit: true}]}/>);
+  fireEvent.change(await screen.findByLabelText("Order file"), {target: {files: [new File(["Order Number,SKU,Product Name,Qty\nH-1,04-0053,Holder,1"], "history.csv")]}});
+  const pack = await screen.findByLabelText("Units per pack", {exact: true}) as HTMLInputElement;
+  const action = screen.getByRole("button", {name: "Import order"}) as HTMLButtonElement;
+  expect(action.form).toBe(pack.form);
+  expect(action.compareDocumentPosition(pack) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(pack.required).toBe(false);
+  fireEvent.change(screen.getByLabelText("Order status"), {target: {value: "open"}});
+  expect(pack.validity.valueMissing).toBe(true);
+  fireEvent.change(screen.getByLabelText("Order status"), {target: {value: "history"}});
+  fireEvent.change(screen.getByLabelText("Supplier", {exact: true}), {target: {value: "Haas"}});
+  fireEvent.click(action);
+  await screen.findByText("Imported 1 order line.");
+  const body = api.mock.calls.find(call => call[1].endsWith("/import"))![2].body;
+  expect(JSON.parse(body.get("rows"))[0]).toMatchObject({quantity: "1", pack: ""});
+});

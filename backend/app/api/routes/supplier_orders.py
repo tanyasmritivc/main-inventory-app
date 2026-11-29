@@ -105,7 +105,7 @@ def confirm(
         org,
         "import",
         {
-            "rows": orders.reviewed(selected, source),
+            "rows": orders.reviewed(selected, source, historical=historical),
             "space_id": str(space_id) if space_id else None,
             "historical": historical,
             "supplier": supplier,

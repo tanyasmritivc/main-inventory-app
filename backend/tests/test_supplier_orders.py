@@ -40,6 +40,26 @@ def test_reviewed_units_and_identity():
         orders.reviewed([line, line], source)
 
 
+def test_missing_history_values_stay_unknown_but_supplied_and_receivable_values_are_required():
+    source = orders.preview(b"Order Number,SKU,Product Name,Qty\nH-1,A,Tap,1\nH-1,B,Collet,\n", "history.csv")
+    first, second = orders.reviewed(source["rows"], source, historical=True)
+    assert (first["quantity"], first["pack"]) == (1, None)
+    assert (second["quantity"], second["pack"]) == (None, None)
+    assert first["original"]["cells"] == ["H-1", "A", "Tap", "1"]
+    for historical, changes in [(False, {}), (True, {"quantity": ""}), (True, {"pack": "0"})]:
+        with pytest.raises(HTTPException):
+            orders.reviewed([{**source["rows"][0], **changes}], source, historical=historical)
+
+
+def test_historical_supplier_status_keeps_source_spelling():
+    source = orders.preview(b"Order Number,SKU,Product Name,Qty,Pack Size,Status\nH-1,A,Tap,2,3,Awaiting Inspection\n", "history.csv")
+    assert orders.reviewed(source["rows"], source, historical=True)[0]["status"] == "Awaiting Inspection"
+    with pytest.raises(HTTPException):
+        orders.reviewed(source["rows"], source)
+    with pytest.raises(HTTPException):
+        orders.reviewed([{**source["rows"][0], "status": "Other"}], source, historical=True)
+
+
 @pytest.mark.parametrize(
     "name,data",
     [
@@ -279,6 +299,7 @@ def db():
             / "supabase/migrations/20261125_space_supplier_orders.sql"
         ).read_text()
     )
+    sql((Path(__file__).resolve().parents[1] / "supabase/migrations/20261128_optional_history_quantities.sql").read_text())
     return sql
 
 
@@ -316,6 +337,21 @@ def test_database_receiving_retries_isolation_and_cad(db):
     }
     assert rpc("import", payload)["created"] == 1
     assert rpc("import", payload)["duplicate"]
+    history = orders.preview(b"Order Number,SKU,Product Name,Qty\nH-1,H-A,Historical tap,1\n", "history.csv")
+    incomplete = {**payload, **history, "historical": True,
+                  "rows": orders.reviewed(history["rows"], history, historical=True)}
+    rpc("import", {**incomplete, "historical": False}, ok=False)
+    assert rpc("import", incomplete)["created"] == 1
+    assert rpc("import", incomplete)["duplicate"]
+    status_only = {**incomplete, "digest": "status-only", "rows": [{**incomplete["rows"][0], "line": "S2", "pack": 1, "status": "Partially Delivered"}]}
+    assert rpc("import", status_only)["created"] == 1
+    status_line = next(l for l in rpc("search", {"query": "Historical tap"})["order_lines"] if l["line_key"] == "S2")
+    rpc("receipt", {"line_id": status_line["id"], "request_id": str(uuid4()), "action": "cancel", "quantity": 1}, ok=False)
+    entry = next(l for l in rpc("search", {"query": "Historical tap"})["order_lines"] if l["line_key"] == "H-A")
+    assert entry["purchase_quantity"] == 1 and entry["units_per_pack"] is None
+    assert entry["ordered"] is None and entry["outstanding"] is None
+    rpc("receipt", {"line_id": entry["id"], "request_id": str(uuid4()), "action": "cancel", "quantity": 1}, ok=False)
+
     rpc("import", {**payload, "supplier": "Unrelated supplier"}, ok=False)
     assert rpc("import", {**payload, "digest": "alternate-document"})["created"] == 0
     rpc(

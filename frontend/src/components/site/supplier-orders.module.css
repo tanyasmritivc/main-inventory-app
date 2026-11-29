@@ -189,3 +189,34 @@
     gap: 8px;
   }
 }
+
+/* Keep the action and close control outside the only scrolling area. */
+.dialog[data-slot="dialog-content"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+.importHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 16px 48px 16px 24px;
+  border-bottom: 1px solid var(--app-border);
+}
+.importActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.importActions:empty { display: none; }
+.importBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 24px 24px;
+}
+.importBody > * { flex-shrink: 0; }

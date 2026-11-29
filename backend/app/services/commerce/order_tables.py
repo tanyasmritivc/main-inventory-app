@@ -218,6 +218,9 @@ def check_mapping(t, header, mapping):
     return row["cells"] if row else []
 
 
+ORDER_STATUSES = {"unknown", "ordered", "shipped", "delivered", "cancelled", "returned"}
+
+
 def map_rows(t, header, mapping):
     check_mapping(t, header, mapping)
     result = []
@@ -233,7 +236,8 @@ def map_rows(t, header, mapping):
             )
             for k in FIELDS
         }
-        values["status"] = values["status"].lower() or "unknown"
+        status = values["status"] or "unknown"
+        values["status"] = status.lower() if status.lower() in ORDER_STATUSES else status
         values["line"] = values["line"] or values["sku"]
         result.append(
             {
