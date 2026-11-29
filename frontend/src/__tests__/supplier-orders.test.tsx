@@ -170,11 +170,9 @@ test("stock and order balances stay distinct and read-only members cannot receiv
   await waitFor(() =>
     expect(screen.getByText(/65 recorded in Fasteners/)).toBeTruthy(),
   );
-  expect(
-    screen.getByText(
-      /100 ordered · 25 received or reconciled · 0 cancelled · 75 outstanding/,
-    ),
-  ).toBeTruthy();
+  for (const balance of ["100 ordered", "25 received or reconciled · 0 cancelled", "75 outstanding"]) {
+    expect(screen.getByText(balance)).toBeTruthy();
+  }
   expect(screen.queryByRole("button", { name: "Import orders" })).toBeNull();
   expect(screen.queryByLabelText("Record an action")).toBeNull();
 });
@@ -328,4 +326,26 @@ test("history can submit an absent pack size from the header while open orders r
   await screen.findByText("Imported 1 order line.");
   const body = api.mock.calls.find(call => call[1].endsWith("/import"))![2].body;
   expect(JSON.parse(body.get("rows"))[0]).toMatchObject({quantity: "1", pack: ""});
+});
+
+test("an expanded order keeps the exact source columns, empty cells, receipts and file actions", async () => {
+  const order = { ...line, source_file: "orders.xlsx", order_space_name: "Haas",
+    recent_receipts: [{created_at: "2026-03-17T12:00:00Z", quantity: 2, action: "already_counted", space_name: "Shelf"}] };
+  api.mockImplementation(async (_actor, path) => path.endsWith("/fields")
+    ? {file: "orders.xlsx", sheet: "Orders", row: 66, original: {
+        headers: ["SKU", "Qty", "Qty", "", "Notes"], cells: ["05-0004", "0", "", "extra", "Line one\nLine two", "last value"]}}
+    : {...results, order_lines: [order]});
+  renderPage();
+  const summary = (await screen.findByText("Source and receipts")).closest("summary")!;
+  for (const detail of ["M4 screws", "SKU SKU", "Order 123", "Haas", "goBILDA", "100 ordered", "25 received or reconciled", "0 cancelled", "75 outstanding"]) {
+    expect(summary.textContent).toContain(detail);
+  }
+  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole("button", {name: "View original columns"}));
+  await screen.findByText("orders.xlsx Orders · Row 66");
+  const columns = screen.getByText("1. SKU").closest("dl")!;
+  expect(Array.from(columns.querySelectorAll("dt"), cell => cell.textContent)).toEqual(["1. SKU", "2. Qty", "3. Qty", "4. (unnamed)", "5. Notes", "6. (unnamed)"]);
+  expect(Array.from(columns.querySelectorAll("dd"), cell => cell.textContent)).toEqual(["05-0004", "0", "Empty", "extra", "Line one\nLine two", "last value"]);
+  expect(screen.getByRole("button", {name: "Download original file"})).toBeTruthy();
+  expect(screen.getByText(/2 already counted Shelf/)).toBeTruthy();
 });

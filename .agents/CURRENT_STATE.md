@@ -1,3 +1,7 @@
+## November 28 · Compact web order lines
+
+The web Orders page displays order lines as expandable rows. Original spreadsheet columns retain their positions and raw values in a responsive grid. WebKit checks covered 320, 375, 590 and 900 pixel widths, and the supplier order tests verified receipt actions, permissions and source values. The self-hosted web release is active.
+
 ## November 28 · Order import review
 
 Production keeps the submit action in the order dialog header. Historical rows can preserve absent quantities and pack sizes and retain supplier-specific statuses from the mapped source. Rows with unknown units or a supplier-specific status cannot change receipts or stock. The 380-row Haas workbook passed a rolled-back local database import and duplicate retry. WebKit checked the header action at 500 rows.

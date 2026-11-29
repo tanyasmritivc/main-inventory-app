@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { Upload, FileSpreadsheet, PackageOpen } from "lucide-react";
+import { ChevronRight, Download, Upload, FileSpreadsheet, PackageOpen } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -460,10 +460,12 @@ function OriginalFields({
   accountId,
   path,
   line,
+  onDownload,
 }: {
   accountId: string;
   path: string;
   line: string;
+  onDownload: () => void;
 }) {
   type Source = {
     file: string;
@@ -488,8 +490,15 @@ function OriginalFields({
     }
   }
   return (
-    <div>
-      <button onClick={() => void load()}>View original columns</button>
+    <div className={styles.original}>
+      <div className={styles.sourceActions}>
+        <button className={styles.sourceAction} onClick={() => void load()}>
+          <FileSpreadsheet size={15} aria-hidden="true" /> View original columns
+        </button>
+        <button className={styles.sourceAction} onClick={onDownload}>
+          <Download size={15} aria-hidden="true" /> Download original file
+        </button>
+      </div>
       {error && <p role="alert">{error}</p>}
       {source && (
         <>
@@ -497,7 +506,7 @@ function OriginalFields({
             {source.file} {source.sheet} · Row {source.row}
           </p>
           {source.original ? (
-            <dl>
+            <dl className={styles.columns}>
               {Array.from(
                 {
                   length: Math.max(
@@ -948,58 +957,59 @@ export function SupplierOrders({
               </p>
             </div>
           )}
-          {data.order_lines.map((l) => (
-            <article key={l.id} className={styles.panel}>
-              <h3>{l.name}</h3>
-              <p>
-                {l.order_space_name && <>{l.order_space_name} · </>}
-                {l.supplier} · Order {l.order_number} · {l.sku || l.line_key}
-              </p>
-              <p>
-                {l.ordered !== null ? `${l.ordered} ordered` : l.purchase_quantity != null ? `${l.purchase_quantity} purchased · pack size unknown` : "Ordered units unknown"} · {l.received} received or reconciled ·{" "}
-                {l.cancelled} cancelled ·{" "}
-                {l.outstanding === null
-                  ? "History only"
-                  : l.outstanding + " outstanding"}
-              </p>
-              <details>
-                <summary>Source and receipts</summary>
-                <p>
-                  Supplier status {l.source_status} · {l.source_file} · Line{" "}
-                  {l.line_key}
-                </p>
-                {data.can_manage && (
-                  <>
+          {data.order_lines.length > 0 && <div className={styles.orderList}>
+            {data.order_lines.map((l) => (
+              <details key={l.id} className={styles.orderLine}>
+                <summary className={styles.lineSummary}>
+                  <span className={styles.part}>
+                    <strong>{l.name}</strong>
+                    <span>{l.sku ? `SKU ${l.sku}` : `Line ${l.line_key}`} · Order {l.order_number}</span>
+                    <span>{[l.order_space_name, l.supplier].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className={styles.quantities}>
+                    <span>{l.ordered !== null ? `${l.ordered} ordered` : l.purchase_quantity != null ? `${l.purchase_quantity} purchased · pack size unknown` : "Ordered units unknown"}</span>
+                    <span>{l.received} received or reconciled · {l.cancelled} cancelled</span>
+                  </span>
+                  <span className={styles.lineState}>
+                    <strong>{l.outstanding === null ? "History only" : `${l.outstanding} outstanding`}</strong>
+                    <span className={styles.disclosure}><ChevronRight size={14} aria-hidden="true" />Source and receipts</span>
+                  </span>
+                </summary>
+                <div className={styles.lineDetails}>
+                  <dl className={styles.sourceFacts}>
+                    <div><dt>Supplier status</dt><dd>{l.source_status}</dd></div>
+                    <div><dt>Source file</dt><dd>{l.source_file}</dd></div>
+                    <div><dt>Line</dt><dd>{l.line_key}</dd></div>
+                  </dl>
+                  {data.can_manage && (
                     <OriginalFields
                       accountId={accountId}
                       path={path}
                       line={l.id}
-                    />
-                    <button onClick={() => void download(l)}>
-                      Download original file
-                    </button>
-                  </>
-                )}
-                {l.recent_receipts.map((r, n) => (
-                  <p key={n}>
-                    {new Date(r.created_at).toLocaleDateString()} · {r.quantity}{" "}
-                    {r.action.replace("_", " ")} {r.space_name}
-                  </p>
-                ))}
-                {data.can_manage &&
-                  ["unknown", "ordered", "shipped", "delivered"].includes(l.source_status) &&
-                  l.ordered !== null && l.ordered > l.cancelled + l.received && (
-                    <Receive
-                      accountId={accountId}
-                      path={path}
-                      spaces={spaces}
-                      line={l}
-                      saved={saved}
+                      onDownload={() => void download(l)}
                     />
                   )}
+                  {l.recent_receipts.map((r, n) => (
+                    <p key={n}>
+                      {new Date(r.created_at).toLocaleDateString()} · {r.quantity}{" "}
+                      {r.action.replace("_", " ")} {r.space_name}
+                    </p>
+                  ))}
+                  {data.can_manage &&
+                    ["unknown", "ordered", "shipped", "delivered"].includes(l.source_status) &&
+                    l.ordered !== null && l.ordered > l.cancelled + l.received && (
+                      <Receive
+                        accountId={accountId}
+                        path={path}
+                        spaces={spaces}
+                        line={l}
+                        saved={saved}
+                      />
+                    )}
+                </div>
               </details>
-            </article>
-          ))}
+            ))}
+          </div>}
           <div>
             {offset > 0 && (
               <button onClick={() => setOffset((v) => v - 50)}>Previous</button>
