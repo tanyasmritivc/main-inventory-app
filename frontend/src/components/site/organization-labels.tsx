@@ -2,7 +2,7 @@
 
 import { LabelPrintSettings } from "./label-print-settings";
 import type { LabelPaper } from "@/lib/item-label";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Printer, Search, X } from "lucide-react";
 import { accountRequest } from "@/lib/account-request";
 import { itemDisplayName, type InventoryItem } from "@/lib/api";
@@ -33,18 +33,18 @@ export function OrganizationLabels({ world, account, groups, initialSpace }: {
     window.addEventListener("focus", load);
     return () => {controller.abort(); window.removeEventListener("focus", load);};
   }, [account, prefPath]);
-  return <section className={`product-page label-studio-page ${styles.page}`}>
-    <PageHeader className="product-page-header"><h1>Print labels</h1></PageHeader>
-    <p className={styles.intro}>Choose a Space and the items to label. Print opens your device’s printer dialog.</p>
-    <label className={styles.space}>Space<select className="product-input" value={spaceId} onChange={e => setSpace(e.target.value)}>
+  const spaceControl = <label className={styles.space}>Space<select className="product-input" value={spaceId} onChange={e => setSpace(e.target.value)}>
       <option value="">Choose a Space</option>
       {spaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-    </select></label>
-    {space && <SpaceLabels key={space.id} account={account} space={space} preferred={preferred} />}
+    </select></label>;
+  return <section className={`product-page label-studio-page ${styles.page}`}>
+    <PageHeader className="product-page-header"><h1>Print labels</h1></PageHeader>
+    <p className={styles.intro}>Select your items, then choose a printer in the print dialog.</p>
+    {space ? <SpaceLabels key={space.id} account={account} space={space} preferred={preferred} spaceControl={spaceControl} /> : spaceControl}
   </section>;
 }
 
-function SpaceLabels({ account, space, preferred }: { account: string; space: {id: string; name: string; inventory: string}; preferred: string }) {
+function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl: ReactNode; account: string; space: {id: string; name: string; inventory: string}; preferred: string }) {
   const [paper, setPaper] = useState<LabelPaper | null>("auto");
   const active = useRef(false);
   useEffect(() => {active.current=true; return () => {active.current=false;};}, []);
@@ -90,10 +90,10 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
     finally { setPrinting(false); }
   }
   return <>
+    <div className={styles.settings}><LabelPrintSettings spaceControl={spaceControl} onChange={setPaper} /></div>
     {error && <p role="alert">{error} <button onClick={() => reload(v => v+1)}>Reload</button></p>}
     {!items && !error && <p role="status">Loading items…</p>}
     {items && (items.length === 0 ? <p>This Space has no items to label.</p> : <>
-      <div className={styles.settings}><LabelPrintSettings onChange={setPaper} /></div>
       {preferred && <p className={styles.printer}>Team printer · {preferred}</p>}
       <div className={`space-label-print-bar ${styles.toolbar}`} role="group" aria-label="Label selection and printing">
         <div className={styles.search}>

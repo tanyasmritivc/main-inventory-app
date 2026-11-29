@@ -1,18 +1,35 @@
 .page.page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px 20px;
   align-content: start;
 }
 .page > * { grid-column: 1 / -1; min-width: 0; }
 .page .intro, .page .printer { margin: 0; color: var(--app-muted); }
-.page .intro { margin-bottom: 8px; }
-.page .space { grid-column: 1; display: grid; align-content: start; gap: 4px; }
-.page .settings { grid-column: 2; }
-.settings fieldset { border: 0; margin: 0; padding: 0; }
-.settings legend { padding: 0; font-size: .8125rem; font-weight: 600; }
+.page .intro { margin-bottom: 4px; }
+.page .space, .settings fieldset > label {
+  display: grid; align-content: start; gap: 4px;
+  color: var(--app-muted); font-size: .8125rem; line-height: 1.4;
+}
+.settings { container-type: inline-size; }
+.settings fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 6px 16px;
+  min-width: 0; margin: 0; padding: 10px 14px 12px;
+  border: 1px solid var(--app-border); border-radius: 10px;
+}
+.settings legend { padding: 0 5px; font-size: .8125rem; font-weight: 600; }
+.settings select { width: 100%; min-width: 0; margin: 0; color: var(--app-text); }
+.settings fieldset > div { grid-column: 1 / -1; }
 .settings small, .printer { font-size: .78rem; line-height: 1.4; }
-.settings small { color: var(--app-muted); }
+.settings fieldset > small { grid-column: 2; margin: 0; color: var(--app-muted); }
+.settings fieldset > div + small { grid-column: 1 / -1; }
+@container (max-width: 540px) {
+  .settings fieldset { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .settings fieldset > small { grid-column: 1; }
+}
 .page .toolbar {
   gap: 6px 12px;
   padding-block: 8px;
@@ -46,7 +63,6 @@
 .page .noMatches { padding: 12px 0; }
 @media (max-width: 700px) {
   .page.page { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .page .settings { grid-column: 1; }
   .search { flex-basis: 100%; }
   .item { grid-template-columns: 16px minmax(0, 1fr); gap: 1px 10px; }
   .description { grid-column: 2; }

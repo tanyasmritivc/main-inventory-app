@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { LabelPaper } from "@/lib/item-label";
 
 const formats = [
@@ -11,7 +11,7 @@ const formats = [
   { id: "custom", name: "Custom label size" },
 ];
 
-export function LabelPrintSettings({ onChange }: { onChange: (paper: LabelPaper | null) => void }) {
+export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: ReactNode; onChange: (paper: LabelPaper | null) => void }) {
   const [choice, choose] = useState("auto");
   const [unit, setUnit] = useState("mm");
   const [width, setWidth] = useState("50");
@@ -29,6 +29,7 @@ export function LabelPrintSettings({ onChange }: { onChange: (paper: LabelPaper 
     setUnit(next); setWidth(w); setHeight(h); report(choice, w, h, next);
   }
   return <fieldset className="label-print-settings"><legend>Print settings</legend>
+    {spaceControl}
     <label>Paper or label size<select className="product-input" value={choice} onChange={e => {
       choose(e.target.value); report(e.target.value, width, height, unit);
     }}>{formats.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>

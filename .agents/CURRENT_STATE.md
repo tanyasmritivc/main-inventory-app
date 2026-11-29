@@ -1,3 +1,7 @@
+## November 28 · Print labels setup layout
+
+The organization label picker groups Space and paper size under one Print settings legend. The dropdowns align on desktop and stack on narrow screens. WebKit checked their actual positions and the sticky search and print toolbar with 380 rows.
+
 ## November 28 · Searchable organization label picker
 
 The web Print labels page now groups Space and paper settings above a sticky search and print toolbar. Item names and part numbers are searchable together. Selections span all search results in the current Space, and printing still rechecks the selected records. WebKit verified the compact layout at desktop and narrow widths with a 380-row fixture.
