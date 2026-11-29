@@ -1,3 +1,7 @@
+## November 28 — Printed item QR lookup
+
+The production API recognizes printed FindEZ inventory links before validating product barcode length. The home camera and Space lookup use the existing scoped item lookup. The pictured 116-character code passed both live request models. Focused route, authorization and barcode tests passed. Physical rescanning on the user’s phone remains unverified.
+
 ## November 16 — Space-scoped World daily challenges
 
 Migration 089 replaces only findez_world_daily: existing Space role checks,

@@ -68,3 +68,29 @@ def test_public_product_uses_later_provider_after_miss():
         result = asyncio.run(lookup_barcode_product('012345678905', 'actor'))
         assert result.name == 'Sample product'
         assert result.found_in_inventory is False
+
+
+@pytest.mark.parametrize('query', [
+    f'item={ITEM}',
+    f'item={ITEM}&inventory=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    f'inventory=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&item={ITEM}',
+])
+def test_printed_label_enters_both_camera_lookups_as_item_id(query):
+    from app.api.routes.world_chat import BarcodeDraft
+    from app.schemas.inventory import BarcodeLookupRequest
+    for model in (BarcodeDraft, BarcodeLookupRequest):
+        assert model(barcode=f'https://findez.ai/inventory?{query}').barcode == ITEM
+        assert model(barcode='0012345678905').barcode == '0012345678905'
+
+
+def test_only_item_labels_can_exceed_product_barcode_limit():
+    from pydantic import ValidationError
+    from app.api.routes.world_chat import BarcodeDraft
+    from app.schemas.inventory import BarcodeLookupRequest
+    for model in (BarcodeDraft, BarcodeLookupRequest):
+        with pytest.raises(ValidationError):
+            model(barcode='1' * 101)
+        with pytest.raises(ValidationError):
+            model(barcode=f'https://example.com/inventory?item={ITEM}&inventory={ITEM}')
+        with pytest.raises(HTTPException):
+            model(barcode=f'https://findez.ai/inventory?item=invalid&item={ITEM}')

@@ -268,3 +268,16 @@ def test_quiet_scan_sends_keepalive_then_one_draft_without_restarting(transport)
     scan.assert_awaited_once()
     draft.assert_called_once()
     assert '"type": "done"' in response.text
+
+
+def test_camera_tap_resolves_a_printed_label_without_creating_a_draft(transport):
+    item, inventory = str(uuid4()), str(uuid4())
+    label = f'https://findez.ai/inventory?item={item}&inventory={inventory}'
+    result = {'found_in_inventory': True, 'existing_item': {'item_id': item, 'name': 'PN-F251'}}
+    with patch('app.services.camera_barcode.resolve_internal_item', return_value=result) as lookup, \
+         patch('app.api.routes.items.lookup_barcode_product', new_callable=AsyncMock) as catalog:
+        response = transport.client.post(f'/worlds/{WORLD}/captures/barcode', json={'barcode': label})
+    assert response.status_code == 200 and response.json() == result
+    lookup.assert_called_once_with(ACTOR, WORLD, item)
+    catalog.assert_not_awaited()
+    transport.prepare.assert_not_called()

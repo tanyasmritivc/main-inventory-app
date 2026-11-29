@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from app.core.limiter import limiter
+from app.schemas.inventory import BarcodeLookupRequest
 from app.core.auth import AuthenticatedUser, get_current_user
 from app.services import world_chat as world
 from app.services import chat_sources
@@ -425,8 +426,7 @@ async def spreadsheet_draft(request: Request, world_id: str, file: UploadFile = 
                                'Extract the items from this spreadsheet and help me choose where to save them.')
 
 
-class BarcodeDraft(BaseModel):
-    barcode: str = Field(min_length=1, max_length=100)
+class BarcodeDraft(BarcodeLookupRequest):
     conversation_id: UUID | None = None
 
 

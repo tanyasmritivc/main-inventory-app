@@ -1,6 +1,6 @@
 """Resolve FindEZ labels privately before any public product lookup."""
 from uuid import UUID
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from fastapi import HTTPException
 
 
@@ -10,7 +10,19 @@ def internal_item_id(code):
         return str(UUID(value))
     except ValueError:
         pass
-    parsed = urlparse(value)
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return None
+    if (parsed.scheme == 'https' and parsed.netloc.lower() in ('findez.ai', 'www.findez.ai')
+            and parsed.path.rstrip('/') == '/inventory'):
+        ids = parse_qs(parsed.query, keep_blank_values=True).get('item', [])
+        if len(ids) == 1:
+            try:
+                return str(UUID(ids[0]))
+            except ValueError:
+                pass
+        raise HTTPException(422, 'This FindEZ label is missing a valid item ID.')
     if parsed.scheme == 'findez' or parsed.hostname in ('findez.ai', 'www.findez.ai'):
         parts = ([parsed.netloc] if parsed.scheme == 'findez' else []) + parsed.path.strip('/').split('/')
         if parts and parts[0] in ('item', 'items'):

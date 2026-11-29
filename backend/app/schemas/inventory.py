@@ -2,7 +2,9 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.services.camera_barcode import internal_item_id
 
 
 class AddItemRequest(BaseModel):
@@ -51,7 +53,16 @@ class ProcessBarcodeResponse(BaseModel):
 
 
 class BarcodeLookupRequest(BaseModel):
-    barcode: str = Field(max_length=100)
+    barcode: str = Field(min_length=1, max_length=100)
+
+    @field_validator('barcode', mode='before')
+    @classmethod
+    def normalize_item_label(cls, value):
+        # Printed links can exceed the product barcode limit. Only their item
+        # ID is needed by the existing permission-checked lookup.
+        if isinstance(value, str) and len(value) <= 2048:
+            return internal_item_id(value) or value
+        return value
 
 
 class BarcodeLookupResponse(BaseModel):
