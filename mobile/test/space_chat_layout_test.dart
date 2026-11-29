@@ -17,7 +17,7 @@ void main() {
   Future<void> openSpace(WidgetTester tester, {bool viewer = false}) async {
     fixture.respond = (request) {
       if (request.path.endsWith('/review-items')) {
-        expect(request.path, '/inventories/inv/review-items');
+        expectSync(request.path, '/inventories/inv/review-items');
         return {
           'items': [
             for (final name in ['Garage', 'Basement'])
@@ -26,7 +26,7 @@ void main() {
         };
       }
       if (request.path.endsWith('/orders')) {
-        expect(request.queryParameters['space_id'], 'garage');
+        expectSync(request.queryParameters['space_id'], 'garage');
         return {
           'order_scope_id': 'garage',
           'can_manage': true,
