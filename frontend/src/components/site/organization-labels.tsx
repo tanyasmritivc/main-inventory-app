@@ -2,12 +2,14 @@
 
 import { LabelPrintSettings } from "./label-print-settings";
 import type { LabelPaper } from "@/lib/item-label";
-import { useEffect, useRef, useState } from "react";
-import { Printer } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Printer, Search, X } from "lucide-react";
 import { accountRequest } from "@/lib/account-request";
 import { itemDisplayName, type InventoryItem } from "@/lib/api";
 import { printLabels } from "@/lib/item-label";
 import { PageHeader } from "./app-theme-ui";
+
+import styles from "./organization-labels.module.css";
 
 type Group = { inventory_id: string; spaces?: { id: string; name: string }[] };
 type PrinterPreference = { printer: { name: string } | null };
@@ -31,10 +33,10 @@ export function OrganizationLabels({ world, account, groups, initialSpace }: {
     window.addEventListener("focus", load);
     return () => {controller.abort(); window.removeEventListener("focus", load);};
   }, [account, prefPath]);
-  return <section className="product-page label-studio-page">
+  return <section className={`product-page label-studio-page ${styles.page}`}>
     <PageHeader className="product-page-header"><h1>Print labels</h1></PageHeader>
-    <p>Choose a Space and the items to label. Print opens your device’s printer dialog.</p>
-    <label>Space<select className="product-input" value={spaceId} onChange={e => setSpace(e.target.value)}>
+    <p className={styles.intro}>Choose a Space and the items to label. Print opens your device’s printer dialog.</p>
+    <label className={styles.space}>Space<select className="product-input" value={spaceId} onChange={e => setSpace(e.target.value)}>
       <option value="">Choose a Space</option>
       {spaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
     </select></label>
@@ -60,6 +62,19 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
       .catch(() => { if(!controller.signal.aborted) setError("Could not load this Space."); });
     return () => controller.abort();
   }, [account, path, space.id, revision]);
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  const index = useMemo(() => items?.map(item => ({
+    item,
+    text: [item.name, item.part_number, item.category, item.subcategory, item.brand, item.barcode, item.location, ...(item.tags ?? [])]
+      .filter(Boolean).join(" ").toLowerCase(),
+    part: (item.part_number ?? "").toLowerCase().replace(/[^a-z0-9]/g, ""),
+  })) ?? [], [items]);
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = index.filter(({ text, part }) => words.every(word => {
+    const compact = word.replace(/[^a-z0-9]/g, "");
+    return text.includes(word) || (compact.length > 0 && part.includes(compact));
+  }));
   async function print() {
     setPrinting(true); setError("");
     try {
@@ -78,10 +93,18 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
     {error && <p role="alert">{error} <button onClick={() => reload(v => v+1)}>Reload</button></p>}
     {!items && !error && <p role="status">Loading items…</p>}
     {items && (items.length === 0 ? <p>This Space has no items to label.</p> : <>
-      {preferred && <p>Team printer · {preferred}</p>}
-      <LabelPrintSettings onChange={setPaper} />
-      <div className="space-label-print-bar" role="group" aria-label="Label selection and printing">
-        <span aria-live="polite">{selection.size} of {items.length} selected</span>
+      <div className={styles.settings}><LabelPrintSettings onChange={setPaper} /></div>
+      {preferred && <p className={styles.printer}>Team printer · {preferred}</p>}
+      <div className={`space-label-print-bar ${styles.toolbar}`} role="group" aria-label="Label selection and printing">
+        <div className={styles.search}>
+          <Search size={16} aria-hidden="true" />
+          <input ref={search} type="search" aria-label="Search items in this Space"
+            placeholder="Search by name or part number" value={query} onChange={e => setQuery(e.target.value)} />
+          {query && <button type="button" aria-label="Clear search" onClick={() => {
+            setQuery(""); search.current?.focus();
+          }}><X size={15} aria-hidden="true" /></button>}
+        </div>
+        <span className={styles.count} aria-live="polite">{words.length > 0 && `${matches.length} found · `}{selection.size} of {items.length} selected</span>
         <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
           {selection.size === items.length ? "Clear selection" : "Select entire Space"}
         </button>
@@ -89,9 +112,12 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
           <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
         </button>
       </div>
-      <div className="label-picker">{items.map(i => <label key={i.item_id} className="label-item-choice"><input type="checkbox" checked={selection.has(i.item_id)} onChange={e => {
+      {words.length > 0 && matches.length === 0 && <p className={styles.noMatches}>No items match your search.</p>}
+      <div className={styles.items}>{matches.map(({item: i}) => <label key={i.item_id} className={styles.item}><input type="checkbox" checked={selection.has(i.item_id)} onChange={e => {
         const next = new Set(selection); if(e.target.checked) next.add(i.item_id); else next.delete(i.item_id); select(next);
-      }}/>{itemDisplayName(i)} {i.part_number && <small>{i.part_number}</small>}</label>)}</div>
+      }}/><span className={styles.identity}>{itemDisplayName(i)}</span>
+        {i.part_number?.trim() && i.name && i.name !== itemDisplayName(i) && <span className={styles.description}>{i.name}</span>}
+      </label>)}</div>
     </>)}
   </>;
 }

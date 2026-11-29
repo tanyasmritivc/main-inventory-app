@@ -1,3 +1,7 @@
+## November 28 · Searchable organization label picker
+
+The web Print labels page now groups Space and paper settings above a sticky search and print toolbar. Item names and part numbers are searchable together. Selections span all search results in the current Space, and printing still rechecks the selected records. WebKit verified the compact layout at desktop and narrow widths with a 380-row fixture.
+
 ## November 28 · Compact web order lines
 
 The web Orders page displays order lines as expandable rows. Original spreadsheet columns retain their positions and raw values in a responsive grid. WebKit checks covered 320, 375, 590 and 900 pixel widths, and the supplier order tests verified receipt actions, permissions and source values. The self-hosted web release is active.

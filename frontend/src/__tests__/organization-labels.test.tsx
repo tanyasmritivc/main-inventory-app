@@ -38,3 +38,28 @@ test("items moved before print are excluded and require a fresh selection",async
  await screen.findByRole("alert");
  expect(printLabels).not.toHaveBeenCalled();
 });
+
+test("search keeps checked items across queries and selects the entire Space when filtered", async () => {
+ const rows = [
+   {...items[0], name:"Carbide end mill", part_number:"09-0368"},
+   {...items[1], name:"Rubber mallet", part_number:"93-4574"},
+   {...items[2], name:"Outside part"}
+ ];
+ api.mockImplementation(async (_, path) => path.endsWith("label-printer") ? {printer:null} : {items:rows});
+ render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
+ const search = await screen.findByRole("searchbox", {name:"Search items in this Space"});
+ fireEvent.change(search,{target:{value:"090368 MILL"}});
+ expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+ fireEvent.click(screen.getByRole("checkbox",{name:/09-0368.*Carbide end mill/}));
+ fireEvent.change(search,{target:{value:"no match"}});
+ expect(screen.getByText("No items match your search.")).toBeTruthy();
+ expect(screen.getByText("0 found · 1 of 2 selected")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(1));
+ expect((printLabels as jest.Mock).mock.calls[0][0].map((l:{title:string}) => l.title)).toEqual(["09-0368"]);
+ fireEvent.click(screen.getByRole("button",{name:"Select entire Space"}));
+ fireEvent.click(screen.getByRole("button",{name:"Clear search"}));
+ expect(screen.getAllByRole("checkbox").every(c => (c as HTMLInputElement).checked)).toBe(true);
+ expect(screen.getByText("2 of 2 selected")).toBeTruthy();
+ expect(screen.queryByText("Outside part")).toBeNull();
+});

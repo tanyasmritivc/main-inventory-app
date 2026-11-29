@@ -1,0 +1,53 @@
+.page.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 20px;
+  align-content: start;
+}
+.page > * { grid-column: 1 / -1; min-width: 0; }
+.page .intro, .page .printer { margin: 0; color: var(--app-muted); }
+.page .intro { margin-bottom: 8px; }
+.page .space { grid-column: 1; display: grid; align-content: start; gap: 4px; }
+.page .settings { grid-column: 2; }
+.settings fieldset { border: 0; margin: 0; padding: 0; }
+.settings legend { padding: 0; font-size: .8125rem; font-weight: 600; }
+.settings small, .printer { font-size: .78rem; line-height: 1.4; }
+.settings small { color: var(--app-muted); }
+.page .toolbar {
+  gap: 6px 12px;
+  padding-block: 8px;
+  margin: 0;
+}
+.search {
+  display: flex; gap: 8px; align-items: center;
+  flex: 1 1 210px; min-width: 0;
+  padding: 0 10px; border: 1px solid var(--app-border); border-radius: 8px;
+  background: var(--app-surface); color: var(--app-muted);
+}
+.search:focus-within { outline: 2px solid var(--app-text); outline-offset: 1px; }
+.search input {
+  flex: 1; min-width: 0; height: 36px; border: 0; padding: 0;
+  color: var(--app-text); background: transparent; font: inherit; outline: none;
+}
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search button { display: grid; place-items: center; width: 28px; height: 30px; cursor: pointer; }
+.toolbar > .count { color: var(--app-text); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.items { display: grid; align-content: start; }
+.item {
+  display: grid; grid-template-columns: 16px minmax(80px, 15ch) minmax(0, 1fr);
+  align-items: center; gap: 8px 12px; min-height: 36px; padding: 6px 8px;
+  border-bottom: 1px solid var(--app-border); cursor: pointer; font-size: .875rem;
+}
+.item:hover, .item:focus-within { background: var(--app-surface); }
+.item input { width: 15px; height: 15px; }
+.identity, .description { min-width: 0; overflow-wrap: anywhere; }
+.identity:last-child { grid-column: 2 / -1; }
+.description { color: var(--app-muted); font-size: .8125rem; }
+.page .noMatches { padding: 12px 0; }
+@media (max-width: 700px) {
+  .page.page { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .page .settings { grid-column: 1; }
+  .search { flex-basis: 100%; }
+  .item { grid-template-columns: 16px minmax(0, 1fr); gap: 1px 10px; }
+  .description { grid-column: 2; }
+}
