@@ -448,14 +448,15 @@ class _HierarchyPageState extends State<HierarchyPage>
                     await Clipboard.setData(
                       ClipboardData(text: result['invite_url'].toString()),
                     );
-                    if (context.mounted)
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Invitation link copied.'),
                         ),
                       );
+                    }
                   } catch (_) {
-                    if (context.mounted)
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
@@ -463,6 +464,7 @@ class _HierarchyPageState extends State<HierarchyPage>
                           ),
                         ),
                       );
+                    }
                   }
                 },
                 child: const AppText('Copy link'),
@@ -482,7 +484,7 @@ class _HierarchyPageState extends State<HierarchyPage>
                         ),
                       );
                     } catch (_) {
-                      if (source.mounted)
+                      if (source.mounted) {
                         ScaffoldMessenger.of(source).showSnackBar(
                           const SnackBar(
                             content: Text(
@@ -490,6 +492,7 @@ class _HierarchyPageState extends State<HierarchyPage>
                             ),
                           ),
                         );
+                      }
                     }
                   },
                   child: const AppText('Share link'),
