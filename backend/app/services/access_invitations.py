@@ -22,6 +22,20 @@ def invitation_rpc(actor: str, action: str, data: dict | None = None):
             'p_actor': actor, 'p_action': action, 'p_data': data or {},
         }).execute().data
     except APIError as exc:
+        if action == 'create' and data and data.get('scope') == 'organization':
+            if exc.code == '23505':
+                message = ('This person already belongs to the organization.'
+                           if exc.message == 'This person is already a member.'
+                           else 'A pending invitation already exists for this email. Check Pending invitations.')
+                raise HTTPException(409, message) from None
+            if exc.code == '23514':
+                if exc.message == 'Too many invitations. Try again later.':
+                    raise HTTPException(429, 'Invitation limit reached. Try again in an hour.') from None
+                # Only compare against the signed-in sender's verified identity.
+                # Another member's address may be unknown to FindEZ until signup.
+                sender = get_supabase_raw().auth.admin.get_user_by_id(actor).user
+                if sender and sender.email and sender.email.lower() == (data.get('email') or '').strip().lower():
+                    raise HTTPException(409, 'You already belong to this organization. Enter your teammate’s email to invite them.') from None
         errors = {
             '42501': (403, 'Use the invited account with a confirmed email. The sender must still be allowed to grant access.'),
             'P0002': (404, 'This invitation is unavailable. Ask the sender for a new invitation.'),

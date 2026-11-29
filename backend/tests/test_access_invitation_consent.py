@@ -111,6 +111,18 @@ def test_denied_invitation_never_sends_email_or_exposes_database_details(api):
     mail.assert_not_called()
 
 
+def test_owner_inviting_own_address_gets_actionable_feedback(api):
+    client, db, mail = api
+    db.rpc.return_value.execute.side_effect = APIError({
+        'code': '23514', 'message': 'check_violation', 'details': None, 'hint': None,
+    })
+    db.auth.admin.get_user_by_id.return_value.user = SimpleNamespace(email='owner@example.invalid')
+    response = client.post(f'/organizations/{RESOURCE}/members', json={'email': ' Owner@Example.invalid ', 'role': 'admin'})
+    assert response.status_code == 409
+    assert 'Enter your teammate’s email' in response.json()['detail']
+    mail.assert_not_called()
+
+
 def test_notification_history_requires_verified_recipient_and_retains_decisions():
     db = MagicMock()
     db.auth.admin.get_user_by_id.return_value.user = SimpleNamespace(email='RECIPIENT@example.invalid', email_confirmed_at='confirmed')

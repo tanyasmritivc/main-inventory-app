@@ -1,3 +1,7 @@
+## November 29 · Organization invitations
+
+The organization invitation API identifies self-invites, existing members, pending invites and the hourly limit. The service is live. An Admin invitation passed creation, preview and acceptance in a rolled-back database check.
+
 ## November 8 - Crowded scan recovery deployed (PR371)
 
 Runtime `8a6851a4e0c84985167deafbbbb7ce1556956c2f` is live after all five CI gates in run42529356203. Large-photo overview timeouts/unavailable/invalid responses now use the existing smaller-section path within the unchanged budget; original errors remain if recovery produces no candidates. Main chat, regular successful scans, saves, scope, client UI and schema are unchanged. The one-file guarded deployment preserved 147 other Python files; API/database health and anonymous denial passed.
