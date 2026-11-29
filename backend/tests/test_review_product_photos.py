@@ -125,3 +125,18 @@ def test_retail_title_with_extra_wording_keeps_numeric_variants_distinct():
          'images':['https://example.com/towels.jpg']}
     assert sources.retail_match(item,row)['confidence']=='low'
     assert sources.retail_match(item,dict(row,title='Acme soft cotton bath towel 12 pack')) is None
+
+
+def test_invalid_visual_reply_can_fall_through_to_another_photo():
+    from unittest.mock import Mock
+    from app.services.enrichment import worker
+    async def sources_for_item(_):
+        for url in ('first', 'second'):
+            yield {'image_url':url}
+    db=Mock()
+    db.table.return_value.select.return_value.eq.return_value.eq.return_value.execute.return_value.data=[{'user_id':'u'}]
+    db.table.return_value.select.return_value.eq.return_value.execute.return_value.data=[]
+    job={'kind':'image','identity':{},'inventory_id':'i','item_id':'t'}
+    with patch.object(worker,'photo_candidates',sources_for_item),patch.object(worker,'download_photo',return_value=b'x'),patch.object(worker,'depicts_item',side_effect=[ValueError(), True]),patch.object(worker,'store_candidate',new=AsyncMock(return_value=('ready',{},'path'))) as save:
+        assert asyncio.run(worker.process(job,db))[0]=='ready'
+    assert save.await_args.args[3]['image_url']=='second'

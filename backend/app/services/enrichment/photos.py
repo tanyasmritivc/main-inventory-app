@@ -163,7 +163,8 @@ async def photo_candidates(item):
                 continue
             yield candidate(row.get('name'), row['image_url'], source, 'barcode', barcode=barcode, brand=row.get('brand'))
     if outage:
-        raise RuntimeError('Product directory temporarily unavailable')
+        yield {'source_unavailable': True, 'reason': 'A product source was unavailable. Retry to check for another photo.'}
+        return
     yield {'reason': catalog.get('reason') or 'No unique product photo found. Add a product photo link, barcode, or brand and model.'}
 
 

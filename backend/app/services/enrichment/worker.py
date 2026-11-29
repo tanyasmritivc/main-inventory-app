@@ -24,33 +24,41 @@ async def process(job, db):
     if item.get('image_url') or (settings and not settings[0]['images_enabled']):
         return 'skipped', {}, None
     checked = set()
-    downloaded = False
     reason = None
-    download_error = None
+    unavailable = None
     async for candidate in photo_candidates(job['identity']):
         url = candidate.get('image_url')
         if not url:
-            reason = reason or candidate.get('reason')
+            if candidate.get('source_unavailable'):
+                unavailable = candidate['reason']
+            elif not reason and not unavailable:
+                reason = candidate.get('reason')
             continue
         if url in checked:
             continue
         checked.add(url)
         try:
             content = await asyncio.to_thread(download_photo, url)
-        except (ValueError, OSError) as error:
-            download_error = error
+        except (ValueError, OSError):
+            unavailable = 'The source photo could not be downloaded in a usable format. Retry or add a product photo link.'
             continue
-        downloaded = True
-        if await asyncio.to_thread(depicts_item, job['identity'], candidate, content):
+        try:
+            consistent = await asyncio.to_thread(depicts_item, job['identity'], candidate, content)
+        except ValueError:
+            unavailable = 'The image check could not finish. Retry to check the product photo again.'
+            continue
+        if consistent:
             result = await store_candidate(job, db, item, candidate, content)
             if result[0] == 'ready':
                 return result
             reason = result[1]['reason']
         else:
             reason = 'The source photo could not be confirmed against this item and its visible features.'
-    if download_error and not downloaded:
-        raise download_error
-    return 'no_match', {'reason': reason}, None
+    if reason:
+        if unavailable:
+            reason += ' Another source could not be checked.'
+        return 'no_match', {'reason': reason}, None
+    return 'failed', {'reason': unavailable or 'Photo review was interrupted. Retry to check again.'}, None
 
 
 async def store_candidate(job, db, item, candidate, content):

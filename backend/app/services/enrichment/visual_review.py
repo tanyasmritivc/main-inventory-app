@@ -25,14 +25,16 @@ def depicts_item(item, candidate, content):
     )
     request = dict(
         model=get_settings().findez_chat_vision_model, conversation_id='review-photo-' + uuid4().hex,
-        request_timeout_seconds=40, max_tokens=1000, temperature=0, tools=[], options={'enabled_tools': [], 'max_steps': 1},
+        temperature=0, tools=[], options={'enabled_tools': [], 'max_steps': 1},
         messages=[{'role': 'system', 'content': instructions},
                   {'role': 'user', 'content': [
                       {'type': 'text', 'text': json.dumps({'inventory': expected, 'listing': candidate.get('product_name')})},
                       image_part(content)]}],
     )
     for attempt in range(2):
-        reply = gateway_completion(**request)
+        # Some model responses exhaust the completion budget before emitting a verdict.
+        reply = gateway_completion(**request, max_tokens=2000 if attempt else 1000,
+                                   request_timeout_seconds=60 if attempt else 40)
         try:
             verdict = read_verdict(reply.choices[0].message.content or '')
             return verdict == 'consistent'
