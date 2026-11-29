@@ -11,10 +11,10 @@ html[data-app-theme] .g-moss { background:var(--art-sage); }
 html[data-app-theme] .g-slate { background:var(--art-slate); }
 html[data-app-theme] .g-dusk { background:var(--art-terracotta); }
 html[data-app-theme] .grain::after { content:none; }
-html[data-app-theme] .app-frame { --app-banner-height:0px; --desktop-sidebar:266px; }
+html[data-app-theme] .app-frame { --app-topbar-height:66px; --app-banner-height:0px; --desktop-sidebar:266px; }
 html[data-app-theme] .app-frame:has(> .refresh-banner[data-dismissed=false]) { --app-banner-height:40px; }
-html[data-app-theme] .app-frame.app-frame .app-topbar { top:var(--app-banner-height); height:66px; border:0; transition:top .3s var(--motion-ease); }
-html[data-app-theme] .app-frame.app-frame .app-main { padding-top:calc(66px + var(--app-banner-height)); transition:padding-top .3s var(--motion-ease),margin-left .25s var(--motion-ease); }
+html[data-app-theme] .app-frame.app-frame .app-topbar { top:var(--app-banner-height); height:var(--app-topbar-height); border:0; transition:top .3s var(--motion-ease); }
+html[data-app-theme] .app-frame.app-frame .app-main { padding-top:calc(var(--app-topbar-height) + var(--app-banner-height)); transition:padding-top .3s var(--motion-ease),margin-left .25s var(--motion-ease); }
 html[data-app-theme] .app-frame .app-inventory-switcher { font-size:13.5px; }
 html[data-app-theme] .app-frame .app-nav-section > p { font-size:12.5px; }
 html[data-app-theme] .app-frame .app-sidebar-footer { border-top:0; }
@@ -131,4 +131,25 @@ html[data-app-theme] .app-frame .app-topbar .app-inventory-switcher {
   font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
+}
+
+.space-label-print-bar {
+  position: sticky;
+  top: calc(var(--app-topbar-height, 66px) + var(--app-banner-height, 0px));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.space-label-print-bar > span { color: var(--muted); font-size: .875rem; }
+.space-label-print-bar > .primary { margin-inline-start: auto; }
+@media (max-width: 480px) {
+  .space-label-print-bar { gap: 6px 12px; }
+}
+@media print {
+  .space-label-print-bar { display: none; }
 }

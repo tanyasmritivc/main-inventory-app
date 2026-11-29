@@ -75,13 +75,19 @@ function SpaceLabels({ account, space, preferred }: { account: string; space: {i
     {error && <p role="alert">{error} <button onClick={() => reload(v => v+1)}>Reload</button></p>}
     {!items && !error && <p role="status">Loading items…</p>}
     {items && (items.length === 0 ? <p>This Space has no items to label.</p> : <>
-      <div className="label-selection-heading"><span>{selection.size} of {items.length} selected</span>
-        <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i=>i.item_id)))}>{selection.size === items.length ? "Clear selection" : "Select entire Space"}</button></div>
+      {preferred && <p>Team printer · {preferred}</p>}
+      <div className="space-label-print-bar" role="group" aria-label="Label selection and printing">
+        <span aria-live="polite">{selection.size} of {items.length} selected</span>
+        <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
+          {selection.size === items.length ? "Clear selection" : "Select entire Space"}
+        </button>
+        <button className="product-button primary" disabled={!selection.size || printing} onClick={() => void print()}>
+          <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
+        </button>
+      </div>
       <div className="label-picker">{items.map(i => <label key={i.item_id} className="label-item-choice"><input type="checkbox" checked={selection.has(i.item_id)} onChange={e => {
         const next = new Set(selection); if(e.target.checked) next.add(i.item_id); else next.delete(i.item_id); select(next);
       }}/>{itemDisplayName(i)} {i.part_number && <small>{i.part_number}</small>}</label>)}</div>
-      {preferred && <p>Team printer · {preferred}</p>}
-      <button className="product-button primary" disabled={!selection.size || printing} onClick={() => void print()}><Printer size={16}/>{printing ? "Preparing labels…" : "Print"}</button>
     </>)}
   </>;
 }
