@@ -1635,12 +1635,14 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
 @media print {
   html:has(.findez-print-job), body:has(> .findez-print-job) {
     display: block !important;
+    min-height: 0 !important;
     height: auto !important;
     overflow: visible !important;
     background: white !important;
     margin: 0 !important;
     padding: 0 !important;
   }
+  body:has(> .findez-print-job) { container: label-paper / inline-size; }
   body:has(> .findez-print-job) > :not(.findez-print-job) { display: none !important; }
   .findez-print-job {
     display: grid;
@@ -1652,8 +1654,10 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
   .findez-print-job article { break-inside: avoid; border: .2mm solid #ddd; }
   .findez-print-job article > svg { display: block; width: 100%; height: auto; }
 }
-@media print and (max-width: 100mm) {
-  .findez-print-job { display: block; }
+/* Safari can keep the screen viewport width while printing to small stock. */
+@page item-roll { margin: 2mm; }
+@container label-paper (max-width: 100mm) {
+  .findez-print-job { display: block; page: item-roll; }
   .findez-print-job article { break-after: page; border: 0; }
   .findez-print-job article:last-child { break-after: auto; }
 }
