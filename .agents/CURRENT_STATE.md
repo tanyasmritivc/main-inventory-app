@@ -1,3 +1,7 @@
+## November 29 · Label templates
+
+The native Space label picker and QR cards include the template maker. Mobile reads the same account-owned templates and assignments as web. The shared editor asset matches the web implementation. Build 253 includes custom PDF output for selected items.
+
 ## November 29 · Organization invitations
 
 Build 252 adds Copy link and Share link to the invitation receipt and identifies the recipient field as the teammate’s email. Forty focused Flutter tests passed. Physical-device sharing remains unverified.

@@ -21,6 +21,7 @@ import '../../core/app_theme.dart';
 import '../../core/inventory_cache.dart';
 import '../../core/low_stock_prefs.dart';
 import 'item_detail_drag_sheet.dart';
+import 'label_templates.dart';
 import 'item_photo_viewer.dart';
 import 'imported_item_details.dart';
 import 'package:mobile/core/ui/app_text.dart';
@@ -2863,9 +2864,18 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  RepaintBoundary(
-                    key: _qrCardKey,
-                    child: Container(
+                  EditableLabelCard(
+                    captureKey: _qrCardKey,
+                    item: item.itemId,
+                    space: item.spaceId,
+                    content: LabelContent.item(
+                      item,
+                      widget.spaceName.isEmpty
+                          ? item.location
+                          : widget.spaceName,
+                      item.itemId,
+                    ),
+                    original: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white,

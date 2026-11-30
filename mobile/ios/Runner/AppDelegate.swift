@@ -86,7 +86,9 @@ import UserNotifications
       info.printerID = preferred
       controller.printInfo = info
       controller.delegate = usesRoll ? labelRoll : nil
-      if let bin = bin {
+      if let document = args["document"] as? FlutterStandardTypedData {
+        controller.printingItem = document.data
+      } else if let bin = bin {
         if usesRoll { controller.printingItem = labelRoll.document(image: bin) }
         else { controller.printingItem = bin }
       } else if usesRoll {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'label_paper.dart';
+import 'label_templates.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -15,9 +16,11 @@ import 'package:mobile/core/ui/app_text.dart';
 
 class BinLabelSheet extends StatefulWidget {
   final String spaceName;
+  final String? spaceId;
   final List<InventoryItem> items;
   const BinLabelSheet({
     required this.spaceName,
+    this.spaceId,
     required this.items,
     super.key,
   });
@@ -165,329 +168,343 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
             24,
             MediaQuery.of(context).padding.bottom + 24,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.adaptive(context, Colors.white24),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  AppText(
-                    'Bin Label',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Colors.white),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: AppTheme.cardBg(context),
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: AppTheme.cardBorder(context)),
+                      color: AppTheme.adaptive(context, Colors.white24),
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    child: AppText(
-                      '${widget.items.length} items',
-                      style: TextStyle(
-                        color: AppTheme.textSecondary(context),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: AppText(
-                  'Print or share this label to put on your bin',
-                  style: TextStyle(
-                    color: AppTheme.textMuted(context),
-                    fontSize: 13,
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-
-              RepaintBoundary(
-                key: _labelKey,
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Column(
-                        children: [
-                          QrImageView(
-                            data: _qrData,
-                            size: 110,
-                            backgroundColor: Colors.white,
-                            eyeStyle: const QrEyeStyle(
-                              eyeShape: QrEyeShape.square,
-                              color: Colors.black,
-                            ),
-                            dataModuleStyle: const QrDataModuleStyle(
-                              dataModuleShape: QrDataModuleShape.square,
-                              color: Colors.black,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          AppText(
-                            'Scan to open in FindEZ',
-                            style: TextStyle(
-                              color: Color(0xFF999999),
-                              fontSize: 8,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    AppText(
+                      'Bin Label',
+                      style: TextStyle(
+                        color: AppTheme.foreground(context, Colors.white),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w400,
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardBg(context),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: AppTheme.cardBorder(context)),
+                      ),
+                      child: AppText(
+                        '${widget.items.length} items',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary(context),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppText(
+                    'Print or share this label to put on your bin',
+                    style: TextStyle(
+                      color: AppTheme.textMuted(context),
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                EditableLabelCard(
+                  captureKey: _labelKey,
+                  space:
+                      widget.spaceId ??
+                      (widget.items.isEmpty
+                          ? null
+                          : widget.items.first.spaceId),
+                  content: LabelContent(_qrData, {
+                    'name': widget.spaceName,
+                    'space': widget.spaceName,
+                    'quantity': widget.items.length.toString(),
+                  }),
+                  original: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    padding: const EdgeInsets.all(20),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Column(
                           children: [
-                            AppText(
-                              widget.spaceName,
-                              style: TextStyle(
+                            QrImageView(
+                              data: _qrData,
+                              size: 110,
+                              backgroundColor: Colors.white,
+                              eyeStyle: const QrEyeStyle(
+                                eyeShape: QrEyeShape.square,
                                 color: Colors.black,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w400,
-                                letterSpacing: 0,
+                              ),
+                              dataModuleStyle: const QrDataModuleStyle(
+                                dataModuleShape: QrDataModuleShape.square,
+                                color: Colors.black,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 4),
                             AppText(
-                              '${widget.items.length} ${widget.items.length == 1 ? 'item' : 'items'}',
+                              'Scan to open in FindEZ',
                               style: TextStyle(
-                                color: Color(0xFF666666),
-                                fontSize: 12,
+                                color: Color(0xFF999999),
+                                fontSize: 8,
                                 fontWeight: FontWeight.w400,
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            Divider(color: Color(0xFFEEEEEE), height: 1),
-                            const SizedBox(height: 10),
-                            ...categories.entries
-                                .take(6)
-                                .map(
-                                  (e) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: Colors.black,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: AppText(
-                                            e.key,
-                                            style: TextStyle(
-                                              color: Colors.black,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w400,
-                                            ),
-                                          ),
-                                        ),
-                                        AppText(
-                                          '${e.value.length}',
-                                          style: TextStyle(
-                                            color: Color(0xFF666666),
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                            if (categories.length > 6)
-                              AppText(
-                                '+${categories.length - 6} more categories',
-                                style: TextStyle(
-                                  color: Color(0xFF999999),
-                                  fontSize: 10,
-                                ),
-                              ),
-                            const SizedBox(height: 10),
-                            Divider(color: Color(0xFFEEEEEE), height: 1),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                AppText(
-                                  'FindEZ AI',
-                                  style: TextStyle(
-                                    color: Color(0xFF999999),
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w400,
-                                    letterSpacing: 0,
-                                  ),
-                                ),
-                                const Spacer(),
-                                AppText(
-                                  'findez.ai',
-                                  style: TextStyle(
-                                    color: Color(0xFF999999),
-                                    fontSize: 9,
-                                  ),
-                                ),
-                              ],
                             ),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              if (Platform.isIOS)
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _sharing ? null : _printLabel,
-                    icon: const Icon(Icons.print),
-                    label: const Text('Print bin label'),
-                  ),
-                ),
-              Row(
-                children: [
-                  Expanded(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(
-                              0xFF6997DD,
-                            ).withValues(alpha: 0.25),
-                            blurRadius: 16,
-                          ),
-                        ],
-                      ),
-                      child: GestureDetector(
-                        onTap: _sharing ? null : _shareLabel,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            color: AppTheme.adaptive(
-                              context,
-                              Colors.white.withValues(alpha: 0.12),
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: AppTheme.adaptive(
-                                context,
-                                const Color(0xFF6997DD).withValues(alpha: 0.60),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppText(
+                                widget.spaceName,
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w400,
+                                  letterSpacing: 0,
+                                ),
                               ),
-                              width: 1,
-                            ),
-                          ),
-                          child: _sharing
-                              ? Center(
-                                  child: SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      color: AppTheme.adaptive(
-                                        context,
-                                        Colors.white.withValues(alpha: 0.70),
+                              const SizedBox(height: 2),
+                              AppText(
+                                '${widget.items.length} ${widget.items.length == 1 ? 'item' : 'items'}',
+                                style: TextStyle(
+                                  color: Color(0xFF666666),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Divider(color: Color(0xFFEEEEEE), height: 1),
+                              const SizedBox(height: 10),
+                              ...categories.entries
+                                  .take(6)
+                                  .map(
+                                    (e) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              color: Colors.black,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: AppText(
+                                              e.key,
+                                              style: TextStyle(
+                                                color: Colors.black,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                            ),
+                                          ),
+                                          AppText(
+                                            '${e.value.length}',
+                                            style: TextStyle(
+                                              color: Color(0xFF666666),
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      strokeWidth: 2,
                                     ),
                                   ),
-                                )
-                              : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.share_outlined,
-                                      color: AppTheme.foreground(
-                                        context,
-                                        Colors.white,
-                                      ),
-                                      size: 16,
+                              if (categories.length > 6)
+                                AppText(
+                                  '+${categories.length - 6} more categories',
+                                  style: TextStyle(
+                                    color: Color(0xFF999999),
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              const SizedBox(height: 10),
+                              Divider(color: Color(0xFFEEEEEE), height: 1),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  AppText(
+                                    'FindEZ AI',
+                                    style: TextStyle(
+                                      color: Color(0xFF999999),
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w400,
+                                      letterSpacing: 0,
                                     ),
-                                    SizedBox(width: 8),
-                                    AppText(
-                                      Platform.isIOS
-                                          ? 'Share label'
-                                          : 'Share / Print Label',
-                                      style: TextStyle(
+                                  ),
+                                  const Spacer(),
+                                  AppText(
+                                    'findez.ai',
+                                    style: TextStyle(
+                                      color: Color(0xFF999999),
+                                      fontSize: 9,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                if (Platform.isIOS)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _sharing ? null : _printLabel,
+                      icon: const Icon(Icons.print),
+                      label: const Text('Print bin label'),
+                    ),
+                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(
+                                0xFF6997DD,
+                              ).withValues(alpha: 0.25),
+                              blurRadius: 16,
+                            ),
+                          ],
+                        ),
+                        child: GestureDetector(
+                          onTap: _sharing ? null : _shareLabel,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                              color: AppTheme.adaptive(
+                                context,
+                                Colors.white.withValues(alpha: 0.12),
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.adaptive(
+                                  context,
+                                  const Color(
+                                    0xFF6997DD,
+                                  ).withValues(alpha: 0.60),
+                                ),
+                                width: 1,
+                              ),
+                            ),
+                            child: _sharing
+                                ? Center(
+                                    child: SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        color: AppTheme.adaptive(
+                                          context,
+                                          Colors.white.withValues(alpha: 0.70),
+                                        ),
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.share_outlined,
                                         color: AppTheme.foreground(
                                           context,
                                           Colors.white,
                                         ),
-                                        fontWeight: FontWeight.w400,
-                                        fontSize: 14,
+                                        size: 16,
                                       ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.adaptive(
-                          context,
-                          Colors.white.withValues(alpha: 0.10),
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppTheme.adaptiveBorder(
-                            context,
-                            Colors.white.withValues(alpha: 0.20),
+                                      SizedBox(width: 8),
+                                      AppText(
+                                        Platform.isIOS
+                                            ? 'Share label'
+                                            : 'Share / Print Label',
+                                        style: TextStyle(
+                                          color: AppTheme.foreground(
+                                            context,
+                                            Colors.white,
+                                          ),
+                                          fontWeight: FontWeight.w400,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                           ),
-                          width: 1,
-                        ),
-                      ),
-                      child: AppText(
-                        'Done',
-                        style: TextStyle(
-                          color: AppTheme.foreground(context, Colors.white),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.adaptive(
+                            context,
+                            Colors.white.withValues(alpha: 0.10),
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppTheme.adaptiveBorder(
+                              context,
+                              Colors.white.withValues(alpha: 0.20),
+                            ),
+                            width: 1,
+                          ),
+                        ),
+                        child: AppText(
+                          'Done',
+                          style: TextStyle(
+                            color: AppTheme.foreground(context, Colors.white),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

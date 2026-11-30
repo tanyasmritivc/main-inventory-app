@@ -974,7 +974,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                 'Join Space',
                 'person.badge.plus',
               ),
-            if (_hasOrderSpace)
+            if (widget.spaceId != null)
               const AppMenuItem(
                 'Print item labels',
                 'Print item labels',
@@ -1349,7 +1349,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       case 'Scan Photo':
         unawaited(_uploadImage());
       case 'Print item labels':
-        if (_hasOrderSpace) {
+        if (widget.spaceId != null) {
           Navigator.push<void>(
             context,
             MaterialPageRoute(
@@ -1394,7 +1394,11 @@ class _LocationItemsPageState extends State<LocationItemsPage>
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
-          builder: (_) => BinLabelSheet(spaceName: _location, items: _items),
+          builder: (_) => BinLabelSheet(
+            spaceName: _location,
+            spaceId: widget.spaceId,
+            items: _items,
+          ),
         );
       case 'Members':
         unawaited(() async {

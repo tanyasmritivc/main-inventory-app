@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/api_client.dart';
 import 'package:mobile/core/inventory_context.dart';
 import 'package:mobile/features/inventory/space_labels_page.dart';
+import 'package:mobile/features/inventory/label_templates.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'support/hierarchy_fixture.dart';
 
@@ -62,7 +63,13 @@ void main() {
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await tester.pumpWidget(
         MaterialApp(
-          home: SpaceLabelsPage(api: scoped, spaceId: 's', spaceName: 'Garage'),
+          home: SpaceLabelsPage(
+            api: scoped,
+            spaceId: 's',
+            spaceName: 'Garage',
+            loadTemplates: ({account}) async =>
+                LabelLibrary({'templates': [], 'assignments': {}}),
+          ),
         ),
       );
       await tester.pumpAndSettle();

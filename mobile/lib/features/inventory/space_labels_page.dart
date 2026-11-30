@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import 'label_paper.dart';
+import 'label_templates.dart';
+import 'dart:io';
+import 'package:printing/printing.dart';
 
 class SpaceLabelsPage extends StatefulWidget {
   const SpaceLabelsPage({
@@ -11,7 +14,9 @@ class SpaceLabelsPage extends StatefulWidget {
     required this.api,
     required this.spaceId,
     required this.spaceName,
+    this.loadTemplates = LabelLibrary.load,
   });
+  final Future<LabelLibrary> Function({String? account}) loadTemplates;
   final ApiClient api;
   final String spaceId, spaceName;
   @override
@@ -26,7 +31,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   Map<String, Object>? paper = LabelPaperSettings.initial;
   String? error, printerError;
   String get endpoint =>
-      '/organizations/${widget.api.inventoryContext!.organizationId}/label-printer';
+      '/organizations/${widget.api.inventoryContext?.organizationId}/label-printer';
 
   @override
   void initState() {
@@ -66,6 +71,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   }
 
   Future<String?> preferredPrinterId() async {
+    if (widget.api.inventoryContext?.organizationId == null) return null;
     try {
       final result = await widget.api.collaboration(endpoint);
       return result['printer']?['printer_id'] as String?;
@@ -73,6 +79,42 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       // AirPrint still offers the device's printers when the preference is offline.
       return null;
     }
+  }
+
+  LabelContent content(InventoryItem i) => LabelContent.item(
+    i,
+    widget.spaceName,
+    Uri.https('findez.ai', '/inventory', {
+      if (widget.api.inventoryContext != null)
+        'inventory': widget.api.inventoryContext!.inventoryId,
+      'item': i.itemId,
+    }).toString(),
+  );
+  Future<void> design() async {
+    final rows = items ?? [];
+    final sample =
+        rows.where((i) => selected.contains(i.itemId)).firstOrNull ??
+        rows.firstOrNull;
+    await editLabel(
+      context,
+      sample == null
+          ? LabelContent(
+              'findez://space/${Uri.encodeComponent(widget.spaceName)}',
+              {'name': 'Item name', 'space': widget.spaceName},
+            )
+          : content(sample),
+      [
+        labelTarget('space', '${widget.spaceName} · entire Space', [
+          'space:${widget.spaceId}',
+        ]),
+        if (selected.isNotEmpty)
+          labelTarget(
+            'items',
+            'Selected items (${selected.length})',
+            selected.map((id) => 'item:$id'),
+          ),
+      ],
+    );
   }
 
   Future<void> printSelection() async {
@@ -97,19 +139,36 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
         });
         return;
       }
+      final library = await widget.loadTemplates(
+        account: widget.api.inventoryContext?.accountId,
+      );
+      if (!mounted) return;
+      widget.api.assertCurrentContext();
+      final custom = chosen.any(
+        (i) => library.layout(i.itemId, widget.spaceId) != null,
+      );
+      final designs = [
+        for (final i in chosen)
+          (
+            library.layout(i.itemId, widget.spaceId) ?? defaultPrintLayout,
+            content(i),
+          ),
+      ];
+      if (Platform.isAndroid) {
+        await Printing.layoutPdf(
+          name: '${widget.spaceName} labels',
+          onLayout: (page) => labelDocument(designs, format, sheet: page),
+        );
+        return;
+      }
       final args = {
+        if (custom) 'document': await labelDocument(designs, format),
         'space': widget.spaceName,
         'printer_id': printerId,
         ...format,
         'labels': [
           for (final i in chosen)
-            {
-              'name': i.displayName,
-              'url': Uri.https('findez.ai', '/inventory', {
-                'inventory': widget.api.inventoryContext!.inventoryId,
-                'item': i.itemId,
-              }).toString(),
-            },
+            {'name': i.displayName, 'url': content(i).url},
         ],
       };
       widget.api.assertCurrentContext();
@@ -117,7 +176,11 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
         'print',
         args,
       );
-      if (choice == null || !mounted) return;
+      if (choice == null ||
+          !mounted ||
+          widget.api.inventoryContext?.organizationId == null) {
+        return;
+      }
       widget.api.assertCurrentContext();
       try {
         await widget.api.collaboration(endpoint, method: 'PUT', data: choice);
@@ -170,6 +233,13 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                             enabled: !busy,
                             onChanged: (v) => setState(() => paper = v),
                           ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: busy ? null : design,
+                            child: const Text('Label template maker'),
+                          ),
+                        ),
                         if (printerError != null) Text(printerError!),
                         if (busy) const LinearProgressIndicator(),
                         if (error != null) ...[

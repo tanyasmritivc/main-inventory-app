@@ -1,0 +1,507 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import '../../core/api_client.dart';
+
+typedef LabelMap = Map<String, dynamic>;
+
+class LabelContent {
+  const LabelContent(this.url, this.values);
+  final String url;
+  final Map<String, String> values;
+  factory LabelContent.item(InventoryItem item, String space, String url) =>
+      LabelContent(url, {
+        'name': item.name,
+        'space': space,
+        'part': item.partNumber ?? '',
+        'quantity': item.quantity.toString(),
+        'category': item.category,
+        'barcode': item.barcode ?? '',
+      });
+
+  QrImage get qr => QrImage(
+    QrCode.fromData(data: url, errorCorrectLevel: QrErrorCorrectLevel.M),
+  );
+
+  LabelMap get previewQr {
+    final matrix = qr, n = matrix.moduleCount, path = StringBuffer();
+    for (int row = 0; row < n; row++) {
+      for (int column = 0; column < n; column++) {
+        if (matrix.isDark(row, column)) {
+          path.write('M${column + 4} ${row + 4}h1v1h-1z');
+        }
+      }
+    }
+    return {
+      'viewBox': '0 0 ${n + 8} ${n + 8}',
+      'body':
+          '<rect width="100%" height="100%" fill="white"/><path fill="black" d="$path"/>',
+    };
+  }
+}
+
+class LabelLibrary {
+  LabelLibrary(this.data);
+  final LabelMap data;
+  static Future<LabelLibrary> load({String? account}) async {
+    final client = Supabase.instance.client;
+    if (account != null && client.auth.currentUser?.id != account) {
+      throw StateError('Account changed');
+    }
+    final result = LabelMap.from(await client.rpc('my_label_library') as Map);
+    if (account != null && client.auth.currentUser?.id != account) {
+      throw StateError('Account changed');
+    }
+    return LabelLibrary(result);
+  }
+
+  LabelMap? layout(String? item, String? space) {
+    final assigned = data['assignments'] as Map;
+    final id = assigned['item:$item'] ?? assigned['space:$space'];
+    for (final t in data['templates'] as List) {
+      if (t['id'] == id) return LabelMap.from(t['layout'] as Map);
+    }
+    return null;
+  }
+}
+
+LabelMap labelTarget(String key, String label, Iterable<String> ids) => {
+  'key': key,
+  'label': label,
+  'ids': ids.toList(),
+};
+Future<LabelLibrary?> editLabel(
+  BuildContext context,
+  LabelContent content,
+  List<LabelMap> targets,
+) => Navigator.push<LabelLibrary>(
+  context,
+  MaterialPageRoute(builder: (_) => _Designer(content, targets)),
+);
+
+class _Designer extends StatefulWidget {
+  const _Designer(this.content, this.targets);
+  final LabelContent content;
+  final List<LabelMap> targets;
+  @override
+  State<_Designer> createState() => _DesignerState();
+}
+
+class _DesignerState extends State<_Designer> {
+  WebViewController? web;
+  LabelLibrary? library;
+  bool failed = false, writing = false, leaving = false;
+  final account = Supabase.instance.client.auth.currentUser?.id;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    setState(() => failed = false);
+    try {
+      library = await LabelLibrary.load(account: account);
+      final code = await rootBundle.loadString('assets/labels/label-design.js');
+      final setup = {
+        'library': library!.data,
+        'values': widget.content.values,
+        'qr': widget.content.previewQr,
+        'targets': widget.targets,
+      };
+      // Encode user text as data, never as script or markup.
+      final encoded = base64Encode(utf8.encode(jsonEncode(setup)));
+      final controller = WebViewController();
+      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await controller.addJavaScriptChannel(
+        'Labels',
+        onMessageReceived: (m) => change(controller, m.message),
+      );
+      await controller.setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (request) =>
+              request.url == 'about:blank' ||
+                  request.url.startsWith('data:text/html')
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
+          onWebResourceError: (e) {
+            if (mounted && e.isForMainFrame == true) {
+              setState(() => failed = true);
+            }
+          },
+        ),
+      );
+      await controller.loadHtmlString(
+        '''<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="color-scheme" content="light dark"><style>body{font-family:system-ui;margin:12px;background:Canvas;color:CanvasText}</style></head><body><main></main><script type="module">
+      $code
+      const setup=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("$encoded"),c=>c.charCodeAt(0))));
+      window.editor=createDesigner(document.querySelector("main"),setup,change=>new Promise((resolve,reject)=>{
+        window.labelReply=(value,error)=>error?reject(new Error(error)):resolve(value);
+        Labels.postMessage(JSON.stringify(change));
+      }));
+      </script></body></html>''',
+      );
+      if (mounted) setState(() => web = controller);
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  Future<void> change(WebViewController sender, String message) async {
+    if (writing || !mounted) return;
+    setState(() => writing = true);
+    try {
+      final client = Supabase.instance.client;
+      if (account == null || client.auth.currentUser?.id != account) {
+        throw StateError('Account changed');
+      }
+      final m = jsonDecode(message) as Map;
+      if (m['action'] == 'save') {
+        await client.rpc(
+          'save_label_template',
+          params: {
+            'p_id': m['id'],
+            'p_name': m['name'],
+            'p_layout': m['layout'],
+            'p_revision': m['revision'],
+          },
+        );
+      } else if (m['action'] == 'apply') {
+        final allowed = widget.targets.expand((t) => t['ids'] as List).toSet();
+        if (!(m['targets'] as List).every(allowed.contains)) {
+          throw StateError('Selection changed');
+        }
+        await client.rpc(
+          'apply_label_template',
+          params: {'p_id': m['id'], 'p_targets': m['targets']},
+        );
+      } else {
+        throw StateError('Unknown change');
+      }
+      library = await LabelLibrary.load(account: account);
+      if (mounted) {
+        await sender.runJavaScript(
+          'window.labelReply(${jsonEncode(library!.data)},null)',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        await sender.runJavaScript(
+          "window.labelReply(null,'Could not sync changes. Reopen the designer to load the latest version.')",
+        );
+      }
+    } finally {
+      if (mounted) setState(() => writing = false);
+    }
+  }
+
+  Future<void> close() async {
+    if (writing || leaving) return;
+    final dirty = await web?.runJavaScriptReturningResult(
+      'Boolean(window.editor?.dirty())',
+    );
+    if (!mounted) return;
+    if (dirty.toString() == 'true') {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Discard unsaved changes?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Discard'),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    setState(() => leaving = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.pop(context, library);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope<LabelLibrary>(
+    canPop: leaving,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) close();
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('Label template maker'),
+        leading: BackButton(onPressed: close),
+      ),
+      body: SafeArea(
+        child: failed
+            ? Center(
+                child: TextButton(
+                  onPressed: load,
+                  child: const Text('Could not load templates. Retry'),
+                ),
+              )
+            : web == null
+            ? const Center(child: CircularProgressIndicator())
+            : WebViewWidget(controller: web!),
+      ),
+    ),
+  );
+}
+
+const defaultPrintLayout = {
+  'height': 200,
+  'fields': [
+    {'kind': 'qr', 'x': 0.03, 'y': 0.18, 'size': 126, 'text': ''},
+    {'kind': 'name', 'x': 0.39, 'y': 0.29, 'size': 23, 'text': ''},
+    {'kind': 'space', 'x': 0.39, 'y': 0.54, 'size': 16, 'text': ''},
+  ],
+};
+
+class LabelPainter extends CustomPainter {
+  LabelPainter(this.layout, this.content);
+  final LabelMap layout;
+  final LabelContent content;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = (layout['height'] as num).toDouble();
+    canvas.save();
+    canvas.scale(size.width / 400, size.height / h);
+    canvas.drawRect(Rect.fromLTWH(0, 0, 400, h), Paint()..color = Colors.white);
+    final ink = Paint()
+      ..color = Colors.black
+      ..isAntiAlias = false;
+    for (final field in layout['fields'] as List) {
+      final f = field as Map,
+          kind = f['kind'],
+          sz = (f['size'] as num).toDouble();
+      final x = ((f['x'] as num) * 400)
+          .clamp(0, 400 - (kind == 'qr' ? sz : 20))
+          .toDouble();
+      final y = ((f['y'] as num) * h)
+          .clamp(0, h - (kind == 'qr' ? sz : sz * 1.25))
+          .toDouble();
+      if (kind == 'qr') {
+        final qr = content.qr, n = qr.moduleCount, step = sz / (n + 8);
+        canvas.drawRect(
+          Rect.fromLTWH(x, y, sz, sz),
+          Paint()..color = Colors.white,
+        );
+        for (int row = 0; row < n; row++) {
+          for (int col = 0; col < n; col++) {
+            if (qr.isDark(row, col)) {
+              canvas.drawRect(
+                Rect.fromLTWH(
+                  x + (col + 4) * step,
+                  y + (row + 4) * step,
+                  step,
+                  step,
+                ),
+                ink,
+              );
+            }
+          }
+        }
+      } else {
+        final value = kind == 'text' ? f['text'] : content.values[kind];
+        final text = TextPainter(
+          text: TextSpan(
+            text: value?.toString() ?? '',
+            style: TextStyle(
+              fontFamily: 'Arial',
+              color: Colors.black,
+              fontSize: sz,
+            ),
+          ),
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final scale = math.min(1.0, (400 - x) / math.max(1, text.width));
+        canvas.save();
+        canvas.translate(
+          x,
+          y +
+              scale *
+                  (sz -
+                      text.computeDistanceToActualBaseline(
+                        TextBaseline.alphabetic,
+                      )),
+        );
+        canvas.scale(scale);
+        text.paint(canvas, Offset.zero);
+        canvas.restore();
+        text.dispose();
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(LabelPainter old) =>
+      layout != old.layout || content != old.content;
+}
+
+Future<Uint8List> labelDocument(
+  List<(LabelMap, LabelContent)> rows,
+  Map<String, Object> paper, {
+  PdfPageFormat? sheet,
+}) async {
+  final document = pw.Document();
+  final isSheet = paper['paper'] == 'sheet';
+  final page = isSheet
+      ? (sheet ?? PdfPageFormat.letter)
+      : PdfPageFormat(
+          (paper['width_mm'] as num) * PdfPageFormat.mm,
+          (paper['height_mm'] as num) * PdfPageFormat.mm,
+        );
+  final inset = isSheet
+      ? math.max(
+          10.0,
+          math.max(
+            math.max(page.marginLeft, page.marginRight),
+            math.max(page.marginTop, page.marginBottom),
+          ),
+        )
+      : math.min(2 * PdfPageFormat.mm, math.min(page.width, page.height) * .04);
+  final width = page.width - 2 * inset, height = page.height - 2 * inset;
+  final columns = isSheet ? math.max(1, (width / 180).floor()) : 1,
+      bands = isSheet ? math.max(1, (height / 100).floor()) : 1;
+  final slots = columns * bands;
+  for (int i = 0; i < rows.length; i += slots) {
+    final cells = <pw.Widget>[];
+    for (final (layout, content) in rows.skip(i).take(slots)) {
+      final h = (layout['height'] as num).toInt(), rec = ui.PictureRecorder();
+      LabelPainter(layout, content).paint(Canvas(rec), Size(1200, h * 3.0));
+      final picture = rec.endRecording(),
+          image = await picture.toImage(1200, h * 3);
+      picture.dispose();
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final data = pw.MemoryImage(bytes!.buffer.asUint8List());
+      cells.add(
+        pw.Image(
+          data,
+          fit: pw.BoxFit.contain,
+          width: width / columns,
+          height: height / bands,
+        ),
+      );
+    }
+    document.addPage(
+      pw.Page(
+        pageFormat: page,
+        margin: pw.EdgeInsets.all(inset),
+        build: (_) => pw.Column(
+          children: [
+            for (int j = 0; j < cells.length; j += columns)
+              pw.Row(children: cells.skip(j).take(columns).toList()),
+          ],
+        ),
+      ),
+    );
+  }
+  return document.save();
+}
+
+/// Keeps the editor outside the capture boundary used by PNG share and bin printing.
+class EditableLabelCard extends StatefulWidget {
+  const EditableLabelCard({
+    super.key,
+    required this.captureKey,
+    required this.content,
+    required this.original,
+    this.item,
+    this.space,
+  });
+  final GlobalKey captureKey;
+  final LabelContent content;
+  final Widget original;
+  final String? item, space;
+  @override
+  State<EditableLabelCard> createState() => _EditableLabelCardState();
+}
+
+class _EditableLabelCardState extends State<EditableLabelCard> {
+  LabelLibrary? library;
+  bool failed = false;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final next = await LabelLibrary.load();
+      if (mounted) {
+        setState(() {
+          library = next;
+          failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = library?.layout(widget.item, widget.space);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RepaintBoundary(
+          key: widget.captureKey,
+          child: layout == null
+              ? widget.original
+              : AspectRatio(
+                  aspectRatio: 400 / (layout['height'] as num),
+                  child: CustomPaint(
+                    painter: LabelPainter(layout, widget.content),
+                  ),
+                ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () async {
+              final next = await editLabel(context, widget.content, [
+                if (widget.item != null)
+                  labelTarget('item', 'This item', ['item:${widget.item}']),
+                if (widget.space != null)
+                  labelTarget('space', 'Entire Space', [
+                    'space:${widget.space}',
+                  ]),
+              ]);
+              if (next != null && mounted) {
+                setState(() {
+                  library = next;
+                  failed = false;
+                });
+              }
+            },
+            child: const Text('Label template maker'),
+          ),
+        ),
+        if (failed)
+          TextButton(
+            onPressed: load,
+            child: const Text('Using standard preview. Retry template sync'),
+          ),
+      ],
+    );
+  }
+}
