@@ -2,6 +2,10 @@
 
 import { LabelPrintSettings } from "./label-print-settings";
 import type { LabelPaper } from "@/lib/item-label";
+import {LabelDesigner} from "./label-designer";
+import {assigned,labelValues,readLibrary} from "@/lib/label-library";
+import {labelDataUrl,labelImage} from "@/lib/item-label";
+import type {Library,Values,Layout} from "@/lib/label-design";
 import { PageHeader } from "./app-theme-ui";
 /* eslint-disable @next/next/no-img-element */
 
@@ -19,13 +23,14 @@ type LabelRecord = {
   title: string;
   subtitle: string;
   group: string;
+  spaceId?:string|null; values:Values; layout?:Layout;
   data: string;
   details: string[];
 };
 
 export function LabelStudioClient({ initialItemId }: { initialItemId?: string }) {
   const [paper, setPaper] = useState<LabelPaper | null>("auto");
-  const { token } = useApiSession();
+  const { token, accountId } = useApiSession();
   const [mode, setMode] = useState<"spaces" | "items">("items");
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -34,6 +39,12 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
 
+  const [library,setLibrary]=useState<Library|null>(null);
+  const [syncVersion,reloadLibrary]=useState(0);
+  useEffect(()=>{let live=true;setLibrary(null);
+    if(accountId)readLibrary(accountId).then(value=>{if(live)setLibrary(value);}).catch(()=>{if(live)setError("Could not load label templates.");});
+    return ()=>{live=false;};
+  },[accountId,syncVersion]);
   useEffect(() => {
     if (!token) return;
     Promise.all([getSpaces({ token }), searchItems({ token, query: "" })])
@@ -59,7 +70,7 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
           categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
         });
         return {
-          id: space.id,
+          id: space.id, spaceId:space.id, values:{name:space.name,space:space.name,quantity:String(rows.length)},
           title: space.name,
           subtitle: `${rows.length} item${rows.length === 1 ? "" : "s"}`,
           group: "Spaces",
@@ -73,7 +84,7 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
     }
 
     return items.map((item) => ({
-      id: item.item_id,
+      id: item.item_id, spaceId:item.space_id??spaces.find(s=>s.name===item.location)?.id, values:labelValues(item),
       title: itemDisplayName(item),
       subtitle: [itemDisplayDescription(item), item.brand].filter(Boolean).join(" · ") || item.category,
       group: item.location?.trim() || "Unsorted",
@@ -96,8 +107,8 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
   }, [labels, query]);
 
   const chosen = useMemo(
-    () => labels.filter((label) => selected.has(label.id)),
-    [labels, selected],
+    () => labels.filter((label) => selected.has(label.id)).map(label=>({...label,layout:assigned(library,mode==="items"?label.id:null,label.spaceId)?.layout})),
+    [labels, selected,library,mode],
   );
 
   const generateCodes = useCallback(async (rows: LabelRecord[]) => {
@@ -140,11 +151,11 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
       <PageHeader className="product-page-header">
         <h1>Labels</h1>
         <div className="product-actions">
-          {chosen.length === 1 && <button className="product-button" onClick={() => { setError(""); void saveLabel(chosen[0]).catch(() => setError("The label could not be saved. Please try again.")); }}>Save label</button>}
+          {chosen.length === 1 && <button disabled={!library} className="product-button" onClick={() => { setError(""); void saveLabel(chosen[0]).catch(() => setError("The label could not be saved. Please try again.")); }}>Save label</button>}
           {selected.size > 0 && <button className="product-button" onClick={() => setSelected(new Set())}>Clear</button>}
           <button
             className="product-button primary"
-            disabled={chosen.length === 0 || !paper}
+            disabled={chosen.length === 0 || !paper || !library}
             onClick={() => { setError(""); void printLabels(chosen, paper!).catch(() => setError("The labels could not be printed. Please try again.")); }}
           >
             <Printer size={14} /> Print / PDF{chosen.length > 0 ? ` ${chosen.length}` : ""}
@@ -153,6 +164,11 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
       </PageHeader>
 
       <LabelPrintSettings onChange={setPaper} />
+      <div><LabelDesigner account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}
+        targets={chosen.length?[{key:"selected",label:`Selected ${mode} (${chosen.length})`,ids:chosen.map(r=>(mode==="items"?"item:":"space:")+r.id)},
+          ...(mode==="items"&&chosen[0]?.spaceId && chosen.every(v=>v.spaceId===chosen[0].spaceId)?[{key:"space",label:chosen[0].group+" · entire Space",ids:["space:"+chosen[0].spaceId]}]:[])]:[]}
+        onSync={setLibrary}/></div>
+      {error==="Could not load label templates."&&<button onClick={()=>{setError("");reloadLibrary(v=>v+1);}}>Reload templates</button>}
       {error && <div className="product-notice error">{error}</div>}
 
       <div className="label-toolbar">
@@ -189,7 +205,7 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
 
         {chosen.length > 0 && <div className="print-label-sheet">
           {chosen.map((label) => (
-            <article className="print-label" key={label.id}>
+            label.layout ? <TemplatePreview key={label.id} label={label}/> : <article className="print-label" key={label.id}>
               {codes[label.id] ? <img src={codes[label.id]} alt={`QR code for ${label.title}`} /> : <span className="qr-placeholder" />}
               <div><h2>{label.title}</h2><p>{label.subtitle}</p><ul>{label.details.map((detail) => <li key={detail}>{detail}</li>)}</ul><footer><strong>FindEZ</strong><span>Scan to open</span></footer></div>
             </article>
@@ -198,4 +214,10 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
       </div>
     </section>
   );
+}
+
+function TemplatePreview({label}:{label:LabelRecord}){
+  const [src,setSrc]=useState("");
+  useEffect(()=>{let live=true;setSrc("");labelImage(label).then(svg=>{if(live)setSrc(labelDataUrl(svg));}).catch(()=>{if(live)setSrc("");});return()=>{live=false;};},[label]);
+  return <article className="print-label">{src && <img style={{width:"100%",height:"auto"}} src={src} alt={label.title+" label"}/>}</article>;
 }

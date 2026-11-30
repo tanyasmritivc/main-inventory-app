@@ -1,3 +1,7 @@
+## November 29 · Label templates
+
+The web Print labels page and item labels now include a draggable template maker. Private templates and item or Space assignments sync by authenticated account. Item assignments take precedence over Space defaults. The database migration and web release are live.
+
 ## November 29 · New chat navigation
 
 On the website, New chat and Back to chat open a blank conversation in the selected organization or personal workspace. History still opens saved conversations, and ordinary refresh can resume the active thread. The web build is live and 63 focused tests passed.

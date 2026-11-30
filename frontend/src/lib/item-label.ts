@@ -3,8 +3,10 @@ import { inventoryHref } from "@/lib/inventory-selection";
 import type { InventoryItem } from "@/lib/api";
 import type { PhotoContext } from "@/lib/item-photos";
 
+import {renderDesign,type Layout,type Values} from "./label-design";
+
 export type LabelPaper = "auto" | "sheet" | { width: number; height: number };
-export type PrintableLabel = { title: string; subtitle: string; details: string[]; data: string };
+export type PrintableLabel = { title: string; subtitle: string; details: string[]; data: string; layout?:Layout; values?:Values };
 export function itemLabel(item: InventoryItem, context?: PhotoContext): PrintableLabel {
   const itemPath = `/inventory?item=${encodeURIComponent(item.item_id)}`;
   const path = context && context.kind !== "personal" ? itemPath : inventoryHref(itemPath);
@@ -20,6 +22,12 @@ function labelQr(label: PrintableLabel) {
 function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width: number; height: number } = false): string {
   const viewBox = qr.match(/viewBox="([^"]+)"/)![1];
   const qrBody = qr.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+  if(label.layout){
+    const art=renderDesign(label.layout,label.values??{name:label.title,space:label.subtitle},{viewBox,body:qrBody});
+    if(!roll)return art;
+    if(typeof roll==="object")return `<svg class="sized-label-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${roll.width} ${roll.height}">${art.replace('width="400" height="'+label.layout.height+'"','width="100%" height="100%"')}</svg>`;
+    return art.replace("<svg ", '<svg class="roll-label-art" ');
+  }
   const measure = typeof CanvasRenderingContext2D !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
   const lines = (value: string, size: number, weight: number) => {
     if (measure) measure.font = `${weight} ${size}px Arial`;

@@ -9,6 +9,8 @@ import { itemDisplayName, type InventoryItem } from "@/lib/api";
 import { printLabels } from "@/lib/item-label";
 import { PageHeader } from "./app-theme-ui";
 
+import {LabelDesigner} from "./label-designer";
+import {assigned,labelValues,readLibrary} from "@/lib/label-library";
 import styles from "./organization-labels.module.css";
 
 type Group = { inventory_id: string; spaces?: { id: string; name: string }[] };
@@ -82,7 +84,10 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
       if (!active.current) return;
       const rows = fresh.items.filter(i => i.space_id === space.id && selection.has(i.item_id));
       if (rows.length !== selection.size) { setItems(fresh.items.filter(i => i.space_id === space.id)); select(new Set(rows.map(i => i.item_id))); setError("This Space changed. Review your selection before printing."); return; }
+      const library=await readLibrary(account);
+      if(!active.current)return;
       await printLabels(rows.map(row => ({
+        ...(assigned(library,row.item_id,space.id) ? {layout:assigned(library,row.item_id,space.id)!.layout, values:labelValues(row,space.name)} : {}),
         title:itemDisplayName(row), subtitle:space.name, details:row.part_number ? [row.part_number] : [],
         data:"https://findez.ai/inventory?" + new URLSearchParams({item:row.item_id, inventory:space.inventory}),
       })), paper!);
@@ -91,6 +96,11 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
   }
   return <>
     <div className={styles.settings}><LabelPrintSettings spaceControl={spaceControl} onChange={setPaper} /></div>
+    <div><LabelDesigner account={account} targets={[
+      {key:"space",label:space.name+" · entire Space",ids:["space:"+space.id]},
+      ...(selection.size?[{key:"items",label:`Selected items (${selection.size})`,ids:[...selection].map(id=>"item:"+id)}]:[])
+    ]} values={items?.length?labelValues(items.find(i=>selection.has(i.item_id))??items[0],space.name):{name:"Item name",space:space.name}}
+      data={"https://findez.ai/inventory?"+new URLSearchParams({inventory:space.inventory,...(items?.length?{item:(items.find(i=>selection.has(i.item_id))??items[0]).item_id}:{space:space.name})})}/></div>
     {error && <p role="alert">{error} <button onClick={() => reload(v => v+1)}>Reload</button></p>}
     {!items && !error && <p role="status">Loading items…</p>}
     {items && (items.length === 0 ? <p>This Space has no items to label.</p> : <>

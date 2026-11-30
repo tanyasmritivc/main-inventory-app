@@ -3,6 +3,7 @@ import {fireEvent,screen,render,waitFor} from "@testing-library/react";
 import {OrganizationLabels} from "@/components/site/organization-labels";
 import {accountRequest} from "@/lib/account-request";
 import {printLabels} from "@/lib/item-label";
+jest.mock("@/lib/label-library",()=>({...jest.requireActual("@/lib/label-library"),readLibrary:jest.fn(async()=>({templates:[],assignments:{}}))}));
 jest.mock("@/lib/account-request",()=>({accountRequest:jest.fn()}));
 jest.mock("@/lib/item-label",()=>({printLabels:jest.fn()}));
 const api=accountRequest as jest.Mock;
