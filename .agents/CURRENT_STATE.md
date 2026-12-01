@@ -1,3 +1,7 @@
+## November 30 · Compact label template maker
+
+The live label editor groups template settings, canvas tools, field actions and print assignments. Phone widths use a single column. Mouse and touch interaction checks, WebKit shape checks, and 15 focused tests passed.
+
 ## November 30 · Direct label editing
 
 Web label templates support field selection, corner resizing, direct text and binding edits, deletion, undo/redo, alignment guides, nudging, zoom, field duplication, locking and multi-selection. Preview navigation uses real Space items and generates each item’s own QR on demand. Older templates retain their field bindings. Editor controls stay outside printed artwork. The web release is live. Gesture checks covered mouse and touch, native WebKit geometry and QR decoding on sheet and roll output.
