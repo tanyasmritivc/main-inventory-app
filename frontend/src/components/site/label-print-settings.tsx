@@ -31,7 +31,7 @@ export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: 
     const w = convert(width), h = convert(height);
     setUnit(next); setWidth(w); setHeight(h); report(choice, w, h, next);
   }
-  return <fieldset className="label-print-settings"><legend>Print settings</legend>
+  return <fieldset className="label-print-settings" aria-label="Print settings">
     <PrinterPicker onChange={p=>{setConnected(p!==undefined);if(p!==undefined)onChange(p);else report(choice,width,height,unit);}} />
     {spaceControl}
     {!connected && <>
