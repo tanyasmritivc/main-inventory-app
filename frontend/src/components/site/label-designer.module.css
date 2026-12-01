@@ -12,8 +12,8 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(1120px, calc(100vw - 32px));
-  height: min(820px, calc(100dvh - 32px));
+  width: min(900px, calc(100vw - 48px));
+  height: min(600px, 80dvh);
   max-width: none;
   max-height: none;
   padding: 0;
@@ -39,11 +39,11 @@
 }
 .dialog[open] { display: flex; flex-direction: column; }
 .dialog::backdrop { background: rgb(0 0 0 / .62); }
-.header { display: flex; align-items: center; gap: 12px; padding: 17px 24px; border-bottom: 1px solid var(--ld-line); flex: none; }
+.header { display: flex; align-items: center; gap: 12px; padding: 9px 16px; border-bottom: 1px solid var(--ld-line); flex: none; }
 .header h2 { margin: 0; flex: 1; font-size: 20px; line-height: 26px; letter-spacing: -.01em; font-weight: 600; }
 .tile,.close { display: grid; place-items: center; }
-.tile { width: 36px; height: 36px; border-radius: 10px; background: var(--ld-input); }
-.close { border: 1px solid var(--ld-line); background: transparent; color: inherit; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+.tile { width: 30px; height: 30px; border-radius: 10px; background: var(--ld-input); }
+.close { border: 1px solid var(--ld-line); background: transparent; color: inherit; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
 .close:hover { background: var(--ld-input); }
 .close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .mount { display: flex; flex: 1; min-height: 0; }

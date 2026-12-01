@@ -97,7 +97,7 @@ function createDesigner(host, initial, perform) {
     :focus-visible{outline:2px solid currentColor;outline-offset:2px}
     .library,.footer,.row,.bar,.group,.samples,.save-actions{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}
     .library{align-items:end;padding:13px 24px;gap:12px;background:var(--ld-panel);border-bottom:1px solid var(--ld-line);flex:none}
-    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 380px;flex:1;min-height:0;overflow:auto}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 322px;flex:1;min-height:0;overflow:auto}
     .board{display:flex;min-width:0;min-height:330px;flex-direction:column;gap:14px;padding:20px 24px}
     .bar{flex-wrap:wrap}.group{gap:0;border:1px solid var(--ld-line);border-radius:12px}.group button{min-height:36px;border:0;border-radius:0}.group button:first-child{border-radius:11px 0 0 11px}.group button:last-child{border-radius:0 11px 11px 0}.group button+button{border-left:1px solid var(--ld-line)}
     #zoom,#sampleCount,.numbers input{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -123,7 +123,21 @@ function createDesigner(host, initial, perform) {
     #apply{background:var(--ld-text);color:var(--ld-surface);font-weight:600;border-color:transparent}
     #clear{min-height:26px;padding:0;text-decoration:underline;border:0}p{margin:4px 0 0;font-size:12px;color:var(--ld-quiet)}p:empty{display:none}
     #status:not(:empty){padding:4px 24px 8px}#status button{margin-left:6px}
-    @media(max-width:1099px){.workspace{display:block}.inspector{border-left:0;border-top:1px solid var(--ld-line);overflow:visible}.well{flex:none;height:clamp(225px,40dvh,420px)}}
+    @media(min-width:900px){
+      label{gap:4px}
+      input,select{height:32px}
+      button,.grid button,.group button,.samples button{min-height:32px}
+      .library,.footer{padding:8px 16px}
+      .board{min-height:0;gap:8px;padding:12px 14px}
+      .bar button{padding-inline:8px}
+      .shape select{width:124px;height:32px}
+      .samples{padding:3px 5px}
+      .inspector{padding:0 12px}
+      .section{gap:6px;padding:9px 0}
+      .numbers{margin-top:8px}
+      .save-actions button{min-height:36px}
+    }
+    @media(max-width:899px){.workspace{display:block}.inspector{border-left:0;border-top:1px solid var(--ld-line);overflow:visible}.well{flex:none;height:clamp(225px,40dvh,420px)}}
     @media(max-width:660px){.library,.footer,.board{padding:10px 12px}.inspector{padding:0 12px}.library{gap:6px}.library button{padding-inline:8px}.bar{gap:6px}.shape select{width:105px}.group button{padding-inline:8px}.footer{display:grid;gap:6px}.destination{width:100%}.save-actions{flex-wrap:nowrap}.save-actions button{flex:auto;min-height:40px;padding:3px 8px;font-size:12px}.section{padding:14px 0}.samples{gap:6px}}
   </style>
   <div class="library"><label class="grow"><span class="caption">Template library</span><select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
