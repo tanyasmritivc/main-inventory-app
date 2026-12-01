@@ -5,24 +5,54 @@ const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const escape = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const startLayout = () => ({height:200,fields:[
   {kind:"qr",x:.03,y:.18,size:126,text:""},
-  {kind:"name",x:.39,y:.29,size:23,text:""},
-  {kind:"space",x:.39,y:.54,size:16,text:""}
+  {kind:"name",x:.39,y:.06,size:23,text:""},
+  {kind:"space",x:.39,y:.84,size:16,text:""}
 ]});
 function validLayout(layout) {
   return layout && [200,400,600].includes(layout.height) && Array.isArray(layout.fields) && layout.fields.length>0 && layout.fields.length<=32 &&
     layout.fields.every(f=>f && Object.hasOwn(names,f.kind) && [f.x,f.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1) &&
       Number.isFinite(f.size)&&f.size>=8&&f.size<=180 && typeof f.text==="string"&&f.text.length<=200);
 }
+const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined,{granularity:"grapheme"}) : null;
+function wrapLines(value, width, measure) {
+  const lines=[];
+  for(const paragraph of value.split(/\r\n?|\n/)){
+    let line="";
+    for(const word of paragraph.match(/\S+/gu)??[]){
+      const next=line ? line+" "+word : word;
+      if(measure(next)<=width){line=next;continue;}
+      if(line)lines.push(line);
+      line=word;
+      if(measure(word)<=width)continue;
+      line="";
+      const parts=graphemes ? Array.from(graphemes.segment(word),p=>p.segment) : Array.from(word);
+      for(const part of parts){
+        if(line && measure(line+part)>width){lines.push(line);line="";}
+        line+=part;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
 function fieldBox(field, height, values, ctx) {
-  const qr = field.kind === "qr";
-  const size = Math.min(field.size, qr ? height : height / 1.25);
-  const x = clamp(field.x * 400, 0, 400 - (qr ? size : 20));
-  const y = clamp(field.y * height, 0, height - size * (qr ? 1 : 1.25));
-  const value = field.kind === "text" ? field.text : (values[field.kind] ?? "");
-  if (ctx) ctx.font = (field.bold ? "bold " : "") + size + "px Arial";
-  const measured = ctx ? ctx.measureText(value).width : value.length * size * .6;
-  const width = qr ? size : Math.min(400 - x, Math.max(16, measured));
-  return {x, y, width, height:qr ? size : size * 1.25, font:size * Math.min(1,(400-x)/Math.max(1,measured)),value};
+  const qr=field.kind==="qr";
+  const size=Math.min(field.size,qr?height:height/1.25);
+  const fixedWidth=Number.isFinite(field.width) ? clamp(field.width,20,400) : null;
+  const x=clamp(field.x*400,0,400-(qr?size:fixedWidth??20));
+  const lineHeight=size*1.25;
+  const y=clamp(field.y*height,0,height-(qr?size:lineHeight));
+  if(qr)return {x,y,width:size,height:size};
+  if(ctx)ctx.font=(field.bold?"bold ":"")+size+"px Arial";
+  const measure=text=>ctx?ctx.measureText(text).width:Array.from(text).length*size*.6;
+  const available=fixedWidth??(400-x);
+  const value=String(field.kind==="text"?field.text:values[field.kind]??"");
+  const lines=wrapLines(value,available,measure);
+  const widest=lines.reduce((max,line)=>Math.max(max,measure(line)),0);
+  const width=fixedWidth??Math.min(available,Math.max(20,widest));
+  const naturalHeight=lines.length*lineHeight;
+  return {x,y,width,height:Math.min(height-y,naturalHeight),font:size,lineHeight,lines,
+    overflow:y+(lines.length-1)*lineHeight+size>height+.01||widest>available+.01};
 }
 function measureContext() {
   return typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
@@ -35,24 +65,26 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
   const fields=layout.fields.map((f,index)=>{
     const b=fieldBox(f,canvasHeight,values,ctx);
     const art=f.kind==="qr"?'<svg width="'+b.width+'" height="'+b.width+'" viewBox="'+qr.viewBox+'">'+qr.body+'</svg>':
-      '<text x="0" y="'+b.font+'" font-family="Arial, sans-serif" font-size="'+b.font+'" font-weight="'+(f.bold?'bold':'normal')+'" fill="#111">'+escape(b.value)+'</text>';
+      '<text x="0" y="'+b.font+'" font-family="Arial, sans-serif" font-size="'+b.font+'" font-weight="'+(f.bold?'bold':'normal')+'" fill="#111">'+b.lines.map((line,i)=>'<tspan x="0" y="'+(b.font+i*b.lineHeight)+'">'+escape(line)+'</tspan>').join("")+'</text>';
     const selectedField=editing && selection.has(index);
     const outline=editing?'<rect width="'+b.width+'" height="'+b.height+'" fill="transparent" stroke="'+(selectedField?'#2876cc':'none')+'" vector-effect="non-scaling-stroke"/>':'';
     const handles=selectedField && selection.size===1 && !f.locked ? ["nw","ne","sw","se"].map(corner=>{
       const cx=corner.endsWith("e")?b.width:0, cy=corner.startsWith("s")?b.height:0;
       return '<g data-corner="'+corner+'" style="cursor:'+corner+'-resize"><circle cx="'+cx+'" cy="'+cy+'" r="9" fill="transparent"/><circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="white" stroke="#2876cc"/></g>';
     }).join(""):"";
-    return '<g transform="translate('+b.x+' '+b.y+')" data-field="'+index+'">'+art+outline+handles+'</g>';
+    const widthHandle=selectedField && selection.size===1 && !f.locked && f.kind!=="qr"
+      ? '<g data-corner="width" style="cursor:ew-resize"><circle cx="'+b.width+'" cy="'+b.height/2+'" r="10" fill="transparent"/><rect x="'+(b.width-2.5)+'" y="'+(b.height/2-5)+'" width="5" height="10" rx="2" fill="white" stroke="#2876cc"/></g>' : "";
+    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+'transform="translate('+b.x+' '+b.y+')" data-field="'+index+'">'+art+outline+handles+widthHandle+'</g>';
   });
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/>'+fields.join("")+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/><svg width="400" height="'+canvasHeight+'" overflow="hidden">'+fields.join("")+'</svg></svg>';
 }
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
   root.innerHTML=`<style>
   :host{display:block;container-type:inline-size;color:inherit;font:14px/1.45 system-ui,sans-serif;color-scheme:inherit;--line:color-mix(in srgb,currentColor 17%,transparent);--soft:color-mix(in srgb,CanvasText 5%,Canvas)}
   *,*:before,*:after{box-sizing:border-box}label{display:grid;min-width:0;gap:4px;font-size:12px}
-  input,select,button{font:inherit;font-size:14px;min-width:0;min-height:36px;border:1px solid var(--line);border-radius:7px;background:Canvas;color:CanvasText;padding:6px 9px}
-  select,input{width:100%}button{cursor:pointer;white-space:normal}button:disabled{opacity:.45;cursor:default}
+  textarea,input,select,button{font:inherit;font-size:14px;min-width:0;min-height:36px;border:1px solid var(--line);border-radius:7px;background:Canvas;color:CanvasText;padding:6px 9px}
+  textarea,select,input{width:100%}textarea{resize:vertical}button{cursor:pointer;white-space:normal}button:disabled{opacity:.45;cursor:default}
   :focus-visible{outline:2px solid Highlight;outline-offset:2px}
   .row,.library,.footer{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.grow{flex:1 1 120px}
   .library{margin-bottom:14px}.workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -76,17 +108,18 @@ function createDesigner(host, initial, perform) {
     <section class="board" aria-label="Label preview"><div class="board-head"><strong>Preview</strong><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
       <div class="toolbar"><button id="undo" aria-label="Undo">Undo</button><button id="redo" aria-label="Redo">Redo</button>
         <button id="out" aria-label="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
-      <div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><input id="inline" maxlength="200" aria-label="Edit text on label" hidden></div></div>
+      <div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><textarea id="inline" rows="2" maxlength="200" aria-label="Edit text on label" title="Shift+Enter for a new line" hidden></textarea></div></div>
+      <p id="overflow" hidden>Text extends past the label. Widen the text box, move it, or reduce the font size.</p>
       <div class="samples" id="samples" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sample"></span><button id="next" aria-label="Next item">›</button></div></section>
     <div class="inspector">
       <label>Template name<input id="name" maxlength="80"></label>
       <div class="row"><label class="grow">Selected field<select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
       <div class="toolbar"><button id="edit">Edit text</button><button id="bold" aria-pressed="false">Bold</button><button id="duplicate">Duplicate field</button><button id="lock">Lock</button><button id="remove">Delete</button></div>
       <label id="binding">Field content<select id="source"></select></label>
-      <label id="custom">Text<input id="value" maxlength="200"></label>
+      <label id="custom">Text<textarea id="value" rows="2" maxlength="200"></textarea></label>
       <div class="toolbar"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
       <details><summary>Precise position and size</summary>
-      <div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label></div></details>
+      <div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label><label id="widthControl">Text width (%)<input id="width" type="number" min="5" max="100" step="0.25"></label></div></details>
       <div class="row"><label class="grow">Add field<select id="kind"></select></label><button id="add">Add field</button></div>
     </div>
   </div>
@@ -152,6 +185,7 @@ function createDesigner(host, initial, perform) {
       ? '<line x1="'+value+'" x2="'+value+'" y1="0" y2="100%"/>'
       : '<line x1="0" x2="400" y1="'+value+'" y2="'+value+'"/>').join("");
     drawing.innerHTML=lines?svg.slice(0,-6)+'<g pointer-events="none" stroke="#b53998" stroke-width="1">'+lines+'</g></svg>':svg;
+    el("overflow").hidden=!drawing.querySelector("[data-overflow]");
     el("zoom").textContent=Math.round(zoom*100)+"%";
   }
   function controls(){
@@ -160,6 +194,14 @@ function createDesigner(host, initial, perform) {
     el("field").replaceChildren(...layout.fields.map((v,i)=>option(i,(i+1)+". "+names[v.kind]+(v.locked?" · locked":"")+(v.kind==="text"&&v.text?" · "+v.text:""))));
     el("field").selectedIndex=index;
     el("shape").value=layout.height;
+    el("widthControl").hidden=!single||f?.kind==="qr";
+    el("width").disabled=busy||!single||!movable;
+    if(single && f.kind!=="qr"){
+      const right=400-fieldBox(f,canvasHeight(),preview.values,measure).x;
+      el("width").max=String(right/4);
+      el("width").value=f.width==null?"":String(f.width/4);
+      el("width").placeholder="Auto";
+    }
     el("size").min=f?.kind==="qr"?24:8; el("size").max=f?.kind==="qr"?180:72;
     el("size").value=f?.size??""; el("x").value=f?Math.round(f.x*100):""; el("y").value=f?Math.round(f.y*100):"";
     for(const id of ["x","y","size","value","source","bold","edit"])el(id).disabled=busy||!single||!movable;
@@ -230,6 +272,7 @@ function createDesigner(host, initial, perform) {
     const svg=drawing.firstElementChild,matrix=svg.getScreenCTM(), rect=stage.getBoundingClientRect();
     const left=clamp(matrix.a*b.x+matrix.e-rect.left,0,Math.max(0,rect.width-90));
     inline.style.left=left+"px";inline.style.top=clamp(matrix.d*b.y+matrix.f-rect.top,0,Math.max(0,rect.height-32))+"px";
+    inline.style.height=Math.min(rect.height,Math.max(44,b.height*matrix.d))+"px";
     inline.style.width=Math.min(rect.width-left,Math.max(90,b.width*matrix.a))+"px";
     inline.focus();inline.select();
   }
@@ -240,7 +283,7 @@ function createDesigner(host, initial, perform) {
   }
   inline.onblur=()=>finishText(true);
   inline.onkeydown=e=>{
-    if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();finishText(e.key==="Enter");stage.focus();}
+    if(!e.isComposing && ((e.key==="Enter"&&!e.shiftKey)||e.key==="Escape")){e.preventDefault();e.stopPropagation();finishText(e.key==="Enter");stage.focus();}
   };
   el("edit").onclick=beginText;
   el("multi").onclick=()=>{multi=!multi;controls();};
@@ -260,6 +303,11 @@ function createDesigner(host, initial, perform) {
     const input=el(key);if(!input.value||!Number.isFinite(input.valueAsNumber)){controls();return;}
     edit(()=>{const f=layout.fields[index];f[key]=clamp(input.valueAsNumber,Number(input.min),Number(input.max))/(key==="size"?1:100);constrain(f);});
   };
+  el("width").onchange=()=>edit(()=>{
+    const input=el("width"),f=layout.fields[index];
+    if(!input.value)delete f.width;
+    else f.width=clamp(input.valueAsNumber*4,20,Number(input.max)*4);
+  });
   function selectionBounds(all){
     const parts=[...selected].map(i=>all[i]);
     return {left:Math.min(...parts.map(b=>b.x)),right:Math.max(...parts.map(b=>b.x+b.width)),
@@ -343,7 +391,10 @@ function createDesigner(host, initial, perform) {
     const p=point(e),dx=p.x-drag.p.x,dy=p.y-drag.p.y;
     if(!drag.moved && Math.hypot(dx,dy)<2)return;
     drag.moved=true;
-    if(drag.corner){
+    if(drag.corner==="width"){
+      const b=drag.all[drag.i];
+      layout.fields[drag.i].width=clamp(b.width+dx,20,400-b.x);
+    }else if(drag.corner){
       const b=drag.all[drag.i],f=layout.fields[drag.i],west=drag.corner.endsWith("w"),north=drag.corner.startsWith("n");
       const ratio=1+((west?-dx:dx)*b.width+(north?-dy:dy)*b.height)/(b.width*b.width+b.height*b.height);
       f.size=clamp(drag.size*ratio,Number(el("size").min),Number(el("size").max));
@@ -387,7 +438,7 @@ function createDesigner(host, initial, perform) {
   el("prev").onclick=()=>changeSample(-1);el("next").onclick=()=>changeSample(1);
   sampleControls();
   async function action(type){
-    if(busy)return;busy=true;root.querySelectorAll("input,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;
+    if(busy)return;busy=true;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;
     const targets=currentTargets();
     let saved=false;
     try{
@@ -403,7 +454,7 @@ function createDesigner(host, initial, perform) {
         el("status").textContent=type==="clear"?"Assignment cleared.":"Ready to print · "+el("name").value+" · "+scope;
       }else el("status").textContent="Saved to your template library.";
     }catch(e){el("status").textContent=saved?"Template saved. Applying it failed. Select Use for printing to retry.":e.message||"Could not sync changes. Try again.";}
-    finally{busy=false;root.querySelectorAll("input,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;sampleControls();controls();}
+    finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;sampleControls();controls();}
   }
   for(const type of ["save","apply","clear"])el(type).onclick=()=>action(type);
   load(library.templates.find(t=>t.id===(initial.active??library.assignments[currentTargets()[0]])));

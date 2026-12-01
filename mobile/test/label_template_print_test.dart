@@ -1,9 +1,51 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/inventory/label_templates.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('wraps words, explicit breaks and long grapheme sequences', () {
+    final lines = wrapLabelText(
+      'Bolt M4\n\n1234567',
+      4,
+      (s) => s.length.toDouble(),
+    );
+    expect(lines, ['Bolt', 'M4', '', '1234', '567']);
+  });
+  test(
+    'native print painter keeps the font size and draws a second line',
+    () async {
+      final recorder = ui.PictureRecorder();
+      const content = LabelContent('test', {'name': 'WW WW'});
+      LabelPainter({
+        'height': 200,
+        'fields': [
+          {'kind': 'name', 'size': 24, 'width': 54, 'x': 0, 'y': 0},
+        ],
+      }, content).paint(ui.Canvas(recorder), const ui.Size(400, 200));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(400, 200);
+      final rgba = (await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!;
+      int inkBetween(int top, int bottom) {
+        var count = 0;
+        for (var y = top; y < bottom; y++) {
+          for (var x = 0; x < 54; x++) {
+            if (rgba.getUint8((y * 400 + x) * 4) < 120) count++;
+          }
+        }
+        return count;
+      }
+
+      expect(inkBetween(0, 30), greaterThan(0));
+      expect(inkBetween(30, 60), inkBetween(0, 30));
+      expect(inkBetween(60, 90), 0);
+      image.dispose();
+      picture.dispose();
+    },
+  );
   test(
     'Space default and item override render sheet and roll documents',
     () async {

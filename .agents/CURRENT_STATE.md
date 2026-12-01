@@ -1,3 +1,7 @@
+## November 30 · Multiline label text in build 260
+
+The editor and native print painter wrap text by word at its chosen size and width. Narrow boxes can split long words, and custom text preserves explicit line breaks. Native raster checks cover drawing the second line. Apple acknowledged the upload of 1.1.6 (260). Physical-device acceptance is pending.
+
 ## November 30 · Boxed editor restored in build 259
 
 The mobile label editor matches the shared editor from build 256. Gesture and printing checks passed. Apple acknowledged the upload of 1.1.6 (259). Physical iPhone acceptance is pending.

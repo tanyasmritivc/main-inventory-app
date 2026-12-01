@@ -314,10 +314,44 @@ const defaultPrintLayout = {
   'height': 200,
   'fields': [
     {'kind': 'qr', 'x': 0.03, 'y': 0.18, 'size': 126, 'text': ''},
-    {'kind': 'name', 'x': 0.39, 'y': 0.29, 'size': 23, 'text': ''},
-    {'kind': 'space', 'x': 0.39, 'y': 0.54, 'size': 16, 'text': ''},
+    {'kind': 'name', 'x': 0.39, 'y': 0.06, 'size': 23, 'text': ''},
+    {'kind': 'space', 'x': 0.39, 'y': 0.84, 'size': 16, 'text': ''},
   ],
 };
+
+// The editor and the native print painter both wrap words first, then break
+// oversized tokens at grapheme boundaries. Line spacing is in label units.
+List<String> wrapLabelText(
+  String value,
+  double width,
+  double Function(String) measure,
+) {
+  final lines = <String>[];
+  for (final paragraph in value.split(RegExp(r'\r\n?|\n'))) {
+    var line = '';
+    for (final match in RegExp(r'\S+', unicode: true).allMatches(paragraph)) {
+      final word = match.group(0)!;
+      final next = line.isEmpty ? word : '$line $word';
+      if (measure(next) <= width) {
+        line = next;
+        continue;
+      }
+      if (line.isNotEmpty) lines.add(line);
+      line = word;
+      if (measure(word) <= width) continue;
+      line = '';
+      for (final part in word.characters) {
+        if (line.isNotEmpty && measure(line + part) > width) {
+          lines.add(line);
+          line = '';
+        }
+        line += part;
+      }
+    }
+    lines.add(line);
+  }
+  return lines;
+}
 
 class LabelPainter extends CustomPainter {
   LabelPainter(this.layout, this.content);
@@ -328,6 +362,7 @@ class LabelPainter extends CustomPainter {
     final h = (layout['height'] as num).toDouble();
     canvas.save();
     canvas.scale(size.width / 400, size.height / h);
+    canvas.clipRect(Rect.fromLTWH(0, 0, 400, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, 400, h), Paint()..color = Colors.white);
     final ink = Paint()
       ..color = Colors.black
@@ -336,8 +371,12 @@ class LabelPainter extends CustomPainter {
       final f = field as Map,
           kind = f['kind'],
           sz = (f['size'] as num).toDouble();
+      final storedWidth = f['width'];
+      final fixedWidth = storedWidth is num && storedWidth.isFinite
+          ? storedWidth.clamp(20, 400).toDouble()
+          : null;
       final x = ((f['x'] as num) * 400)
-          .clamp(0, 400 - (kind == 'qr' ? sz : 20))
+          .clamp(0, 400 - (kind == 'qr' ? sz : fixedWidth ?? 20))
           .toDouble();
       final y = ((f['y'] as num) * h)
           .clamp(0, h - (kind == 'qr' ? sz : sz * 1.25))
@@ -365,35 +404,33 @@ class LabelPainter extends CustomPainter {
         }
       } else {
         final value = kind == 'text' ? f['text'] : content.values[kind];
-        final text = TextPainter(
-          text: TextSpan(
-            text: value?.toString() ?? '',
-            style: TextStyle(
-              fontFamily: 'Arial',
-              fontWeight: f['bold'] == true
-                  ? FontWeight.bold
-                  : FontWeight.normal,
-              color: Colors.black,
-              fontSize: sz,
-            ),
-          ),
-          maxLines: 1,
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final scale = math.min(1.0, (400 - x) / math.max(1, text.width));
-        canvas.save();
-        canvas.translate(
-          x,
-          y +
-              scale *
-                  (sz -
-                      text.computeDistanceToActualBaseline(
-                        TextBaseline.alphabetic,
-                      )),
+        final style = TextStyle(
+          fontFamily: 'Arial',
+          fontWeight: f['bold'] == true ? FontWeight.bold : FontWeight.normal,
+          color: Colors.black,
+          fontSize: sz,
         );
-        canvas.scale(scale);
-        text.paint(canvas, Offset.zero);
-        canvas.restore();
+        final text = TextPainter(textDirection: TextDirection.ltr);
+        double measure(String line) {
+          text.text = TextSpan(text: line, style: style);
+          text.layout();
+          return text.computeLineMetrics().firstOrNull?.width ?? 0;
+        }
+
+        final lines = wrapLabelText(
+          value?.toString() ?? '',
+          fixedWidth ?? 400 - x,
+          measure,
+        );
+        for (var i = 0; i < lines.length; i++) {
+          final top = y + i * sz * 1.25;
+          if (top >= h) break;
+          measure(lines[i]);
+          final baseline = text.computeDistanceToActualBaseline(
+            TextBaseline.alphabetic,
+          );
+          text.paint(canvas, Offset(x, top + sz - baseline));
+        }
         text.dispose();
       }
     }
