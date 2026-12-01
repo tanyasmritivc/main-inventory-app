@@ -1,3 +1,7 @@
+## November 30 · Multiline label text
+
+Template text uses its selected font size and wraps at the label edge or a saved field width. The right-side handle changes text width independently of corner font resizing. Custom text supports explicit line breaks. The editor reports overflow for the current preview item. WebKit sheet and roll print output contains the wrapped lines.
+
 ## November 30 · Boxed label editor restored
 
 The user requested the editor layout that preceded both compact redesigns. The editor, dialog and focused tests match d86ac7ab. Template settings, field editing, the print destination and save actions are together in the editor.

@@ -1,10 +1,10 @@
 export type FieldKind = "name"|"part"|"space"|"quantity"|"category"|"barcode"|"text"|"qr";
-export type Layout = {height:number;fields:{kind:FieldKind;x:number;y:number;size:number;bold?:boolean;locked?:boolean;text:string}[]};
+export type Layout = {height:number;fields:{kind:FieldKind;x:number;y:number;size:number;width?:number;bold?:boolean;locked?:boolean;text:string}[]};
 export type Values = Partial<Record<FieldKind,string>>;
 export type Library = {templates:{id:string;name:string;layout:Layout;revision:number}[];assignments:Record<string,string>};
 export type Target = {key:string;label:string;ids:string[]};
 export type Change = {action:"save";id:string;name:string;layout:Layout;revision:number}|{action:"apply";id:string|null;targets:string[]};
 export type QrArt = {viewBox:string;body:string};
 export function validLayout(layout:unknown):layout is Layout;
-export function renderDesign(layout:Layout,values:Values,qr:QrArt,selected?:number,canvasHeight?:number):string;
+export function renderDesign(layout:Layout,values:Values,qr:QrArt,selected?:number|number[],canvasHeight?:number):string;
 export function createDesigner(host:HTMLElement,initial:{previewArea?:{width:number;height:number};sampleCount?:number;sampleAt?:(index:number)=>Promise<{values:Values;qr:QrArt}>;stock?:{width:number;height:number};values:Values;qr:QrArt;library:Library;active?:string;targets:Target[]},perform:(change:Change)=>Promise<Library>):{dirty():boolean;busy():boolean;dispose():void};

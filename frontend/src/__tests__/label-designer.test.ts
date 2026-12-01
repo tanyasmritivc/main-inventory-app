@@ -95,3 +95,20 @@ test("field editing, keyboard undo, locks, duplication, empty drafts and item pr
   key("z",{ctrlKey:true});expect(control("field").children).toHaveLength(1);
   editor.dispose();host.remove();
 });
+
+test("larger type reflows inside its box and prints each line at the chosen size",()=>{
+  const qr={viewBox:"0 0 10 10",body:""};
+  const field={kind:"name" as const,x:0,y:0,size:10,width:100,text:""};
+  function lines(size:number, value:string, editing=false){
+    const svg=renderDesign({height:200,fields:[{...field,size}]},{name:value},qr,editing?[0]:-1);
+    const doc=new DOMParser().parseFromString(svg,"image/svg+xml");
+    expect(doc.querySelector("text")?.getAttribute("font-size")).toBe(String(size));
+    return Array.from(doc.querySelectorAll("tspan"),t=>[t.textContent,t.getAttribute("y")]);
+  }
+  expect(lines(10,"Rack one Rack two")).toHaveLength(2);
+  const large=lines(24,"Rack one Rack two");
+  expect(large.map(l=>l[0])).toEqual(["Rack","one","Rack","two"]);
+  expect(large).toEqual(lines(24,"Rack one Rack two",true));
+  expect(large.map(l=>l[1])).toEqual(["24","54","84","114"]);
+  expect(lines(20,"A\n\n123456789").map(l=>l[0])).toEqual(["A","","12345678","9"]);
+});
