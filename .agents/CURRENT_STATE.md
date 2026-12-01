@@ -1,3 +1,7 @@
+## November 30 · Label shape previews
+
+The mobile template editor scales the preview width and height together. WebKit geometry checks at desktop and phone widths cover switching, saving, and reopening landscape, square, and portrait templates.
+
 ## November 29 · Label templates
 
 The native Space label picker and QR cards include the template maker. Mobile reads the same account-owned templates and assignments as web. The shared editor asset matches the web implementation. Build 253 includes custom PDF output for selected items.

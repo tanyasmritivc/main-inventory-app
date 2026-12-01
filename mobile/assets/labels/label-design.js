@@ -42,8 +42,8 @@ function createDesigner(host, initial, perform) {
   *{box-sizing:border-box} .bar,.controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
   label{display:grid;gap:3px;font-size:13px}button,select,input{font:inherit;color:inherit;border:1px solid #8888;border-radius:7px;background:Canvas;padding:7px 10px;min-height:36px;max-width:100%}
   button{cursor:pointer}button:disabled{opacity:.5}button.primary{background:CanvasText;color:Canvas}
-  .stage{width:min(100%,440px);margin:14px auto;background:white;border:1px solid #8888;border-radius:3px;line-height:0;touch-action:none}
-  .stage>svg{width:100%;height:auto;max-height:40vh}
+  .stage{width:min(100%,440px,calc(40vh * var(--label-ratio)));margin:14px auto;background:white;outline:1px solid #8888;border-radius:3px;line-height:0;touch-action:none}
+  .stage>svg{display:block;width:100%;height:auto}
   [data-field]{cursor:move}.controls{padding-block:6px}.wide{flex:1 1 140px}.number{width:65px}
   .actions{border-top:1px solid #8885;margin-top:12px;padding-top:10px}p{margin:5px 0} [role=status]:empty{display:none}
   </style>
@@ -62,6 +62,7 @@ function createDesigner(host, initial, perform) {
   const currentTargets=()=>initial.targets.find(t=>t.key===el("target").value)?.ids??[];
   function paint(){
     const stage=el("stage");
+    stage.style.setProperty("--label-ratio",String(400/layout.height));
     // Keep the pressed SVG node alive throughout the gesture, including touch capture.
     if(drag){
       for(const group of stage.querySelectorAll("[data-field]")){
