@@ -58,3 +58,40 @@ test("one action saves a portrait design and retries an interrupted assignment w
   expect(library.assignments).toEqual({"item:a":saved.id,"item:b":saved.id});
   editor.dispose();
 });
+
+test("field editing, keyboard undo, locks, duplication, empty drafts and item previews", async () => {
+  const host=document.body.appendChild(document.createElement("div"));
+  const qr={viewBox:"0 0 9 9",body:"<rect/>"};
+  const library:Library={templates:[],assignments:{}};
+  const changes:Change[]=[];
+  const editor=createDesigner(host,{library,qr,values:{name:"Washer"},targets:[],sampleCount:2,
+    sampleAt:async()=>({values:{name:"Long cap screw"},qr:{viewBox:"0 0 12 12",body:"<path/>"}})},async c=>{
+    changes.push(c);if(c.action==="save")library.templates.push({...c,revision:1});return library;
+  });
+  const control=(id:string)=>host.shadowRoot!.getElementById(id) as HTMLInputElement;
+  const select=(id:string,value:string)=>fireEvent.change(control(id),{target:{value}});
+  const stage=control("stage"), key=(k:string,more={})=>fireEvent.keyDown(stage,{key:k,...more});
+  select("field","1");control("bold").click();key("d",{ctrlKey:true});
+  expect(control("field").children).toHaveLength(4);
+  key("Backspace");expect(control("field").children).toHaveLength(3);
+  key("z",{metaKey:true});expect(control("field").children).toHaveLength(4);
+  control("lock").click();key("Delete");expect(control("field").children).toHaveLength(4);
+  control("lock").click();select("source","part");select("source","text");
+  fireEvent.input(control("value"),{target:{value:"Rack 3"}});
+  fireEvent.keyDown(control("value"),{key:"Backspace"});
+  expect(control("field").children).toHaveLength(4);
+  key("ArrowDown",{shiftKey:true});const pos=control("y").value;
+  key("z",{ctrlKey:true});expect(control("y").value).not.toBe(pos);
+  key("z",{ctrlKey:true,shiftKey:true});expect(control("y").value).toBe(pos);
+  control("in").click();expect(control("zoom").textContent).toBe("125%");
+  control("next").click();await waitFor(()=>expect(stage.textContent).toContain("Long cap screw"));
+  expect(control("drawing").innerHTML).toContain('viewBox="0 0 12 12"');
+  control("apply").click();await waitFor(()=>expect(changes).toHaveLength(1));
+  const saved=library.templates[0].layout;
+  expect(saved.fields[3]).toMatchObject({kind:"text",text:"Rack 3",bold:true});
+  expect(renderDesign(saved,{name:"Bolt"},qr)).not.toMatch(/data-corner|Select multiple|stroke="#2876cc"/);
+  for(let i=0;i<4;i++){select("field","0");key("Delete");}
+  expect(control("apply").disabled).toBe(true);
+  key("z",{ctrlKey:true});expect(control("field").children).toHaveLength(1);
+  editor.dispose();host.remove();
+});

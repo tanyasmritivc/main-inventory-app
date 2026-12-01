@@ -1,3 +1,7 @@
+## November 30 · Direct label editing
+
+Web label templates support field selection, corner resizing, direct text and binding edits, deletion, undo/redo, alignment guides, nudging, zoom, field duplication, locking and multi-selection. Preview navigation uses real Space items and generates each item’s own QR on demand. Older templates retain their field bindings. Editor controls stay outside printed artwork. The web release is live. Gesture checks covered mouse and touch, native WebKit geometry and QR decoding on sheet and roll output.
+
 ## November 30 · Printer-specific label sizes
 
 Print labels now imports the selected OS queue’s paper sizes and printable margins through FindEZ Print Setup. Mac users can hand settings back to the website or paste them. Windows and FindEZ Desktop support pasting. Printer history is local to the browser. The editor, label preview and print job share the selected design area. The existing system-dialog and manual paper modes are still available.

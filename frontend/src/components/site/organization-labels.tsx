@@ -139,7 +139,9 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     <div className={styles.settings}><LabelPrintSettings spaceControl={spaceControl} onChange={setPaper} /></div>
     <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
       <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={assignedNames}/>
-      <LabelDesigner paper={paper} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
+      <LabelDesigner samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({
+          values:labelValues(i,space.name),data:printable(i,space).data
+        }))} paper={paper} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
         onSync={(next,applied)=>{setLibrary(next);setTemplateError(false);if(applied)setJobLayout("");}}
         targets={[
           ...(selection.size?[{key:"items",label:`Selected items (${selection.size})`,ids:[...selection].map(id=>"item:"+id)}]:[]),
