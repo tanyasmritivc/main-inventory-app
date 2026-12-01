@@ -64,3 +64,22 @@ test("search keeps checked items across queries and selects the entire Space whe
  expect(screen.getByText("2 of 2 selected")).toBeTruthy();
  expect(screen.queryByText("Outside part")).toBeNull();
 });
+
+test("a saved library template can override the Space and item layouts for just one print",async()=>{
+ const {readLibrary}=jest.requireMock("@/lib/label-library");
+ const templates=["Space layout","Item layout","Portrait"].map((name,i)=>({name,id:name,revision:1,layout:{height:[200,400,600][i],fields:[{kind:"name",text:"",x:0.25,y:0.2,size:16}]}}));
+ readLibrary.mockResolvedValue({templates,assignments:{"space:s":"Space layout","item:a":"Item layout"}});
+ api.mockImplementation(async(_,path)=>path.endsWith("label-printer")?{printer:null}:{items});
+ render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
+ fireEvent.click(await screen.findByText("Select entire Space"));
+ await screen.findByText("Assigned · Mixed layouts");
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(1));
+ const jobs=(printLabels as jest.Mock).mock.calls;
+ expect(jobs[0][0].map((l:{layout:{height:number}})=>l.layout.height)).toEqual([400,200]);
+ fireEvent.change(screen.getByLabelText("Layout for this print"),{target:{value:"Portrait"}});
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(2));
+ expect(jobs[1][0]).toEqual(["a","b"].map(id=>expect.objectContaining({layout:templates[2].layout,values:expect.objectContaining({name:id,space:"Garage"})})));
+ expect(readLibrary.mock.calls.every((args:unknown[])=>args.length===1)).toBe(true);
+});

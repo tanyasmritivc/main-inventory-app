@@ -1,3 +1,7 @@
+## November 30 · Saved label templates and printing
+
+The label editor previews the active layout and saves edits with the chosen Space or item assignment. The print page can also use a saved template for a single job. Organization label previews and print jobs resolve artwork from the same item values. WebKit A4 output was checked with a portrait template.
+
 ## November 30 · Label shape previews
 
 The web template editor scales the preview width and height together. WebKit geometry checks at desktop and phone widths cover switching, saving, and reopening landscape, square, and portrait templates.

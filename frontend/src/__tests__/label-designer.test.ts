@@ -30,3 +30,31 @@ test("edit custom text and position, save, apply to a Space, then override one i
   expect(assigned(library,"b","s")).toBe(original);
   control("clear").click();await waitFor(()=>expect(assigned(library,"a","s")).toBe(original));
 });
+
+test("one action saves a portrait design and retries an interrupted assignment without duplicating it", async () => {
+  const host = document.createElement("div");
+  const library:Library = {templates:[],assignments:{}};
+  const changes:string[] = [];
+  const editor = createDesigner(host,{library,values:{name:"Bolt"},qr:{viewBox:"0 0 10 10",body:""},targets:[{key:"items",label:"Selected items",ids:["item:a","item:b"]}]},async change => {
+    changes.push(change.action);
+    if(change.action === "save") library.templates.push({...change,revision:1});
+    else {
+      if(changes.length === 2) throw Error("offline");
+      for(const key of change.targets) library.assignments[key] = change.id!;
+    }
+    return library;
+  });
+  const control=(id:string)=>host.shadowRoot!.getElementById(id) as HTMLButtonElement;
+  fireEvent.change(control("shape"),{target:{value:"600"}});
+  fireEvent.change(control("x"),{target:{value:"28"}});
+  control("apply").click();
+  await waitFor(()=>expect(control("status").textContent).toMatch(/Applying it failed/));
+  control("apply").click();
+  await waitFor(()=>expect(control("status").textContent).toMatch(/Ready to print/));
+  expect(changes).toEqual(["save","apply","apply"]);
+  const saved=library.templates[0];
+  expect(saved.layout.height).toBe(600);
+  expect(saved.layout.fields[0].x).toBe(.28);
+  expect(library.assignments).toEqual({"item:a":saved.id,"item:b":saved.id});
+  editor.dispose();
+});

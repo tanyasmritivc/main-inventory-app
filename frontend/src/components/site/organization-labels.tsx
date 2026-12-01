@@ -6,9 +6,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Printer, Search, X } from "lucide-react";
 import { accountRequest } from "@/lib/account-request";
 import { itemDisplayName, type InventoryItem } from "@/lib/api";
-import { printLabels } from "@/lib/item-label";
+import { labelDataUrl, labelImage, printLabels } from "@/lib/item-label";
 import { PageHeader } from "./app-theme-ui";
 
+import {PrintTemplateChoice} from "./print-template-choice";
+import type {Library} from "@/lib/label-design";
 import {LabelDesigner} from "./label-designer";
 import {assigned,labelValues,readLibrary} from "@/lib/label-library";
 import styles from "./organization-labels.module.css";
@@ -46,6 +48,14 @@ export function OrganizationLabels({ world, account, groups, initialSpace }: {
   </section>;
 }
 
+function printable(row: InventoryItem, space: {name:string; inventory:string}, layout?: Library["templates"][number]["layout"]) {
+    return {
+      ...(layout ? {layout, values: labelValues(row, space.name)} : {}),
+      title: itemDisplayName(row), subtitle: space.name, details: row.part_number ? [row.part_number] : [],
+      data: "https://findez.ai/inventory?" + new URLSearchParams({item: row.item_id, inventory: space.inventory}),
+    };
+  }
+
 function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl: ReactNode; account: string; space: {id: string; name: string; inventory: string}; preferred: string }) {
   const [paper, setPaper] = useState<LabelPaper | null>("auto");
   const active = useRef(false);
@@ -77,6 +87,36 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     const compact = word.replace(/[^a-z0-9]/g, "");
     return text.includes(word) || (compact.length > 0 && part.includes(compact));
   }));
+  const [library,setLibrary]=useState<Library|null>(null);
+  const [jobLayout,setJobLayout]=useState("");
+  const [templateError,setTemplateError]=useState(false);
+  const [templateAttempt,retryTemplates]=useState(0);
+  useEffect(()=>{
+    let live=true;
+    readLibrary(account).then(next=>{if(live){setLibrary(next);setTemplateError(false);}})
+      .catch(()=>{if(live)setTemplateError(true);});
+    return ()=>{live=false;};
+  },[account,templateAttempt]);
+  const scopedIds=selection.size?[...selection]:[null];
+  const assignedNames=new Set(scopedIds.map(id=>assigned(library,id,space.id)?.name??"Standard layout"));
+  const sample=items?.find(i=>selection.has(i.item_id))??items?.[0];
+  const [showPreview, setShowPreview] = useState(false);
+  const [art, setArt] = useState("");
+  const [previewError, setPreviewError] = useState(false);
+  const sampleTemplate = library?.templates.find(t => t.id === jobLayout) ?? assigned(library, sample?.item_id, space.id);
+
+  useEffect(() => {
+    let live = true;
+    setArt("");
+    setPreviewError(false);
+    if (showPreview && sample && selection.size) {
+      labelImage(printable(sample, {name:space.name, inventory:space.inventory}, sampleTemplate?.layout))
+        .then(svg => { if (live) setArt(labelDataUrl(svg)); })
+        .catch(() => { if (live) setPreviewError(true); });
+    }
+    return () => { live = false; };
+  }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory]);
+
   async function print() {
     setPrinting(true); setError("");
     try {
@@ -86,21 +126,34 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
       if (rows.length !== selection.size) { setItems(fresh.items.filter(i => i.space_id === space.id)); select(new Set(rows.map(i => i.item_id))); setError("This Space changed. Review your selection before printing."); return; }
       const library=await readLibrary(account);
       if(!active.current)return;
-      await printLabels(rows.map(row => ({
-        ...(assigned(library,row.item_id,space.id) ? {layout:assigned(library,row.item_id,space.id)!.layout, values:labelValues(row,space.name)} : {}),
-        title:itemDisplayName(row), subtitle:space.name, details:row.part_number ? [row.part_number] : [],
-        data:"https://findez.ai/inventory?" + new URLSearchParams({item:row.item_id, inventory:space.inventory}),
-      })), paper!);
+      const override=library.templates.find(t=>t.id===jobLayout);
+      if(jobLayout&&!override){setError("This template is unavailable. Choose a layout and print again.");setLibrary(library);setJobLayout("");return;}
+      await printLabels(rows.map(row=>{
+        const template=override??assigned(library,row.item_id,space.id);
+        return printable(row,space,template?.layout);
+      }),paper!);
     } catch { setError("Could not print these labels. Check access and try again."); }
     finally { setPrinting(false); }
   }
   return <>
     <div className={styles.settings}><LabelPrintSettings spaceControl={spaceControl} onChange={setPaper} /></div>
-    <div><LabelDesigner account={account} targets={[
-      {key:"space",label:space.name+" · entire Space",ids:["space:"+space.id]},
-      ...(selection.size?[{key:"items",label:`Selected items (${selection.size})`,ids:[...selection].map(id=>"item:"+id)}]:[])
-    ]} values={items?.length?labelValues(items.find(i=>selection.has(i.item_id))??items[0],space.name):{name:"Item name",space:space.name}}
-      data={"https://findez.ai/inventory?"+new URLSearchParams({inventory:space.inventory,...(items?.length?{item:(items.find(i=>selection.has(i.item_id))??items[0]).item_id}:{space:space.name})})}/></div>
+    <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
+      <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={assignedNames}/>
+      <LabelDesigner account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
+        onSync={(next,applied)=>{setLibrary(next);setTemplateError(false);if(applied)setJobLayout("");}}
+        targets={[
+          ...(selection.size?[{key:"items",label:`Selected items (${selection.size})`,ids:[...selection].map(id=>"item:"+id)}]:[]),
+          {key:"space",label:space.name+" · entire Space",ids:["space:"+space.id]}
+        ]}
+        values={sample?labelValues(sample,space.name):{name:"Item name",space:space.name}}
+        data={"https://findez.ai/inventory?"+new URLSearchParams({inventory:space.inventory,...(sample?{item:sample.item_id}:{space:space.name})})}/>
+    </div>
+    {!!selection.size && library && <details open={showPreview} onToggle={e => setShowPreview(e.currentTarget.open)}>
+      <summary>Preview label{selection.size > 1 && sample ? " · " + itemDisplayName(sample) : ""}</summary>
+      {showPreview && (art ? <img src={art} alt={"Print artwork for " + sample?.name} style={{display:"block",width:"auto",maxWidth:"100%",height:"auto",maxHeight:200,marginTop:8}}/> :
+        <p role="status">{previewError ? "Could not load the label preview." : "Preparing preview…"}</p>)}
+    </details>}
+    {templateError&&<p role="alert">Could not load print layouts. <button onClick={()=>retryTemplates(n=>n+1)}>Retry</button></p>}
     {error && <p role="alert">{error} <button onClick={() => reload(v => v+1)}>Reload</button></p>}
     {!items && !error && <p role="status">Loading items…</p>}
     {items && (items.length === 0 ? <p>This Space has no items to label.</p> : <>
@@ -118,7 +171,7 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
         <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
           {selection.size === items.length ? "Clear selection" : "Select entire Space"}
         </button>
-        <button className="product-button primary" disabled={!selection.size || printing || !paper} onClick={() => void print()}>
+        <button className="product-button primary" disabled={!library || !selection.size || printing || !paper} onClick={() => void print()}>
           <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
         </button>
       </div>
