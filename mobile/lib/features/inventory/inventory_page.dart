@@ -1395,6 +1395,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
           builder: (_) => BinLabelSheet(
+            inventoryId: widget.api.inventoryContext?.inventoryId,
             spaceName: _location,
             spaceId: widget.spaceId,
             items: _items,
@@ -3590,7 +3591,17 @@ class _InventoryPageState extends State<InventoryPage>
                 AppMenuButton(
                   label: 'Inventory options',
                   onSelected: (value) {
-                    if (value == 'checkout') {
+                    if (value == 'labels') {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => SpaceLabelsPage(
+                            api: widget.api,
+                            spaceName: 'Inventory',
+                          ),
+                        ),
+                      );
+                    } else if (value == 'checkout') {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -3604,6 +3615,7 @@ class _InventoryPageState extends State<InventoryPage>
                     }
                   },
                   items: const [
+                    AppMenuItem('labels', 'Print labels', 'printer'),
                     AppMenuItem(
                       'checkout',
                       'Check-Out Tracker',

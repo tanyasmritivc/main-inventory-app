@@ -1,3 +1,9 @@
+## December 1 · Mobile label workflow, 1.1.6 (261)
+
+The mobile app bundles the web label designer from web commit `4638df8a`. Use for printing opens the printer and media chooser on the personal, Space, item and bin label screens. The chooser ranks Brother QL-820NWB and generic stock by design shape, accepts imported driver media and printable margins, and passes the selected dimensions to native printing. Personal Labels supports item and Space QR codes, batch selection and single-label PNG export.
+
+Seven Flutter regression tests, phone-width WebKit editor initialization and save-to-print checks, and touch and keyboard gesture checks passed. Physical printing and Android device acceptance are pending.
+
 ## November 30 · Multiline label text in build 260
 
 The editor and native print painter wrap text by word at its chosen size and width. Narrow boxes can split long words, and custom text preserves explicit line breaks. Native raster checks cover drawing the second line. Apple acknowledged the upload of 1.1.6 (260). Physical-device acceptance is pending.

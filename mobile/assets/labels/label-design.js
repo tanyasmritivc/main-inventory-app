@@ -1,4 +1,4 @@
-// Shared with the offline Flutter editor in mobile/assets/labels/label-design.js.
+// Web label editor and print renderer. Mobile ships its own editor presentation.
 // Layout coordinates are fractions of the canvas. Font and QR sizes use a 400-unit width.
 const names = {qr:"QR code", name:"Name", part:"Part number", space:"Space", quantity:"Quantity", category:"Category", barcode:"Barcode", text:"Custom text"};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
@@ -67,64 +67,102 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
     const art=f.kind==="qr"?'<svg width="'+b.width+'" height="'+b.width+'" viewBox="'+qr.viewBox+'">'+qr.body+'</svg>':
       '<text x="0" y="'+b.font+'" font-family="Arial, sans-serif" font-size="'+b.font+'" font-weight="'+(f.bold?'bold':'normal')+'" fill="#111">'+b.lines.map((line,i)=>'<tspan x="0" y="'+(b.font+i*b.lineHeight)+'">'+escape(line)+'</tspan>').join("")+'</text>';
     const selectedField=editing && selection.has(index);
-    const outline=editing?'<rect width="'+b.width+'" height="'+b.height+'" fill="transparent" stroke="'+(selectedField?'#2876cc':'none')+'" vector-effect="non-scaling-stroke"/>':'';
+    const outline=editing?'<rect width="'+b.width+'" height="'+b.height+'" fill="transparent" stroke="'+(selectedField?'#E8590C':'none')+'" stroke-width="2" vector-effect="non-scaling-stroke"/>':'';
     const handles=selectedField && selection.size===1 && !f.locked ? ["nw","ne","sw","se"].map(corner=>{
       const cx=corner.endsWith("e")?b.width:0, cy=corner.startsWith("s")?b.height:0;
-      return '<g data-corner="'+corner+'" style="cursor:'+corner+'-resize"><circle cx="'+cx+'" cy="'+cy+'" r="9" fill="transparent"/><circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="white" stroke="#2876cc"/></g>';
+      return '<g data-corner="'+corner+'" style="cursor:'+corner+'-resize"><circle cx="'+cx+'" cy="'+cy+'" r="9" fill="transparent"/><rect x="'+(cx-3.8)+'" y="'+(cy-3.8)+'" width="7.6" height="7.6" rx="1.5" fill="white" stroke="#E8590C" stroke-width="2" vector-effect="non-scaling-stroke"/></g>';
     }).join(""):"";
     const widthHandle=selectedField && selection.size===1 && !f.locked && f.kind!=="qr"
-      ? '<g data-corner="width" style="cursor:ew-resize"><circle cx="'+b.width+'" cy="'+b.height/2+'" r="10" fill="transparent"/><rect x="'+(b.width-2.5)+'" y="'+(b.height/2-5)+'" width="5" height="10" rx="2" fill="white" stroke="#2876cc"/></g>' : "";
-    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+'transform="translate('+b.x+' '+b.y+')" data-field="'+index+'">'+art+outline+handles+widthHandle+'</g>';
+      ? '<g data-corner="width" style="cursor:ew-resize"><circle cx="'+b.width+'" cy="'+b.height/2+'" r="10" fill="transparent"/><rect x="'+(b.width-2.5)+'" y="'+(b.height/2-5)+'" width="5" height="10" rx="2" fill="white" stroke="#E8590C" stroke-width="2" vector-effect="non-scaling-stroke"/></g>' : "";
+    const caption=names[f.kind].toUpperCase()+" · "+Math.round(f.size);
+    const tagWidth=caption.length*5.2+10;
+    const tag=selectedField ? '<g aria-hidden="true" pointer-events="none" transform="translate('+Math.min(0,400-b.x-tagWidth)+' '+(b.y>=21?-20:4)+')"><rect width="'+tagWidth+'" height="16" rx="4" fill="#E8590C"/><text x="5" y="11.5" fill="#111112" font-size="8.5" font-family="monospace">'+caption+'</text></g>' : "";
+    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+'transform="translate('+b.x+' '+b.y+')" data-field="'+index+'">'+art+outline+handles+widthHandle+tag+'</g>';
   });
   return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/><svg width="400" height="'+canvasHeight+'" overflow="hidden">'+fields.join("")+'</svg></svg>';
 }
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
   root.innerHTML=`<style>
-  :host{display:block;container-type:inline-size;color:inherit;font:14px/1.45 system-ui,sans-serif;color-scheme:inherit;--line:color-mix(in srgb,currentColor 17%,transparent);--soft:color-mix(in srgb,CanvasText 5%,Canvas)}
-  *,*:before,*:after{box-sizing:border-box}label{display:grid;min-width:0;gap:4px;font-size:12px}
-  textarea,input,select,button{font:inherit;font-size:14px;min-width:0;min-height:36px;border:1px solid var(--line);border-radius:7px;background:Canvas;color:CanvasText;padding:6px 9px}
-  textarea,select,input{width:100%}textarea{resize:vertical}button{cursor:pointer;white-space:normal}button:disabled{opacity:.45;cursor:default}
-  :focus-visible{outline:2px solid Highlight;outline-offset:2px}
-  .row,.library,.footer{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.grow{flex:1 1 120px}
-  .library{margin-bottom:14px}.workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
-  .board{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
-  .board-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.board-head label{display:flex;align-items:center;gap:6px}
-  .stage{width:min(100%,440px,calc(40vh * var(--label-ratio)));margin:16px auto 4px;background:white;outline:1px solid #aaa;border-radius:2px;line-height:0;touch-action:none}
-  .stage #drawing>svg{display:block;width:100%;height:auto}[data-field]{cursor:move}
-  [hidden]{display:none!important}.view{overflow:auto;max-height:52vh;padding:6px}.stage{position:relative;touch-action:none;margin:6px auto;width:min(calc(100% * var(--zoom)),calc(440px * var(--zoom)),calc(40vh * var(--label-ratio) * var(--zoom)))}
-  #inline{position:absolute;z-index:1;min-height:30px;padding:2px 4px;color:#111;background:#fff;border:2px solid #2876cc}
-  .toolbar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0}.toolbar button{padding:4px 8px;font-size:12px}.toolbar button[aria-pressed=true]{background:CanvasText;color:Canvas}
-  .samples{display:flex;align-items:center;gap:5px;font-size:12px}.samples span{overflow-wrap:anywhere}.numbers{margin-top:6px}
-  .stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{height:100%;width:100%}
-  .inspector{display:grid;gap:10px}.numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .footer{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.primary{background:CanvasText;color:Canvas;font-weight:600}
-  .links{display:flex;gap:12px;flex-wrap:wrap;margin-top:5px}.links button{padding:2px 0;min-height:30px;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:12px}
-  p{margin:5px 0 0;font-size:12px}p:empty{display:none}#status button{margin-left:6px}
-  @container(max-width:570px){.workspace{grid-template-columns:minmax(0,1fr);gap:12px}.stage{width:min(calc(100% * var(--zoom)),calc(27vh * var(--label-ratio) * var(--zoom)))}}
+    :host{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;overflow:hidden;font:14px/1.4 var(--font-dm-sans,system-ui),sans-serif;color:var(--ld-text);--mono:var(--font-geist-mono,ui-monospace),monospace}
+    *,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
+    label{display:grid;gap:7px;min-width:0}
+    .caption,summary,.well-title{font:500 11px/14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ld-secondary)}
+    button,input,select,textarea{min-width:0;font:inherit;color:inherit;border:1px solid var(--ld-edge);border-radius:12px}
+    input,select,textarea{width:100%;height:40px;background-color:var(--ld-input);padding:0 12px}
+    textarea{height:auto;padding-block:8px;resize:vertical}
+    select{cursor:pointer;appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%2394949b' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+    button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;min-height:40px;background:transparent;font-weight:500;font-size:13px;cursor:pointer}
+    button svg{flex:none}button:disabled{opacity:.45;cursor:default}button:enabled:hover,button[aria-pressed=true]{background:var(--ld-input);box-shadow:inset 0 0 0 1px var(--ld-edge)}
+    :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+    .library,.footer,.row,.bar,.group,.samples,.save-actions{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}
+    .library{align-items:end;padding:13px 24px;gap:12px;background:var(--ld-panel);border-bottom:1px solid var(--ld-line);flex:none}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 322px;flex:1;min-height:0;overflow:auto}
+    .board{display:flex;min-width:0;min-height:330px;flex-direction:column;gap:14px;padding:20px 24px}
+    .bar{flex-wrap:wrap}.group{gap:0;border:1px solid var(--ld-line);border-radius:12px}.group button{min-height:36px;border:0;border-radius:0}.group button:first-child{border-radius:11px 0 0 11px}.group button:last-child{border-radius:0 11px 11px 0}.group button+button{border-left:1px solid var(--ld-line)}
+    #zoom,#sampleCount,.numbers input{font-family:var(--mono);font-variant-numeric:tabular-nums}
+    #zoom{min-width:55px}.shape{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ld-secondary);font-size:13px}.shape select{width:150px;height:36px;color:var(--ld-text)}
+    .well{position:relative;flex:1;min-height:180px;border:1px solid var(--ld-line);border-radius:20px;overflow:hidden;background-color:var(--ld-well);background-image:radial-gradient(var(--ld-line) 1px,transparent 1px);background-size:16px 16px}
+    .well-title{position:absolute;top:14px;left:16px;z-index:1;pointer-events:none;color:var(--ld-quiet)}
+    .view{height:100%;width:100%;overflow:auto;display:flex;flex-direction:column;padding:25px 14px;container-type:size}
+    .stage{position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(480px * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
+    #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}.stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{width:100%;height:100%}[data-field]{cursor:move}
+    #inline{position:absolute;z-index:2;min-height:30px;color:#111;background:white;border:2px solid #e8590c}
+    .samples{background:var(--ld-panel);padding:7px 8px;border:1px solid var(--ld-line);border-radius:14px;gap:12px}
+    .samples button{flex:none;width:36px;min-height:36px;border:1px solid var(--ld-line);background:var(--ld-input);font-size:20px;border-radius:10px}
+    #sampleCount{white-space:nowrap;font-size:13px}#sample{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ld-secondary)}
+    .inspector{background:var(--ld-panel);border-left:1px solid var(--ld-line);min-width:0;overflow:auto;padding:0 24px}
+    .section{padding:18px 0;border-bottom:1px solid var(--ld-line);display:grid;gap:9px}.section:last-child{border:0}
+    .row{align-items:end}.grid{display:grid;gap:8px}.actions,.numbers{grid-template-columns:repeat(3,minmax(0,1fr))}.centers{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid button{min-height:38px;background:var(--ld-input);border-color:var(--ld-line);padding:0 5px}.centers button{font-size:12px;gap:4px}#remove{color:var(--ld-delete)}
+    .extras{display:flex;gap:8px}.extras:has(>button[hidden]+button[hidden]){display:none}
+    summary{position:relative;list-style:none;cursor:pointer;padding-right:18px}summary::-webkit-details-marker{display:none}summary::after{content:"";position:absolute;right:5px;top:2px;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}details[open] summary::after{top:5px;transform:rotate(225deg)}
+    .numbers{margin-top:14px}.numbers label{font-size:12px;color:var(--ld-secondary)}.numbers input{color:var(--ld-text)}.numbers input::-webkit-inner-spin-button{opacity:1}
+    .footer{flex:none;justify-content:space-between;gap:20px;padding:14px 24px;border-top:1px solid var(--ld-line)}.destination{width:min(420px,45%);min-width:0}
+    .save-actions{flex-wrap:wrap;justify-content:flex-end}.save-actions button{min-height:44px;padding:0 17px;font-size:14px}
+    #apply{background:var(--ld-text);color:var(--ld-surface);font-weight:600;border-color:transparent}
+    #clear{min-height:26px;padding:0;text-decoration:underline;border:0}p{margin:4px 0 0;font-size:12px;color:var(--ld-quiet)}p:empty{display:none}
+    #status:not(:empty){padding:4px 24px 8px}#status button{margin-left:6px}
+    @media(min-width:900px){
+      label{gap:4px}
+      input,select{height:32px}
+      button,.grid button,.group button,.samples button{min-height:32px}
+      .library,.footer{padding:8px 16px}
+      .board{min-height:0;gap:8px;padding:12px 14px}
+      .bar button{padding-inline:8px}
+      .shape select{width:124px;height:32px}
+      .samples{padding:3px 5px}
+      .inspector{padding:0 12px}
+      .section{gap:6px;padding:9px 0}
+      .numbers{margin-top:8px}
+      .save-actions button{min-height:36px}
+    }
+    @media(max-width:899px){.workspace{display:block}.inspector{border-left:0;border-top:1px solid var(--ld-line);overflow:visible}.well{flex:none;height:clamp(225px,40dvh,420px)}}
+    @media(max-width:660px){.library,.footer,.board{padding:10px 12px}.inspector{padding:0 12px}.library{gap:6px}.library button{padding-inline:8px}.bar{gap:6px}.shape select{width:105px}.group button{padding-inline:8px}.footer{display:grid;gap:6px}.destination{width:100%}.save-actions{flex-wrap:nowrap}.save-actions button{flex:auto;min-height:40px;padding:3px 8px;font-size:12px}.section{padding:14px 0}.samples{gap:6px}}
   </style>
-  <div class="library"><label class="grow">Template library<select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
+  <div class="library"><label class="grow"><span class="caption">Template library</span><select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
   <div class="workspace">
-    <section class="board" aria-label="Label preview"><div class="board-head"><strong>Preview</strong><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
-      <div class="toolbar"><button id="undo" aria-label="Undo">Undo</button><button id="redo" aria-label="Redo">Redo</button>
-        <button id="out" aria-label="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
-      <div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><textarea id="inline" rows="2" maxlength="200" aria-label="Edit text on label" title="Shift+Enter for a new line" hidden></textarea></div></div>
+    <section class="board" aria-label="Label preview">
+      <div class="bar"><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button></div>
+        <div class="group"><button id="out" aria-label="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
+        <label class="shape">Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
+      <div class="well"><span class="well-title">Preview</span><div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><textarea id="inline" rows="2" maxlength="200" aria-label="Edit text on label" title="Shift+Enter for a new line" hidden></textarea></div></div></div>
       <p id="overflow" hidden>Text extends past the label. Widen the text box, move it, or reduce the font size.</p>
-      <div class="samples" id="samples" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sample"></span><button id="next" aria-label="Next item">›</button></div></section>
-    <div class="inspector">
-      <label>Template name<input id="name" maxlength="80"></label>
-      <div class="row"><label class="grow">Selected field<select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
-      <div class="toolbar"><button id="edit">Edit text</button><button id="bold" aria-pressed="false">Bold</button><button id="duplicate">Duplicate field</button><button id="lock">Lock</button><button id="remove">Delete</button></div>
-      <label id="binding">Field content<select id="source"></select></label>
-      <label id="custom">Text<textarea id="value" rows="2" maxlength="200"></textarea></label>
-      <div class="toolbar"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
-      <details><summary>Precise position and size</summary>
-      <div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label><label id="widthControl">Text width (%)<input id="width" type="number" min="5" max="100" step="0.25"></label></div></details>
-      <div class="row"><label class="grow">Add field<select id="kind"></select></label><button id="add">Add field</button></div>
-    </div>
+      <nav class="samples" id="samples" aria-label="Preview item" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sampleCount"></span><span id="sample"></span><button id="next" aria-label="Next item">›</button></nav>
+    </section>
+    <aside class="inspector" aria-label="Template settings">
+      <div class="section"><label><span class="caption">Template name</span><input id="name" maxlength="80"></label></div>
+      <div class="section"><div class="row"><label class="grow"><span class="caption">Selected field</span><select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
+        <div class="grid actions"><button id="duplicate" aria-label="Duplicate field">Duplicate</button><button id="lock"><span id="lockLabel">Lock</span></button><button id="remove">Delete</button></div>
+        <div class="grid centers"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
+        <label id="binding"><span class="caption">Field content</span><select id="source"></select></label><label id="custom"><span class="caption">Text</span><textarea id="value" rows="2" maxlength="200"></textarea></label>
+        <div class="extras"><button id="edit">Edit text</button><button id="bold" aria-pressed="false">Bold</button></div>
+      </div>
+      <div class="section"><details open><summary>Precise position and size</summary><div class="numbers grid"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label><label id="widthControl">Text width (%)<input id="width" type="number" min="5" max="100" step="0.25"></label></div></details></div>
+      <div class="section"><div class="row"><label class="grow"><span class="caption">Add field</span><select id="kind"></select></label><button id="add">Add field</button></div></div>
+    </aside>
   </div>
-  <div class="footer"><label id="destination" class="grow">Use for<select id="target"></select></label><button id="apply" class="primary"></button></div>
-  <p id="assignment"></p><div class="links"><button id="save">Save to library only</button><button id="clear">Clear assignment</button></div>
+  <div class="footer"><div class="destination"><label id="destination"><span class="caption">Use for</span><select id="target"></select></label><p id="assignment"></p><button id="clear">Clear assignment</button></div><div class="save-actions"><button id="save">Save to library only</button><button id="apply"><span id="applyLabel"></span></button></div></div>
   <p aria-live="polite" role="status" id="status"></p>`;
   const el=id=>root.getElementById(id);
   const option=(value,label)=>new Option(label,value);
@@ -210,17 +248,17 @@ function createDesigner(host, initial, perform) {
     el("bold").hidden=!single||f?.kind==="qr";el("bold").setAttribute("aria-pressed",String(!!f?.bold));
     el("edit").hidden=el("custom").hidden;
     el("remove").disabled=el("centerX").disabled=el("centerY").disabled=busy||!movable;
-    el("lock").disabled=busy||!selected.size;el("lock").textContent=selected.size&&!movable?"Unlock":"Lock";
+    el("lock").disabled=busy||!selected.size;el("lockLabel").textContent=selected.size&&!movable?"Unlock":"Lock";
     el("duplicate").disabled=busy||!selected.size||layout.fields.length+selected.size>32;
     el("add").disabled=busy||layout.fields.length===32;
     el("multi").setAttribute("aria-pressed",String(multi));
     el("undo").disabled=busy||!undoStack.length;el("redo").disabled=busy||!redoStack.length;
     const ids=currentTargets(),hasTarget=ids.length>0;
-    el("destination").style.display=hasTarget?"grid":"none";el("save").hidden=!hasTarget;
-    el("apply").textContent=hasTarget?(dirty||!id?"Save and use for printing":"Use for printing"):"Save to library";
+    el("destination").style.display=hasTarget?"grid":"none";el("save").hidden=!hasTarget&&!initial.onUseForPrinting;
+    el("applyLabel").textContent=(hasTarget||initial.onUseForPrinting)?(dirty||!id?"Save and use for printing":"Use for printing"):"Save to library";
     const invalid=!layout.fields.length||!el("name").value.trim();
     el("save").disabled=busy||invalid||(!dirty&&!!id);
-    el("apply").disabled=busy||invalid||(!hasTarget&&!dirty&&!!id);
+    el("apply").disabled=busy||invalid||(!hasTarget&&!initial.onUseForPrinting&&!dirty&&!!id);
     el("clear").hidden=!ids.some(k=>library.assignments[k]);el("clear").disabled=busy;
     const used=new Set(ids.map(k=>library.assignments[k]??""));
     const current=library.templates.find(t=>used.has(t.id));
@@ -424,7 +462,8 @@ function createDesigner(host, initial, perform) {
   function sampleControls(){
     el("samples").hidden=sampleCount<2;
     el("prev").disabled=sampleIndex===0||busy;el("next").disabled=sampleIndex>=sampleCount-1||busy;
-    el("sample").textContent=(sampleIndex+1)+" / "+sampleCount+" · "+(preview.values.name||"Item");
+    el("sampleCount").textContent=(sampleIndex+1)+" / "+sampleCount;
+    el("sample").textContent=el("sample").title=preview.values.name||"Item";
   }
   async function changeSample(step){
     const n=clamp(sampleIndex+step,0,sampleCount-1), request=++sampleRequest;
@@ -453,6 +492,7 @@ function createDesigner(host, initial, perform) {
         const scope=el("target").selectedOptions[0].textContent;
         el("status").textContent=type==="clear"?"Assignment cleared.":"Ready to print · "+el("name").value+" · "+scope;
       }else el("status").textContent="Saved to your template library.";
+      if(type==="apply" && id && !disposed)initial.onUseForPrinting?.(id);
     }catch(e){el("status").textContent=saved?"Template saved. Applying it failed. Select Use for printing to retry.":e.message||"Could not sync changes. Try again.";}
     finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;sampleControls();controls();}
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/api_client.dart';
@@ -12,25 +13,50 @@ class SpaceLabelsPage extends StatefulWidget {
   const SpaceLabelsPage({
     super.key,
     required this.api,
-    required this.spaceId,
+    this.spaceId,
     required this.spaceName,
     this.loadTemplates = LabelLibrary.load,
   });
   final Future<LabelLibrary> Function({String? account}) loadTemplates;
   final ApiClient api;
-  final String spaceId, spaceName;
+  final String? spaceId;
+  final String spaceName;
   @override
   State<SpaceLabelsPage> createState() => _SpaceLabelsState();
 }
 
+class _LabelRow {
+  const _LabelRow(
+    this.id,
+    this.spaceId,
+    this.title,
+    this.content,
+    this.searchText, {
+    this.partNumber = '',
+    this.itemId,
+  });
+  final String id, title, searchText, partNumber;
+  final String? spaceId, itemId;
+  final LabelContent content;
+}
+
 class _SpaceLabelsState extends State<SpaceLabelsPage> {
   static const channel = MethodChannel('com.findez.app/item-labels');
-  List<InventoryItem>? items;
+  List<_LabelRow>? items;
+  bool spaceMode = false;
   final selected = <String>{};
   bool busy = false;
   LabelLibrary? library;
   String jobLayout = '';
-  Map<String, Object>? paper = LabelPaperSettings.initial;
+  PaperSettings? paper;
+  String query = '';
+  final search = FocusNode();
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
   String? error, printerError;
   String get endpoint =>
       '/organizations/${widget.api.inventoryContext?.organizationId}/label-printer';
@@ -41,10 +67,81 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     load();
   }
 
-  Future<List<InventoryItem>> readItems() async {
-    final result = await widget.api.searchItems(query: '');
+  String labelUrl(String key, String value) =>
+      Uri.https('findez.ai', '/inventory', {
+        if (widget.api.inventoryContext != null)
+          'inventory': widget.api.inventoryContext!.inventoryId,
+        key: value,
+      }).toString();
+
+  Future<List<_LabelRow>> readItems() async {
+    final (result, spaces) = await (
+      widget.api.searchItems(query: ''),
+      widget.spaceId == null
+          ? widget.api.listSpaces()
+          : Future.value(<Map<String, dynamic>>[]),
+    ).wait;
     widget.api.assertCurrentContext();
-    return result.items.where((i) => i.spaceId == widget.spaceId).toList();
+    final spaceIds = {
+      for (final s in spaces)
+        if (s['id'] is String && s['name'] is String)
+          (s['name'] as String).trim().toLowerCase(): s['id'] as String,
+    };
+    String? spaceOf(InventoryItem i) =>
+        i.spaceId ?? spaceIds[i.location.trim().toLowerCase()];
+    if (spaceMode) {
+      final grouped = <String, List<InventoryItem>>{};
+      for (final i in result.items) {
+        final id = spaceOf(i);
+        if (id != null) (grouped[id] ??= []).add(i);
+      }
+      return [
+        for (final s in spaces)
+          if (s['id'] is String && s['name'] is String)
+            _LabelRow(
+              s['id'],
+              s['id'],
+              s['name'],
+              LabelContent(labelUrl('space', s['name']), {
+                'name': s['name'],
+                'space': s['name'],
+                'quantity': '${grouped[s['id']]?.length ?? 0}',
+              }),
+              [
+                s['name'],
+                for (final i in grouped[s['id']] ?? <InventoryItem>[])
+                  i.category,
+              ].join(' '),
+            ),
+      ];
+    }
+    return [
+      for (final i in result.items)
+        if (widget.spaceId == null || i.spaceId == widget.spaceId)
+          _LabelRow(
+            i.itemId,
+            spaceOf(i),
+            i.displayName,
+            LabelContent.item(
+              i,
+              widget.spaceId != null ? widget.spaceName : i.location,
+              labelUrl('item', i.itemId),
+            ),
+            [
+              i.name,
+              i.displayName,
+              i.partNumber,
+              i.location,
+              i.barcode,
+              i.brand,
+              i.category,
+              i.subcategory,
+              ...?i.tags,
+            ].whereType<String>().join(' '),
+            partNumber: i.partNumber ?? '',
+            itemId: i.itemId,
+          ),
+    ];
   }
 
   Future<void> load() async {
@@ -63,7 +160,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
           library = layouts;
           if (layouts.record(jobLayout) == null) jobLayout = '';
           items = rows;
-          selected.removeWhere((id) => !rows.any((i) => i.itemId == id));
+          selected.removeWhere((id) => !rows.any((i) => i.id == id));
         });
       }
     } catch (e) {
@@ -89,20 +186,22 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     }
   }
 
-  LabelContent content(InventoryItem i) => LabelContent.item(
-    i,
-    widget.spaceName,
-    Uri.https('findez.ai', '/inventory', {
-      if (widget.api.inventoryContext != null)
-        'inventory': widget.api.inventoryContext!.inventoryId,
-      'item': i.itemId,
-    }).toString(),
-  );
   Future<void> design() async {
     final rows = items ?? [];
     final sample =
-        rows.where((i) => selected.contains(i.itemId)).firstOrNull ??
+        rows.where((i) => selected.contains(i.id)).firstOrNull ??
         rows.firstOrNull;
+    final chosen = rows.where((i) => selected.contains(i.id)).toList();
+    final targetSpace =
+        widget.spaceId ??
+        (!spaceMode &&
+                chosen.isNotEmpty &&
+                chosen.every((i) => i.spaceId == chosen.first.spaceId)
+            ? chosen.first.spaceId
+            : null);
+    final targetName = widget.spaceId != null
+        ? widget.spaceName
+        : sample?.content.values['space'];
     final next = await editLabel(
       context,
       sample == null
@@ -110,36 +209,87 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
               'findez://space/${Uri.encodeComponent(widget.spaceName)}',
               {'name': 'Item name', 'space': widget.spaceName},
             )
-          : content(sample),
+          : sample.content,
       [
         if (selected.isNotEmpty)
           labelTarget(
             'items',
-            'Selected items (${selected.length})',
-            selected.map((id) => 'item:$id'),
+            'Selected ${spaceMode ? 'Spaces' : 'items'} (${selected.length})',
+            selected.map((id) => '${spaceMode ? 'space' : 'item'}:$id'),
           ),
-        labelTarget('space', '${widget.spaceName} · entire Space', [
-          'space:${widget.spaceId}',
-        ]),
+        if (targetSpace != null)
+          labelTarget('space', '$targetName · entire Space', [
+            'space:$targetSpace',
+          ]),
       ],
       samples: rows
-          .where((i) => selected.isEmpty || selected.contains(i.itemId))
-          .map(content)
+          .where((i) => selected.isEmpty || selected.contains(i.id))
+          .map((i) => i.content)
           .toList(),
       previewArea: labelPreviewArea(paper),
       active: jobLayout.isNotEmpty
           ? jobLayout
           : library?.assigned(
               selected.isEmpty ? null : sample?.itemId,
-              widget.spaceId,
+              sample?.spaceId ?? widget.spaceId,
             )?['id'],
     );
     if (next != null && mounted) {
       setState(() {
         library = next;
-        if (next.assignmentChanged) jobLayout = '';
+        if (next.assignmentChanged || next.printTemplateId != null) {
+          jobLayout = next.printTemplateId ?? '';
+        }
       });
+      if (next.printTemplateId != null) await choosePrinter();
     }
+  }
+
+  LabelMap? designFor(_LabelRow? item) =>
+      library?.record(jobLayout)?['layout'] as LabelMap? ??
+      library?.layout(item?.itemId, item?.spaceId ?? widget.spaceId);
+  _LabelRow? get sample =>
+      items?.where((i) => selected.contains(i.id)).firstOrNull ??
+      items?.firstOrNull;
+  Future<void> saveLabel() async {
+    final row = sample;
+    if (row == null || busy) return;
+    setState(() => busy = true);
+    try {
+      final png = await renderLabelPng(
+        designFor(row) ?? defaultPrintLayout,
+        row.content,
+      );
+      if (!mounted) return;
+      await FilePicker.platform.saveFile(
+        dialogTitle: 'Save label',
+        fileName:
+            '${row.title.replaceAll(RegExp(r'[^a-zA-Z0-9 ._-]'), '_')}.png',
+        bytes: png,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Could not save this label. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> choosePrinter() async {
+    final result = await chooseLabelPaper(
+      context,
+      layoutHeight: (designFor(sample)?['height'] as num? ?? 200).toDouble(),
+      previous: paper,
+      hasItems: selected.isNotEmpty,
+    );
+    if (!mounted || result == null) return;
+    setState(() => paper = result);
+    if (selected.isEmpty) {
+      search.requestFocus();
+      return;
+    }
+    await printSelection();
   }
 
   Future<void> printSelection() async {
@@ -155,11 +305,11 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       final (rows, printerId) = await (readItems(), preferredPrinterId()).wait;
       if (!mounted) return;
 
-      final chosen = rows.where((i) => selected.contains(i.itemId)).toList();
+      final chosen = rows.where((i) => selected.contains(i.id)).toList();
       if (chosen.length != selected.length) {
         setState(() {
           items = rows;
-          selected.retainAll(chosen.map((i) => i.itemId));
+          selected.retainAll(chosen.map((i) => i.id));
           error = 'This Space changed. Review the selection before printing.';
         });
         return;
@@ -181,31 +331,36 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       }
       final custom =
           override != null ||
-          chosen.any((i) => library.layout(i.itemId, widget.spaceId) != null);
+          chosen.any((i) => library.layout(i.itemId, i.spaceId) != null);
       final designs = [
         for (final i in chosen)
           (
             (override?['layout'] as LabelMap?) ??
-                library.layout(i.itemId, widget.spaceId) ??
+                library.layout(i.itemId, i.spaceId) ??
                 defaultPrintLayout,
-            content(i),
+            i.content,
           ),
       ];
-      if (Platform.isAndroid) {
-        await Printing.layoutPdf(
+      if (Platform.isAndroid || format['paper'] == 'auto') {
+        final completed = await Printing.layoutPdf(
           name: '${widget.spaceName} labels',
+          format: labelPageFormat(format),
           onLayout: (page) => labelDocument(designs, format, sheet: page),
         );
+        if (completed) await rememberLabelStock(format);
         return;
       }
       final args = {
-        if (custom) 'document': await labelDocument(designs, format),
+        if (widget.spaceId == null ||
+            custom ||
+            format.containsKey('sheet_size') ||
+            format.containsKey('profile_id'))
+          'document': await labelDocument(designs, format),
         'space': widget.spaceName,
         'printer_id': printerId,
         ...format,
         'labels': [
-          for (final i in chosen)
-            {'name': i.displayName, 'url': content(i).url},
+          for (final i in chosen) {'name': i.title, 'url': i.content.url},
         ],
       };
       widget.api.assertCurrentContext();
@@ -213,7 +368,10 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
         'print',
         args,
       );
+      if (choice != null) await rememberLabelStock(format);
       if (choice == null ||
+          choice['printer_id'] == null ||
+          choice['printer_id'] == printerId ||
           !mounted ||
           widget.api.inventoryContext?.organizationId == null) {
         return;
@@ -245,14 +403,37 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   @override
   Widget build(BuildContext context) {
     final rows = items ?? [];
-    final all = rows.isNotEmpty && selected.length == rows.length;
-    final assignments = (selected.isEmpty ? <String?>[null] : selected.toList())
-        .map(
-          (id) =>
-              library?.assigned(id, widget.spaceId)?['name'] ??
-              'Standard layout',
-        )
-        .toSet();
+    final words = query
+        .toLowerCase()
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((s) => s.isNotEmpty);
+    final visible = rows.where((i) {
+      final text = i.searchText.toLowerCase();
+      final part = i.partNumber.toLowerCase().replaceAll(
+        RegExp('[^a-z0-9]'),
+        '',
+      );
+      return words.every((w) {
+        final compact = w.replaceAll(RegExp('[^a-z0-9]'), '');
+        return text.contains(w) ||
+            (compact.isNotEmpty && part.contains(compact));
+      });
+    }).toList();
+    final selectable = widget.spaceId == null ? visible : rows;
+    final all =
+        selectable.isNotEmpty &&
+        selectable.every((i) => selected.contains(i.id));
+    final assignments = {
+      for (final row in rows.where((i) => selected.contains(i.id)))
+        library?.assigned(row.itemId, row.spaceId)?['name'] ??
+            'Standard layout',
+    };
+    if (assignments.isEmpty) {
+      assignments.add(
+        library?.assigned(null, widget.spaceId)?['name'] ?? 'Standard layout',
+      );
+    }
     final summary = assignments.length == 1
         ? assignments.first
         : 'Mixed layouts';
@@ -264,7 +445,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.all(16),
-                itemCount: rows.length + 1,
+                itemCount: visible.length + 1,
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     return Column(
@@ -274,12 +455,26 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                           widget.spaceName,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        const SizedBox(height: 12),
-                        if (rows.isNotEmpty)
-                          LabelPaperSettings(
-                            enabled: !busy,
-                            onChanged: (v) => setState(() => paper = v),
+                        if (widget.spaceId == null)
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(value: false, label: Text('Items')),
+                              ButtonSegment(value: true, label: Text('Spaces')),
+                            ],
+                            selected: {spaceMode},
+                            onSelectionChanged: busy
+                                ? null
+                                : (v) {
+                                    setState(() {
+                                      spaceMode = v.single;
+                                      selected.clear();
+                                      query = '';
+                                      items = null;
+                                    });
+                                    load();
+                                  },
                           ),
+                        const SizedBox(height: 12),
                         if (library?.templates.isNotEmpty == true &&
                             rows.isNotEmpty)
                           InputDecorator(
@@ -321,6 +516,61 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                             child: const Text('Label template maker'),
                           ),
                         ),
+                        if (selected.isNotEmpty)
+                          Wrap(
+                            children: [
+                              TextButton(
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(selected.clear),
+                                child: const Text('Clear'),
+                              ),
+                              if (selected.length == 1)
+                                TextButton(
+                                  onPressed: busy || library == null
+                                      ? null
+                                      : saveLabel,
+                                  child: const Text('Save label'),
+                                ),
+                            ],
+                          ),
+                        if (selected.isNotEmpty && sample != null)
+                          ExpansionTile(
+                            title: const Text('Preview label'),
+                            children: [
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxHeight: 200,
+                                ),
+                                child: AspectRatio(
+                                  aspectRatio:
+                                      400 /
+                                      (designFor(sample)?['height'] as num? ??
+                                          200),
+                                  child: CustomPaint(
+                                    painter: LabelPainter(
+                                      designFor(sample) ?? defaultPrintLayout,
+                                      sample!.content,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (rows.isNotEmpty)
+                          TextField(
+                            key: ValueKey(spaceMode),
+                            focusNode: search,
+                            decoration: InputDecoration(
+                              labelText: spaceMode
+                                  ? 'Search Spaces'
+                                  : 'Search by name or part number',
+                              prefixIcon: Icon(Icons.search),
+                            ),
+                            onChanged: (v) => setState(() => query = v),
+                          ),
+                        if (rows.isNotEmpty && visible.isEmpty)
+                          const Text('No items match your search.'),
                         if (printerError != null) Text(printerError!),
                         if (busy) const LinearProgressIndicator(),
                         if (error != null) ...[
@@ -331,10 +581,18 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                           ),
                         ],
                         if (!busy && items != null && rows.isEmpty)
-                          const Text('This Space has no items to label.'),
+                          Text(
+                            widget.spaceId != null
+                                ? 'This Space has no items to label.'
+                                : 'No labels available.',
+                          ),
                         if (rows.isNotEmpty)
                           CheckboxListTile(
-                            title: const Text('Entire Space'),
+                            title: Text(
+                              widget.spaceId == null
+                                  ? 'Select all'
+                                  : 'Entire Space',
+                            ),
                             subtitle: Text(
                               '${selected.length} of ${rows.length} selected',
                             ),
@@ -345,7 +603,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                                     selected.clear();
                                     if (v == true) {
                                       selected.addAll(
-                                        rows.map((i) => i.itemId),
+                                        selectable.map((i) => i.id),
                                       );
                                     }
                                   }),
@@ -353,17 +611,17 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                       ],
                     );
                   }
-                  final item = rows[index - 1];
+                  final item = visible[index - 1];
                   return CheckboxListTile(
-                    title: Text(item.displayName),
-                    value: selected.contains(item.itemId),
+                    title: Text(item.title),
+                    value: selected.contains(item.id),
                     onChanged: busy
                         ? null
                         : (v) => setState(() {
                             if (v == true) {
-                              selected.add(item.itemId);
+                              selected.add(item.id);
                             } else {
-                              selected.remove(item.itemId);
+                              selected.remove(item.id);
                             }
                           }),
                   );
@@ -375,9 +633,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: busy || selected.isEmpty || paper == null
-                      ? null
-                      : printSelection,
+                  onPressed: busy || selected.isEmpty ? null : choosePrinter,
                   icon: const Icon(Icons.print),
                   label: Text(
                     selected.isEmpty

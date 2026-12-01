@@ -624,6 +624,12 @@ class _WorldShellState extends State<WorldShell> {
     switch (action) {
       case 'labels':
         await _guard(() async {
+          if (widget.session.organizationId == null) {
+            await _push(
+              SpaceLabelsPage(api: widget.session.api, spaceName: 'Inventory'),
+            );
+            return;
+          }
           final choice = await _chooseSpace();
           if (choice != null && mounted) {
             await _push(
@@ -743,8 +749,7 @@ class _WorldShellState extends State<WorldShell> {
             AppMenuButton(
               label: 'More Spaces options',
               items: [
-                if (widget.session.organizationId != null)
-                  const AppMenuItem('labels', 'Print labels', 'printer'),
+                const AppMenuItem('labels', 'Print labels', 'printer'),
                 const AppMenuItem(
                   'documents',
                   'Documents and notes',

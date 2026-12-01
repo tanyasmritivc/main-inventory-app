@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/rendering.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -10,6 +12,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/api_client.dart';
+import 'label_paper.dart';
+import 'package:printing/printing.dart';
 
 typedef LabelMap = Map<String, dynamic>;
 
@@ -52,6 +56,7 @@ class LabelLibrary {
   LabelLibrary(this.data);
   final LabelMap data;
   bool assignmentChanged = false;
+  String? printTemplateId;
   Iterable<LabelMap> get templates =>
       (data['templates'] as List).cast<LabelMap>();
   static Future<LabelLibrary> load({String? account}) async {
@@ -130,6 +135,9 @@ class _DesignerState extends State<_Designer> {
     try {
       library = await LabelLibrary.load(account: account);
       final code = await rootBundle.loadString('assets/labels/label-design.js');
+      final icons = await rootBundle.loadString('assets/labels/controls.html');
+      if (!mounted) return;
+      final dark = Theme.of(context).brightness == Brightness.dark;
       final setup = {
         'library': library!.data,
         'active': widget.active,
@@ -163,6 +171,21 @@ class _DesignerState extends State<_Designer> {
           );
         },
       );
+      await controller.addJavaScriptChannel(
+        'LabelPrint',
+        onMessageReceived: (message) {
+          final next = library;
+          if (!mounted ||
+              leaving ||
+              next == null ||
+              next.record(message.message) == null ||
+              account != Supabase.instance.client.auth.currentUser?.id) {
+            return;
+          }
+          next.printTemplateId = message.message;
+          finish();
+        },
+      );
       await controller.setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) =>
@@ -178,8 +201,11 @@ class _DesignerState extends State<_Designer> {
         ),
       );
       await controller.loadHtmlString(
-        '''<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-      <meta name="color-scheme" content="light dark"><style>body{font-family:system-ui;margin:12px;background:Canvas;color:CanvasText}</style></head><body><main></main><script type="module">
+        '''<!doctype html><html class="${dark ? 'dark' : ''}"><head><meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="color-scheme" content="light dark"><style>html,body{margin:0;height:100%;background:var(--ld-surface);color:var(--ld-text)}
+      body{display:flex;flex-direction:column}
+      :root{color-scheme:light;--ld-surface:#fff;--ld-panel:#fafafa;--ld-input:#f2f2f3;--ld-well:#f5f5f6;--ld-line:#dedee1;--ld-edge:#94949b;--ld-text:#171719;--ld-secondary:#52525b;--ld-quiet:#65656e;--ld-delete:#b42324}
+      :root.dark{color-scheme:dark;--ld-surface:#18181a;--ld-panel:#141416;--ld-input:#222225;--ld-well:#111113;--ld-line:#2a2a2d;--ld-edge:#6e6e75;--ld-text:#f7f5f1;--ld-secondary:#a8a8ae;--ld-quiet:#8c8c93;--ld-delete:#ff6b6b}</style></head><body><main></main><template id="icons">$icons</template><script type="module">
       $code
       const setup=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("$encoded"),c=>c.charCodeAt(0))));
       let previewToken=0;
@@ -189,10 +215,13 @@ class _DesignerState extends State<_Designer> {
         const token=++previewToken;pending.set(token,resolve);
         LabelPreview.postMessage(JSON.stringify([token,index]));
       });
+      setup.onUseForPrinting=id=>LabelPrint.postMessage(id);
       window.editor=createDesigner(document.querySelector("main"),setup,change=>new Promise((resolve,reject)=>{
         window.labelReply=(value,error)=>error?reject(new Error(error)):resolve(value);
         Labels.postMessage(JSON.stringify(change));
       }));
+      const root=document.querySelector("main").shadowRoot;
+      for(const icon of document.querySelector("#icons").content.children)root.getElementById(icon.dataset.control)?.prepend(icon.cloneNode(true));
       </script></body></html>''',
       );
       if (mounted) setState(() => web = controller);
@@ -277,6 +306,10 @@ class _DesignerState extends State<_Designer> {
       );
       if (discard != true || !mounted) return;
     }
+    finish();
+  }
+
+  void finish() {
     setState(() => leaving = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.pop(context, library);
@@ -447,11 +480,44 @@ Map<String, double>? labelPreviewArea(Map<String, Object>? paper) {
   if (width is! num || height is! num || paper?['paper'] == 'sheet') {
     return null;
   }
+  if (paper?['margins'] case final List<num> m when m.length == 4) {
+    return {
+      'width': width - m[1].toDouble() - m[3],
+      'height': height - m[0].toDouble() - m[2],
+    };
+  }
   final inset = math.min(2.0, math.min(width, height) * .04);
   return {
     'width': width.toDouble() - 2 * inset,
     'height': height.toDouble() - 2 * inset,
   };
+}
+
+PdfPageFormat labelPageFormat(PaperSettings paper, {PdfPageFormat? fallback}) {
+  if (paper['sheet_size'] == 'a4') return PdfPageFormat.a4;
+  if (paper['sheet_size'] == 'letter') return PdfPageFormat.letter;
+  if (paper['paper'] == 'label') {
+    return PdfPageFormat(
+      (paper['width_mm'] as num) * PdfPageFormat.mm,
+      (paper['height_mm'] as num) * PdfPageFormat.mm,
+    );
+  }
+  return fallback ?? PdfPageFormat.letter;
+}
+
+Future<Uint8List> renderLabelPng(LabelMap layout, LabelContent content) async {
+  final h = (layout['height'] as num).toDouble(), rec = ui.PictureRecorder();
+  final scale = math.min(3.0, 2400 / h);
+  LabelPainter(
+    layout,
+    content,
+  ).paint(Canvas(rec), Size(400 * scale, h * scale));
+  final picture = rec.endRecording(),
+      image = await picture.toImage((400 * scale).ceil(), (h * scale).ceil());
+  picture.dispose();
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return bytes!.buffer.asUint8List();
 }
 
 Future<Uint8List> labelDocument(
@@ -461,12 +527,7 @@ Future<Uint8List> labelDocument(
 }) async {
   final document = pw.Document();
   final isSheet = paper['paper'] == 'sheet';
-  final page = isSheet
-      ? (sheet ?? PdfPageFormat.letter)
-      : PdfPageFormat(
-          (paper['width_mm'] as num) * PdfPageFormat.mm,
-          (paper['height_mm'] as num) * PdfPageFormat.mm,
-        );
+  final page = labelPageFormat(paper, fallback: sheet);
   final inset = isSheet
       ? math.max(
           10.0,
@@ -476,21 +537,30 @@ Future<Uint8List> labelDocument(
           ),
         )
       : math.min(2 * PdfPageFormat.mm, math.min(page.width, page.height) * .04);
-  final width = page.width - 2 * inset, height = page.height - 2 * inset;
+  final margins = paper['margins'] as List<num>?;
+  final padding = margins == null
+      ? pw.EdgeInsets.all(inset)
+      : pw.EdgeInsets.fromLTRB(
+          margins[3] * PdfPageFormat.mm,
+          margins[0] * PdfPageFormat.mm,
+          margins[1] * PdfPageFormat.mm,
+          margins[2] * PdfPageFormat.mm,
+        );
+  final width = page.width - padding.left - padding.right,
+      height = page.height - padding.top - padding.bottom;
   final columns = isSheet ? math.max(1, (width / 180).floor()) : 1,
       bands = isSheet ? math.max(1, (height / 100).floor()) : 1;
   final slots = columns * bands;
   for (int i = 0; i < rows.length; i += slots) {
     final cells = <pw.Widget>[];
     for (final (layout, content) in rows.skip(i).take(slots)) {
-      final h = (layout['height'] as num).toInt(), rec = ui.PictureRecorder();
-      LabelPainter(layout, content).paint(Canvas(rec), Size(1200, h * 3.0));
-      final picture = rec.endRecording(),
-          image = await picture.toImage(1200, h * 3);
-      picture.dispose();
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      final data = pw.MemoryImage(bytes!.buffer.asUint8List());
+      final fitted = paper['profile_id'] == null
+          ? layout
+          : <String, dynamic>{
+              ...layout,
+              'height': (400 * height / width).clamp(1, 8000),
+            };
+      final data = pw.MemoryImage(await renderLabelPng(fitted, content));
       cells.add(
         pw.Image(
           data,
@@ -503,7 +573,7 @@ Future<Uint8List> labelDocument(
     document.addPage(
       pw.Page(
         pageFormat: page,
-        margin: pw.EdgeInsets.all(inset),
+        margin: padding,
         build: (_) => pw.Column(
           children: [
             for (int j = 0; j < cells.length; j += columns)
@@ -536,7 +606,89 @@ class EditableLabelCard extends StatefulWidget {
 
 class _EditableLabelCardState extends State<EditableLabelCard> {
   LabelLibrary? library;
-  bool failed = false;
+  bool failed = false, printing = false;
+  String? jobLayout;
+  PaperSettings? paper;
+  LabelMap? get layout =>
+      library?.record(jobLayout)?['layout'] as LabelMap? ??
+      library?.layout(widget.item, widget.space);
+
+  Future<void> printCard() async {
+    if (printing || library == null) return;
+    final chosen = await chooseLabelPaper(
+      context,
+      layoutHeight: (layout?['height'] as num? ?? 200).toDouble(),
+      previous: paper,
+    );
+    if (!mounted || chosen == null) return;
+    setState(() {
+      printing = true;
+      paper = chosen;
+    });
+    try {
+      final design = layout;
+      final name = widget.content.values['name'] ?? 'Label';
+      final boundary =
+          widget.captureKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
+      if (boundary == null) throw StateError('Label unavailable');
+      final image = await boundary.toImage(pixelRatio: 3);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (bytes == null) throw StateError('Label unavailable');
+      final png = bytes.buffer.asUint8List();
+      if (Platform.isIOS && chosen['paper'] != 'auto') {
+        final result = await const MethodChannel('com.findez.app/item-labels')
+            .invokeMethod('print', {
+              ...chosen,
+              'space': name,
+              'bin_image': png,
+              if (design != null)
+                'document': await labelDocument([
+                  (design, widget.content),
+                ], chosen),
+            });
+        if (result != null) await rememberLabelStock(chosen);
+      } else {
+        final completed = await Printing.layoutPdf(
+          name: name,
+          format: labelPageFormat(chosen),
+          onLayout: (page) async {
+            if (design != null) {
+              return labelDocument(
+                [(design, widget.content)],
+                chosen,
+                sheet: page,
+              );
+            }
+            final pdf = pw.Document();
+            pdf.addPage(
+              pw.Page(
+                pageFormat: labelPageFormat(chosen, fallback: page),
+                margin: const pw.EdgeInsets.all(3),
+                build: (_) => pw.Center(
+                  child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain),
+                ),
+              ),
+            );
+            return pdf.save();
+          },
+        );
+        if (completed) await rememberLabelStock(chosen);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not print this label. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => printing = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -559,7 +711,7 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
 
   @override
   Widget build(BuildContext context) {
-    final layout = library?.layout(widget.item, widget.space);
+    final layout = this.layout;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -589,16 +741,33 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
                       'space:${widget.space}',
                     ]),
                 ],
-                active: library?.assigned(widget.item, widget.space)?['id'],
+                active:
+                    jobLayout ??
+                    library?.assigned(widget.item, widget.space)?['id'],
+                previewArea: labelPreviewArea(paper),
               );
               if (next != null && mounted) {
                 setState(() {
                   library = next;
+                  if (next.assignmentChanged || next.printTemplateId != null) {
+                    jobLayout = next.printTemplateId;
+                  }
                   failed = false;
                 });
+                if (next.printTemplateId != null) await printCard();
               }
             },
             child: const Text('Label template maker'),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: printing || library == null ? null : printCard,
+            icon: const Icon(Icons.print),
+            label: Text(
+              widget.item == null ? 'Print bin label' : 'Print / PDF',
+            ),
           ),
         ),
         if (failed)

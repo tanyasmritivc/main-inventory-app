@@ -75,6 +75,10 @@ import UserNotifications
       let info = UIPrintInfo(dictionary: nil)
       info.jobName = space + " labels"
       let usesRoll = args["paper"] as? String != "sheet"
+      let explicitSheet = args["sheet_size"] as? String
+      if let explicitSheet {
+        _ = labelRoll.setSize(widthMM: explicitSheet == "a4" ? 210 : 215.9, heightMM: explicitSheet == "a4" ? 297 : 279.4)
+      }
       if usesRoll {
         guard let width = args["width_mm"] as? Double, let height = args["height_mm"] as? Double,
               labelRoll.setSize(widthMM: width, heightMM: height) else {
@@ -85,7 +89,7 @@ import UserNotifications
       info.outputType = usesRoll ? .grayscale : .general
       info.printerID = preferred
       controller.printInfo = info
-      controller.delegate = usesRoll ? labelRoll : nil
+      controller.delegate = usesRoll || explicitSheet != nil ? labelRoll : nil
       if let document = args["document"] as? FlutterStandardTypedData {
         controller.printingItem = document.data
       } else if let bin = bin {
@@ -104,11 +108,11 @@ import UserNotifications
         if let error = error {
           reply(FlutterError(code: "print_failed", message: error.localizedDescription, details: nil))
         } else {
-          if completed, let id = job.printInfo?.printerID, id != preferred,
+          if completed, let id = job.printInfo?.printerID,
              let url = URL(string: id), ["ipp","ipps"].contains(url.scheme?.lowercased() ?? "") {
             let printer = UIPrinter(url: url)
             reply(["name": printer.displayName, "printer_id": id])
-          } else { reply(nil) }
+          } else { reply(completed ? ["completed": true] : nil) }
         }
       }
       let presented: Bool
@@ -488,7 +492,7 @@ final class LabelRoll: NSObject, UIPrintInteractionControllerDelegate {
   private static let pointsPerMM: CGFloat = 72 / 25.4
   private var size = CGSize.zero
   func setSize(widthMM: Double, heightMM: Double) -> Bool {
-    guard (10...1000).contains(widthMM), (10...1000).contains(heightMM) else { return false }
+    guard (1...5000).contains(widthMM), (1...5000).contains(heightMM) else { return false }
     size = CGSize(width: widthMM * Self.pointsPerMM, height: heightMM * Self.pointsPerMM)
     return true
   }
@@ -496,6 +500,8 @@ final class LabelRoll: NSObject, UIPrintInteractionControllerDelegate {
 
   func printInteractionController(_ controller: UIPrintInteractionController,
                                  choosePaper paperList: [UIPrintPaper]) -> UIPrintPaper {
+    if let exact = paperList.first(where: { abs($0.paperSize.width - size.width) < 1 && abs($0.paperSize.height - size.height) < 1 }) { return exact }
+    if let rotated = paperList.first(where: { abs($0.paperSize.width - size.height) < 1 && abs($0.paperSize.height - size.width) < 1 }) { return rotated }
     // Continuous stock can advertise a long default length. Match the roll width first.
     let matchingWidth = paperList.filter { abs($0.paperSize.width - self.size.width) < 1 }
     return matchingWidth.min {
@@ -504,7 +510,7 @@ final class LabelRoll: NSObject, UIPrintInteractionControllerDelegate {
   }
 
   func printInteractionController(_ controller: UIPrintInteractionController,
-                                 cutLengthFor paper: UIPrintPaper) -> CGFloat { size.height }
+                                 cutLengthFor paper: UIPrintPaper) -> CGFloat { abs(paper.paperSize.width - size.height) < 1 ? size.width : size.height }
 
   func document(image: UIImage) -> Data {
     let page = CGRect(origin: .zero, size: size)

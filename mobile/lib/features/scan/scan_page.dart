@@ -381,10 +381,21 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   Future<void> _processBarcode(String trimmedBarcode) async {
-    if (trimmedBarcode.startsWith('findez://space/')) {
-      final spaceName = Uri.decodeComponent(
-        trimmedBarcode.replaceFirst('findez://space/', ''),
-      );
+    final uri = Uri.tryParse(trimmedBarcode);
+    final isInventoryLink =
+        uri?.scheme == 'https' &&
+        uri?.host == 'findez.ai' &&
+        uri?.path == '/inventory';
+    final spaceName =
+        isInventoryLink &&
+            (uri!.queryParameters['inventory'] == null ||
+                uri.queryParameters['inventory'] ==
+                    widget.api.inventoryContext?.inventoryId)
+        ? uri.queryParameters['space']
+        : uri?.scheme == 'findez' && uri?.host == 'space'
+        ? uri?.pathSegments.join('/')
+        : null;
+    if (spaceName != null && spaceName.trim().isNotEmpty) {
       if (mounted) {
         Navigator.pop(context);
         widget.onSpaceScanned?.call(spaceName);

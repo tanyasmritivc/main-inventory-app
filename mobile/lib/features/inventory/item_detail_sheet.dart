@@ -1828,6 +1828,12 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
     );
   }
 
+  String get _labelUrl => Uri.https('findez.ai', '/inventory', {
+    'item': widget.item.itemId,
+    if (widget.api.inventoryContext != null)
+      'inventory': widget.api.inventoryContext!.inventoryId,
+  }).toString();
+
   Future<void> _shareQrAsImage() async {
     try {
       final boundary =
@@ -2873,7 +2879,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                       widget.spaceName.isEmpty
                           ? item.location
                           : widget.spaceName,
-                      item.itemId,
+                      _labelUrl,
                     ),
                     original: Container(
                       padding: const EdgeInsets.all(16),
@@ -2884,7 +2890,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                       child: Row(
                         children: [
                           QrImageView(
-                            data: item.itemId,
+                            data: _labelUrl,
                             size: 80,
                             backgroundColor: Colors.white,
                             eyeStyle: const QrEyeStyle(
