@@ -7,7 +7,7 @@ import {renderDesign,type Layout,type Values} from "./label-design";
 
 import {printersOnDevice, rememberPrinter, validMargins, type Margins} from "./printer-media";
 export type SizedPaper = {width:number; height:number; margins?:Margins; printer?:string; media?:string};
-export type LabelPaper = "auto" | "sheet" | SizedPaper;
+export type LabelPaper = "auto" | "sheet" | "a4" | "letter" | SizedPaper;
 
 export function printableArea(paper:SizedPaper) {
   const inset = Math.min(2, Math.min(paper.width, paper.height) * 0.04);
@@ -109,7 +109,8 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   // normal print sheet with the label artwork as the preview.
   const sheet = document.createElement("section");
   sheet.className = "findez-print-job";
-  sheet.dataset.paper = typeof paper === "string" ? paper : "label";
+  const sheetSize = paper === "a4" ? "210mm 297mm" : paper === "letter" ? "8.5in 11in" : undefined;
+  sheet.dataset.paper = sheetSize ? "sheet" : typeof paper === "string" ? paper : "label";
   if(sized?.printer)sheet.dataset.driverPaper="";
   sheet.setAttribute("aria-label", "Selected item labels");
   // Unnamed page margins also apply when Safari changes paper inside an open print dialog.
@@ -119,6 +120,7 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   const area = sized && printableArea(sized);
   const cssMargins = area && (sized?.printer ? area.margins.map(n=>n+"mm").join(" ") : area.margins[0]+"mm");
   margins.textContent = sized ? `@page { size: ${sized.width}mm ${sized.height}mm; margin: ${cssMargins}; }`
+    : sheetSize ? `@page { size: ${sheetSize}; margin: 6mm 3mm; }`
     : autoTemplates ? "@page { margin: min(3%, 6mm) min(3%, 3mm); }" : "@page { margin: 6mm 3mm; }";
   sheet.append(margins);
   for (const [index, item] of labels.entries()) {

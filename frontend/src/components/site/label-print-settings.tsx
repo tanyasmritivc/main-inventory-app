@@ -1,54 +1,79 @@
 "use client";
-import { useState, type ReactNode } from "react";
+
+import { useEffect, useState } from "react";
 import type { LabelPaper } from "@/lib/item-label";
+import { PrinterPicker, type PrinterMode } from "./printer-picker";
 
-import {PrinterPicker} from "./printer-picker";
-
-const formats = [
-  { id: "auto", name: "Use printer paper size" },
-  { id: "sheet", name: "Full sheet · multiple labels" },
+type Size = { id: string; name: string; width: number; height: number };
+const commonSizes: Size[] = [
   { id: "roll50", name: "50 × 28.13 mm", width: 50, height: 28.13 },
+  { id: "square50", name: "50 × 50 mm", width: 50, height: 50 },
   { id: "address", name: "1 × 3½ in", width: 25.4, height: 88.9 },
   { id: "shipping", name: "4 × 6 in", width: 101.6, height: 152.4 },
-  { id: "custom", name: "Custom label size" },
 ];
 
-export function LabelPrintSettings({ onChange, spaceControl, layoutHeight = 200 }: { layoutHeight?: number; spaceControl?: ReactNode; onChange: (paper: LabelPaper | null) => void }) {
-  const [connected,setConnected] = useState(false);
-  const [choice, choose] = useState("auto");
+// Brother QL-820NWB die-cut stock. Present the dimensions in the design's orientation.
+const brotherStock = [
+  { id: "dk1209", name: "Small address", short: 29, long: 62 },
+  { id: "dk1201", name: "Standard address", short: 29, long: 90 },
+  { id: "dk1202", name: "Shipping", short: 62, long: 100 },
+  { id: "dk3235", name: "Small removable", short: 29, long: 54 },
+];
+const auto = { id: "auto", name: "Use printer paper size" };
+const sheet = { id: "sheet", name: "Full sheet · printer default" };
+const custom = { id: "custom", name: "Custom label size" };
+
+export function LabelPrintSettings({ onChange, layoutHeight = 200 }: {
+  layoutHeight?: number; onChange: (paper: LabelPaper | null) => void;
+}) {
+  const [mode, setMode] = useState<PrinterMode | null>(null);
+  const [choice, choose] = useState("");
   const [unit, setUnit] = useState("mm");
   const [width, setWidth] = useState("50");
   const [height, setHeight] = useState("28.13");
-  function report(id: string, w: string, h: string, units: string) {
-    if (id === "auto" || id === "sheet") { onChange(id); return; }
-    const preset = formats.find(f => f.id === id);
-    const factor = units === "in" ? 25.4 : 1;
-    const size = { width: preset?.width ?? Number(w) * factor, height: preset?.height ?? Number(h) * factor };
-    onChange([size.width, size.height].every(n => n >= 10 && n <= 1000) ? size : null);
-  }
+  const ratio = 400 / layoutHeight;
+  const usesRoll = mode === "roll" || mode === "brother-ql820";
+  const sizes = mode === "brother-ql820" ? brotherStock.map(stock => {
+    const width = ratio >= 1 ? stock.long : stock.short;
+    const height = ratio >= 1 ? stock.short : stock.long;
+    return { id: stock.id, width, height, name: `${width} × ${height} mm · ${stock.name}` };
+  }) : commonSizes;
+  const distance = (size: Size) => Math.abs(Math.log(size.width / size.height / ratio));
+  const ranked = [...sizes].sort((a, b) => distance(a) - distance(b));
+  const options = usesRoll ? mode === "brother-ql820" ? ranked : [...ranked, custom]
+    : mode === "sheet" ? [sheet, {id:"a4", name:"A4 · 210 × 297 mm"}, {id:"letter", name:"US Letter · 8½ × 11 in"}]
+    : [auto, sheet, ...commonSizes, custom];
+  const id = choice || (usesRoll ? ranked[0].id : options[0].id);
+  const preset = sizes.find(s => s.id === id);
+  const factor = unit === "in" ? 25.4 : 1;
+  const w = preset?.width ?? Number(width) * factor;
+  const h = preset?.height ?? Number(height) * factor;
+
+  useEffect(() => {
+    if (!mode) return;
+    if (id === "auto" || id === "sheet" || id === "a4" || id === "letter") onChange(id);
+    else onChange([w, h].every(n => n >= 10 && n <= 1000) ? {width:w, height:h} : null);
+  }, [mode, id, w, h, onChange]);
+
   function changeUnit(next: string) {
     const convert = (value: string) => value ? String(Number((Number(value) * (next === "in" ? 1 / 25.4 : 25.4)).toFixed(6))) : "";
-    const w = convert(width), h = convert(height);
-    setUnit(next); setWidth(w); setHeight(h); report(choice, w, h, next);
+    setWidth(convert(width)); setHeight(convert(height)); setUnit(next);
   }
   return <fieldset className="label-print-settings" aria-label="Print settings">
-    <PrinterPicker ratio={400 / layoutHeight} onChange={p=>{setConnected(p!==undefined);if(p!==undefined)onChange(p);else report(choice,width,height,unit);}} />
-    {spaceControl}
-    {!connected && <>
-    <label>Paper or label size<select className="product-input" value={choice} onChange={e => {
-      choose(e.target.value); report(e.target.value, width, height, unit);
-    }}>{formats.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-    {choice === "custom" && <div className="label-dimensions">
-      <label>Units<select className="product-input" value={unit} onChange={e => changeUnit(e.target.value)}>
-        <option value="mm">Millimeters</option><option value="in">Inches</option></select></label>
-      <label>Width ({unit})<input className="product-input" type="number" step="any" value={width} onChange={e => {
-        setWidth(e.target.value); report(choice, e.target.value, height, unit);
-      }}/></label>
-      <label>Height ({unit})<input className="product-input" type="number" step="any" value={height} onChange={e => {
-        setHeight(e.target.value); report(choice, width, e.target.value, unit);
-      }}/></label>
-    </div>}
-    <small>{choice === "custom" ? (unit === "mm" ? "Each side must be 10–1000 mm. " : "Each side must be 0.394–39.37 in. ") : ""}
-      {choice === "auto" || choice === "sheet" ? "Connect your printer for a size recommendation, or choose paper in the print dialog." : "One label per page. Match the paper loaded in your printer."}</small></>}
+    <PrinterPicker ratio={ratio} onMode={next => { choose(""); setMode(next); }}
+      onChange={p => { setMode(null); onChange(p ?? null); }} />
+    {mode && <>
+      <label>Paper or label size<select className="product-input" value={id} onChange={e => choose(e.target.value)}>
+        {options.map(o => <option key={o.id} value={o.id}>{usesRoll && o.id === ranked[0].id ? "Suggested · " : ""}{o.name}</option>)}
+      </select></label>
+      {id === "custom" && <div className="label-dimensions">
+        <label>Units<select className="product-input" value={unit} onChange={e => changeUnit(e.target.value)}>
+          <option value="mm">Millimeters</option><option value="in">Inches</option></select></label>
+        <label>Width ({unit})<input className="product-input" type="number" step="any" value={width} onChange={e => setWidth(e.target.value)}/></label>
+        <label>Height ({unit})<input className="product-input" type="number" step="any" value={height} onChange={e => setHeight(e.target.value)}/></label>
+      </div>}
+      <small>{id === "custom" && (unit === "mm" ? "Each side must be 10–1000 mm. " : "Each side must be 0.394–39.37 in. ")}
+        {usesRoll ? "Match the dimensions on your roll, then confirm that size in the print dialog." : "Confirm your printer and paper in the print dialog."}</small>
+    </>}
   </fieldset>;
 }

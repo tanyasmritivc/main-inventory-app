@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import {fireEvent,screen,render,waitFor} from "@testing-library/react";
 import {OrganizationLabels} from "@/components/site/organization-labels";
+import {TextEncoder} from "node:util";
 import {accountRequest} from "@/lib/account-request";
 import {printLabels} from "@/lib/item-label";
 jest.mock("@/lib/label-library",()=>({...jest.requireActual("@/lib/label-library"),readLibrary:jest.fn(async()=>({templates:[],assignments:{}}))}));
@@ -9,6 +10,10 @@ jest.mock("@/lib/item-label",()=>({printLabels:jest.fn()}));
 const api=accountRequest as jest.Mock;
 const groups=[{inventory_id:"inv",spaces:[{id:"s",name:"Garage"}]}];
 const items=["a","b","c"].map((id,index)=>({name:id,item_id:id,space_id:index===2?"other":"s",location:"Garage",part_number:""}));
+beforeAll(()=>{
+ HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ HTMLDialogElement.prototype.close=function(){this.open=false;};
+});
 beforeEach(()=>{jest.clearAllMocks();});
 test("Print opens the device flow with only the selected Space records",async()=>{
  api.mockImplementation(async(_,path,o)=>path.endsWith("label-printer")?{printer:{name:o.method==="PUT"?o.body.name:"Studio"}}:{items});
@@ -17,13 +22,15 @@ test("Print opens the device flow with only the selected Space records",async()=
  expect(screen.queryByRole("textbox")).toBeNull();
  fireEvent.click(screen.getByText("Select entire Space"));
  fireEvent.click(screen.getByLabelText("b"));
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"roll"}});
  fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"custom"}});
  fireEvent.change(screen.getByLabelText("Units"),{target:{value:"in"}});
  fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:""}});
- expect((screen.getByRole("button",{name:"Print"}) as HTMLButtonElement).disabled).toBe(true);
+ expect((screen.getByRole("button",{name:"Continue to print"}) as HTMLButtonElement).disabled).toBe(true);
  fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:"4"}});
  fireEvent.change(screen.getByLabelText("Height (in)"),{target:{value:"6"}});
- fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ fireEvent.click(screen.getByRole("button",{name:"Continue to print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(1));
  expect((printLabels as jest.Mock).mock.calls[0][0]).toEqual([{title:"a",subtitle:"Garage",details:[],data:"https://findez.ai/inventory?item=a&inventory=inv"}]);
  expect((printLabels as jest.Mock).mock.calls[0][1].width).toBeCloseTo(101.6);
@@ -36,6 +43,8 @@ test("items moved before print are excluded and require a fresh selection",async
  render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
  fireEvent.click(await screen.findByText("Select entire Space"));
  fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"system"}});
+ fireEvent.click(screen.getByRole("button",{name:"Continue to print"}));
  await screen.findByRole("alert");
  expect(printLabels).not.toHaveBeenCalled();
 });
@@ -56,6 +65,8 @@ test("search keeps checked items across queries and selects the entire Space whe
  expect(screen.getByText("No items match your search.")).toBeTruthy();
  expect(screen.getByText("0 found · 1 of 2 selected")).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"system"}});
+ fireEvent.click(screen.getByRole("button",{name:"Continue to print"}));
  await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(1));
  expect((printLabels as jest.Mock).mock.calls[0][0].map((l:{title:string}) => l.title)).toEqual(["09-0368"]);
  fireEvent.click(screen.getByRole("button",{name:"Select entire Space"}));
@@ -74,12 +85,45 @@ test("a saved library template can override the Space and item layouts for just 
  fireEvent.click(await screen.findByText("Select entire Space"));
  await screen.findByText("Assigned · Mixed layouts");
  fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"system"}});
+ fireEvent.click(screen.getByRole("button",{name:"Continue to print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(1));
  const jobs=(printLabels as jest.Mock).mock.calls;
  expect(jobs[0][0].map((l:{layout:{height:number}})=>l.layout.height)).toEqual([400,200]);
  fireEvent.change(screen.getByLabelText("Layout for this print"),{target:{value:"Portrait"}});
  fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"system"}});
+ fireEvent.click(screen.getByRole("button",{name:"Continue to print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(2));
  expect(jobs[1][0]).toEqual(["a","b"].map(id=>expect.objectContaining({layout:templates[2].layout,values:expect.objectContaining({name:id,space:"Garage"})})));
  expect(readLibrary.mock.calls.every((args:unknown[])=>args.length===1)).toBe(true);
+});
+
+
+test("Use for printing opens the model picker and sends the chosen Brother size with the saved design",async()=>{
+ const {readLibrary}=jest.requireMock("@/lib/label-library");
+ const library:import("@/lib/label-design").Library={templates:[],assignments:{}};
+ readLibrary.mockImplementation(async(_account:string,change?:import("@/lib/label-design").Change)=>{
+   if(change?.action==="save")library.templates.push({...change,revision:1});
+   if(change?.action==="apply")for(const key of change.targets)library.assignments[key]=change.id!;
+   return library;
+ });
+ Object.assign(globalThis,{TextEncoder});
+ api.mockImplementation(async(_,path)=>path.endsWith("label-printer")?{printer:null}:{items});
+ render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
+ fireEvent.click(await screen.findByLabelText("a"));
+ fireEvent.click(screen.getByRole("button",{name:"Label template maker"}));
+ const editor=await screen.findByRole("dialog",{name:"Label template maker"});
+ const apply=()=>Array.from(editor.querySelectorAll("div")).find(el=>el.shadowRoot)?.shadowRoot?.getElementById("apply");
+ await waitFor(()=>expect(apply()).toBeTruthy());
+ fireEvent.click(apply()!);
+ await screen.findByRole("dialog",{name:"Choose printer and size"});
+ expect(screen.queryByRole("dialog",{name:"Label template maker"})).toBeNull();
+ expect(printLabels).not.toHaveBeenCalled();
+ fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"brother-ql820"}});
+ fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"dk1202"}});
+ fireEvent.click(screen.getByRole("button",{name:"Continue to print"}));
+ await waitFor(()=>expect(printLabels).toHaveBeenCalledWith(
+   [expect.objectContaining({layout:library.templates[0].layout})],{width:100,height:62}
+ ));
 });

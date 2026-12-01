@@ -254,11 +254,11 @@ function createDesigner(host, initial, perform) {
     el("multi").setAttribute("aria-pressed",String(multi));
     el("undo").disabled=busy||!undoStack.length;el("redo").disabled=busy||!redoStack.length;
     const ids=currentTargets(),hasTarget=ids.length>0;
-    el("destination").style.display=hasTarget?"grid":"none";el("save").hidden=!hasTarget;
-    el("applyLabel").textContent=hasTarget?(dirty||!id?"Save and use for printing":"Use for printing"):"Save to library";
+    el("destination").style.display=hasTarget?"grid":"none";el("save").hidden=!hasTarget&&!initial.onUseForPrinting;
+    el("applyLabel").textContent=(hasTarget||initial.onUseForPrinting)?(dirty||!id?"Save and use for printing":"Use for printing"):"Save to library";
     const invalid=!layout.fields.length||!el("name").value.trim();
     el("save").disabled=busy||invalid||(!dirty&&!!id);
-    el("apply").disabled=busy||invalid||(!hasTarget&&!dirty&&!!id);
+    el("apply").disabled=busy||invalid||(!hasTarget&&!initial.onUseForPrinting&&!dirty&&!!id);
     el("clear").hidden=!ids.some(k=>library.assignments[k]);el("clear").disabled=busy;
     const used=new Set(ids.map(k=>library.assignments[k]??""));
     const current=library.templates.find(t=>used.has(t.id));
@@ -492,6 +492,7 @@ function createDesigner(host, initial, perform) {
         const scope=el("target").selectedOptions[0].textContent;
         el("status").textContent=type==="clear"?"Assignment cleared.":"Ready to print · "+el("name").value+" · "+scope;
       }else el("status").textContent="Saved to your template library.";
+      if(type==="apply" && id && !disposed)initial.onUseForPrinting?.(id);
     }catch(e){el("status").textContent=saved?"Template saved. Applying it failed. Select Use for printing to retry.":e.message||"Could not sync changes. Try again.";}
     finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;sampleControls();controls();}
   }

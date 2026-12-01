@@ -1,6 +1,6 @@
 "use client";
 
-import { LabelPrintSettings } from "./label-print-settings";
+import { LabelPrintDialog } from "./label-print-dialog";
 import type { LabelPaper } from "@/lib/item-label";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Printer, Search, X } from "lucide-react";
@@ -43,7 +43,7 @@ export function OrganizationLabels({ world, account, groups, initialSpace }: {
     </select></label>;
   return <section className={`product-page label-studio-page ${styles.page}`}>
     <PageHeader className="product-page-header"><h1>Print labels</h1></PageHeader>
-    <p className={styles.intro}>Select your items, then choose a printer in the print dialog.</p>
+    <p className={styles.intro}>Select your items or design a label template.</p>
     {space ? <SpaceLabels key={space.id} account={account} space={space} preferred={preferred} spaceControl={spaceControl} /> : spaceControl}
   </section>;
 }
@@ -57,7 +57,8 @@ function printable(row: InventoryItem, space: {name:string; inventory:string}, l
   }
 
 function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl: ReactNode; account: string; space: {id: string; name: string; inventory: string}; preferred: string }) {
-  const [paper, setPaper] = useState<LabelPaper | null>("auto");
+  const [choosingPrinter,setChoosingPrinter] = useState(false);
+  const [paper, setPaper] = useState<LabelPaper | null>(null);
   const active = useRef(false);
   useEffect(() => {active.current=true; return () => {active.current=false;};}, []);
   const [items, setItems] = useState<InventoryItem[]>();
@@ -136,10 +137,12 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     finally { setPrinting(false); }
   }
   return <>
-    <div className={styles.settings}><LabelPrintSettings layoutHeight={sampleTemplate?.layout.height} spaceControl={spaceControl} onChange={setPaper} /></div>
+    {spaceControl}
+    <LabelPrintDialog open={choosingPrinter} onClose={()=>setChoosingPrinter(false)} count={selection.size} onChooseItems={()=>search.current?.focus()}
+      layoutHeight={sampleTemplate?.layout.height} paper={paper} onChange={setPaper} onPrint={()=>void print()}/>
     <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
       <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={assignedNames}/>
-      <LabelDesigner samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({
+      <LabelDesigner onUseForPrinting={id=>{setJobLayout(id);setChoosingPrinter(true);}} samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({
           values:labelValues(i,space.name),data:printable(i,space).data
         }))} paper={paper} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
         onSync={(next,applied)=>{setLibrary(next);setTemplateError(false);if(applied)setJobLayout("");}}
@@ -173,7 +176,7 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
         <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
           {selection.size === items.length ? "Clear selection" : "Select entire Space"}
         </button>
-        <button className="product-button primary" disabled={!library || !selection.size || printing || !paper} onClick={() => void print()}>
+        <button className="product-button primary" disabled={!library || !selection.size || printing} onClick={() => setChoosingPrinter(true)}>
           <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
         </button>
       </div>

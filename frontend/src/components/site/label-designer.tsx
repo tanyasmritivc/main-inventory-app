@@ -14,8 +14,8 @@ async function previewItem(item:PreviewItem){
   return {values:item.values,qr:{viewBox:svg.match(/viewBox="([^"]+)"/)![1],body:svg.replace(/^[\s\S]*?<svg[^>]*>/,"").replace(/<\/svg>\s*$/,"")}};
 }
 
-export function LabelDesigner({samples,paper,account,targets,values,data,active,onSync}:{
-  samples?:()=>PreviewItem[];paper?:LabelPaper|null;account?:string|null;targets:Target[];values:Values;data:string;active?:string;onSync?:(lib:Library,applied:boolean)=>void;
+export function LabelDesigner({samples,paper,account,targets,values,data,active,onSync,onUseForPrinting}:{
+  onUseForPrinting?:(id:string)=>void; samples?:()=>PreviewItem[];paper?:LabelPaper|null;account?:string|null;targets:Target[];values:Values;data:string;active?:string;onSync?:(lib:Library,applied:boolean)=>void;
 }){
   const [open,setOpen]=useState(false);
   const [attempt,retry]=useState(0);
@@ -25,8 +25,8 @@ export function LabelDesigner({samples,paper,account,targets,values,data,active,
   const container=useRef<HTMLDivElement>(null);
   const icons=useRef<HTMLDivElement>(null);
   const editor=useRef<ReturnType<typeof createDesigner>|null>(null);
-  const config=useRef({account,targets,values,data,active,onSync,paper,samples});
-  function show(){config.current={account,targets,values,data,active,onSync,paper,samples};setError("");setLoading(true);setOpen(true);}
+  const config=useRef({account,targets,values,data,active,onSync,onUseForPrinting,paper,samples});
+  function show(){config.current={account,targets,values,data,active,onSync,onUseForPrinting,paper,samples};setError("");setLoading(true);setOpen(true);}
   function close(){if(!editor.current?.busy() && (!editor.current?.dirty() || window.confirm("Discard unsaved changes?")))setOpen(false);}
   useEffect(()=>{
     if(!open || !container.current || !dialog.current)return;
@@ -40,9 +40,12 @@ export function LabelDesigner({samples,paper,account,targets,values,data,active,
     Promise.all([readLibrary(current.account),sampleAt(0)]).then(([library,first])=>{
       if(!live)return;
       editor.current=createDesigner(mount,{...current,...first,sampleCount:items.length||1,sampleAt,
+        onUseForPrinting:current.onUseForPrinting ? id=>{if(live){setOpen(false);current.onUseForPrinting?.(id);}} : undefined,
         previewArea:typeof current.paper==="object"&&current.paper&&!current.paper.printer?printableArea(current.paper):undefined,
         stock:typeof current.paper==="object"&&current.paper?.printer?printableArea(current.paper):undefined,library},async change=>{
-        const next=await readLibrary(current.account,change);if(live)current.onSync?.(next,change.action==="apply");return next;
+        const next=await readLibrary(current.account,change);
+        if(live)current.onSync?.(next,change.action==="apply");
+        return next;
       });
       for(const icon of icons.current?.querySelectorAll<SVGElement>("svg[data-control]")??[]){
         mount.shadowRoot?.getElementById(icon.dataset.control!)?.prepend(icon.cloneNode(true));

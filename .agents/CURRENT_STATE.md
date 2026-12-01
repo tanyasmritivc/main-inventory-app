@@ -1,3 +1,7 @@
+## November 30 · Choose a printer after designing
+
+On the web, Use for printing opens a compact printer and paper picker after the template saves. The Brother QL-820NWB offers compatible die-cut roll sizes without setup. Connected queues retain driver-based media selection. Other label printers, full sheets and system printing remain available.
+
 ## November 30 · Printer size recommendations
 
 The web label picker compares the selected design’s aspect ratio with the printable areas reported by a connected printer. Multiple loaded sizes get a single recommended fit. Users can override it through Change size. If the driver provides neither a loaded size nor a default or previous choice, users confirm the suggested size against their stock before printing.

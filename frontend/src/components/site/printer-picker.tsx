@@ -12,9 +12,11 @@ function browser() {
   if (/Safari\//.test(ua)) return "safari";
   return "other";
 }
-export function PrinterPicker({onChange, ratio}:{ratio:number; onChange:(paper:LabelPaper|null|undefined)=>void}) {
+export type PrinterMode = "brother-ql820" | "roll" | "sheet" | "system";
+export function PrinterPicker({onChange, onMode, ratio}:{onMode:(mode:PrinterMode)=>void; ratio:number; onChange:(paper:LabelPaper|null|undefined)=>void}) {
   const [printers,setPrinters]=useState<SavedPrinter[]>([]);
   const [selected,setSelected]=useState("");
+  const [mode,setMode]=useState("");
   const [media,setMedia]=useState("");
   const [snapshot,setSnapshot]=useState({id:"",at:0});
   const fresh=snapshot.id;
@@ -49,6 +51,7 @@ export function PrinterPicker({onChange, ratio}:{ratio:number; onChange:(paper:L
     return ()=>clearTimeout(timer);
   },[snapshot,fresh]);
   function select(id:string) {
+    setMode("");
     setMedia("");setChangingSize(false);setSelected(id);
     if (!id) onChange(undefined);
   }
@@ -84,18 +87,33 @@ export function PrinterPicker({onChange, ratio}:{ratio:number; onChange:(paper:L
   const windows=/Windows NT/.test(platform);
   const desktop=/Electron\//.test(platform);
   return <div className="printer-picker">
-    <div className="printer-picker-row"><label>Printer<select className="product-input" value={selected} onChange={e=>{
-      const stored=printersOnDevice().find(v=>v.printer.id===e.target.value);
-      if (stored) setPrinters(printersOnDevice());
-      select(e.target.value);
-    }}><option value="">System print dialog</option>{printers.map(({printer})=><option key={printer.id} value={printer.id}>{printer.name}</option>)}</select></label>
-    <button type="button" className="text-action" aria-expanded={open} onClick={()=>{setOpen(!open);setStatus("");}}>{selected?"Refresh or connect printer":"Connect printer"}</button></div>
+    <label>Printer<select className="product-input" value={selected ? "device:"+selected : mode} onChange={e=>{
+      const value=e.target.value;
+      setOpen(value==="connect");setStatus("");setPaste(false);
+      if(value.startsWith("device:")){
+        setPrinters(printersOnDevice());select(value.slice(7));return;
+      }
+      setSelected("");setChangingSize(false);setMedia("");setMode(value);
+      if(value==="connect") onChange(null);
+      else onMode(value as PrinterMode);
+    }}>
+      <option value="" disabled>Choose a printer</option>
+      {printers.map(({printer})=><option key={printer.id} value={"device:"+printer.id}>{printer.name}</option>)}
+      <option value="brother-ql820">Brother QL-820NWB</option>
+      <option value="roll">Other label printer</option>
+      <option value="sheet">Sheet printer</option>
+      <option value="system">System print dialog</option>
+      <option value="connect">Connect an installed printer…</option>
+    </select></label>
+    {selected && <button className="text-action" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>Refresh printer sizes</button>}
     {open && <div className="printer-connect">
-      {mac && !desktop && link && <a className="text-action" href={link}>Open FindEZ Print Setup ↗</a>}
-      {mac && <a download href="/print-setup-downloads/FindEZ-Print-Setup-mac.zip">Download Print Setup for Mac</a>}
-      {windows && <a download href="/print-setup-downloads/FindEZ-Print-Setup-Windows.zip">Download Print Setup for Windows</a>}
-      <small>{mac && !desktop?"Open the downloaded helper once, then choose a printer.":windows||mac?"Open the downloaded helper, select a printer, then paste its settings here.":"You can import settings from a Mac or Windows computer that uses this printer."}</small>
+      {mac && !desktop && link && <a className="text-action" href={link}>Choose printer on this Mac ↗</a>}
+      <details><summary>Set up or import a printer</summary>
+      {mac && <p><a download href="/print-setup-downloads/FindEZ-Print-Setup-mac.zip">Download Print Setup for Mac</a></p>}
+      {windows && <p><a download href="/print-setup-downloads/FindEZ-Print-Setup-Windows.zip">Download Print Setup for Windows</a></p>}
+      <small>Open Print Setup once to share your printer’s supported sizes with FindEZ.</small>
       <button type="button" className="text-action" onClick={async()=>{setPaste(true);try{const v=await navigator.clipboard.readText();if(v.trim().startsWith(prefix))importText(v);}catch{/* Use the paste field. */}}}>Paste printer settings</button>
+      </details>
       {paste && <label>Settings from Print Setup<textarea className="product-input" onChange={e=>{if(e.target.value.trim())importText(e.target.value);}} /></label>}
       {status && <small role="alert">{status}</small>}
     </div>}

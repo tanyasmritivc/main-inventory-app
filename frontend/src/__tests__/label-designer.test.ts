@@ -35,7 +35,8 @@ test("one action saves a portrait design and retries an interrupted assignment w
   const host = document.createElement("div");
   const library:Library = {templates:[],assignments:{}};
   const changes:string[] = [];
-  const editor = createDesigner(host,{library,values:{name:"Bolt"},qr:{viewBox:"0 0 10 10",body:""},targets:[{key:"items",label:"Selected items",ids:["item:a","item:b"]}]},async change => {
+  const next=jest.fn();
+  const editor = createDesigner(host,{onUseForPrinting:next,library,values:{name:"Bolt"},qr:{viewBox:"0 0 10 10",body:""},targets:[{key:"items",label:"Selected items",ids:["item:a","item:b"]}]},async change => {
     changes.push(change.action);
     if(change.action === "save") library.templates.push({...change,revision:1});
     else {
@@ -49,10 +50,12 @@ test("one action saves a portrait design and retries an interrupted assignment w
   fireEvent.change(control("x"),{target:{value:"28"}});
   control("apply").click();
   await waitFor(()=>expect(control("status").textContent).toMatch(/Applying it failed/));
+  expect(next).not.toHaveBeenCalled();
   control("apply").click();
   await waitFor(()=>expect(control("status").textContent).toMatch(/Ready to print/));
   expect(changes).toEqual(["save","apply","apply"]);
   const saved=library.templates[0];
+  expect(next).toHaveBeenCalledWith(saved.id);
   expect(saved.layout.height).toBe(600);
   expect(saved.layout.fields[0].x).toBe(.28);
   expect(library.assignments).toEqual({"item:a":saved.id,"item:b":saved.id});
@@ -111,4 +114,20 @@ test("larger type reflows inside its box and prints each line at the chosen size
   expect(large).toEqual(lines(24,"Rack one Rack two",true));
   expect(large.map(l=>l[1])).toEqual(["24","54","84","114"]);
   expect(lines(20,"A\n\n123456789").map(l=>l[0])).toEqual(["A","","12345678","9"]);
+});
+
+test("a designer with no items can save to the library and then proceed to printer selection",async()=>{
+  const host=document.createElement("div");
+  const library:Library={templates:[],assignments:{}};
+  const next=jest.fn();
+  createDesigner(host,{library,qr:{viewBox:"0 0 10 10",body:""},values:{},targets:[],onUseForPrinting:next},async change=>{
+    if(change.action==="save")library.templates.push({...change,revision:1});
+    return library;
+  });
+  const button=(id:string)=>host.shadowRoot!.getElementById(id) as HTMLButtonElement;
+  button("save").click();
+  await waitFor(()=>expect(button("applyLabel").textContent).toBe("Use for printing"));
+  expect(next).not.toHaveBeenCalled();
+  button("apply").click();
+  await waitFor(()=>expect(next).toHaveBeenCalledWith(library.templates[0].id));
 });

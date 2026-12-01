@@ -1,6 +1,6 @@
 "use client";
 
-import { LabelPrintSettings } from "./label-print-settings";
+import { LabelPrintDialog } from "./label-print-dialog";
 import type { LabelPaper } from "@/lib/item-label";
 import {PrintTemplateChoice} from "./print-template-choice";
 import {LabelDesigner} from "./label-designer";
@@ -11,7 +11,7 @@ import { PageHeader } from "./app-theme-ui";
 /* eslint-disable @next/next/no-img-element */
 
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckSquare, Printer, Square } from "lucide-react";
 import QRCode from "qrcode";
 import { printLabels, saveLabel } from "@/lib/item-label";
@@ -30,7 +30,9 @@ type LabelRecord = {
 };
 
 export function LabelStudioClient({ initialItemId }: { initialItemId?: string }) {
-  const [paper, setPaper] = useState<LabelPaper | null>("auto");
+  const search = useRef<HTMLInputElement>(null);
+  const [choosingPrinter,setChoosingPrinter] = useState(false);
+  const [paper, setPaper] = useState<LabelPaper | null>(null);
   const { token, accountId } = useApiSession();
   const [mode, setMode] = useState<"spaces" | "items">("items");
   const [spaces, setSpaces] = useState<Space[]>([]);
@@ -157,18 +159,19 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
           {selected.size > 0 && <button className="product-button" onClick={() => setSelected(new Set())}>Clear</button>}
           <button
             className="product-button primary"
-            disabled={chosen.length === 0 || !paper || !library}
-            onClick={() => { setError(""); void printLabels(chosen, paper!).catch(() => setError("The labels could not be printed. Please try again.")); }}
+            disabled={chosen.length === 0 || !library}
+            onClick={() => setChoosingPrinter(true)}
           >
             <Printer size={14} /> Print / PDF{chosen.length > 0 ? ` ${chosen.length}` : ""}
           </button>
         </div>
       </PageHeader>
 
-      <LabelPrintSettings layoutHeight={chosen[0]?.layout?.height ?? library?.templates.find(t => t.id === jobLayout)?.layout.height} onChange={setPaper} />
+      <LabelPrintDialog open={choosingPrinter} onClose={()=>setChoosingPrinter(false)} count={chosen.length} onChooseItems={()=>search.current?.focus()}
+        paper={paper} onPrint={()=>{setError("");void printLabels(chosen,paper!).catch(()=>setError("The labels could not be printed. Please try again."));}} layoutHeight={chosen[0]?.layout?.height ?? library?.templates.find(t => t.id === jobLayout)?.layout.height} onChange={setPaper} />
       <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
         <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={new Set(chosen.map(r=>assigned(library,mode==="items"?r.id:null,r.spaceId)?.name??"Standard layout"))}/>
-        <LabelDesigner samples={()=>chosen.length?chosen:labels} paper={paper} active={jobLayout||assigned(library,mode==="items"?chosen[0]?.id:null,chosen[0]?.spaceId)?.id} account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}
+        <LabelDesigner onUseForPrinting={id=>{setJobLayout(id);setChoosingPrinter(true);}} samples={()=>chosen.length?chosen:labels} paper={paper} active={jobLayout||assigned(library,mode==="items"?chosen[0]?.id:null,chosen[0]?.spaceId)?.id} account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}
         targets={chosen.length?[{key:"selected",label:`Selected ${mode} (${chosen.length})`,ids:chosen.map(r=>(mode==="items"?"item:":"space:")+r.id)},
           ...(mode==="items"&&chosen[0]?.spaceId && chosen.every(v=>v.spaceId===chosen[0].spaceId)?[{key:"space",label:chosen[0].group+" · entire Space",ids:["space:"+chosen[0].spaceId]}]:[])]:[]}
         onSync={(next,applied)=>{setLibrary(next);if(applied)setJobLayout("");}}/></div>
@@ -180,7 +183,7 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
           <button className={mode === "spaces" ? "is-active" : ""} onClick={() => switchMode("spaces")}>Spaces</button>
           <button className={mode === "items" ? "is-active" : ""} onClick={() => switchMode("items")}>Items</button>
         </div>
-        <input
+        <input ref={search}
           className="product-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
