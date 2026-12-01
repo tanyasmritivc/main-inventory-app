@@ -39,3 +39,29 @@ test('system print sees only the selected label job and cancellation cleans up',
     nativePrint.mockRestore();
   }
 });
+
+test('only saved templates on automatically selected paper use the full roll area', async () => {
+  const standard = itemLabel(item);
+  const custom = {
+    ...standard,
+    layout: {height:400, fields:[{kind:'name' as const, x:0.2, y:0.5, size:30, text:''}]},
+  };
+  const jobs:HTMLElement[] = [];
+  const print = jest.spyOn(window,'print').mockImplementation(() => {
+    jobs.push(document.querySelector<HTMLElement>('.findez-print-job')!);
+    window.dispatchEvent(new Event('afterprint'));
+  });
+  try {
+    await printLabels([standard,custom]);
+    await printLabels([custom],'sheet');
+    await printLabels([custom],{width:50,height:28.13});
+    await printLabels([standard]);
+    expect(jobs.map(job => job.dataset.templatePaper)).toEqual(['auto',undefined,undefined,undefined]);
+    const articles = jobs[0].querySelectorAll('article');
+    expect(articles[0].hasAttribute('data-template')).toBe(false);
+    expect(articles[1].querySelector('.roll-label-art')?.getAttribute('viewBox')).toBe('0 0 400 400');
+    expect(articles[1].hasAttribute('data-template')).toBe(true);
+  } finally {
+    print.mockRestore();
+  }
+});

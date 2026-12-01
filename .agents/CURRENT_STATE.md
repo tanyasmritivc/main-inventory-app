@@ -1,3 +1,7 @@
+## November 30 · Saved templates on label rolls
+
+When Safari switches to narrow paper in the system print dialog, saved templates scale uniformly inside the available page. WebKit print-to-file checks covered 50 × 28.13 mm, tall roll stock, mixed batches, explicit dimensions and A4 sheets.
+
 ## November 30 · Saved label templates and printing
 
 The label editor previews the active layout and saves edits with the chosen Space or item assignment. The print page can also use a saved template for a single job. Organization label previews and print jobs resolve artwork from the same item values. WebKit A4 output was checked with a portrait template.

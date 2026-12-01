@@ -99,11 +99,15 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   sheet.setAttribute("aria-label", "Selected item labels");
   // Unnamed page margins also apply when Safari changes paper inside an open print dialog.
   const margins = document.createElement("style");
+  const autoTemplates = paper === "auto" && labels.some(label => label.layout);
+  if (autoTemplates) sheet.dataset.templatePaper = "auto";
   const inset = sized ? Math.min(2, Math.min(sized.width, sized.height) * 0.04) : 0;
-  margins.textContent = sized ? `@page { size: ${sized.width}mm ${sized.height}mm; margin: ${inset}mm; }` : "@page { margin: 6mm 3mm; }";
+  margins.textContent = sized ? `@page { size: ${sized.width}mm ${sized.height}mm; margin: ${inset}mm; }`
+    : autoTemplates ? "@page { margin: min(3%, 6mm) min(3%, 3mm); }" : "@page { margin: 6mm 3mm; }";
   sheet.append(margins);
   for (const [index, item] of labels.entries()) {
     const label = document.createElement("article");
+    if (item.layout) label.dataset.template = "";
     if (sized) {
       // Leave clearance for browser rounding and honor a narrower native printable area.
       const width = sized.width - inset * 2 - 1, height = sized.height - inset * 2 - 1;

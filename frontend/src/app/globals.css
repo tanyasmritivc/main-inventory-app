@@ -1642,6 +1642,10 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
     margin: 0 !important;
     padding: 0 !important;
   }
+  /* Percent heights follow the printable page in WebKit. Viewport units can
+     still be sized to the Safari window after switching to a label printer. */
+  html:has(.findez-print-job[data-template-paper="auto"]),
+  body:has(> .findez-print-job[data-template-paper="auto"]) { height: 100% !important; }
   body:has(> .findez-print-job) { container: label-paper / inline-size; }
   body:has(> .findez-print-job) > :not(.findez-print-job) { display: none !important; }
   .findez-print-job {
@@ -1661,6 +1665,15 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
   .findez-print-job[data-paper="auto"] article { break-after: page; border: 0; padding-top: 2mm; }
   .findez-print-job[data-paper="auto"] article > svg { display: none; }
   .findez-print-job[data-paper="auto"] article > .roll-label-art { display: block; max-height: 30cqw; }
+  .findez-print-job[data-template-paper="auto"] { height: 100%; }
+  .findez-print-job[data-paper="auto"] article[data-template] {
+    height: calc(100% - 1mm);
+    padding: 0;
+  }
+  .findez-print-job[data-paper="auto"] article[data-template] > .roll-label-art {
+    height: 100%;
+    max-height: none;
+  }
   .findez-print-job[data-paper="auto"] article:last-child { break-after: auto; }
 }
 
