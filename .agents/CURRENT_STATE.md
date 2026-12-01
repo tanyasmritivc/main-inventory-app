@@ -1,3 +1,7 @@
+## November 30 · Boxed editor restored in build 259
+
+The mobile label editor matches the shared editor from build 256. Gesture and printing checks passed. Apple acknowledged the upload of 1.1.6 (259). Physical iPhone acceptance is pending.
+
 ## November 30 · Contextual label controls, build 258
 
 The editor opens on the canvas. A field selection reveals editing tools, the Templates menu opens the library, and a separate save screen handles naming and assignments. Touch, WebKit geometry and mobile printing checks passed. Apple acknowledged the upload of 1.1.6 (258). Physical iPhone acceptance is pending.
