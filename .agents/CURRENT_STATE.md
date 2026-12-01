@@ -1,3 +1,7 @@
+## December 1 · Printed labels from iPhone Camera
+
+The live Apple association covers item and Space queries on existing inventory URLs. An external iPhone browser visit retains the label through sign-in or signup, then offers FindEZ on the App Store. Website navigation keeps its existing inventory behavior. Both production hosts and Apple’s association CDN returned the new rules. Production build `SmJOLQN-eFFBzJkjiZKgf`. The matching native handler is in iOS build 262.
+
 ## November 30 · Choose a printer after designing
 
 On the web, Use for printing opens a compact printer and paper picker after the template saves. The Brother QL-820NWB offers compatible die-cut roll sizes without setup. Connected queues retain driver-based media selection. Other label printers, full sheets and system printing remain available.

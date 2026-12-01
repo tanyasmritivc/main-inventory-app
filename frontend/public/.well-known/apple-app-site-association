@@ -25,6 +25,20 @@
           {
             "/": "/workspaces/*",
             "comment": "Authenticated workspace links; access is checked in the app"
+          },
+          {
+            "/": "/inventory",
+            "?": {
+              "item": "?*"
+            },
+            "comment": "Open printed item labels in FindEZ"
+          },
+          {
+            "/": "/inventory",
+            "?": {
+              "space": "?*"
+            },
+            "comment": "Open printed space labels in FindEZ"
           }
         ]
       }

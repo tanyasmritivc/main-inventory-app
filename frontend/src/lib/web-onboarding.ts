@@ -61,7 +61,7 @@ export const newSetup = (): SetupDraft => ({
 
 export function signupDestination(next: string) {
   // Consent links and recovery retain their existing ownership and destination.
-  return /^\/(?:join|reset-password|auth)(?:[/?]|$)/.test(next)
+  return /^\/(?:join|reset-password|auth|scanned-label)(?:[/?]|$)/.test(next)
     ? next
     : "/worlds";
 }

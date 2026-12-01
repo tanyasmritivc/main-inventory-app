@@ -22,6 +22,7 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/project-kits",
   "/review",
   "/scan",
+  "/scanned-label",
   "/settings",
   "/sharing",
   "/teams",

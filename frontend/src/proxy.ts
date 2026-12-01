@@ -3,7 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { normalizeAuthNext } from "@/lib/auth-callback";
 import { previewAuthDestination, previewPrompt } from "@/lib/landing-preview";
 import { readResume, RESUME_COOKIE } from "@/lib/app-resume";
-import { HOME_APP_CHOICE_COOKIE } from "@/lib/app-store";
+import { scannedLabelQuery } from "@/lib/scanned-label";
+import { HOME_APP_CHOICE_COOKIE, isIosDevice } from "@/lib/app-store";
 import { signInPath } from "@/lib/auth-paths";
 import { isProtectedPath } from "@/lib/protected-routes";
 
@@ -44,6 +45,21 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  // Camera opens an external document. Keep ordinary in-app navigation on web.
+  if (pathname === "/inventory" && request.method === "GET" &&
+      isIosDevice(request.headers.get("user-agent") ?? "") &&
+      !request.headers.has("rsc") && request.headers.get("sec-fetch-site") !== "same-origin" &&
+      !request.headers.get("referer")?.startsWith(request.nextUrl.origin + "/")) {
+    const query = scannedLabelQuery(request.nextUrl.searchParams);
+    if (query) {
+      const handoff = `/scanned-label?${query}`;
+      const redirect = NextResponse.redirect(new URL(user ? handoff : signInPath(handoff), request.url));
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      redirect.headers.set("Cache-Control", "private, no-store");
+      return redirect;
+    }
+  }
+
   if (!user && isProtectedPath(pathname)) {
     const redirect = NextResponse.redirect(new URL(signInPath(pathname + request.nextUrl.search), request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);

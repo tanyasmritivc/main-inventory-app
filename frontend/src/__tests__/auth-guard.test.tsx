@@ -87,6 +87,25 @@ describe("middleware", () => {
     } as unknown as ReturnType<typeof createServerClient>);
   }
 
+  test("iPhone Camera keeps the scanned target through sign-in and signup", async () => {
+    const { signupDestination } = await import("@/lib/web-onboarding");
+    const label = "/inventory?item=item-1&inventory=inv-1";
+    const handoff = "/scanned-label?item=item-1&inventory=inv-1";
+    const request = (headers = {}) => new NextRequest("https://findez.ai" + label, {
+      headers: { "user-agent": "iPhone Safari", ...headers }
+    });
+    sessionUser(null);
+    let result = await middleware(request());
+    expect(new URL(result.headers.get("location")!).searchParams.get("redirect")).toBe(handoff);
+    expect(signupDestination(handoff)).toBe(handoff);
+    sessionUser({ id: "u1" });
+    result = await middleware(request());
+    expect(result.headers.get("location")).toBe("https://findez.ai" + handoff);
+    for (const headers of [{ "sec-fetch-site": "same-origin" }, { "user-agent": "desktop" }]) {
+      expect((await middleware(request(headers))).headers.get("location")).toBeNull();
+    }
+  });
+
   test("sends a signed-in visitor on /signin to the requested local destination", async () => {
     sessionUser({ id: "u1" });
     const response = await middleware(

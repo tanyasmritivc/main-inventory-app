@@ -29,7 +29,7 @@ export function previewAuthDestination(
   void _signup;
   const prompt = previewPrompt(input);
   // Invitations and recovery must keep their existing ownership/consent flow.
-  if (!prompt || /^\/(?:join|reset-password|auth)(?:[/?]|$)/.test(next))
+  if (!prompt || /^\/(?:join|reset-password|auth|scanned-label)(?:[/?]|$)/.test(next))
     return next;
   return continuePreview(next, prompt);
 }

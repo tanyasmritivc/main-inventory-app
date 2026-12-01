@@ -455,7 +455,9 @@ export function AuthForm({
         >
           {mode === "signup"
             ? "Create your account to use FindEZ on the web and iPhone."
-            : "Sign in to manage your FindEZ account."}
+            : normalizedRedirect.startsWith("/scanned-label?")
+              ? "Sign in to continue with your scanned label."
+              : "Sign in to manage your FindEZ account."}
         </p>
 
         <div className={styles.oauth}
