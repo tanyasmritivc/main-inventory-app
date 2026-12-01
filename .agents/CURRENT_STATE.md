@@ -1,3 +1,9 @@
+## November 30 · Printer-specific label sizes
+
+Print labels now imports the selected OS queue’s paper sizes and printable margins through FindEZ Print Setup. Mac users can hand settings back to the website or paste them. Windows and FindEZ Desktop support pasting. Printer history is local to the browser. The editor, label preview and print job share the selected design area. The existing system-dialog and manual paper modes are still available.
+
+The web release and both helper downloads are live. The universal Mac helper passed Apple notarization. Two installed Brother queues returned 14 and 15 sizes respectively. WebKit produced two pages for two designs on A4, 29 × 62 mm and 12 × 12 mm media. Fourteen focused tests, TypeScript, the production build and a hosted two-tab handoff passed. Windows was cross-built and requires Windows runtime acceptance. Physical output remains unverified.
+
 ## November 30 · Saved templates on label rolls
 
 When Safari switches to narrow paper in the system print dialog, saved templates scale uniformly inside the available page. WebKit print-to-file checks covered 50 × 28.13 mm, tall roll stock, mixed batches, explicit dimensions and A4 sheets.

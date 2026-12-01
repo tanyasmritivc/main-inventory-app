@@ -6,5 +6,5 @@ export type Target = {key:string;label:string;ids:string[]};
 export type Change = {action:"save";id:string;name:string;layout:Layout;revision:number}|{action:"apply";id:string|null;targets:string[]};
 export type QrArt = {viewBox:string;body:string};
 export function validLayout(layout:unknown):layout is Layout;
-export function renderDesign(layout:Layout,values:Values,qr:QrArt):string;
-export function createDesigner(host:HTMLElement,initial:{values:Values;qr:QrArt;library:Library;active?:string;targets:Target[]},perform:(change:Change)=>Promise<Library>):{dirty():boolean;busy():boolean;dispose():void};
+export function renderDesign(layout:Layout,values:Values,qr:QrArt,selected?:number,canvasHeight?:number):string;
+export function createDesigner(host:HTMLElement,initial:{stock?:{width:number;height:number};values:Values;qr:QrArt;library:Library;active?:string;targets:Target[]},perform:(change:Change)=>Promise<Library>):{dirty():boolean;busy():boolean;dispose():void};

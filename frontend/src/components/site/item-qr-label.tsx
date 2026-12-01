@@ -25,7 +25,7 @@ export function ItemQrLabel({ item, context }: { item: InventoryItem; context?: 
   const layout=assigned(library,item.item_id,space)?.layout;
   const label = {...itemLabel(item,context),layout,values:labelValues(item)}, key=JSON.stringify(label);
   const [preview, setPreview] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
-  useEffect(() => { let active = true; setPreview(""); setError(""); labelImage(JSON.parse(key)).then(svg => { if (active) setPreview(labelDataUrl(svg)); }).catch(() => { if (active) setError("The label could not be prepared."); }); return () => { active = false; }; }, [key]);
+  useEffect(() => { let active = true; setPreview(""); setError(""); labelImage(JSON.parse(key),paper).then(svg => { if (active) setPreview(labelDataUrl(svg)); }).catch(() => { if (active) setError("The label could not be prepared."); }); return () => { active = false; }; }, [key,paper]);
   async function run(action: () => Promise<void>) {
     setBusy(true); setError(""); setMessage("");
     try { await action(); } catch (e) { if (!(e instanceof DOMException && e.name === "AbortError")) setError(userFacingError(e, "The label action could not be completed.")); } finally { setBusy(false); }
@@ -33,14 +33,14 @@ export function ItemQrLabel({ item, context }: { item: InventoryItem; context?: 
   return <section className="item-info-section"><h3>Item QR code</h3>
     {preview && <img className="item-qr-card" src={preview} alt={`Item label: ${item.name}, ${item.location}, quantity ${item.quantity}`} />}
     <p className="workspace-muted">Scan this code to quickly find this item in FindEZ</p>
-      <LabelDesigner account={accountId} data={label.data} values={label.values} active={assigned(library,item.item_id,space)?.id}
+      <LabelDesigner paper={paper} account={accountId} data={label.data} values={label.values} active={assigned(library,item.item_id,space)?.id}
         targets={[{key:"item",label:"This item",ids:["item:"+item.item_id]},...(space?[{key:"space",label:"Entire Space",ids:["space:"+space]}]:[])]} onSync={setLibrary}/>
       {syncError&&<p role="alert">Could not load label templates. <button onClick={()=>reload(v=>v+1)}>Retry</button></p>}
       <LabelPrintSettings onChange={setPaper} />
     <div className="item-info-actions">
       <button type="button" disabled={busy || !preview} onClick={() => void run(async () => { if (navigator.share) await navigator.share({ title: item.name, url: label.data }); else { await navigator.clipboard.writeText(label.data); setMessage("Item link copied."); } })}><Share2 size={15} />Share item</button>
       <button type="button" disabled={busy || !library || !preview || !paper} onClick={() => void run(() => printLabels([label], paper!))}><Printer size={15} />Print / PDF</button>
-      <button type="button" disabled={busy || !library || !preview} onClick={() => void run(() => saveLabel(label))}><Download size={15} />Save label</button>
+      <button type="button" disabled={busy || !library || !preview} onClick={() => void run(() => saveLabel(label,paper))}><Download size={15} />Save label</button>
     </div>{error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
   </section>;
 }

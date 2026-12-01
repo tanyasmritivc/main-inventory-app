@@ -110,12 +110,12 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     setArt("");
     setPreviewError(false);
     if (showPreview && sample && selection.size) {
-      labelImage(printable(sample, {name:space.name, inventory:space.inventory}, sampleTemplate?.layout))
+      labelImage(printable(sample, {name:space.name, inventory:space.inventory}, sampleTemplate?.layout),paper)
         .then(svg => { if (live) setArt(labelDataUrl(svg)); })
         .catch(() => { if (live) setPreviewError(true); });
     }
     return () => { live = false; };
-  }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory]);
+  }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory,paper]);
 
   async function print() {
     setPrinting(true); setError("");
@@ -139,7 +139,7 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     <div className={styles.settings}><LabelPrintSettings spaceControl={spaceControl} onChange={setPaper} /></div>
     <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
       <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={assignedNames}/>
-      <LabelDesigner account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
+      <LabelDesigner paper={paper} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
         onSync={(next,applied)=>{setLibrary(next);setTemplateError(false);if(applied)setJobLayout("");}}
         targets={[
           ...(selection.size?[{key:"items",label:`Selected items (${selection.size})`,ids:[...selection].map(id=>"item:"+id)}]:[]),

@@ -5,7 +5,20 @@ import type { PhotoContext } from "@/lib/item-photos";
 
 import {renderDesign,type Layout,type Values} from "./label-design";
 
-export type LabelPaper = "auto" | "sheet" | { width: number; height: number };
+import {printersOnDevice, rememberPrinter, validMargins, type Margins} from "./printer-media";
+export type SizedPaper = {width:number; height:number; margins?:Margins; printer?:string; media?:string};
+export type LabelPaper = "auto" | "sheet" | SizedPaper;
+
+export function printableArea(paper:SizedPaper) {
+  const inset = Math.min(2, Math.min(paper.width, paper.height) * 0.04);
+  const margins:Margins = validMargins(paper.margins,paper.width,paper.height) ? paper.margins : [inset,inset,inset,inset];
+  const rawWidth = paper.width - margins[1] - margins[3];
+  const rawHeight = paper.height - margins[0] - margins[2];
+  // A rounding allowance avoids an extra feed at the end of a WebKit print job.
+  const width = rawWidth - Math.min(1,rawWidth * 0.05);
+  const height = rawHeight - Math.min(1,rawHeight * 0.05);
+  return {width,height:height>width && !paper.margins ? Math.min(height,paper.height*.87) : height,margins};
+}
 export type PrintableLabel = { title: string; subtitle: string; details: string[]; data: string; layout?:Layout; values?:Values };
 export function itemLabel(item: InventoryItem, context?: PhotoContext): PrintableLabel {
   const itemPath = `/inventory?item=${encodeURIComponent(item.item_id)}`;
@@ -23,9 +36,9 @@ function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width:
   const viewBox = qr.match(/viewBox="([^"]+)"/)![1];
   const qrBody = qr.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   if(label.layout){
-    const art=renderDesign(label.layout,label.values??{name:label.title,space:label.subtitle},{viewBox,body:qrBody});
+    const art=renderDesign(label.layout,label.values??{name:label.title,space:label.subtitle},{viewBox,body:qrBody},-1,typeof roll==="object" && "useStock" in roll ? 400*roll.height/roll.width : label.layout.height);
     if(!roll)return art;
-    if(typeof roll==="object")return `<svg class="sized-label-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${roll.width} ${roll.height}">${art.replace('width="400" height="'+label.layout.height+'"','width="100%" height="100%"')}</svg>`;
+    if(typeof roll==="object")return `<svg class="sized-label-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${roll.width} ${roll.height}">${art.replace(/width="400" height="[^"]+"/, 'width="100%" height="100%"')}</svg>`;
     return art.replace("<svg ", '<svg class="roll-label-art" ');
   }
   const measure = typeof CanvasRenderingContext2D !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
@@ -71,12 +84,13 @@ function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width:
   const height = Math.max(240, y + 16);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="680" height="${height}" viewBox="0 0 680 ${height}" role="img"><title>${escapeLabel(label.title)}</title><rect width="680" height="${height}" rx="20" fill="white"/><svg x="20" y="${(height - 184) / 2}" width="184" height="184" viewBox="${viewBox}">${qrBody}</svg>${content}${brand}</svg>`;
 }
-export async function labelImage(label: PrintableLabel): Promise<string> {
-  return renderLabel(label, await labelQr(label));
+export async function labelImage(label: PrintableLabel, paper?:LabelPaper|null): Promise<string> {
+  const stock=typeof paper==="object" && paper?.printer ? {...printableArea(paper),useStock:true} : false;
+  return renderLabel(label, await labelQr(label),stock);
 }
 export function labelDataUrl(svg: string) { return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; }
-export async function saveLabel(label: PrintableLabel) {
-  const svg = await labelImage(label);
+export async function saveLabel(label: PrintableLabel,paper?:LabelPaper|null) {
+  const svg = await labelImage(label,paper);
   const image = new Image(); image.src = labelDataUrl(svg); await image.decode();
   const canvas = document.createElement("canvas"); canvas.width = image.width * 3; canvas.height = image.height * 3;
   const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Could not prepare the label.");
@@ -87,7 +101,7 @@ export async function saveLabel(label: PrintableLabel) {
 export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = "auto") {
   if (!labels.length) return;
   const sized = typeof paper === "object" ? paper : null;
-  if (sized && ![sized.width, sized.height].every(n => Number.isFinite(n) && n >= 10 && n <= 1000)) {
+  if (sized && ![sized.width, sized.height].every(n => Number.isFinite(n) && n >= (sized.printer?1:10) && n <= (sized.printer?5000:1000))) {
     throw new Error("Enter valid label dimensions.");
   }
   const codes = await Promise.all(labels.map(labelQr));
@@ -96,24 +110,27 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   const sheet = document.createElement("section");
   sheet.className = "findez-print-job";
   sheet.dataset.paper = typeof paper === "string" ? paper : "label";
+  if(sized?.printer)sheet.dataset.driverPaper="";
   sheet.setAttribute("aria-label", "Selected item labels");
   // Unnamed page margins also apply when Safari changes paper inside an open print dialog.
   const margins = document.createElement("style");
   const autoTemplates = paper === "auto" && labels.some(label => label.layout);
   if (autoTemplates) sheet.dataset.templatePaper = "auto";
-  const inset = sized ? Math.min(2, Math.min(sized.width, sized.height) * 0.04) : 0;
-  margins.textContent = sized ? `@page { size: ${sized.width}mm ${sized.height}mm; margin: ${inset}mm; }`
+  const area = sized && printableArea(sized);
+  const cssMargins = area && (sized?.printer ? area.margins.map(n=>n+"mm").join(" ") : area.margins[0]+"mm");
+  margins.textContent = sized ? `@page { size: ${sized.width}mm ${sized.height}mm; margin: ${cssMargins}; }`
     : autoTemplates ? "@page { margin: min(3%, 6mm) min(3%, 3mm); }" : "@page { margin: 6mm 3mm; }";
   sheet.append(margins);
   for (const [index, item] of labels.entries()) {
     const label = document.createElement("article");
     if (item.layout) label.dataset.template = "";
-    if (sized) {
+    if (sized && area) {
       // Leave clearance for browser rounding and honor a narrower native printable area.
-      const width = sized.width - inset * 2 - 1, height = sized.height - inset * 2 - 1;
+      const {width,height}=area;
       label.style.width = `${width}mm`;
-      label.innerHTML = renderLabel(item, codes[index], { width, height });
-      if (height > width) {
+      const stock=sized.printer ? {width,height,useStock:true} : {width,height};
+      label.innerHTML = renderLabel(item, codes[index], stock);
+      if (height > width && !sized.printer) {
         // WebKit reserves feed-edge space on portrait stock. An explicit artwork
         // height keeps a forced page break from advancing a second blank label.
         label.querySelector("svg")!.style.height = `${sized.height * 0.87}mm`;
@@ -134,6 +151,10 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   window.addEventListener("afterprint", cleanup, { once: true });
   try {
     window.print();
+    if(sized?.printer && sized.media){
+      const record=printersOnDevice().find(r=>r.printer.id===sized.printer);
+      if(record)rememberPrinter({...record,last:sized.media});
+    }
   } catch (error) {
     cleanup();
     throw error;

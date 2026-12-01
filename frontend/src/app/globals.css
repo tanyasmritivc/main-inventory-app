@@ -1688,3 +1688,20 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
   .findez-print-job[data-paper="label"] article { max-width: 100%; border: 0; break-after: page; }
   .findez-print-job[data-paper="label"] article:last-child { break-after: auto; }
 }
+
+.printer-picker { display:grid; gap:8px; min-width:0; }
+.printer-picker-row { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+.printer-picker-row label { flex:1 1 12rem; }
+.printer-picker-row button { margin-bottom:6px; }
+.printer-connect { display:grid; justify-items:start; gap:7px; padding:10px 0; }
+.printer-picker select { width:100%; min-width:0; }
+.printer-connect a { text-decoration:underline; text-underline-offset:3px; }
+.printer-connect label { width:100%; }
+
+@media print {
+  html:has(.findez-print-job[data-driver-paper]),
+  body:has(> .findez-print-job[data-driver-paper]) { height:100% !important; }
+  .findez-print-job[data-driver-paper] { height:100%; }
+  .findez-print-job[data-driver-paper] article { height:calc(100% - 1mm); }
+  .findez-print-job[data-driver-paper] article > svg { height:100%; }
+}

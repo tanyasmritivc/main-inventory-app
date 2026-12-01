@@ -4,8 +4,10 @@ import QRCode from "qrcode";
 import {createDesigner,type Library,type Target,type Values} from "@/lib/label-design";
 import {readLibrary} from "@/lib/label-library";
 
-export function LabelDesigner({account,targets,values,data,active,onSync}:{
-  account?:string|null;targets:Target[];values:Values;data:string;active?:string;onSync?:(lib:Library,applied:boolean)=>void;
+import {printableArea,type LabelPaper} from "@/lib/item-label";
+
+export function LabelDesigner({paper,account,targets,values,data,active,onSync}:{
+  paper?:LabelPaper|null;account?:string|null;targets:Target[];values:Values;data:string;active?:string;onSync?:(lib:Library,applied:boolean)=>void;
 }){
   const [open,setOpen]=useState(false);
   const [attempt,retry]=useState(0);
@@ -14,8 +16,8 @@ export function LabelDesigner({account,targets,values,data,active,onSync}:{
   const dialog=useRef<HTMLDialogElement>(null);
   const container=useRef<HTMLDivElement>(null);
   const editor=useRef<ReturnType<typeof createDesigner>|null>(null);
-  const config=useRef({account,targets,values,data,active,onSync});
-  function show(){config.current={account,targets,values,data,active,onSync};setError("");setLoading(true);setOpen(true);}
+  const config=useRef({account,targets,values,data,active,onSync,paper});
+  function show(){config.current={account,targets,values,data,active,onSync,paper};setError("");setLoading(true);setOpen(true);}
   function close(){if(!editor.current?.busy() && (!editor.current?.dirty() || window.confirm("Discard unsaved changes?")))setOpen(false);}
   useEffect(()=>{
     if(!open || !container.current || !dialog.current)return;
@@ -26,7 +28,7 @@ export function LabelDesigner({account,targets,values,data,active,onSync}:{
     setError("");setLoading(true);
     Promise.all([readLibrary(current.account),QRCode.toString(current.data,{type:"svg",margin:4,errorCorrectionLevel:"M"})]).then(([library,qr])=>{
       if(!live)return;
-      editor.current=createDesigner(mount,{...current,library,qr:{viewBox:qr.match(/viewBox="([^"]+)"/)![1],body:qr.replace(/^[\s\S]*?<svg[^>]*>/,"").replace(/<\/svg>\s*$/,"")}},async change=>{
+      editor.current=createDesigner(mount,{...current,stock:typeof current.paper==="object"&&current.paper?.printer?printableArea(current.paper):undefined,library,qr:{viewBox:qr.match(/viewBox="([^"]+)"/)![1],body:qr.replace(/^[\s\S]*?<svg[^>]*>/,"").replace(/<\/svg>\s*$/,"")}},async change=>{
         const next=await readLibrary(current.account,change);if(live)current.onSync?.(next,change.action==="apply");return next;
       });
     }).catch(()=>{if(live)setError("Could not load your templates.");}).finally(()=>{if(live)setLoading(false);});

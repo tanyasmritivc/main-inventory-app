@@ -16,11 +16,12 @@ function validLayout(layout) {
 function bounds(f,height) {
   return {x:clamp(f.x*400,0,400-(f.kind==="qr"?f.size:20)),y:clamp(f.y*height,0,height-(f.kind==="qr"?f.size:f.size*1.25))};
 }
-function renderDesign(layout,values,qr,selected=-1) {
+function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
   if(!validLayout(layout)) throw new Error("Invalid label layout");
   const ctx=typeof CanvasRenderingContext2D!=="undefined"?document.createElement("canvas").getContext("2d"):null;
-  const fields=layout.fields.map((f,index)=>{
-    const {x,y}=bounds(f,layout.height);
+  const fields=layout.fields.map((field,index)=>{
+    const f={...field,size:Math.min(field.size,field.kind==="qr"?canvasHeight:canvasHeight/1.25)};
+    const {x,y}=bounds(f,canvasHeight);
     const value=f.kind==="text"?f.text:(values[f.kind]??"");
     const available=400-x;
     if(ctx) ctx.font=f.size+"px Arial";
@@ -33,7 +34,7 @@ function renderDesign(layout,values,qr,selected=-1) {
     return '<g transform="translate('+x+' '+y+')" data-field="'+index+'">'+art+
       (selected>=0?'<rect width="'+width+'" height="'+height+'" fill="transparent" stroke="'+(index===selected?'#2876cc':'none')+'" stroke-dasharray="4 2"/>':'')+'</g>';
   });
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+layout.height+'" viewBox="0 0 400 '+layout.height+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/>'+fields.join("")+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/>'+fields.join("")+'</svg>';
 }
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
@@ -76,17 +77,25 @@ function createDesigner(host, initial, perform) {
   for(const [key,name] of Object.entries(names)) el("kind").add(option(key,name));
   for(const target of initial.targets) el("target").add(option(target.key,target.label));
   const currentTargets=()=>initial.targets.find(t=>t.key===el("target").value)?.ids??[];
+  const canvasHeight=()=>initial.stock ? 400*initial.stock.height/initial.stock.width : layout.height;
+  if(initial.stock){
+    el("shape").parentElement.hidden=true;
+    el("shape").parentElement.style.display="none";
+    const caption=document.createElement("small");
+    caption.textContent=initial.stock.width.toFixed(1)+" × "+initial.stock.height.toFixed(1)+" mm design area";
+    el("shape").parentElement.after(caption);
+  }
   function paint(){
     const stage=el("stage");
-    stage.style.setProperty("--label-ratio",String(400/layout.height));
+    stage.style.setProperty("--label-ratio",String(400/canvasHeight()));
     // Keep the pressed SVG node alive throughout the gesture, including touch capture.
     if(drag){
       for(const group of stage.querySelectorAll("[data-field]")){
-        const i=Number(group.dataset.field),p=bounds(layout.fields[i],layout.height);
+        const i=Number(group.dataset.field),p=bounds(layout.fields[i],canvasHeight());
         group.setAttribute("transform","translate("+p.x+" "+p.y+")");
         group.lastElementChild.setAttribute("stroke",index===i?"#2876cc":"none");
       }
-    }else stage.innerHTML=renderDesign(layout,initial.values,initial.qr,index);
+    }else stage.innerHTML=renderDesign(layout,initial.values,initial.qr,index,canvasHeight());
   }
   function controls(){
     const f=layout.fields[index];
@@ -127,7 +136,7 @@ function createDesigner(host, initial, perform) {
   el("new").onclick=()=>discard(()=>load());
   el("copy").onclick=()=>{id="";revision=0;el("library").value="";el("name").value=(el("name").value.slice(0,74)+" copy");changed();};
   el("name").oninput=changed; el("target").onchange=()=>{el("status").textContent="";controls();};el("field").onchange=()=>{index=Number(el("field").value);controls();};
-  const constrain=f=>{const p=bounds(f,layout.height);f.x=p.x/400;f.y=p.y/layout.height;};
+  const constrain=f=>{const p=bounds(f,canvasHeight());f.x=p.x/400;f.y=p.y/canvasHeight();};
   el("shape").onchange=()=>{layout.height=Number(el("shape").value);layout.fields.forEach(constrain);changed();};
   el("add").onclick=()=>{const kind=el("kind").value;layout.fields.push({kind,x:.08,y:.08,size:kind==="qr"?100:20,text:kind==="text"?"Your text":""});index=layout.fields.length-1;changed();};
   el("remove").onclick=()=>{layout.fields.splice(index,1);index=Math.min(index,layout.fields.length-1);changed();};
@@ -139,11 +148,11 @@ function createDesigner(host, initial, perform) {
     return p.matrixTransform(svg.getScreenCTM().inverse());
   }
   el("stage").onpointerdown=e=>{const group=e.target.closest("[data-field]");if(!group)return;e.preventDefault();
-    index=Number(group.dataset.field);const f=layout.fields[index], p=point(e);drag={id:e.pointerId,dx:p.x-f.x*400,dy:p.y-f.y*layout.height};
+    index=Number(group.dataset.field);const f=layout.fields[index], p=point(e);drag={id:e.pointerId,dx:p.x-bounds(f,canvasHeight()).x,dy:p.y-bounds(f,canvasHeight()).y};
     controls();};
   const gestures=new AbortController();
   window.addEventListener("pointermove",e=>{if(!drag || drag.id!==e.pointerId || !e.buttons)return;const p=point(e),f=layout.fields[index];
-    f.x=(p.x-drag.dx)/400;f.y=(p.y-drag.dy)/layout.height;constrain(f);changed();},{signal:gestures.signal});
+    f.x=(p.x-drag.dx)/400;f.y=(p.y-drag.dy)/canvasHeight();constrain(f);changed();},{signal:gestures.signal});
   for(const event of ["pointerup","pointercancel","blur"])window.addEventListener(event,()=>{drag=null;},{signal:gestures.signal});
   async function action(type){
     if(busy)return;busy=true;root.querySelectorAll("input,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;

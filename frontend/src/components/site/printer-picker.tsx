@@ -1,0 +1,92 @@
+"use client";
+
+import {useEffect, useRef, useState} from "react";
+import {decodePrinter, prefix, printersOnDevice, readPrinter, rememberPrinter, suggestMedia, type Printer, type SavedPrinter, type Media} from "@/lib/printer-media";
+import type {LabelPaper} from "@/lib/item-label";
+
+function browser() {
+  const ua = navigator.userAgent;
+  if (/Edg\//.test(ua)) return "edge";
+  if (/Firefox\//.test(ua)) return "firefox";
+  if (/Chrome\//.test(ua)) return "chrome";
+  if (/Safari\//.test(ua)) return "safari";
+  return "other";
+}
+export function PrinterPicker({onChange}:{onChange:(paper:LabelPaper|null|undefined)=>void}) {
+  const [printers,setPrinters]=useState<SavedPrinter[]>([]);
+  const [selected,setSelected]=useState("");
+  const [media,setMedia]=useState("");
+  const [snapshot,setSnapshot]=useState({id:"",at:0});
+  const fresh=snapshot.id;
+  useEffect(()=>{if(!fresh)return;const t=window.setTimeout(()=>setSnapshot({id:"",at:0}),300000);return ()=>clearTimeout(t);},[snapshot,fresh]);
+  const [open,setOpen]=useState(false);
+  const [paste,setPaste]=useState(false);
+  const [status,setStatus]=useState("");
+  const [link,setLink]=useState("");
+  const [platform,setPlatform]=useState("");
+  const accept=useRef<(p:Printer)=>void>(()=>{});
+  useEffect(()=>{setPrinters(printersOnDevice()); setPlatform(navigator.userAgent);},[]);
+  function useMedia(p:Printer,s:Media) {
+    setMedia(s.id); onChange({width:s.width,height:s.height,margins:s.margins,printer:p.id,media:s.id});
+  }
+  function select(record:SavedPrinter | undefined, isFresh:boolean) {
+    setSelected(record?.printer.id || "");
+    if(!record){onChange(undefined);return;}
+    const suggestion=suggestMedia(record,isFresh);
+    if(suggestion.reason==="Supported size"){setMedia("");onChange(null);}
+    else useMedia(record.printer,suggestion.size);
+  }
+  function connect(p:Printer) {
+    const last=printersOnDevice().find(r=>r.printer.id===p.id)?.last;
+    const record={printer:p,last};
+    setPrinters(rememberPrinter(record));setSnapshot({id:p.id,at:Date.now()});select(record,true);
+    setOpen(false);setPaste(false);setStatus("");
+  }
+  useEffect(()=>{accept.current=connect;});
+  useEffect(()=>{
+    if(!open)return;
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+    const origin=location.hostname === "www.findez.ai" ? "www" : "root";
+    setLink("findez-print://connect/"+token+"/"+origin+"/"+browser());
+    if(typeof BroadcastChannel==="undefined")return;
+    const channel=new BroadcastChannel("findez-printer-"+token);
+    channel.onmessage=e=>{
+      if(e.data?.type!=="profile")return;
+      try {const p=readPrinter(e.data.printer); channel.postMessage({type:"received"}); accept.current(p);}
+      catch {setStatus("The printer settings could not be read.");}
+    };
+    return ()=>channel.close();
+  },[open]);
+  function importText(text:string){
+    try{
+      const input=text.trim();
+      if(!input.startsWith(prefix))throw new Error();
+      connect(decodePrinter(input.slice(prefix.length)));
+    }catch{setStatus("Paste the settings copied by FindEZ Print Setup.");}
+  }
+  const record=printers.find(r=>r.printer.id===selected);
+  const suggestion=record && suggestMedia(record, fresh===selected);
+  const mac=/Macintosh|Mac OS X/.test(platform) && !/iPhone|iPad|iPod/.test(platform) && !(typeof navigator!=="undefined" && navigator.maxTouchPoints>1);
+  const windows=/Windows NT/.test(platform);
+  const desktop=/Electron\//.test(platform);
+  return <div className="printer-picker">
+    <div className="printer-picker-row"><label>Printer<select className="product-input" value={selected} onChange={e=>{
+      const stored=printersOnDevice().find(v=>v.printer.id===e.target.value);
+      select(stored ?? printers.find(v=>v.printer.id===e.target.value),fresh===e.target.value);
+    }}><option value="">System print dialog</option>{printers.map(({printer})=><option key={printer.id} value={printer.id}>{printer.name}</option>)}</select></label>
+    <button type="button" className="text-action" aria-expanded={open} onClick={()=>{setOpen(!open);setStatus("");}}>{selected?"Refresh or connect printer":"Connect printer"}</button></div>
+    {open && <div className="printer-connect">
+      {mac && !desktop && link && <a className="text-action" href={link}>Open FindEZ Print Setup ↗</a>}
+      {mac && <a download href="/print-setup-downloads/FindEZ-Print-Setup-mac.zip">Download Print Setup for Mac</a>}
+      {windows && <a download href="/print-setup-downloads/FindEZ-Print-Setup-Windows.zip">Download Print Setup for Windows</a>}
+      <small>{mac && !desktop?"Open the downloaded helper once, then choose a printer.":windows||mac?"Open the downloaded helper, select a printer, then paste its settings here.":"You can import settings from a Mac or Windows computer that uses this printer."}</small>
+      <button type="button" className="text-action" onClick={async()=>{setPaste(true);try{const v=await navigator.clipboard.readText();if(v.trim().startsWith(prefix))importText(v);}catch{/* Use the paste field. */}}}>Paste printer settings</button>
+      {paste && <label>Settings from Print Setup<textarea className="product-input" onChange={e=>{if(e.target.value.trim())importText(e.target.value);}} /></label>}
+      {status && <small role="alert">{status}</small>}
+    </div>}
+    {record && suggestion && <><label>Paper or label size<select className="product-input" value={media} onChange={e=>{
+      const s=record.printer.sizes.find(v=>v.id===e.target.value);if(s)useMedia(record.printer,s);
+    }}>{suggestion.reason==="Supported size" && <option disabled value="">Choose a supported size</option>}{[suggestion.size,...record.printer.sizes.filter(s=>s.id!==suggestion.size.id)].map(s=><option key={s.id} value={s.id}>{s.id===suggestion.size.id && suggestion.reason!=="Supported size"?"Suggested · ":""}{s.name} · {s.width} × {s.height} mm</option>)}</select></label>
+    <small>{suggestion.size.id===media?suggestion.reason+". ":""}Choose the same printer and stock in the system print dialog.</small></>}
+  </div>;
+}

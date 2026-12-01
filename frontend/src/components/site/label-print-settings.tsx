@@ -2,6 +2,8 @@
 import { useState, type ReactNode } from "react";
 import type { LabelPaper } from "@/lib/item-label";
 
+import {PrinterPicker} from "./printer-picker";
+
 const formats = [
   { id: "auto", name: "Use printer paper size" },
   { id: "sheet", name: "Full sheet · multiple labels" },
@@ -12,6 +14,7 @@ const formats = [
 ];
 
 export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: ReactNode; onChange: (paper: LabelPaper | null) => void }) {
+  const [connected,setConnected] = useState(false);
   const [choice, choose] = useState("auto");
   const [unit, setUnit] = useState("mm");
   const [width, setWidth] = useState("50");
@@ -29,7 +32,9 @@ export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: 
     setUnit(next); setWidth(w); setHeight(h); report(choice, w, h, next);
   }
   return <fieldset className="label-print-settings"><legend>Print settings</legend>
+    <PrinterPicker onChange={p=>{setConnected(p!==undefined);if(p!==undefined)onChange(p);else report(choice,width,height,unit);}} />
     {spaceControl}
+    {!connected && <>
     <label>Paper or label size<select className="product-input" value={choice} onChange={e => {
       choose(e.target.value); report(e.target.value, width, height, unit);
     }}>{formats.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
@@ -44,6 +49,6 @@ export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: 
       }}/></label>
     </div>}
     <small>{choice === "custom" ? (unit === "mm" ? "Each side must be 10–1000 mm. " : "Each side must be 0.394–39.37 in. ") : ""}
-      {choice === "auto" || choice === "sheet" ? "Choose your printer and paper size in the print dialog." : "One label per page. Match the paper loaded in your printer."}</small>
+      {choice === "auto" || choice === "sheet" ? "Choose your printer and paper size in the print dialog." : "One label per page. Match the paper loaded in your printer."}</small></>}
   </fieldset>;
 }

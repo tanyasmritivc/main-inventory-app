@@ -1353,3 +1353,8 @@ limitations together here when updating releases.
 ## 2026-11-24 · Organization supplier orders
 
 Supplier order lines belong to the organization. Uploads, supplier delivery status, historical purchases and CAD candidate matches contribute no stock. Only an explicit receipt into an authorized matching item changes its recorded Space quantity. Already-counted reconciliation links the receipt without a stock adjustment. Preserve the original attachment, positional column mapping and source cells. A repeated or ambiguous heading requires review. Never infer the origin of pre-existing stock from a SKU or name match.
+
+
+## November 30 · Printer media in the label editor
+
+Read paper choices from an explicitly selected OS queue using a local helper. Keep the queue profile and its last print size on the device. Prefer recently reported loaded stock, then a supported last-used size, then the driver default. Ask for a supported size when the driver supplies none of those signals. The browser system print dialog remains the final printer and stock confirmation.
