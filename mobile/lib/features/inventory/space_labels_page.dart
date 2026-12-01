@@ -28,6 +28,8 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   List<InventoryItem>? items;
   final selected = <String>{};
   bool busy = false;
+  LabelLibrary? library;
+  String jobLayout = '';
   Map<String, Object>? paper = LabelPaperSettings.initial;
   String? error, printerError;
   String get endpoint =>
@@ -51,9 +53,15 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       error = null;
     });
     try {
-      final rows = await readItems();
+      final (rows, layouts) = await (
+        readItems(),
+        widget.loadTemplates(account: widget.api.inventoryContext?.accountId),
+      ).wait;
+      widget.api.assertCurrentContext();
       if (mounted) {
         setState(() {
+          library = layouts;
+          if (layouts.record(jobLayout) == null) jobLayout = '';
           items = rows;
           selected.removeWhere((id) => !rows.any((i) => i.itemId == id));
         });
@@ -95,7 +103,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     final sample =
         rows.where((i) => selected.contains(i.itemId)).firstOrNull ??
         rows.firstOrNull;
-    await editLabel(
+    final next = await editLabel(
       context,
       sample == null
           ? LabelContent(
@@ -104,17 +112,29 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
             )
           : content(sample),
       [
-        labelTarget('space', '${widget.spaceName} · entire Space', [
-          'space:${widget.spaceId}',
-        ]),
         if (selected.isNotEmpty)
           labelTarget(
             'items',
             'Selected items (${selected.length})',
             selected.map((id) => 'item:$id'),
           ),
+        labelTarget('space', '${widget.spaceName} · entire Space', [
+          'space:${widget.spaceId}',
+        ]),
       ],
+      active: jobLayout.isNotEmpty
+          ? jobLayout
+          : library?.assigned(
+              selected.isEmpty ? null : sample?.itemId,
+              widget.spaceId,
+            )?['id'],
     );
+    if (next != null && mounted) {
+      setState(() {
+        library = next;
+        if (next.assignmentChanged) jobLayout = '';
+      });
+    }
   }
 
   Future<void> printSelection() async {
@@ -144,13 +164,25 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       );
       if (!mounted) return;
       widget.api.assertCurrentContext();
-      final custom = chosen.any(
-        (i) => library.layout(i.itemId, widget.spaceId) != null,
-      );
+      final override = library.record(jobLayout);
+      if (jobLayout.isNotEmpty && override == null) {
+        setState(() {
+          this.library = library;
+          jobLayout = '';
+          error =
+              'This template is unavailable. Choose a layout and print again.';
+        });
+        return;
+      }
+      final custom =
+          override != null ||
+          chosen.any((i) => library.layout(i.itemId, widget.spaceId) != null);
       final designs = [
         for (final i in chosen)
           (
-            library.layout(i.itemId, widget.spaceId) ?? defaultPrintLayout,
+            (override?['layout'] as LabelMap?) ??
+                library.layout(i.itemId, widget.spaceId) ??
+                defaultPrintLayout,
             content(i),
           ),
       ];
@@ -209,6 +241,16 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   Widget build(BuildContext context) {
     final rows = items ?? [];
     final all = rows.isNotEmpty && selected.length == rows.length;
+    final assignments = (selected.isEmpty ? <String?>[null] : selected.toList())
+        .map(
+          (id) =>
+              library?.assigned(id, widget.spaceId)?['name'] ??
+              'Standard layout',
+        )
+        .toSet();
+    final summary = assignments.length == 1
+        ? assignments.first
+        : 'Mixed layouts';
     return Scaffold(
       appBar: AppBar(title: const Text('Print labels')),
       body: SafeArea(
@@ -232,6 +274,40 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                           LabelPaperSettings(
                             enabled: !busy,
                             onChanged: (v) => setState(() => paper = v),
+                          ),
+                        if (library?.templates.isNotEmpty == true &&
+                            rows.isNotEmpty)
+                          InputDecorator(
+                            decoration: const InputDecoration(
+                              labelText: 'Layout for this print',
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                isExpanded: true,
+                                value: jobLayout,
+                                items: [
+                                  DropdownMenuItem(
+                                    value: '',
+                                    child: Text(
+                                      'Assigned · $summary',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  for (final t in library!.templates)
+                                    DropdownMenuItem(
+                                      value: t['id'] as String,
+                                      child: Text(
+                                        t['name'] as String,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                ],
+                                onChanged: busy
+                                    ? null
+                                    : (id) =>
+                                          setState(() => jobLayout = id ?? ''),
+                              ),
+                            ),
                           ),
                         Align(
                           alignment: Alignment.centerLeft,

@@ -1,3 +1,7 @@
+## November 30 · Saved label templates and printing
+
+The mobile editor saves the layout and its selected assignment from one action. Space printing supports a one-time library template and reads current assignments before preparing the print job. Item assignments take precedence over the Space default.
+
 ## November 30 · Label shape previews
 
 The mobile template editor scales the preview width and height together. WebKit geometry checks at desktop and phone widths cover switching, saving, and reopening landscape, square, and portrait templates.

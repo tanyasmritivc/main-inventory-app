@@ -38,22 +38,38 @@ function renderDesign(layout,values,qr,selected=-1) {
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
   root.innerHTML=`<style>
-  :host{display:block;color:inherit;font:14px/1.4 system-ui,sans-serif;color-scheme:light dark}
-  *{box-sizing:border-box} .bar,.controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
-  label{display:grid;gap:3px;font-size:13px}button,select,input{font:inherit;color:inherit;border:1px solid #8888;border-radius:7px;background:Canvas;padding:7px 10px;min-height:36px;max-width:100%}
-  button{cursor:pointer}button:disabled{opacity:.5}button.primary{background:CanvasText;color:Canvas}
-  .stage{width:min(100%,440px,calc(40vh * var(--label-ratio)));margin:14px auto;background:white;outline:1px solid #8888;border-radius:3px;line-height:0;touch-action:none}
-  .stage>svg{display:block;width:100%;height:auto}
-  [data-field]{cursor:move}.controls{padding-block:6px}.wide{flex:1 1 140px}.number{width:65px}
-  .actions{border-top:1px solid #8885;margin-top:12px;padding-top:10px}p{margin:5px 0} [role=status]:empty{display:none}
+  :host{display:block;container-type:inline-size;color:inherit;font:14px/1.45 system-ui,sans-serif;color-scheme:inherit;--line:color-mix(in srgb,currentColor 17%,transparent);--soft:color-mix(in srgb,CanvasText 5%,Canvas)}
+  *,*:before,*:after{box-sizing:border-box}label{display:grid;min-width:0;gap:4px;font-size:12px}
+  input,select,button{font:inherit;font-size:14px;min-width:0;min-height:36px;border:1px solid var(--line);border-radius:7px;background:Canvas;color:CanvasText;padding:6px 9px}
+  select,input{width:100%}button{cursor:pointer;white-space:normal}button:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:2px solid Highlight;outline-offset:2px}
+  .row,.library,.footer{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.grow{flex:1 1 120px}
+  .library{margin-bottom:14px}.workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  .board{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+  .board-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.board-head label{display:flex;align-items:center;gap:6px}
+  .stage{width:min(100%,440px,calc(40vh * var(--label-ratio)));margin:16px auto 4px;background:white;outline:1px solid #aaa;border-radius:2px;line-height:0;touch-action:none}
+  .stage>svg{display:block;width:100%;height:auto}[data-field]{cursor:move}
+  .inspector{display:grid;gap:10px}.numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .footer{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.primary{background:CanvasText;color:Canvas;font-weight:600}
+  .links{display:flex;gap:12px;flex-wrap:wrap;margin-top:5px}.links button{padding:2px 0;min-height:30px;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+  p{margin:5px 0 0;font-size:12px}p:empty{display:none}#status button{margin-left:6px}
+  @container(max-width:570px){.workspace{grid-template-columns:minmax(0,1fr);gap:12px}.stage{width:min(100%,calc(27vh * var(--label-ratio)))}}
   </style>
-  <div class="bar"><label class="wide">Template<select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
-  <div class="controls"><label class="wide">Template name<input id="name" maxlength="80"></label><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
-  <div class="stage" id="stage"></div>
-  <div class="controls"><label class="wide">Selected field<select id="field"></select></label><label>Add field<select id="kind"></select></label><button id="add">Add</button><button id="remove">Remove</button></div>
-  <div class="controls"><label class="wide" id="custom">Text<input id="value" maxlength="200"></label><label>Size<input class="number" id="size" type="number"></label><label>X (%)<input class="number" id="x" type="number" min="0" max="100"></label><label>Y (%)<input class="number" id="y" type="number" min="0" max="100"></label></div>
-  <div class="bar actions"><button id="save" class="primary">Save template</button><label class="wide">Apply to<select id="target"></select></label><button id="apply">Apply template</button><button id="clear">Clear assignment</button></div>
-  <p id="assignment"></p><p aria-live="polite" role="status" id="status"></p>`;
+  <div class="library"><label class="grow">Template library<select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
+  <div class="workspace">
+    <section class="board" aria-label="Label preview"><div class="board-head"><strong>Preview</strong><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
+      <div class="stage" id="stage"></div></section>
+    <div class="inspector">
+      <label>Template name<input id="name" maxlength="80"></label>
+      <div class="row"><label class="grow">Selected field<select id="field"></select></label><button id="remove">Remove</button></div>
+      <label id="custom">Text<input id="value" maxlength="200"></label>
+      <div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label></div>
+      <div class="row"><label class="grow">Add field<select id="kind"></select></label><button id="add">Add field</button></div>
+    </div>
+  </div>
+  <div class="footer"><label id="destination" class="grow">Use for<select id="target"></select></label><button id="apply" class="primary"></button></div>
+  <p id="assignment"></p><div class="links"><button id="save">Save to library only</button><button id="clear">Clear assignment</button></div>
+  <p aria-live="polite" role="status" id="status"></p>`;
   const el=id=>root.getElementById(id);
   const option=(value,label)=>new Option(label,value);
   let library=initial.library, id="", revision=0, layout=startLayout(), index=0, dirty=false, busy=false, drag;
@@ -79,21 +95,25 @@ function createDesigner(host, initial, perform) {
     el("size").value=f.size; el("x").value=Math.round(f.x*100); el("y").value=Math.round(f.y*100);
     el("custom").style.display=f.kind==="text"?"grid":"none"; el("value").value=f.text;
     el("remove").disabled=layout.fields.length===1; el("add").disabled=layout.fields.length===32;
-    el("save").disabled=busy||!dirty||!el("name").value.trim();
-    el("apply").disabled=busy||dirty||!id||!currentTargets().length;
-    el("clear").disabled=busy||!currentTargets().some(k=>library.assignments[k]);
+    const hasTarget=currentTargets().length>0;
+    el("destination").hidden=!hasTarget;el("destination").style.display=hasTarget?"grid":"none";
+    el("save").hidden=!hasTarget;
+    el("apply").textContent=hasTarget?(dirty||!id?"Save and use for printing":"Use for printing"):"Save to library";
+    el("save").disabled=busy||(!dirty&&!!id)||!el("name").value.trim();
+    el("apply").disabled=busy||!el("name").value.trim()||(!hasTarget&&!dirty&&!!id);
+    el("clear").hidden=!currentTargets().some(k=>library.assignments[k]);el("clear").disabled=busy;
     const ids=currentTargets(), used=new Set(ids.map(k=>library.assignments[k]??""));
     const current=library.templates.find(t=>used.has(t.id));
     el("assignment").textContent=!ids.length?"Select items or a Space to apply a saved template.":
       used.size>1?"Selection uses multiple assignments.":current?"Assigned template · "+current.name:
-      ids[0].startsWith("item:")?"These items use their Space default.":"This Space uses the standard layout.";
+      ids[0].startsWith("item:")?"Selected items inherit their Space layout.":"This Space uses the standard layout.";
     paint();
   }
   function load(record){
     id=record?.id??"";revision=record?.revision??0;layout=record?JSON.parse(JSON.stringify(record.layout)):startLayout();
-    index=0;dirty=!record;el("name").value=record?.name??"My label";el("shape").value=layout.height;
+    index=0;dirty=false;el("name").value=record?.name??"My label";el("shape").value=layout.height;
     el("library").replaceChildren(option("","New template"),...library.templates.map(t=>option(t.id,t.name)));
-    el("library").value=id;controls();
+    el("library").value=id;el("status").textContent="";controls();
   }
   const changed=()=>{dirty=true;el("status").textContent="";controls();};
   function discard(next){
@@ -106,7 +126,7 @@ function createDesigner(host, initial, perform) {
   el("library").onchange=()=>{const next=el("library").value;el("library").value=id;discard(()=>load(library.templates.find(t=>t.id===next)));};
   el("new").onclick=()=>discard(()=>load());
   el("copy").onclick=()=>{id="";revision=0;el("library").value="";el("name").value=(el("name").value.slice(0,74)+" copy");changed();};
-  el("name").oninput=changed; el("target").onchange=controls;el("field").onchange=()=>{index=Number(el("field").value);controls();};
+  el("name").oninput=changed; el("target").onchange=()=>{el("status").textContent="";controls();};el("field").onchange=()=>{index=Number(el("field").value);controls();};
   const constrain=f=>{const p=bounds(f,layout.height);f.x=p.x/400;f.y=p.y/layout.height;};
   el("shape").onchange=()=>{layout.height=Number(el("shape").value);layout.fields.forEach(constrain);changed();};
   el("add").onclick=()=>{const kind=el("kind").value;layout.fields.push({kind,x:.08,y:.08,size:kind==="qr"?100:20,text:kind==="text"?"Your text":""});index=layout.fields.length-1;changed();};
@@ -127,17 +147,25 @@ function createDesigner(host, initial, perform) {
   for(const event of ["pointerup","pointercancel","blur"])window.addEventListener(event,()=>{drag=null;},{signal:gestures.signal});
   async function action(type){
     if(busy)return;busy=true;root.querySelectorAll("input,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;
+    const targets=currentTargets();
+    let saved=false;
     try{
-      const recordId=id||(crypto.randomUUID?.()??"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16)));
-      library=await perform(type==="save"?{action:type,id:recordId,name:el("name").value.trim(),layout,revision}:
-        {action:"apply",id:type==="clear"?null:id,targets:currentTargets()});
-      if(type==="save")load(library.templates.find(t=>t.id===recordId));
-      el("status").textContent=type==="save"?"Template saved.":type==="clear"?"Assignment cleared.":"Template applied.";
-    }catch(e){el("status").textContent=e.message||"Could not save changes. Try again.";}
+      if(type!=="clear" && (dirty||!id)){
+        const recordId=id||crypto.randomUUID?.()||"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16));
+        library=await perform({action:"save",id:recordId,name:el("name").value.trim(),layout,revision});
+        load(library.templates.find(t=>t.id===recordId));
+        saved=true;
+      }
+      if(type!=="save" && targets.length){
+        library=await perform({action:"apply",id:type==="clear"?null:id,targets});
+        const scope=el("target").selectedOptions[0].textContent;
+        el("status").textContent=type==="clear"?"Assignment cleared.":"Ready to print · "+el("name").value+" · "+scope;
+      }else el("status").textContent="Saved to your template library.";
+    }catch(e){el("status").textContent=saved?"Template saved. Applying it failed. Select Use for printing to retry.":e.message||"Could not sync changes. Try again.";}
     finally{busy=false;root.querySelectorAll("input,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;controls();}
   }
   for(const type of ["save","apply","clear"])el(type).onclick=()=>action(type);
-  load(library.templates.find(t=>t.id===(initial.active??library.assignments[currentTargets()[0]]))??library.templates[0]);
+  load(library.templates.find(t=>t.id===(initial.active??library.assignments[currentTargets()[0]])));
   return {dirty:()=>dirty,busy:()=>busy,dispose:()=>gestures.abort()};
 }
 export {createDesigner, renderDesign, validLayout};

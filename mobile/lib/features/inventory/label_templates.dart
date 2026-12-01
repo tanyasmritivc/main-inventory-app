@@ -51,6 +51,9 @@ class LabelContent {
 class LabelLibrary {
   LabelLibrary(this.data);
   final LabelMap data;
+  bool assignmentChanged = false;
+  Iterable<LabelMap> get templates =>
+      (data['templates'] as List).cast<LabelMap>();
   static Future<LabelLibrary> load({String? account}) async {
     final client = Supabase.instance.client;
     if (account != null && client.auth.currentUser?.id != account) {
@@ -63,14 +66,16 @@ class LabelLibrary {
     return LabelLibrary(result);
   }
 
-  LabelMap? layout(String? item, String? space) {
-    final assigned = data['assignments'] as Map;
-    final id = assigned['item:$item'] ?? assigned['space:$space'];
-    for (final t in data['templates'] as List) {
-      if (t['id'] == id) return LabelMap.from(t['layout'] as Map);
-    }
-    return null;
+  LabelMap? record(String? id) =>
+      templates.where((t) => t['id'] == id).firstOrNull;
+
+  LabelMap? assigned(String? item, String? space) {
+    final assignments = data['assignments'] as Map;
+    return record(assignments['item:$item'] ?? assignments['space:$space']);
   }
+
+  LabelMap? layout(String? item, String? space) =>
+      assigned(item, space)?['layout'] as LabelMap?;
 }
 
 LabelMap labelTarget(String key, String label, Iterable<String> ids) => {
@@ -81,14 +86,16 @@ LabelMap labelTarget(String key, String label, Iterable<String> ids) => {
 Future<LabelLibrary?> editLabel(
   BuildContext context,
   LabelContent content,
-  List<LabelMap> targets,
-) => Navigator.push<LabelLibrary>(
+  List<LabelMap> targets, {
+  String? active,
+}) => Navigator.push<LabelLibrary>(
   context,
-  MaterialPageRoute(builder: (_) => _Designer(content, targets)),
+  MaterialPageRoute(builder: (_) => _Designer(content, targets, active)),
 );
 
 class _Designer extends StatefulWidget {
-  const _Designer(this.content, this.targets);
+  const _Designer(this.content, this.targets, this.active);
+  final String? active;
   final LabelContent content;
   final List<LabelMap> targets;
   @override
@@ -113,6 +120,7 @@ class _DesignerState extends State<_Designer> {
       final code = await rootBundle.loadString('assets/labels/label-design.js');
       final setup = {
         'library': library!.data,
+        'active': widget.active,
         'values': widget.content.values,
         'qr': widget.content.previewQr,
         'targets': widget.targets,
@@ -187,7 +195,10 @@ class _DesignerState extends State<_Designer> {
       } else {
         throw StateError('Unknown change');
       }
+      final changed =
+          library?.assignmentChanged == true || m['action'] == 'apply';
       library = await LabelLibrary.load(account: account);
+      library!.assignmentChanged = changed;
       if (mounted) {
         await sender.runJavaScript(
           'window.labelReply(${jsonEncode(library!.data)},null)',
@@ -478,14 +489,19 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () async {
-              final next = await editLabel(context, widget.content, [
-                if (widget.item != null)
-                  labelTarget('item', 'This item', ['item:${widget.item}']),
-                if (widget.space != null)
-                  labelTarget('space', 'Entire Space', [
-                    'space:${widget.space}',
-                  ]),
-              ]);
+              final next = await editLabel(
+                context,
+                widget.content,
+                [
+                  if (widget.item != null)
+                    labelTarget('item', 'This item', ['item:${widget.item}']),
+                  if (widget.space != null)
+                    labelTarget('space', 'Entire Space', [
+                      'space:${widget.space}',
+                    ]),
+                ],
+                active: library?.assigned(widget.item, widget.space)?['id'],
+              );
               if (next != null && mounted) {
                 setState(() {
                   library = next;
