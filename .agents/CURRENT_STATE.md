@@ -1,3 +1,7 @@
+## December 1 · Open printed inventory labels in iOS build 262
+
+Camera links on either FindEZ domain can open the labeled item or Space with the current account. Pending links wait for sign-in and the authenticated inventory navigator. A scoped label resolves the exact inventory through the existing API and uses its permissions. Focused Flutter regressions passed. Physical Camera acceptance remains pending because the paired iPhone was unavailable.
+
 ## December 1 · Mobile label workflow, 1.1.6 (261)
 
 The mobile app bundles the web label designer from web commit `4638df8a`. Use for printing opens the printer and media chooser on the personal, Space, item and bin label screens. The chooser ranks Brother QL-820NWB and generic stock by design shape, accepts imported driver media and printable margins, and passes the selected dimensions to native printing. Personal Labels supports item and Space QR codes, batch selection and single-label PNG export.

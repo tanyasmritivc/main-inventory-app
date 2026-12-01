@@ -1,4 +1,6 @@
 import '../world/world_shell.dart';
+import '../scan/label_link_page.dart';
+import '../../core/label_link.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
@@ -47,6 +49,27 @@ class _InventoryContextHostState extends State<InventoryContextHost>
   StreamSubscription<AuthState>? _auth;
   bool _initialAttempted = false, _initialOpened = false;
   bool _placesStarted = false;
+  LabelLink? _label;
+  GlobalObjectKey<NavigatorState> get _navigationKey =>
+      GlobalObjectKey<NavigatorState>(_session.inventoryApi ?? _places);
+
+  void _openPendingLabel() {
+    final link = _label;
+    final nav = _navigationKey.currentState;
+    if (link == null ||
+        nav == null ||
+        !mounted ||
+        widget.api.accountId != _places.accountId)
+      return;
+    _label = null;
+    nav.popUntil((route) => route.isFirst);
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) => LabelLinkPage(link: link, api: _session.directoryApi),
+      ),
+    );
+  }
+
   Timer? _permissionTimer;
   bool _checkingPermissions = false;
   @override
@@ -170,6 +193,12 @@ class _InventoryContextHostState extends State<InventoryContextHost>
     if (target == null ||
         !mounted ||
         widget.api.accountId != _places.accountId) {
+      return;
+    }
+    _label = target.label;
+    if (_label != null) {
+      if (_session.error != null) await _session.chooseAnother();
+      if (mounted) setState(() {});
       return;
     }
     // Retire the old dashboard and its inventory-bound client immediately.
@@ -392,9 +421,12 @@ class _InventoryContextHostState extends State<InventoryContextHost>
         ),
       );
     }
-    final key = selected == null ? const ValueKey('directory') : ObjectKey(api);
+    if (_label != null)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openPendingLabel();
+      });
     final navigator = Navigator(
-      key: key,
+      key: _navigationKey,
       onGenerateRoute: (_) => MaterialPageRoute<void>(
         builder: (context) {
           if (selected == null || api == null) {

@@ -1,13 +1,16 @@
 import 'package:flutter/foundation.dart';
+import 'label_link.dart';
 
 /// A confirmed invitation receipt identifies a destination, never grants access.
 /// The directory and inventory clients revalidate its parents before opening it.
 class InvitationDestination {
   const InvitationDestination({
+    this.label,
     this.organizationId,
     this.workspaceId,
     this.inventoryId,
   });
+  final LabelLink? label;
   final String? organizationId, workspaceId, inventoryId;
 
   static String? _id(Object? value) =>

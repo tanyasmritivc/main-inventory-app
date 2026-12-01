@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/api_client.dart';
 import '../../core/invitation.dart';
 import '../../core/last_place.dart';
+import '../../core/label_link.dart';
 import '../../core/invitation_destination.dart';
 import '../workspaces/invitation_page.dart';
 import 'invitation_dialog.dart';
@@ -45,28 +46,28 @@ class _InvitationHostState extends State<InvitationHost>
   DialogRoute<Map<String, dynamic>>? _dialog;
   bool _restored = false, _presenting = false;
   String? _dialogOwner;
-  LastPlace? _pendingPlace;
+  InvitationDestination? _pendingDestination;
   String? _placeOwner;
 
   void _presentPlace() {
-    final place = _pendingPlace;
+    final destination = _pendingDestination;
     final owner = _auth.currentUser?.id;
-    if (place == null || owner == null || !widget.ready || !mounted) return;
+    if (destination == null || owner == null || !widget.ready || !mounted)
+      return;
     if (_placeOwner != null && _placeOwner != owner) {
-      _pendingPlace = null;
+      _pendingDestination = null;
       return;
     }
-    _pendingPlace = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _auth.currentUser?.id != owner) return;
       final navigator = widget.navigatorKey.currentState;
-      if (navigator == null) return;
+      if (navigator == null || !identical(_pendingDestination, destination))
+        return;
+      _pendingDestination = null;
       navigator.popUntil((route) => route.isFirst);
-      InvitationNavigation.instance.open(
-        owner,
-        InvitationDestination(workspaceId: place.id),
-      );
+      InvitationNavigation.instance.open(owner, destination);
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -119,8 +120,12 @@ class _InvitationHostState extends State<InvitationHost>
 
   Future<void> _queue(Uri uri) async {
     final place = placeFromLink(uri);
-    if (place != null) {
-      _pendingPlace = place;
+    final label = LabelLink.parse(uri);
+    if (place != null || label != null) {
+      _pendingDestination = InvitationDestination(
+        workspaceId: place?.id,
+        label: label,
+      );
       _placeOwner = _auth.currentUser?.id;
       _presentPlace();
       return;
