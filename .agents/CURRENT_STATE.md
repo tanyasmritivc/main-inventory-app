@@ -1,3 +1,7 @@
+## November 30 · Label shape previews
+
+The web template editor scales the preview width and height together. WebKit geometry checks at desktop and phone widths cover switching, saving, and reopening landscape, square, and portrait templates.
+
 ## November 29 · Label templates
 
 The web Print labels page and item labels now include a draggable template maker. Private templates and item or Space assignments sync by authenticated account. Item assignments take precedence over Space defaults. The database migration and web release are live.
