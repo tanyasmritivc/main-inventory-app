@@ -1,3 +1,7 @@
+## November 30 · Compact label editor, build 257
+
+The shared label editor groups template settings, canvas controls, field editing and assignment in a responsive layout. Touch gesture and mobile printing tests passed. Apple acknowledged the TestFlight upload of 1.1.6 (257). Physical iPhone acceptance is pending.
+
 ## November 30 · Mobile label editor, build 256
 
 The mobile label editor shares field gestures, history, zoom, field locking, multi-selection and preview controls with web. Space printing previews real item data and QR codes. Native output honors bold text. Apple acknowledged the upload of 1.1.6 (256). Physical iPhone acceptance is pending.
