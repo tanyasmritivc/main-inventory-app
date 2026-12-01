@@ -46,7 +46,7 @@ export function LabelDesigner({samples,paper,account,targets,values,data,active,
   },[open,attempt,account]);
   return <><button type="button" className="product-button" onClick={show}>Label template maker</button>
     {open && <dialog ref={dialog} aria-label="Label template maker" onCancel={e=>{e.preventDefault();close();}}
-      style={{position:"fixed",margin:"auto",inset:0,width:"min(820px,96vw)",maxHeight:"92dvh",overflow:"auto",background:"var(--background,Canvas)",color:"var(--foreground,CanvasText)",border:"1px solid #8888",borderRadius:14,padding:18}}>
+      style={{position:"fixed",margin:"0 auto",inset:"min(7dvh, 54px) 0 auto",width:"min(660px,96vw)",maxHeight:"90dvh",overflow:"auto",background:"var(--background,Canvas)",color:"var(--foreground,CanvasText)",border:"1px solid #8888",borderRadius:14,padding:18}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}><strong>Label template maker</strong><button type="button" className="text-action" onClick={close}>Close</button></header>
       {loading && <p role="status">Loading templates…</p>}
       {error && <p role="alert">{error} <button onClick={()=>retry(n=>n+1)}>Retry</button></p>}<div ref={container}/>

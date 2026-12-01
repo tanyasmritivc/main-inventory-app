@@ -70,75 +70,83 @@ function createDesigner(host, initial, perform) {
     @media(hover:hover){button:enabled:hover,summary:hover{background:var(--wash)}}
     button[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 -2px currentColor}
     :focus-visible{outline:2px solid Highlight;outline-offset:2px}
-    .library{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,.85fr);align-items:end;gap:12px;margin-bottom:18px}
-    .actions,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
-    .workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
-    .board,.inspector{min-width:0}
-    .board-head,.samples,.align,.split{display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .board-head{min-height:36px;margin-bottom:6px}.board-head strong{font-size:14px}
-    .board-head label{display:flex;align-items:center;gap:6px}.board-head select{width:auto}
-    .view{display:grid;overflow:auto;max-height:52vh;padding:14px 10px;background:var(--wash);border-radius:8px}
-    .stage{position:relative;width:min(calc(100% * var(--zoom)),calc(440px * var(--zoom)),calc(40vh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;box-shadow:0 1px 4px #0003;line-height:0;touch-action:none}
+    .bar,.canvas-head,.canvas-tools,.fields,.actions,.save-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .bar{margin:0 0 12px}.bar strong{flex:1;min-width:60px;overflow-wrap:anywhere;font-size:16px}
+    .action{background:CanvasText;color:Canvas;border-radius:7px;padding:7px 14px}
+    @media(hover:hover){.action:enabled:hover{background:CanvasText;opacity:.88}}
+    .library-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;padding:8px 0 15px}
+    .board{background:var(--wash);border-radius:9px;overflow:hidden}
+    .canvas-head{justify-content:flex-end;padding:5px 12px;color:var(--muted)}
+    .canvas-head label{display:flex;align-items:center;gap:5px}.canvas-head select{width:auto;border:0}
+    .view{overflow:auto;max-height:52vh;padding:5px 12px 12px}
+    .stage{position:relative;width:min(calc(100% * var(--zoom)),calc(500px * var(--zoom)),calc(40vh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;box-shadow:0 1px 4px #0003;line-height:0;touch-action:none}
     .stage #drawing>svg{display:block;width:100%;height:auto}.stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{height:100%;width:100%}
-    [data-field]{cursor:move}
-    #inline{position:absolute;z-index:1;min-height:30px;padding:2px 4px;color:#111;background:white;border:2px solid #2876cc}
-    .canvas-tools{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
-    .tools{flex-wrap:nowrap}.tools button,.samples button{min-width:32px}.tools #zoom{font-variant-numeric:tabular-nums;min-width:46px}
-    .samples{border-top:1px solid var(--line);padding-top:3px;font-size:12px;color:var(--muted)}
-    .samples span{min-width:0;overflow-wrap:anywhere;flex:1}.samples button{color:CanvasText}
-    .inspector{display:grid;align-content:start;gap:8px}
-    .split{align-items:end}.split label{flex:1}.split button{flex:none}
-    .field-actions{margin-inline:-5px}
-    .align{justify-content:flex-start;color:var(--muted);font-size:12px;gap:3px}.align span{margin-right:4px}
-    .align button{color:CanvasText}
-    details{font-size:13px}summary{width:fit-content;padding:6px 3px;cursor:pointer}
-    .numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 0}
-    .insert{padding-top:8px;border-top:1px solid var(--line)}
-    .footer{display:flex;align-items:end;justify-content:space-between;gap:18px;border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
-    .destination{flex:1;min-width:0}.save-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-    #apply{background:CanvasText;color:Canvas;font-weight:650;padding:8px 14px;min-height:36px;border-radius:7px}
-    #clear,#save{font-size:12px;text-decoration:underline;text-underline-offset:3px}
-    #clear{min-height:26px}.assignment{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
-    p{margin:0;font-size:12px}p:empty{display:none}#assignment{color:var(--muted)}#status:not(:empty){margin-top:8px}#status button{text-decoration:underline}
-    @container(max-width:610px){
-      .library{grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
-      .library label:last-child{grid-column:1/-1}.workspace{grid-template-columns:minmax(0,1fr);gap:14px}
-      .stage{width:min(calc(100% * var(--zoom)),calc(27vh * var(--label-ratio) * var(--zoom)))}
-      .view{padding:10px}.inspector{gap:5px}.footer{flex-wrap:wrap;gap:8px}
-      .destination,.save-actions{flex-basis:100%}.save-actions{justify-content:space-between}
-      button,summary{min-height:40px}input,select{min-height:36px}.tools button,.samples button{min-width:40px}
+    [data-field]{cursor:move}#inline{position:absolute;z-index:1;min-height:30px;padding:2px 4px;color:#111;background:white;border:2px solid #2876cc}
+    .canvas-tools{flex-wrap:nowrap;justify-content:space-between;gap:4px;padding:3px 6px}
+    .tools,.samples{display:flex;align-items:center;gap:2px}.tools button,.samples button{min-width:30px}
+    #zoom{font-variant-numeric:tabular-nums;min-width:44px}
+    .samples{min-width:0;color:var(--muted);font-size:12px}.samples span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .fields{margin-top:12px;gap:10px}.fields label{flex:1;min-width:80px}.fields select{min-height:36px}
+    #kind{width:auto;min-width:90px;max-width:45%;font-weight:600;background:var(--wash);border:0;border-radius:6px;padding:4px}
+    .inspector{margin-top:8px}.actions{gap:6px}.inspector label{margin:6px 0}
+    .actions button{background:var(--wash)}
+    details{margin:6px 0;font-size:13px}summary{width:fit-content;padding:6px 2px;cursor:pointer}
+    .numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:370px}
+    .save-panel{display:grid;gap:14px}.save-panel>button{justify-self:start}.save-actions{justify-content:flex-end}
+    #clear,#save{text-decoration:underline;text-underline-offset:3px}
+    #status:not(:empty){margin-top:10px}#status button{text-decoration:underline}p{font-size:12px;margin:4px 0;color:var(--muted)}p:empty{display:none}
+    @container(max-width:520px){
+      .stage{width:min(calc(100% * var(--zoom)),calc(34vh * var(--label-ratio) * var(--zoom)))}
+      button,summary,input,select{min-height:40px}.bar{gap:4px}.view{padding-inline:8px}
+      .canvas-tools{flex-wrap:wrap}.samples{order:3;flex:0 0 100%;justify-content:space-between}
+      .library-panel{grid-template-columns:minmax(0,1fr);gap:4px}.fields{gap:6px}.save-actions{justify-content:space-between}
     }
   </style>
-  <div class="library">
-    <label>Template library<select id="library"></select></label>
-    <div class="actions"><button id="new" title="New template">${plus} New</button><button id="copy" title="Duplicate template">${copy} Duplicate</button></div>
-    <label>Template name<input id="name" maxlength="80"></label>
-  </div>
-  <div class="workspace">
+  <div id="design">
+    <div class="bar"><strong id="designName"></strong><button id="templates" aria-expanded="false" aria-controls="libraryPanel">Templates ▾</button><button id="review" class="action">Save…</button></div>
+    <div class="library-panel" id="libraryPanel" hidden>
+      <label>Template library<select id="library"></select></label>
+      <div class="actions"><button id="new">${plus} New template</button><button id="copy">${copy} Duplicate template</button></div>
+    </div>
     <section class="board" aria-label="Label preview">
-      <div class="board-head"><strong>Preview</strong><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
+      <div class="canvas-head"><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
       <div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><input id="inline" maxlength="200" aria-label="Edit text on label" hidden></div></div>
       <div class="canvas-tools">
         <div class="tools"><button id="undo" aria-label="Undo" title="Undo">${icon("m9 4-6 6 6 6M4 10h10a6 6 0 0 1 0 12")}</button><button id="redo" aria-label="Redo" title="Redo">${icon("m15 4 6 6-6 6m5-6H10a6 6 0 0 0 0 12")}</button></div>
-        <div class="tools"><button id="out" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom" aria-label="Reset zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in" title="Zoom in">+</button></div>
+        <div class="samples" id="samples" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sample"></span><button id="next" aria-label="Next item">›</button></div>
+        <div class="tools"><button id="out" aria-label="Zoom out">−</button><button id="zoom" aria-label="Reset zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
       </div>
-      <div class="samples" id="samples" hidden><button id="prev" aria-label="Previous item" title="Previous item">‹</button><span id="sample"></span><button id="next" aria-label="Next item" title="Next item">›</button></div>
     </section>
-    <section class="inspector" aria-label="Field editing">
-      <div class="split"><label>Selected field<select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
-      <div class="actions field-actions"><button id="edit">Edit text</button><button id="bold" aria-pressed="false"><b>Bold</b></button><button id="duplicate" aria-label="Duplicate field" title="Duplicate field">Duplicate</button><button id="lock">Lock</button><button id="remove">Delete</button></div>
+    <div class="fields"><label><select id="field" aria-label="Field to edit"></select></label><select id="kind" aria-label="Add field"><option value="" disabled selected>＋ Add field</option></select></div>
+    <p id="hint">Select a field on the label to edit it, or drag it to move it.</p>
+    <section id="inspector" class="inspector" aria-label="Selected field tools" hidden>
       <label id="binding">Field content<select id="source"></select></label><label id="custom">Text<input id="value" maxlength="200"></label>
-      <div class="align"><span>Center</span><button id="centerX" aria-label="Center horizontally">Horizontally</button><button id="centerY" aria-label="Center vertically">Vertically</button></div>
-      <details><summary>Precise position and size</summary><div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label></div></details>
-      <div class="split insert"><label>Add field<select id="kind"></select></label><button id="add" aria-label="Add field">${plus} Add</button></div>
+      <div class="actions"><button id="edit">Edit text</button><button id="bold" aria-pressed="false"><b>Bold</b></button><button id="duplicate">Duplicate field</button><button id="lock">Lock</button><button id="remove">Delete</button><button id="multi" aria-pressed="false">Select multiple</button></div>
+      <details><summary>Position and size</summary><div class="actions"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
+        <div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label></div>
+      </details>
     </section>
   </div>
-  <div class="footer"><div class="destination"><label id="destination">Use for<select id="target"></select></label><div class="assignment"><p id="assignment"></p><button id="clear">Clear assignment</button></div></div>
-    <div class="save-actions"><button id="save">Save to library only</button><button id="apply"></button></div></div>
+  <section id="savePanel" class="save-panel" aria-label="Save template" hidden>
+    <button id="back">‹ Back to editing</button>
+    <label>Template name<input id="name" maxlength="80"></label>
+    <div><label id="destination">Use for<select id="target"></select></label><p id="assignment"></p><button id="clear">Clear assignment</button></div>
+    <div class="save-actions"><button id="save">Save to library only</button><button id="apply" class="action"></button></div>
+  </section>
   <p aria-live="polite" role="status" id="status"></p>`;
   const el=id=>root.getElementById(id);
+  function showLibrary(open){
+    if(!open && el("libraryPanel").contains(root.activeElement))el("templates").focus();
+    el("libraryPanel").hidden=!open;el("templates").setAttribute("aria-expanded",String(open));
+  }
+  el("templates").onclick=()=>showLibrary(el("libraryPanel").hidden);
+  function showSave(open){
+    finishText(true);el("design").hidden=open;el("savePanel").hidden=!open;
+    (open?el("name"):el("review")).focus();
+  }
+  el("review").onclick=()=>showSave(true);el("back").onclick=()=>showSave(false);
   const option=(value,label)=>new Option(label,value);
-  let library=initial.library, id="", revision=0, layout=startLayout(), index=0, dirty=false, busy=false, drag;
+  let library=initial.library, id="", revision=0, layout=startLayout(), index=-1, dirty=false, busy=false, drag;
   for(const [key,name] of Object.entries(names)) el("kind").add(option(key,name));
   for(const target of initial.targets) el("target").add(option(target.key,target.label));
   const currentTargets=()=>initial.targets.find(t=>t.key===el("target").value)?.ids??[];
@@ -152,7 +160,7 @@ function createDesigner(host, initial, perform) {
   }
   const stage=el("stage"), view=el("view"), drawing=el("drawing"), inline=el("inline");
   const measure=measureContext();
-  let selected=new Set([0]), multi=false, zoom=1, guides=[], sampleIndex=0;
+  let selected=new Set(), multi=false, zoom=1, guides=[], sampleIndex=0;
   let preview={values:initial.values,qr:initial.qr}, sampleRequest=0, disposed=false;
   let baseline="", typing="", inlineIndex=null, pinch=null, lastTap=null;
   const undoStack=[], redoStack=[], pointers=new Map();
@@ -183,7 +191,7 @@ function createDesigner(host, initial, perform) {
     typing="";to.push(snapshot());restore(from.pop());stage.focus({preventScroll:true});
   }
   function setSelection(ids,active=ids[ids.length-1]){
-    selected=new Set(ids);index=selected.has(active)?active:(ids[ids.length-1]??-1);
+    selected=new Set(ids);if(!selected.size)multi=false;index=selected.has(active)?active:(ids[ids.length-1]??-1);
     typing="";controls();
   }
   function paint(){
@@ -200,8 +208,10 @@ function createDesigner(host, initial, perform) {
   function controls(){
     const f=layout.fields[index], single=selected.size===1;
     const movable=selected.size>0 && [...selected].every(i=>!layout.fields[i].locked);
-    el("field").replaceChildren(...layout.fields.map((v,i)=>option(i,(i+1)+". "+names[v.kind]+(v.locked?" · locked":"")+(v.kind==="text"&&v.text?" · "+v.text:""))));
-    el("field").selectedIndex=index;
+    el("designName").textContent=el("name").value.trim()||"Untitled label";
+    el("inspector").hidden=!selected.size;el("hint").hidden=!!selected.size;
+    el("field").replaceChildren(option("",selected.size>1?selected.size+" fields selected":"Choose a field to edit…"),...layout.fields.map((v,i)=>option(i,(i+1)+". "+names[v.kind]+(v.locked?" · locked":"")+(v.kind==="text"&&v.text?" · "+v.text:""))));
+    el("field").value=single?String(index):"";
     el("shape").value=layout.height;
     el("size").min=f?.kind==="qr"?24:8; el("size").max=f?.kind==="qr"?180:72;
     el("size").value=f?.size??""; el("x").value=f?Math.round(f.x*100):""; el("y").value=f?Math.round(f.y*100):"";
@@ -213,7 +223,7 @@ function createDesigner(host, initial, perform) {
     el("remove").disabled=el("centerX").disabled=el("centerY").disabled=busy||!movable;
     el("lock").disabled=busy||!selected.size;el("lock").textContent=selected.size&&!movable?"Unlock":"Lock";
     el("duplicate").disabled=busy||!selected.size||layout.fields.length+selected.size>32;
-    el("add").disabled=busy||layout.fields.length===32;
+    el("kind").disabled=busy||layout.fields.length===32;
     el("multi").setAttribute("aria-pressed",String(multi));
     el("undo").disabled=busy||!undoStack.length;el("redo").disabled=busy||!redoStack.length;
     const ids=currentTargets(),hasTarget=ids.length>0;
@@ -232,7 +242,7 @@ function createDesigner(host, initial, perform) {
   }
   function load(record){
     id=record?.id??"";revision=record?.revision??0;layout=record?JSON.parse(JSON.stringify(record.layout)):startLayout();
-    index=0;selected=new Set([0]);dirty=false;typing="";undoStack.length=redoStack.length=0;
+    index=-1;selected.clear();multi=false;showLibrary(false);dirty=false;typing="";undoStack.length=redoStack.length=0;
     inline.hidden=true;inlineIndex=null;el("name").value=record?.name??"My label";baseline=contents();
     el("library").replaceChildren(option("","New template"),...library.templates.map(t=>option(t.id,t.name)));
     el("library").value=id;el("status").textContent="";controls();
@@ -247,18 +257,23 @@ function createDesigner(host, initial, perform) {
   }
   el("library").onchange=()=>{const next=el("library").value;el("library").value=id;discard(()=>load(library.templates.find(t=>t.id===next)));};
   el("new").onclick=()=>discard(()=>load());
-  el("copy").onclick=()=>{id="";revision=0;el("library").value="";el("name").value=el("name").value.slice(0,74)+" copy";undoStack.length=redoStack.length=0;baseline="";changed();};
+  el("copy").onclick=()=>{showLibrary(false);el("templates").focus();id="";revision=0;el("library").value="";el("name").value=el("name").value.slice(0,74)+" copy";undoStack.length=redoStack.length=0;baseline="";changed();};
   let nameBefore=null;
   el("name").onfocus=()=>{nameBefore=snapshot();};
   el("name").oninput=()=>{if(nameBefore){remember(nameBefore);nameBefore=null;}changed();};
   el("target").onchange=controls;
-  el("field").onchange=()=>setSelection([Number(el("field").value)]);
+  el("field").onchange=()=>{
+    if(!el("field").value){setSelection([]);return;}
+    const i=Number(el("field").value);
+    if(multi){const next=new Set(selected);if(next.has(i))next.delete(i);else next.add(i);setSelection([...next],i);}
+    else setSelection([i]);
+  };
   function constrain(f){const b=fieldBox(f,canvasHeight(),preview.values,measure);f.x=b.x/400;f.y=b.y/canvasHeight();}
   el("shape").onchange=()=>edit(()=>{layout.height=Number(el("shape").value);layout.fields.forEach(constrain);});
-  el("add").onclick=()=>edit(()=>{const kind=el("kind").value;layout.fields.push({kind,x:.08,y:.08,size:kind==="qr"?100:20,text:kind==="text"?"Your text":""});index=layout.fields.length-1;selected=new Set([index]);});
+  el("kind").onchange=()=>edit(()=>{const kind=el("kind").value;if(!kind)return;el("kind").value="";layout.fields.push({kind,x:.08,y:.08,size:kind==="qr"?100:20,text:kind==="text"?"Your text":""});index=layout.fields.length-1;selected=new Set([index]);});
   function remove(){
     if(el("remove").disabled)return;
-    edit(()=>{layout.fields=layout.fields.filter((_,i)=>!selected.has(i));index=-1;selected.clear();});
+    edit(()=>{layout.fields=layout.fields.filter((_,i)=>!selected.has(i));index=-1;selected.clear();multi=false;});
   }
   el("remove").onclick=remove;
   el("value").oninput=()=>edit(()=>{layout.fields[index].text=el("value").value;},"value");
@@ -336,7 +351,7 @@ function createDesigner(host, initial, perform) {
   function setZoom(value){zoom=clamp(value,.5,4);paint();}
   el("out").onclick=()=>setZoom(zoom/1.25);el("in").onclick=()=>setZoom(zoom*1.25);el("zoom").onclick=()=>setZoom(1);
   root.addEventListener("keydown",e=>{
-    if(e.defaultPrevented||busy||drag||e.target.closest("input,textarea,select,[contenteditable=true]"))return;
+    if(!el("savePanel").hidden||e.defaultPrevented||busy||drag||e.target.closest("input,textarea,select,[contenteditable=true]"))return;
     const key=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey;
     if(mod && key==="z")history(e.shiftKey?redoStack:undoStack,e.shiftKey?undoStack:redoStack);
     else if(mod && key==="y")history(redoStack,undoStack);
@@ -416,6 +431,7 @@ function createDesigner(host, initial, perform) {
   function sampleControls(){
     el("samples").hidden=sampleCount<2;
     el("prev").disabled=sampleIndex===0||busy;el("next").disabled=sampleIndex>=sampleCount-1||busy;
+    el("sample").title=preview.values.name||"Item";
     el("sample").textContent=(sampleIndex+1)+" / "+sampleCount+" · "+(preview.values.name||"Item");
   }
   async function changeSample(step){

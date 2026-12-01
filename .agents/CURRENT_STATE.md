@@ -1,3 +1,7 @@
+## November 30 · Label editor opens on the canvas
+
+The live editor starts with no selected field. Selecting a field opens its tools, Add field inserts a field directly, and Save opens naming and assignment. The template library is available from Templates. Browser gesture, keyboard, WebKit geometry and focused template and printer tests passed.
+
 ## November 30 · Compact label template maker
 
 The live label editor groups template settings, canvas tools, field actions and print assignments. Phone widths use a single column. Mouse and touch interaction checks, WebKit shape checks, and 15 focused tests passed.
