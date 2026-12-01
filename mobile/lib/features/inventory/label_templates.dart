@@ -88,13 +88,25 @@ Future<LabelLibrary?> editLabel(
   LabelContent content,
   List<LabelMap> targets, {
   String? active,
+  List<LabelContent> samples = const [],
+  Map<String, double>? previewArea,
 }) => Navigator.push<LabelLibrary>(
   context,
-  MaterialPageRoute(builder: (_) => _Designer(content, targets, active)),
+  MaterialPageRoute(
+    builder: (_) => _Designer(content, targets, active, samples, previewArea),
+  ),
 );
 
 class _Designer extends StatefulWidget {
-  const _Designer(this.content, this.targets, this.active);
+  const _Designer(
+    this.content,
+    this.targets,
+    this.active,
+    this.samples,
+    this.previewArea,
+  );
+  final List<LabelContent> samples;
+  final Map<String, double>? previewArea;
   final String? active;
   final LabelContent content;
   final List<LabelMap> targets;
@@ -124,6 +136,8 @@ class _DesignerState extends State<_Designer> {
         'values': widget.content.values,
         'qr': widget.content.previewQr,
         'targets': widget.targets,
+        'sampleCount': math.max(1, widget.samples.length),
+        'previewArea': widget.previewArea,
       };
       // Encode user text as data, never as script or markup.
       final encoded = base64Encode(utf8.encode(jsonEncode(setup)));
@@ -132,6 +146,22 @@ class _DesignerState extends State<_Designer> {
       await controller.addJavaScriptChannel(
         'Labels',
         onMessageReceived: (m) => change(controller, m.message),
+      );
+      await controller.addJavaScriptChannel(
+        'LabelPreview',
+        onMessageReceived: (m) async {
+          final request = jsonDecode(m.message) as List;
+          final token = request[0] as int, index = request[1] as int;
+          if (!mounted || index < 0 || index >= widget.samples.length) return;
+          final sample = widget.samples[index];
+          final payload = jsonEncode({
+            'values': sample.values,
+            'qr': sample.previewQr,
+          });
+          await controller.runJavaScript(
+            'window.resolvePreview($token,$payload)',
+          );
+        },
       );
       await controller.setNavigationDelegate(
         NavigationDelegate(
@@ -152,6 +182,13 @@ class _DesignerState extends State<_Designer> {
       <meta name="color-scheme" content="light dark"><style>body{font-family:system-ui;margin:12px;background:Canvas;color:CanvasText}</style></head><body><main></main><script type="module">
       $code
       const setup=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("$encoded"),c=>c.charCodeAt(0))));
+      let previewToken=0;
+      const pending=new Map();
+      window.resolvePreview=(token,sample)=>{pending.get(token)?.(sample);pending.delete(token);};
+      setup.sampleAt=index=>new Promise(resolve=>{
+        const token=++previewToken;pending.set(token,resolve);
+        LabelPreview.postMessage(JSON.stringify([token,index]));
+      });
       window.editor=createDesigner(document.querySelector("main"),setup,change=>new Promise((resolve,reject)=>{
         window.labelReply=(value,error)=>error?reject(new Error(error)):resolve(value);
         Labels.postMessage(JSON.stringify(change));
@@ -333,6 +370,9 @@ class LabelPainter extends CustomPainter {
             text: value?.toString() ?? '',
             style: TextStyle(
               fontFamily: 'Arial',
+              fontWeight: f['bold'] == true
+                  ? FontWeight.bold
+                  : FontWeight.normal,
               color: Colors.black,
               fontSize: sz,
             ),
@@ -363,6 +403,18 @@ class LabelPainter extends CustomPainter {
   @override
   bool shouldRepaint(LabelPainter old) =>
       layout != old.layout || content != old.content;
+}
+
+Map<String, double>? labelPreviewArea(Map<String, Object>? paper) {
+  final width = paper?['width_mm'], height = paper?['height_mm'];
+  if (width is! num || height is! num || paper?['paper'] == 'sheet') {
+    return null;
+  }
+  final inset = math.min(2.0, math.min(width, height) * .04);
+  return {
+    'width': width.toDouble() - 2 * inset,
+    'height': height.toDouble() - 2 * inset,
+  };
 }
 
 Future<Uint8List> labelDocument(

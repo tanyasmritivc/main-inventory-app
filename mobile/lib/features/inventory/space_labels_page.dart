@@ -122,6 +122,11 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
           'space:${widget.spaceId}',
         ]),
       ],
+      samples: rows
+          .where((i) => selected.isEmpty || selected.contains(i.itemId))
+          .map(content)
+          .toList(),
+      previewArea: labelPreviewArea(paper),
       active: jobLayout.isNotEmpty
           ? jobLayout
           : library?.assigned(

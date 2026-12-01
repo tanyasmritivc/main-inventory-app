@@ -1,3 +1,7 @@
+## November 30 · Mobile label editor, build 256
+
+The mobile label editor shares field gestures, history, zoom, field locking, multi-selection and preview controls with web. Space printing previews real item data and QR codes. Native output honors bold text. Apple acknowledged the upload of 1.1.6 (256). Physical iPhone acceptance is pending.
+
 ## November 30 · Saved label templates and printing
 
 The mobile editor saves the layout and its selected assignment from one action. Space printing supports a one-time library template and reads current assignments before preparing the print job. Item assignments take precedence over the Space default.
