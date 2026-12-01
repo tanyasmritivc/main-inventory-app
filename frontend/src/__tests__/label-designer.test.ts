@@ -16,21 +16,15 @@ test("edit custom text and position, save, apply to a Space, then override one i
     {key:"space",label:"Haas",ids:["space:s"]},{key:"items",label:"Selected items",ids:["item:a"]}
   ]},perform);
   const control=(id:string)=>host.shadowRoot!.getElementById(id) as HTMLInputElement;
-  expect(control("inspector").hidden).toBe(true);
-  fireEvent.change(control("kind"),{target:{value:"text"}});
-  expect(control("inspector").hidden).toBe(false);
+  fireEvent.change(control("kind"),{target:{value:"text"}});control("add").click();
   fireEvent.input(control("value"),{target:{value:"<Rack 2>"}});
   fireEvent.change(control("x"),{target:{value:"25"}});
-  control("review").click();
-  expect(control("design").hidden).toBe(true);
   control("save").click();await waitFor(()=>expect(control("apply").disabled).toBe(false));
   control("apply").click();await waitFor(()=>expect(library.assignments["space:s"]).toBeTruthy());
   const original=assigned(library,"b","s")!;
   const output=renderDesign(original.layout,{name:"Actual item",space:"Haas"},qr);
   expect(output).toContain("Actual item");expect(output).toContain("&lt;Rack 2&gt;");expect(output).toContain("translate(100 ");
-  control("back").click();control("templates").click();
-  expect(control("libraryPanel").hidden).toBe(false);
-  control("copy").click();control("review").click();control("save").click();await waitFor(()=>expect(library.templates).toHaveLength(2));
+  control("copy").click();control("save").click();await waitFor(()=>expect(library.templates).toHaveLength(2));
   fireEvent.change(control("target"),{target:{value:"items"}});control("apply").click();
   await waitFor(()=>expect(assigned(library,"a","s")?.id).toBe(library.templates[1].id));
   expect(assigned(library,"b","s")).toBe(original);
@@ -52,9 +46,7 @@ test("one action saves a portrait design and retries an interrupted assignment w
   });
   const control=(id:string)=>host.shadowRoot!.getElementById(id) as HTMLButtonElement;
   fireEvent.change(control("shape"),{target:{value:"600"}});
-  fireEvent.change(control("field"),{target:{value:"0"}});
   fireEvent.change(control("x"),{target:{value:"28"}});
-  control("review").click();
   control("apply").click();
   await waitFor(()=>expect(control("status").textContent).toMatch(/Applying it failed/));
   control("apply").click();
@@ -80,14 +72,14 @@ test("field editing, keyboard undo, locks, duplication, empty drafts and item pr
   const select=(id:string,value:string)=>fireEvent.change(control(id),{target:{value}});
   const stage=control("stage"), key=(k:string,more={})=>fireEvent.keyDown(stage,{key:k,...more});
   select("field","1");control("bold").click();key("d",{ctrlKey:true});
-  expect(control("field").querySelectorAll('option:not([value=""])')).toHaveLength(4);
-  key("Backspace");expect(control("field").querySelectorAll('option:not([value=""])')).toHaveLength(3);
-  key("z",{metaKey:true});expect(control("field").querySelectorAll('option:not([value=""])')).toHaveLength(4);
-  control("lock").click();key("Delete");expect(control("field").querySelectorAll('option:not([value=""])')).toHaveLength(4);
+  expect(control("field").children).toHaveLength(4);
+  key("Backspace");expect(control("field").children).toHaveLength(3);
+  key("z",{metaKey:true});expect(control("field").children).toHaveLength(4);
+  control("lock").click();key("Delete");expect(control("field").children).toHaveLength(4);
   control("lock").click();select("source","part");select("source","text");
   fireEvent.input(control("value"),{target:{value:"Rack 3"}});
   fireEvent.keyDown(control("value"),{key:"Backspace"});
-  expect(control("field").querySelectorAll('option:not([value=""])')).toHaveLength(4);
+  expect(control("field").children).toHaveLength(4);
   key("ArrowDown",{shiftKey:true});const pos=control("y").value;
   key("z",{ctrlKey:true});expect(control("y").value).not.toBe(pos);
   key("z",{ctrlKey:true,shiftKey:true});expect(control("y").value).toBe(pos);
@@ -100,6 +92,6 @@ test("field editing, keyboard undo, locks, duplication, empty drafts and item pr
   expect(renderDesign(saved,{name:"Bolt"},qr)).not.toMatch(/data-corner|Select multiple|stroke="#2876cc"/);
   for(let i=0;i<4;i++){select("field","0");key("Delete");}
   expect(control("apply").disabled).toBe(true);
-  key("z",{ctrlKey:true});expect(control("field").querySelectorAll('option:not([value=""])')).toHaveLength(1);
+  key("z",{ctrlKey:true});expect(control("field").children).toHaveLength(1);
   editor.dispose();host.remove();
 });

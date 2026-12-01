@@ -48,105 +48,54 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
 }
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
-  const icon = path => '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
-  const plus = icon("M12 5v14M5 12h14");
-  const copy = icon("M8 8h12v13H8zM16 5V3H4v14h2");
   root.innerHTML=`<style>
-    :host {
-      display:block; container-type:inline-size; color:inherit; color-scheme:inherit; font:14px/1.4 system-ui,sans-serif;
-      --muted:color-mix(in srgb,currentColor 72%,transparent);
-      --line:color-mix(in srgb,currentColor 17%,transparent);
-      --wash:color-mix(in srgb,currentColor 7%,transparent);
-    }
-    *,*::before,*::after{box-sizing:border-box}
-    [hidden]{display:none!important}
-    label{display:grid;min-width:0;gap:3px;color:var(--muted);font-size:12px;font-weight:500}
-    input,select,button,summary{font:inherit;color:inherit}
-    input,select{width:100%;min-width:0;min-height:32px;font-size:14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:CanvasText}
-    select{cursor:pointer;text-overflow:ellipsis}select option{color:CanvasText;background:Canvas}
-    input{padding:3px 2px}select:focus-visible,input:focus-visible{background:var(--wash)}
-    button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:4px 7px;border:0;border-radius:5px;background:transparent;cursor:pointer;font-size:13px;font-weight:500}
-    button svg{flex:none}button:disabled{opacity:.4;cursor:default}
-    @media(hover:hover){button:enabled:hover,summary:hover{background:var(--wash)}}
-    button[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 -2px currentColor}
-    :focus-visible{outline:2px solid Highlight;outline-offset:2px}
-    .bar,.canvas-head,.canvas-tools,.fields,.actions,.save-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .bar{margin:0 0 12px}.bar strong{flex:1;min-width:60px;overflow-wrap:anywhere;font-size:16px}
-    .action{background:CanvasText;color:Canvas;border-radius:7px;padding:7px 14px}
-    @media(hover:hover){.action:enabled:hover{background:CanvasText;opacity:.88}}
-    .library-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;padding:8px 0 15px}
-    .board{background:var(--wash);border-radius:9px;overflow:hidden}
-    .canvas-head{justify-content:flex-end;padding:5px 12px;color:var(--muted)}
-    .canvas-head label{display:flex;align-items:center;gap:5px}.canvas-head select{width:auto;border:0}
-    .view{overflow:auto;max-height:52vh;padding:5px 12px 12px}
-    .stage{position:relative;width:min(calc(100% * var(--zoom)),calc(500px * var(--zoom)),calc(40vh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;box-shadow:0 1px 4px #0003;line-height:0;touch-action:none}
-    .stage #drawing>svg{display:block;width:100%;height:auto}.stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{height:100%;width:100%}
-    [data-field]{cursor:move}#inline{position:absolute;z-index:1;min-height:30px;padding:2px 4px;color:#111;background:white;border:2px solid #2876cc}
-    .canvas-tools{flex-wrap:nowrap;justify-content:space-between;gap:4px;padding:3px 6px}
-    .tools,.samples{display:flex;align-items:center;gap:2px}.tools button,.samples button{min-width:30px}
-    #zoom{font-variant-numeric:tabular-nums;min-width:44px}
-    .samples{min-width:0;color:var(--muted);font-size:12px}.samples span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .fields{margin-top:12px;gap:10px}.fields label{flex:1;min-width:80px}.fields select{min-height:36px}
-    #kind{width:auto;min-width:90px;max-width:45%;font-weight:600;background:var(--wash);border:0;border-radius:6px;padding:4px}
-    .inspector{margin-top:8px}.actions{gap:6px}.inspector label{margin:6px 0}
-    .actions button{background:var(--wash)}
-    details{margin:6px 0;font-size:13px}summary{width:fit-content;padding:6px 2px;cursor:pointer}
-    .numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:370px}
-    .save-panel{display:grid;gap:14px}.save-panel>button{justify-self:start}.save-actions{justify-content:flex-end}
-    #clear,#save{text-decoration:underline;text-underline-offset:3px}
-    #status:not(:empty){margin-top:10px}#status button{text-decoration:underline}p{font-size:12px;margin:4px 0;color:var(--muted)}p:empty{display:none}
-    @container(max-width:520px){
-      .stage{width:min(calc(100% * var(--zoom)),calc(34vh * var(--label-ratio) * var(--zoom)))}
-      button,summary,input,select{min-height:40px}.bar{gap:4px}.view{padding-inline:8px}
-      .canvas-tools{flex-wrap:wrap}.samples{order:3;flex:0 0 100%;justify-content:space-between}
-      .library-panel{grid-template-columns:minmax(0,1fr);gap:4px}.fields{gap:6px}.save-actions{justify-content:space-between}
-    }
+  :host{display:block;container-type:inline-size;color:inherit;font:14px/1.45 system-ui,sans-serif;color-scheme:inherit;--line:color-mix(in srgb,currentColor 17%,transparent);--soft:color-mix(in srgb,CanvasText 5%,Canvas)}
+  *,*:before,*:after{box-sizing:border-box}label{display:grid;min-width:0;gap:4px;font-size:12px}
+  input,select,button{font:inherit;font-size:14px;min-width:0;min-height:36px;border:1px solid var(--line);border-radius:7px;background:Canvas;color:CanvasText;padding:6px 9px}
+  select,input{width:100%}button{cursor:pointer;white-space:normal}button:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:2px solid Highlight;outline-offset:2px}
+  .row,.library,.footer{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.grow{flex:1 1 120px}
+  .library{margin-bottom:14px}.workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  .board{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+  .board-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.board-head label{display:flex;align-items:center;gap:6px}
+  .stage{width:min(100%,440px,calc(40vh * var(--label-ratio)));margin:16px auto 4px;background:white;outline:1px solid #aaa;border-radius:2px;line-height:0;touch-action:none}
+  .stage #drawing>svg{display:block;width:100%;height:auto}[data-field]{cursor:move}
+  [hidden]{display:none!important}.view{overflow:auto;max-height:52vh;padding:6px}.stage{position:relative;touch-action:none;margin:6px auto;width:min(calc(100% * var(--zoom)),calc(440px * var(--zoom)),calc(40vh * var(--label-ratio) * var(--zoom)))}
+  #inline{position:absolute;z-index:1;min-height:30px;padding:2px 4px;color:#111;background:#fff;border:2px solid #2876cc}
+  .toolbar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0}.toolbar button{padding:4px 8px;font-size:12px}.toolbar button[aria-pressed=true]{background:CanvasText;color:Canvas}
+  .samples{display:flex;align-items:center;gap:5px;font-size:12px}.samples span{overflow-wrap:anywhere}.numbers{margin-top:6px}
+  .stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{height:100%;width:100%}
+  .inspector{display:grid;gap:10px}.numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .footer{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.primary{background:CanvasText;color:Canvas;font-weight:600}
+  .links{display:flex;gap:12px;flex-wrap:wrap;margin-top:5px}.links button{padding:2px 0;min-height:30px;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+  p{margin:5px 0 0;font-size:12px}p:empty{display:none}#status button{margin-left:6px}
+  @container(max-width:570px){.workspace{grid-template-columns:minmax(0,1fr);gap:12px}.stage{width:min(calc(100% * var(--zoom)),calc(27vh * var(--label-ratio) * var(--zoom)))}}
   </style>
-  <div id="design">
-    <div class="bar"><strong id="designName"></strong><button id="templates" aria-expanded="false" aria-controls="libraryPanel">Templates ▾</button><button id="review" class="action">Save…</button></div>
-    <div class="library-panel" id="libraryPanel" hidden>
-      <label>Template library<select id="library"></select></label>
-      <div class="actions"><button id="new">${plus} New template</button><button id="copy">${copy} Duplicate template</button></div>
-    </div>
-    <section class="board" aria-label="Label preview">
-      <div class="canvas-head"><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
+  <div class="library"><label class="grow">Template library<select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
+  <div class="workspace">
+    <section class="board" aria-label="Label preview"><div class="board-head"><strong>Preview</strong><label>Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
+      <div class="toolbar"><button id="undo" aria-label="Undo">Undo</button><button id="redo" aria-label="Redo">Redo</button>
+        <button id="out" aria-label="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
       <div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><input id="inline" maxlength="200" aria-label="Edit text on label" hidden></div></div>
-      <div class="canvas-tools">
-        <div class="tools"><button id="undo" aria-label="Undo" title="Undo">${icon("m9 4-6 6 6 6M4 10h10a6 6 0 0 1 0 12")}</button><button id="redo" aria-label="Redo" title="Redo">${icon("m15 4 6 6-6 6m5-6H10a6 6 0 0 0 0 12")}</button></div>
-        <div class="samples" id="samples" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sample"></span><button id="next" aria-label="Next item">›</button></div>
-        <div class="tools"><button id="out" aria-label="Zoom out">−</button><button id="zoom" aria-label="Reset zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
-      </div>
-    </section>
-    <div class="fields"><label><select id="field" aria-label="Field to edit"></select></label><select id="kind" aria-label="Add field"><option value="" disabled selected>＋ Add field</option></select></div>
-    <p id="hint">Select a field on the label to edit it, or drag it to move it.</p>
-    <section id="inspector" class="inspector" aria-label="Selected field tools" hidden>
-      <label id="binding">Field content<select id="source"></select></label><label id="custom">Text<input id="value" maxlength="200"></label>
-      <div class="actions"><button id="edit">Edit text</button><button id="bold" aria-pressed="false"><b>Bold</b></button><button id="duplicate">Duplicate field</button><button id="lock">Lock</button><button id="remove">Delete</button><button id="multi" aria-pressed="false">Select multiple</button></div>
-      <details><summary>Position and size</summary><div class="actions"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
-        <div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label></div>
-      </details>
-    </section>
+      <div class="samples" id="samples" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sample"></span><button id="next" aria-label="Next item">›</button></div></section>
+    <div class="inspector">
+      <label>Template name<input id="name" maxlength="80"></label>
+      <div class="row"><label class="grow">Selected field<select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
+      <div class="toolbar"><button id="edit">Edit text</button><button id="bold" aria-pressed="false">Bold</button><button id="duplicate">Duplicate field</button><button id="lock">Lock</button><button id="remove">Delete</button></div>
+      <label id="binding">Field content<select id="source"></select></label>
+      <label id="custom">Text<input id="value" maxlength="200"></label>
+      <div class="toolbar"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
+      <details><summary>Precise position and size</summary>
+      <div class="numbers"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label></div></details>
+      <div class="row"><label class="grow">Add field<select id="kind"></select></label><button id="add">Add field</button></div>
+    </div>
   </div>
-  <section id="savePanel" class="save-panel" aria-label="Save template" hidden>
-    <button id="back">‹ Back to editing</button>
-    <label>Template name<input id="name" maxlength="80"></label>
-    <div><label id="destination">Use for<select id="target"></select></label><p id="assignment"></p><button id="clear">Clear assignment</button></div>
-    <div class="save-actions"><button id="save">Save to library only</button><button id="apply" class="action"></button></div>
-  </section>
+  <div class="footer"><label id="destination" class="grow">Use for<select id="target"></select></label><button id="apply" class="primary"></button></div>
+  <p id="assignment"></p><div class="links"><button id="save">Save to library only</button><button id="clear">Clear assignment</button></div>
   <p aria-live="polite" role="status" id="status"></p>`;
   const el=id=>root.getElementById(id);
-  function showLibrary(open){
-    if(!open && el("libraryPanel").contains(root.activeElement))el("templates").focus();
-    el("libraryPanel").hidden=!open;el("templates").setAttribute("aria-expanded",String(open));
-  }
-  el("templates").onclick=()=>showLibrary(el("libraryPanel").hidden);
-  function showSave(open){
-    finishText(true);el("design").hidden=open;el("savePanel").hidden=!open;
-    (open?el("name"):el("review")).focus();
-  }
-  el("review").onclick=()=>showSave(true);el("back").onclick=()=>showSave(false);
   const option=(value,label)=>new Option(label,value);
-  let library=initial.library, id="", revision=0, layout=startLayout(), index=-1, dirty=false, busy=false, drag;
+  let library=initial.library, id="", revision=0, layout=startLayout(), index=0, dirty=false, busy=false, drag;
   for(const [key,name] of Object.entries(names)) el("kind").add(option(key,name));
   for(const target of initial.targets) el("target").add(option(target.key,target.label));
   const currentTargets=()=>initial.targets.find(t=>t.key===el("target").value)?.ids??[];
@@ -160,7 +109,7 @@ function createDesigner(host, initial, perform) {
   }
   const stage=el("stage"), view=el("view"), drawing=el("drawing"), inline=el("inline");
   const measure=measureContext();
-  let selected=new Set(), multi=false, zoom=1, guides=[], sampleIndex=0;
+  let selected=new Set([0]), multi=false, zoom=1, guides=[], sampleIndex=0;
   let preview={values:initial.values,qr:initial.qr}, sampleRequest=0, disposed=false;
   let baseline="", typing="", inlineIndex=null, pinch=null, lastTap=null;
   const undoStack=[], redoStack=[], pointers=new Map();
@@ -191,7 +140,7 @@ function createDesigner(host, initial, perform) {
     typing="";to.push(snapshot());restore(from.pop());stage.focus({preventScroll:true});
   }
   function setSelection(ids,active=ids[ids.length-1]){
-    selected=new Set(ids);if(!selected.size)multi=false;index=selected.has(active)?active:(ids[ids.length-1]??-1);
+    selected=new Set(ids);index=selected.has(active)?active:(ids[ids.length-1]??-1);
     typing="";controls();
   }
   function paint(){
@@ -208,10 +157,8 @@ function createDesigner(host, initial, perform) {
   function controls(){
     const f=layout.fields[index], single=selected.size===1;
     const movable=selected.size>0 && [...selected].every(i=>!layout.fields[i].locked);
-    el("designName").textContent=el("name").value.trim()||"Untitled label";
-    el("inspector").hidden=!selected.size;el("hint").hidden=!!selected.size;
-    el("field").replaceChildren(option("",selected.size>1?selected.size+" fields selected":"Choose a field to edit…"),...layout.fields.map((v,i)=>option(i,(i+1)+". "+names[v.kind]+(v.locked?" · locked":"")+(v.kind==="text"&&v.text?" · "+v.text:""))));
-    el("field").value=single?String(index):"";
+    el("field").replaceChildren(...layout.fields.map((v,i)=>option(i,(i+1)+". "+names[v.kind]+(v.locked?" · locked":"")+(v.kind==="text"&&v.text?" · "+v.text:""))));
+    el("field").selectedIndex=index;
     el("shape").value=layout.height;
     el("size").min=f?.kind==="qr"?24:8; el("size").max=f?.kind==="qr"?180:72;
     el("size").value=f?.size??""; el("x").value=f?Math.round(f.x*100):""; el("y").value=f?Math.round(f.y*100):"";
@@ -223,7 +170,7 @@ function createDesigner(host, initial, perform) {
     el("remove").disabled=el("centerX").disabled=el("centerY").disabled=busy||!movable;
     el("lock").disabled=busy||!selected.size;el("lock").textContent=selected.size&&!movable?"Unlock":"Lock";
     el("duplicate").disabled=busy||!selected.size||layout.fields.length+selected.size>32;
-    el("kind").disabled=busy||layout.fields.length===32;
+    el("add").disabled=busy||layout.fields.length===32;
     el("multi").setAttribute("aria-pressed",String(multi));
     el("undo").disabled=busy||!undoStack.length;el("redo").disabled=busy||!redoStack.length;
     const ids=currentTargets(),hasTarget=ids.length>0;
@@ -242,7 +189,7 @@ function createDesigner(host, initial, perform) {
   }
   function load(record){
     id=record?.id??"";revision=record?.revision??0;layout=record?JSON.parse(JSON.stringify(record.layout)):startLayout();
-    index=-1;selected.clear();multi=false;showLibrary(false);dirty=false;typing="";undoStack.length=redoStack.length=0;
+    index=0;selected=new Set([0]);dirty=false;typing="";undoStack.length=redoStack.length=0;
     inline.hidden=true;inlineIndex=null;el("name").value=record?.name??"My label";baseline=contents();
     el("library").replaceChildren(option("","New template"),...library.templates.map(t=>option(t.id,t.name)));
     el("library").value=id;el("status").textContent="";controls();
@@ -257,23 +204,18 @@ function createDesigner(host, initial, perform) {
   }
   el("library").onchange=()=>{const next=el("library").value;el("library").value=id;discard(()=>load(library.templates.find(t=>t.id===next)));};
   el("new").onclick=()=>discard(()=>load());
-  el("copy").onclick=()=>{showLibrary(false);el("templates").focus();id="";revision=0;el("library").value="";el("name").value=el("name").value.slice(0,74)+" copy";undoStack.length=redoStack.length=0;baseline="";changed();};
+  el("copy").onclick=()=>{id="";revision=0;el("library").value="";el("name").value=el("name").value.slice(0,74)+" copy";undoStack.length=redoStack.length=0;baseline="";changed();};
   let nameBefore=null;
   el("name").onfocus=()=>{nameBefore=snapshot();};
   el("name").oninput=()=>{if(nameBefore){remember(nameBefore);nameBefore=null;}changed();};
   el("target").onchange=controls;
-  el("field").onchange=()=>{
-    if(!el("field").value){setSelection([]);return;}
-    const i=Number(el("field").value);
-    if(multi){const next=new Set(selected);if(next.has(i))next.delete(i);else next.add(i);setSelection([...next],i);}
-    else setSelection([i]);
-  };
+  el("field").onchange=()=>setSelection([Number(el("field").value)]);
   function constrain(f){const b=fieldBox(f,canvasHeight(),preview.values,measure);f.x=b.x/400;f.y=b.y/canvasHeight();}
   el("shape").onchange=()=>edit(()=>{layout.height=Number(el("shape").value);layout.fields.forEach(constrain);});
-  el("kind").onchange=()=>edit(()=>{const kind=el("kind").value;if(!kind)return;el("kind").value="";layout.fields.push({kind,x:.08,y:.08,size:kind==="qr"?100:20,text:kind==="text"?"Your text":""});index=layout.fields.length-1;selected=new Set([index]);});
+  el("add").onclick=()=>edit(()=>{const kind=el("kind").value;layout.fields.push({kind,x:.08,y:.08,size:kind==="qr"?100:20,text:kind==="text"?"Your text":""});index=layout.fields.length-1;selected=new Set([index]);});
   function remove(){
     if(el("remove").disabled)return;
-    edit(()=>{layout.fields=layout.fields.filter((_,i)=>!selected.has(i));index=-1;selected.clear();multi=false;});
+    edit(()=>{layout.fields=layout.fields.filter((_,i)=>!selected.has(i));index=-1;selected.clear();});
   }
   el("remove").onclick=remove;
   el("value").oninput=()=>edit(()=>{layout.fields[index].text=el("value").value;},"value");
@@ -351,7 +293,7 @@ function createDesigner(host, initial, perform) {
   function setZoom(value){zoom=clamp(value,.5,4);paint();}
   el("out").onclick=()=>setZoom(zoom/1.25);el("in").onclick=()=>setZoom(zoom*1.25);el("zoom").onclick=()=>setZoom(1);
   root.addEventListener("keydown",e=>{
-    if(!el("savePanel").hidden||e.defaultPrevented||busy||drag||e.target.closest("input,textarea,select,[contenteditable=true]"))return;
+    if(e.defaultPrevented||busy||drag||e.target.closest("input,textarea,select,[contenteditable=true]"))return;
     const key=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey;
     if(mod && key==="z")history(e.shiftKey?redoStack:undoStack,e.shiftKey?undoStack:redoStack);
     else if(mod && key==="y")history(redoStack,undoStack);
@@ -431,7 +373,6 @@ function createDesigner(host, initial, perform) {
   function sampleControls(){
     el("samples").hidden=sampleCount<2;
     el("prev").disabled=sampleIndex===0||busy;el("next").disabled=sampleIndex>=sampleCount-1||busy;
-    el("sample").title=preview.values.name||"Item";
     el("sample").textContent=(sampleIndex+1)+" / "+sampleCount+" · "+(preview.values.name||"Item");
   }
   async function changeSample(step){

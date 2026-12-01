@@ -1,3 +1,7 @@
+## November 30 · Boxed label editor restored
+
+The user requested the editor layout that preceded both compact redesigns. The editor, dialog and focused tests match d86ac7ab. Template settings, field editing, the print destination and save actions are together in the editor.
+
 ## November 30 · Label editor opens on the canvas
 
 The live editor starts with no selected field. Selecting a field opens its tools, Add field inserts a field directly, and Save opens naming and assignment. The template library is available from Templates. Browser gesture, keyboard, WebKit geometry and focused template and printer tests passed.
