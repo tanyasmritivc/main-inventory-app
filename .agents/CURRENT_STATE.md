@@ -1,3 +1,7 @@
+## November 30 · Web label template maker
+
+The self-hosted web editor now follows the supplied prototype under `docs/label-template-maker/`. The preview and field inspector sit side by side on desktop with the save actions in a pinned footer. The existing editable text bounds and multiline print layout are preserved. Verified deployed editing controls in Safari at 1440 × 900 with an unsaved draft.
+
 ## November 30 · Multiline label text
 
 Template text uses its selected font size and wraps at the label edge or a saved field width. The right-side handle changes text width independently of corner font resizing. Custom text supports explicit line breaks. The editor reports overflow for the current preview item. WebKit sheet and roll print output contains the wrapped lines.

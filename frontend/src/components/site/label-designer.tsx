@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {Tag,X,Plus,Copy,LockKeyhole,Trash2,Undo2,Redo2,Printer,AlignCenterHorizontal,AlignCenterVertical} from "lucide-react";
+import styles from "./label-designer.module.css";
 import QRCode from "qrcode";
 import {createDesigner,type Library,type Target,type Values} from "@/lib/label-design";
 import {readLibrary} from "@/lib/label-library";
@@ -21,6 +23,7 @@ export function LabelDesigner({samples,paper,account,targets,values,data,active,
   const [loading,setLoading]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null);
   const container=useRef<HTMLDivElement>(null);
+  const icons=useRef<HTMLDivElement>(null);
   const editor=useRef<ReturnType<typeof createDesigner>|null>(null);
   const config=useRef({account,targets,values,data,active,onSync,paper,samples});
   function show(){config.current={account,targets,values,data,active,onSync,paper,samples};setError("");setLoading(true);setOpen(true);}
@@ -41,14 +44,20 @@ export function LabelDesigner({samples,paper,account,targets,values,data,active,
         stock:typeof current.paper==="object"&&current.paper?.printer?printableArea(current.paper):undefined,library},async change=>{
         const next=await readLibrary(current.account,change);if(live)current.onSync?.(next,change.action==="apply");return next;
       });
+      for(const icon of icons.current?.querySelectorAll<SVGElement>("svg[data-control]")??[]){
+        mount.shadowRoot?.getElementById(icon.dataset.control!)?.prepend(icon.cloneNode(true));
+      }
     }).catch(()=>{if(live)setError("Could not load your templates.");}).finally(()=>{if(live)setLoading(false);});
     return ()=>{live=false;editor.current?.dispose();editor.current=null;};
   },[open,attempt,account]);
   return <><button type="button" className="product-button" onClick={show}>Label template maker</button>
     {open && <dialog ref={dialog} aria-label="Label template maker" onCancel={e=>{e.preventDefault();close();}}
-      style={{position:"fixed",margin:"auto",inset:0,width:"min(820px,96vw)",maxHeight:"92dvh",overflow:"auto",background:"var(--background,Canvas)",color:"var(--foreground,CanvasText)",border:"1px solid #8888",borderRadius:14,padding:18}}>
-      <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}><strong>Label template maker</strong><button type="button" className="text-action" onClick={close}>Close</button></header>
-      {loading && <p role="status">Loading templates…</p>}
-      {error && <p role="alert">{error} <button onClick={()=>retry(n=>n+1)}>Retry</button></p>}<div ref={container}/>
+      className={styles.dialog}>
+      <header className={styles.header}><span className={styles.tile}><Tag size={20} aria-hidden="true"/></span><h2>Label template maker</h2><button type="button" className={styles.close} aria-label="Close" onClick={close}><X size={19} aria-hidden="true"/></button></header>
+      <div hidden ref={icons} aria-hidden="true">
+        {Object.entries({new:Plus,copy:Copy,undo:Undo2,redo:Redo2,duplicate:Copy,lock:LockKeyhole,remove:Trash2,centerX:AlignCenterHorizontal,centerY:AlignCenterVertical,add:Plus,apply:Printer}).map(([control,Icon])=><Icon key={control} data-control={control} size={15} aria-hidden="true"/>)}
+      </div>
+      {loading && <p className={styles.message} role="status">Loading templates…</p>}
+      {error && <p className={styles.message} role="alert">{error} <button onClick={()=>retry(n=>n+1)}>Retry</button></p>}<div ref={container} className={styles.mount}/>
     </dialog>}</>;
 }
