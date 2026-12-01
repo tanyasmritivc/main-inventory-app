@@ -165,7 +165,7 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
         </div>
       </PageHeader>
 
-      <LabelPrintSettings onChange={setPaper} />
+      <LabelPrintSettings layoutHeight={chosen[0]?.layout?.height ?? library?.templates.find(t => t.id === jobLayout)?.layout.height} onChange={setPaper} />
       <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
         <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={new Set(chosen.map(r=>assigned(library,mode==="items"?r.id:null,r.spaceId)?.name??"Standard layout"))}/>
         <LabelDesigner samples={()=>chosen.length?chosen:labels} paper={paper} active={jobLayout||assigned(library,mode==="items"?chosen[0]?.id:null,chosen[0]?.spaceId)?.id} account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}

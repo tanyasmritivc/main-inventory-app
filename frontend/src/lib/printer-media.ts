@@ -33,14 +33,34 @@ export function decodePrinter(encoded: string) {
   return readPrinter(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
-export function suggestMedia({ printer, last }: SavedPrinter, fresh: boolean) {
+// Compare aspect ratios in both directions, so portrait and landscape have equal weight.
+function closestShape(sizes: Media[], ratio: number, last?: string) {
+  function score(size: Media) {
+    const [top, right, bottom, left] = size.margins ?? [0, 0, 0, 0];
+    const printableRatio = (size.width - left - right) / (size.height - top - bottom);
+    return Math.abs(Math.log(printableRatio / ratio));
+  }
+  return sizes.reduce((best, size) => {
+    const delta = score(size) - score(best);
+    if (Math.abs(delta) < 0.00001) {
+      if (size.id === last || (best.id !== last && size.preferred)) return size;
+      return best;
+    }
+    return delta < 0 ? size : best;
+  });
+}
+
+export function suggestMedia({ printer, last }: SavedPrinter, fresh: boolean, ratio = 2) {
+  const loaded = fresh ? printer.sizes.filter(s => s.ready) : [];
+  if (loaded.length) {
+    return { size: closestShape(loaded, ratio, last), reason: loaded.length === 1
+      ? "Loaded according to the driver" : "Closest match to your label shape on the loaded stock" };
+  }
   const previous = printer.sizes.find(s => s.id === last);
-  const preferred = printer.sizes.find(s => s.preferred);
-  const loaded = fresh && (previous?.ready ? previous : preferred?.ready ? preferred : printer.sizes.find(s => s.ready));
-  if (loaded) return { size: loaded, reason: "Loaded according to the driver" };
   if (previous) return { size: previous, reason: "Last used with this printer" };
+  const preferred = printer.sizes.find(s => s.preferred);
   if (preferred) return { size: preferred, reason: "Printer default" };
-  return { size: printer.sizes[0], reason: "Supported size" };
+  return { size: closestShape(printer.sizes, ratio), reason: "Supported size" };
 }
 const key = "findez.print.profiles.v1";
 export function printersOnDevice(): SavedPrinter[] {

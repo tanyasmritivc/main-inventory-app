@@ -1,3 +1,7 @@
+## November 30 · Printer size recommendations
+
+The web label picker compares the selected design’s aspect ratio with the printable areas reported by a connected printer. Multiple loaded sizes get a single recommended fit. Users can override it through Change size. If the driver provides neither a loaded size nor a default or previous choice, users confirm the suggested size against their stock before printing.
+
 ## November 30 · Web label template maker
 
 The self-hosted web editor now follows the supplied prototype under `docs/label-template-maker/`. The preview and field inspector sit side by side on desktop with the save actions in a pinned footer. The existing editable text bounds and multiline print layout are preserved. Verified deployed editing controls in Safari at 1440 × 900 with an unsaved draft.

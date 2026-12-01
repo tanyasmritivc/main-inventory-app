@@ -36,7 +36,7 @@ export function ItemQrLabel({ item, context }: { item: InventoryItem; context?: 
       <LabelDesigner paper={paper} account={accountId} data={label.data} values={label.values} active={assigned(library,item.item_id,space)?.id}
         targets={[{key:"item",label:"This item",ids:["item:"+item.item_id]},...(space?[{key:"space",label:"Entire Space",ids:["space:"+space]}]:[])]} onSync={setLibrary}/>
       {syncError&&<p role="alert">Could not load label templates. <button onClick={()=>reload(v=>v+1)}>Retry</button></p>}
-      <LabelPrintSettings onChange={setPaper} />
+      <LabelPrintSettings layoutHeight={layout?.height} onChange={setPaper} />
     <div className="item-info-actions">
       <button type="button" disabled={busy || !preview} onClick={() => void run(async () => { if (navigator.share) await navigator.share({ title: item.name, url: label.data }); else { await navigator.clipboard.writeText(label.data); setMessage("Item link copied."); } })}><Share2 size={15} />Share item</button>
       <button type="button" disabled={busy || !library || !preview || !paper} onClick={() => void run(() => printLabels([label], paper!))}><Printer size={15} />Print / PDF</button>

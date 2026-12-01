@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect, useRef, useState} from "react";
-import {decodePrinter, prefix, printersOnDevice, readPrinter, rememberPrinter, suggestMedia, type Printer, type SavedPrinter, type Media} from "@/lib/printer-media";
+import {decodePrinter, prefix, printersOnDevice, readPrinter, rememberPrinter, suggestMedia, type Printer, type SavedPrinter} from "@/lib/printer-media";
 import type {LabelPaper} from "@/lib/item-label";
 
 function browser() {
@@ -12,13 +12,13 @@ function browser() {
   if (/Safari\//.test(ua)) return "safari";
   return "other";
 }
-export function PrinterPicker({onChange}:{onChange:(paper:LabelPaper|null|undefined)=>void}) {
+export function PrinterPicker({onChange, ratio}:{ratio:number; onChange:(paper:LabelPaper|null|undefined)=>void}) {
   const [printers,setPrinters]=useState<SavedPrinter[]>([]);
   const [selected,setSelected]=useState("");
   const [media,setMedia]=useState("");
   const [snapshot,setSnapshot]=useState({id:"",at:0});
   const fresh=snapshot.id;
-  useEffect(()=>{if(!fresh)return;const t=window.setTimeout(()=>setSnapshot({id:"",at:0}),300000);return ()=>clearTimeout(t);},[snapshot,fresh]);
+  const [changingSize,setChangingSize]=useState(false);
   const [open,setOpen]=useState(false);
   const [paste,setPaste]=useState(false);
   const [status,setStatus]=useState("");
@@ -26,20 +26,36 @@ export function PrinterPicker({onChange}:{onChange:(paper:LabelPaper|null|undefi
   const [platform,setPlatform]=useState("");
   const accept=useRef<(p:Printer)=>void>(()=>{});
   useEffect(()=>{setPrinters(printersOnDevice()); setPlatform(navigator.userAgent);},[]);
-  function useMedia(p:Printer,s:Media) {
-    setMedia(s.id); onChange({width:s.width,height:s.height,margins:s.margins,printer:p.id,media:s.id});
-  }
-  function select(record:SavedPrinter | undefined, isFresh:boolean) {
-    setSelected(record?.printer.id || "");
-    if(!record){onChange(undefined);return;}
-    const suggestion=suggestMedia(record,isFresh);
-    if(suggestion.reason==="Supported size"){setMedia("");onChange(null);}
-    else useMedia(record.printer,suggestion.size);
+  const record=printers.find(r=>r.printer.id===selected);
+  const suggestion=record && suggestMedia(record, fresh===selected, ratio);
+  const automatic=suggestion?.reason==="Supported size" ? undefined : suggestion?.size;
+  const stock=record?.printer.sizes.find(s=>s.id===media) ?? automatic;
+  const report=useRef(onChange);
+  useEffect(()=>{report.current=onChange;},[onChange]);
+  useEffect(()=>{
+    if (!record) return;
+    report.current(stock ? {width:stock.width,height:stock.height,margins:stock.margins,printer:record.printer.id,media:stock.id} : null);
+  },[record,stock]);
+
+  const currentChoice=useRef("");
+  useEffect(()=>{currentChoice.current=selected===fresh ? stock?.id ?? "" : "";},[selected,fresh,stock]);
+  useEffect(()=>{
+    if (!fresh) return;
+    const timer=window.setTimeout(()=>{
+      const retained=currentChoice.current;
+      if (retained) setMedia(retained);
+      setSnapshot({id:"",at:0});
+    },300000);
+    return ()=>clearTimeout(timer);
+  },[snapshot,fresh]);
+  function select(id:string) {
+    setMedia("");setChangingSize(false);setSelected(id);
+    if (!id) onChange(undefined);
   }
   function connect(p:Printer) {
     const last=printersOnDevice().find(r=>r.printer.id===p.id)?.last;
     const record={printer:p,last};
-    setPrinters(rememberPrinter(record));setSnapshot({id:p.id,at:Date.now()});select(record,true);
+    setPrinters(rememberPrinter(record));setSnapshot({id:p.id,at:Date.now()});select(p.id);
     setOpen(false);setPaste(false);setStatus("");
   }
   useEffect(()=>{accept.current=connect;});
@@ -64,15 +80,14 @@ export function PrinterPicker({onChange}:{onChange:(paper:LabelPaper|null|undefi
       connect(decodePrinter(input.slice(prefix.length)));
     }catch{setStatus("Paste the settings copied by FindEZ Print Setup.");}
   }
-  const record=printers.find(r=>r.printer.id===selected);
-  const suggestion=record && suggestMedia(record, fresh===selected);
   const mac=/Macintosh|Mac OS X/.test(platform) && !/iPhone|iPad|iPod/.test(platform) && !(typeof navigator!=="undefined" && navigator.maxTouchPoints>1);
   const windows=/Windows NT/.test(platform);
   const desktop=/Electron\//.test(platform);
   return <div className="printer-picker">
     <div className="printer-picker-row"><label>Printer<select className="product-input" value={selected} onChange={e=>{
       const stored=printersOnDevice().find(v=>v.printer.id===e.target.value);
-      select(stored ?? printers.find(v=>v.printer.id===e.target.value),fresh===e.target.value);
+      if (stored) setPrinters(printersOnDevice());
+      select(e.target.value);
     }}><option value="">System print dialog</option>{printers.map(({printer})=><option key={printer.id} value={printer.id}>{printer.name}</option>)}</select></label>
     <button type="button" className="text-action" aria-expanded={open} onClick={()=>{setOpen(!open);setStatus("");}}>{selected?"Refresh or connect printer":"Connect printer"}</button></div>
     {open && <div className="printer-connect">
@@ -84,9 +99,18 @@ export function PrinterPicker({onChange}:{onChange:(paper:LabelPaper|null|undefi
       {paste && <label>Settings from Print Setup<textarea className="product-input" onChange={e=>{if(e.target.value.trim())importText(e.target.value);}} /></label>}
       {status && <small role="alert">{status}</small>}
     </div>}
-    {record && suggestion && <><label>Paper or label size<select className="product-input" value={media} onChange={e=>{
-      const s=record.printer.sizes.find(v=>v.id===e.target.value);if(s)useMedia(record.printer,s);
-    }}>{suggestion.reason==="Supported size" && <option disabled value="">Choose a supported size</option>}{[suggestion.size,...record.printer.sizes.filter(s=>s.id!==suggestion.size.id)].map(s=><option key={s.id} value={s.id}>{s.id===suggestion.size.id && suggestion.reason!=="Supported size"?"Suggested · ":""}{s.name} · {s.width} × {s.height} mm</option>)}</select></label>
-    <small>{suggestion.size.id===media?suggestion.reason+". ":""}Choose the same printer and stock in the system print dialog.</small></>}
+    {record && suggestion && <>
+      <div className="printer-picker-row">
+        <strong>{stock && stock.id!==suggestion.size.id ? "Selected" : "Recommended"} · {(stock ?? suggestion.size).width} × {(stock ?? suggestion.size).height} mm</strong>
+        <button type="button" className="text-action" aria-expanded={changingSize} onClick={()=>setChangingSize(!changingSize)}>{changingSize ? "Hide sizes" : "Change size"}</button>
+      </div>
+      {!stock && <><small>Closest supported size to your label shape. Check that it matches the paper in your printer.</small>
+        <button type="button" className="text-action" onClick={()=>setMedia(suggestion.size.id)}>Use {suggestion.size.width} × {suggestion.size.height} mm</button></>}
+      {stock && <small>{stock.id===suggestion.size.id && suggestion.reason!=="Supported size" && suggestion.reason+". "}Choose {stock.width} × {stock.height} mm in the print dialog.</small>}
+      {changingSize && <label>Paper or label size<select className="product-input" value={stock?.id ?? ""} onChange={e=>{setMedia(e.target.value);setChangingSize(false);}}>
+        {!stock && <option disabled value="">Choose a supported size</option>}
+        {[suggestion.size,...record.printer.sizes.filter(s=>s.id!==suggestion.size.id)].map(s=><option key={s.id} value={s.id}>{s.id===suggestion.size.id && "Recommended · "}{s.name} · {s.width} × {s.height} mm</option>)}
+      </select></label>}
+    </>}
   </div>;
 }

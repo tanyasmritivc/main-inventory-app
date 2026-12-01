@@ -18,6 +18,7 @@ test("paired settings constrain choices, reselecting a cached queue requires a c
   await waitFor(()=>expect((screen.getByLabelText("Printer") as HTMLSelectElement).value).toBe("test"));
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({width:25,height:50,media:"a"}));
   expect(screen.getAllByRole("option").map(o=>o.textContent)).not.toContain("4 × 6 in");
+  fireEvent.click(screen.getByRole("button",{name:"Change size"}));
   fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"b"}});
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"b"}));
   fireEvent.change(screen.getByLabelText("Printer"),{target:{value:""}});
@@ -27,6 +28,23 @@ test("a saved printer without confirmed stock or history waits for stock selecti
   rememberPrinter({printer:profile});
   const onChange=jest.fn();render(<LabelPrintSettings onChange={onChange}/>);
   fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"test"}});
-  expect(screen.getByRole("option",{name:"Choose a supported size"})).toBeTruthy();
   expect(onChange).toHaveBeenLastCalledWith(null);
+  fireEvent.click(screen.getByRole("button",{name:/^Use .* mm$/}));
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({printer:"test"}));
+});
+
+test("template shape updates the automatic size and preserves a manual override", async()=>{
+  const onChange=jest.fn();
+  const {rerender}=render(<LabelPrintSettings onChange={onChange} layoutHeight={200}/>);
+  const roll={...profile,sizes:[{...profile.sizes[0],id:"square",width:50,height:50},{...profile.sizes[0],id:"short",width:50,height:28.13}]};
+  fireEvent.click(screen.getByText("Connect printer"));
+  fireEvent.click(screen.getByText("Paste printer settings"));
+  fireEvent.change(screen.getByLabelText("Settings from Print Setup"),{target:{value:"FindEZPrinter1."+btoa(JSON.stringify(roll))}});
+  await waitFor(()=>expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"short"})));
+  rerender(<LabelPrintSettings onChange={onChange} layoutHeight={400}/>);
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"square"}));
+  fireEvent.click(screen.getByRole("button",{name:"Change size"}));
+  fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"short"}});
+  rerender(<LabelPrintSettings onChange={onChange} layoutHeight={500}/>);
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"short"}));
 });

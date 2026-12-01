@@ -136,7 +136,7 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     finally { setPrinting(false); }
   }
   return <>
-    <div className={styles.settings}><LabelPrintSettings spaceControl={spaceControl} onChange={setPaper} /></div>
+    <div className={styles.settings}><LabelPrintSettings layoutHeight={sampleTemplate?.layout.height} spaceControl={spaceControl} onChange={setPaper} /></div>
     <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
       <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={assignedNames}/>
       <LabelDesigner samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({

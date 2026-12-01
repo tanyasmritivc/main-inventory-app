@@ -13,7 +13,7 @@ const formats = [
   { id: "custom", name: "Custom label size" },
 ];
 
-export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: ReactNode; onChange: (paper: LabelPaper | null) => void }) {
+export function LabelPrintSettings({ onChange, spaceControl, layoutHeight = 200 }: { layoutHeight?: number; spaceControl?: ReactNode; onChange: (paper: LabelPaper | null) => void }) {
   const [connected,setConnected] = useState(false);
   const [choice, choose] = useState("auto");
   const [unit, setUnit] = useState("mm");
@@ -32,7 +32,7 @@ export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: 
     setUnit(next); setWidth(w); setHeight(h); report(choice, w, h, next);
   }
   return <fieldset className="label-print-settings" aria-label="Print settings">
-    <PrinterPicker onChange={p=>{setConnected(p!==undefined);if(p!==undefined)onChange(p);else report(choice,width,height,unit);}} />
+    <PrinterPicker ratio={400 / layoutHeight} onChange={p=>{setConnected(p!==undefined);if(p!==undefined)onChange(p);else report(choice,width,height,unit);}} />
     {spaceControl}
     {!connected && <>
     <label>Paper or label size<select className="product-input" value={choice} onChange={e => {
@@ -49,6 +49,6 @@ export function LabelPrintSettings({ onChange, spaceControl }: { spaceControl?: 
       }}/></label>
     </div>}
     <small>{choice === "custom" ? (unit === "mm" ? "Each side must be 10–1000 mm. " : "Each side must be 0.394–39.37 in. ") : ""}
-      {choice === "auto" || choice === "sheet" ? "Choose your printer and paper size in the print dialog." : "One label per page. Match the paper loaded in your printer."}</small></>}
+      {choice === "auto" || choice === "sheet" ? "Connect your printer for a size recommendation, or choose paper in the print dialog." : "One label per page. Match the paper loaded in your printer."}</small></>}
   </fieldset>;
 }
