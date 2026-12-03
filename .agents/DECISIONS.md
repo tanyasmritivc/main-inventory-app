@@ -1,3 +1,7 @@
+## December 2 · The latest applicable label assignment wins
+
+Saving for an entire Space takes precedence over earlier item assignments. A later explicit item assignment can override that Space. Saving a design to the library alone does not change the assignment order. Preserve historical item precedence when both records predate ordering, since their original save order is unknown.
+
 ## December 2 · Store physical stock with the label design
 
 The template owns label dimensions and printable margins. Driver media and manual sizes share one editor control. Save for printing selects the saved layout for the subsequent print action. The system dialog remains responsible for choosing the physical device. Read legacy templates in their existing shape and persist dimensions when edited and saved.

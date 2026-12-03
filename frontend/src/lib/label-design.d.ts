@@ -4,7 +4,7 @@ export function templateStock(layout:Layout):LabelStock;
 export function templateArea(stock:LabelStock):{width:number;height:number;margins:[number,number,number,number]};
 export type Layout = {height:number;paper?:LabelStock;fields:{kind:FieldKind;x:number;y:number;size:number;width?:number;bold?:boolean;locked?:boolean;text:string}[]};
 export type Values = Partial<Record<FieldKind,string>>;
-export type Library = {templates:{id:string;name:string;layout:Layout;revision:number}[];assignments:Record<string,string>};
+export type Library = {templates:{id:string;name:string;layout:Layout;revision:number}[];assignments:Record<string,string>;assignmentOrder?:Record<string,number>};
 export type Target = {key:string;label:string;ids:string[]};
 export type Change = {action:"save";id:string;name:string;layout:Layout;revision:number}|{action:"apply";id:string|null;targets:string[]};
 export type QrArt = {viewBox:string;body:string};

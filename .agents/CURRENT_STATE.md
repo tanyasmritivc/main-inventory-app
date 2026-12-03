@@ -1,3 +1,7 @@
+## December 2 · Whole-Space batch label assignments
+
+The live label library records the order of explicit assignment actions per account. Web preview and print use that order for Space and item assignments. Existing rows retain their historical item-first behavior until the next Save for printing. Verified the production migration and public web bundle for build `RTAFXyHLWw9TKw_d40PhQ`. All 798 web tests and TypeScript passed. A local PostgreSQL fixture exercised legacy assignments, reapplying a Space, later selected-item changes and owner isolation. Chromium rendered two distinct item codes with the same QR dimensions, field positions and font sizes. Physical print acceptance remains open.
+
 ## December 2 · Web labels use the template maker's saved layout
 
 Removed the external layout picker. Organization printing resolves each item's saved assignment, falling back to its Space. Older templates without paper dimensions now use the same physical size in the editor, preview and print. In Chromium and macOS WebKit, an older template and its explicitly saved 50 × 28.13 mm equivalent produced identical rasterized pages, with the expected item QR decoded on each page. All 796 web tests and TypeScript passed. Verified production build `gl-3Zo5FFb9ElR3XWQdWQ` and its public organization page bundle. The user confirmed the physical label after an editor save. The legacy case was checked through rendered print output.

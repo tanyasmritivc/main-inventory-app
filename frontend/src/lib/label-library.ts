@@ -20,8 +20,15 @@ export async function readLibrary(account?:string|null,change?:Change):Promise<L
   return value;
 }
 export function assigned(lib:Library|null, item?:string|null, space?:string|null){
-  const id=(item && lib?.assignments["item:"+item]) || (space && lib?.assignments["space:"+space]);
-  return lib?.templates.find(t=>t.id===id);
+  if (!lib) return undefined;
+  const itemKey = "item:" + item;
+  const spaceKey = "space:" + space;
+  const itemTemplate = item && lib.assignments[itemKey];
+  const spaceTemplate = space && lib.assignments[spaceKey];
+  // For older assignments whose order is unknown, preserve the original item override.
+  const spaceIsNewer = (lib.assignmentOrder?.[spaceKey] ?? 0) > (lib.assignmentOrder?.[itemKey] ?? 0);
+  const id = spaceTemplate && spaceIsNewer ? spaceTemplate : itemTemplate || spaceTemplate;
+  return lib.templates.find(t => t.id === id);
 }
 export function labelValues(item:InventoryItem,space?:string){
   return {name:item.name,part:item.part_number??"",space:space??item.location,quantity:String(item.quantity),category:item.category,barcode:item.barcode??""};
