@@ -1,3 +1,7 @@
+## December 2 · Mobile email signup confirmation, 1.1.6 (263)
+
+A signup requiring email verification opens a dedicated confirmation screen in both mobile signup flows. It shows the submitted address, supports resend and address correction, and lets the user return to sign in. Fifteen focused Flutter tests passed, including on-screen instructions and contrast in light and dark themes. Targeted static analysis passed. Physical iPhone acceptance is pending.
+
 ## December 1 · Open printed inventory labels in iOS build 262
 
 Camera links on either FindEZ domain can open the labeled item or Space with the current account. Pending links wait for sign-in and the authenticated inventory navigator. A scoped label resolves the exact inventory through the existing API and uses its permissions. Focused Flutter regressions passed. Physical Camera acceptance remains pending because the paired iPhone was unavailable.

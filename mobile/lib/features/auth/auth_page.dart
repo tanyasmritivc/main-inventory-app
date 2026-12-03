@@ -88,6 +88,7 @@ class _AuthPageState extends State<AuthPage> {
   };
   bool _loading = false;
   bool _resending = false;
+  bool _verificationResent = false;
   String? _error;
 
   bool _needsEmailVerification = false;
@@ -280,7 +281,9 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   void _showEmailVerificationPrompt({required String email}) {
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
+      _verificationResent = false;
       _needsEmailVerification = true;
       _verificationEmail = email;
       _error = null;
@@ -294,12 +297,14 @@ class _AuthPageState extends State<AuthPage> {
     if (!mounted) return;
     setState(() {
       _resending = true;
+      _verificationResent = false;
       _error = null;
     });
 
     try {
       final auth = Supabase.instance.client.auth;
       await auth.resend(type: OtpType.signup, email: email);
+      if (mounted) setState(() => _verificationResent = true);
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _error = _friendlyAuthError(e.message));
@@ -1135,9 +1140,15 @@ class _AuthPageState extends State<AuthPage> {
             onChanged: _loading
                 ? null
                 : (value) => setState(() => _legalAccepted = value ?? false),
-            title: const AppText(
-              _eligibilityText,
-              style: TextStyle(fontSize: 13, height: 1.4),
+            title: Builder(
+              builder: (context) => AppText(
+                _eligibilityText,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
             ),
           ),
         ],
@@ -1170,22 +1181,6 @@ class _AuthPageState extends State<AuthPage> {
         ),
 
         const SizedBox(height: 16),
-        if (_needsEmailVerification) ...[
-          Semantics(
-            liveRegion: true,
-            child: AppText(
-              'Check your email to confirm your account.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: const Color(0xFF6B6965)),
-            ),
-          ),
-          TextButton(
-            onPressed: _resending || _loading ? null : _resendVerificationEmail,
-            child: AppText(
-              _resending ? 'Resending…' : 'Resend verification email',
-            ),
-          ),
-        ],
         TextButton(
           onPressed: _loading ? null : _switchMode,
           child: AppText(
@@ -1238,8 +1233,109 @@ class _AuthPageState extends State<AuthPage> {
     ),
   );
 
+  Widget _verificationScreen(BuildContext context, String email) {
+    final colors = Theme.of(context).colorScheme;
+    final waiting = _resending || _loading;
+    return Scaffold(
+      backgroundColor: colors.surface,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          key: const ValueKey('verify-email-screen'),
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Icon(
+                          Icons.mark_email_unread_outlined,
+                          size: 32,
+                          color: colors.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: AppText(
+                      'Check your email',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 30,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  AppText(
+                    'Open the confirmation link sent to $email to finish signing up.',
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 17,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  FilledButton(
+                    onPressed: waiting ? null : _switchMode,
+                    child: const AppText('Continue to sign in'),
+                  ),
+                  TextButton(
+                    onPressed: waiting ? null : _resendVerificationEmail,
+                    child: AppText(
+                      _resending ? 'Resending…' : 'Resend verification email',
+                    ),
+                  ),
+                  if (_verificationResent || _error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: AppText(
+                        _error ?? 'Confirmation email resent.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _error == null
+                              ? colors.onSurface
+                              : colors.error,
+                        ),
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: waiting
+                        ? null
+                        : () => setState(() {
+                            _needsEmailVerification = false;
+                            _verificationEmail = null;
+                            _error = null;
+                          }),
+                    child: const AppText('Change email address'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_needsEmailVerification && _verificationEmail != null) {
+      return _verificationScreen(context, _verificationEmail!);
+    }
     if (widget.presentationBuilder != null) {
       return widget.presentationBuilder!(
         context,

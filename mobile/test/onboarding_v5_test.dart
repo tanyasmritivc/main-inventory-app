@@ -291,10 +291,8 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
       await launch(t);
       await questions(t);
       await email(t);
-      expect(
-        find.text('Check your email to confirm your account.'),
-        findsOneWidget,
-      );
+      expect(find.text('Check your email').hitTestable(), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
       expect(await OnboardingV5Store().hasPending(userId), isTrue);
       expect(updates, isEmpty);
       await t.runAsync(

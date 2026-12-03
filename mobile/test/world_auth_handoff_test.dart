@@ -373,7 +373,12 @@ void main() {
         expect(find.text('Browse inventories'), findsNothing);
         await tester.tap(find.byTooltip('Ask'));
         await settle(tester);
-        expect(find.bySemanticsLabel('Switch organization. Current: ${signup ? 'Personal' : 'Kestrel Labs'}'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            'Switch organization. Current: ${signup ? 'Personal' : 'Kestrel Labs'}',
+          ),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
         Supabase.instance.client.auth.stopAutoRefresh();
@@ -411,45 +416,65 @@ void main() {
       },
     );
   }
-  testWidgets(
-    'verification-required signup keeps setup and resend/reset until a real session exists',
-    (tester) async {
-      confirmationRequired = true;
-      final transport = await launch(tester);
-      await tester.ensureVisible(find.text('New here? Create account'));
-      await tester.tap(find.text('New here? Create account'));
-      await tester.pumpAndSettle();
-      await enter(tester, 'First name', 'Test');
-      await enter(tester, 'Last name', 'Person');
-      await enter(tester, 'Email', 'test@example.test');
-      await enter(tester, 'Password', 'safe-test-password');
-      await tester.ensureVisible(find.byType(CheckboxListTile));
-      await tester.tap(find.byType(CheckboxListTile));
-      await submit(tester, 'Create account');
-      expect(
-        find.text('Check your email to confirm your account.'),
-        findsOneWidget,
-      );
-      expect(transport.posts, isEmpty);
-      expect((await WorldSetupStore.draft())!.ready, isTrue);
-      await tester.ensureVisible(find.text('Resend verification email'));
-      await tester.tap(find.text('Resend verification email'));
-      await settle(tester);
-      expect(authRequests.any((path) => path.endsWith('/resend')), isTrue);
-      await tester.ensureVisible(find.text('Already have an account? Sign in'));
-      await tester.tap(find.text('Already have an account? Sign in'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Forgot password?'));
-      await tester.tap(find.text('Forgot password?'));
-      await settle(tester);
-      expect(authRequests.any((path) => path.endsWith('/recover')), isTrue);
-      expect(transport.posts, isEmpty);
-      await submit(tester, 'Sign in');
-      expect(transport.posts.length, 3);
-      expect(find.byType(WorldShell), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      Supabase.instance.client.auth.stopAutoRefresh();
-    },
-  );
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'verification-required signup keeps setup and resend/reset until a real session exists in $brightness',
+      (tester) async {
+        confirmationRequired = true;
+        final transport = await launch(tester, brightness: brightness);
+        await tester.ensureVisible(find.text('New here? Create account'));
+        await tester.tap(find.text('New here? Create account'));
+        await tester.pumpAndSettle();
+        await enter(tester, 'First name', 'Test');
+        await enter(tester, 'Last name', 'Person');
+        await enter(tester, 'Email', 'test@example.test');
+        await enter(tester, 'Password', 'safe-test-password');
+        await tester.ensureVisible(find.byType(CheckboxListTile));
+        await tester.tap(find.byType(CheckboxListTile));
+        await submit(tester, 'Create account');
+        expect(find.text('Check your email').hitTestable(), findsOneWidget);
+        final instruction = find
+            .textContaining('test@example.test')
+            .hitTestable();
+        expect(instruction, findsOneWidget);
+        final screen = tester.widget<Scaffold>(
+          find.ancestor(of: instruction, matching: find.byType(Scaffold)).first,
+        );
+        final background = screen.backgroundColor!.computeLuminance();
+        for (final text in [find.text('Check your email'), instruction]) {
+          final ink = tester
+              .widget<Text>(text)
+              .style!
+              .color!
+              .computeLuminance();
+          final ratio = ink > background
+              ? (ink + 0.05) / (background + 0.05)
+              : (background + 0.05) / (ink + 0.05);
+          expect(ratio, greaterThanOrEqualTo(4.5));
+        }
+        expect(find.byType(TextField), findsNothing);
+        expect(transport.posts, isEmpty);
+        expect((await WorldSetupStore.draft())!.ready, isTrue);
+        await tester.ensureVisible(find.text('Resend verification email'));
+        await tester.tap(find.text('Resend verification email'));
+        await settle(tester);
+        expect(authRequests.any((path) => path.endsWith('/resend')), isTrue);
+        expect(find.text('Confirmation email resent.'), findsOneWidget);
+        await tester.ensureVisible(find.text('Continue to sign in'));
+        await tester.tap(find.text('Continue to sign in'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Forgot password?'));
+        await tester.tap(find.text('Forgot password?'));
+        await settle(tester);
+        expect(authRequests.any((path) => path.endsWith('/recover')), isTrue);
+        expect(transport.posts, isEmpty);
+        await submit(tester, 'Sign in');
+        expect(transport.posts.length, 3);
+        expect(find.byType(WorldShell), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        Supabase.instance.client.auth.stopAutoRefresh();
+      },
+    );
+  }
 }
