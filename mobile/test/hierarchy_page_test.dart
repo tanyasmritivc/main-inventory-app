@@ -855,7 +855,7 @@ void main() {
         false,
       );
       expect(find.text('Bolt'), findsWidgets);
-      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },
   );

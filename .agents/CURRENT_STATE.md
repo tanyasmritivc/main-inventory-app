@@ -1,3 +1,9 @@
+## December 2 · Mobile label editor and print settings, 1.1.6 (264)
+
+Mobile uses the web editor and stores physical stock and printer margins in the template. The newest applicable item or Space assignment determines each selected item's layout. Batch printing refreshes assignments and renders one correctly sized PDF page per item. Apple acknowledged the TestFlight upload of build 264.
+
+The Flutter suite passed 1,446 tests with one skipped. The paired iPhone acceptance harness saved and rotated the template and verified both item QR codes in the two-page 50 × 28.13 mm PDF. Physical printer output and Android device acceptance are pending.
+
 ## December 2 · Mobile email signup confirmation, 1.1.6 (263)
 
 A signup requiring email verification opens a dedicated confirmation screen in both mobile signup flows. It shows the submitted address, supports resend and address correction, and lets the user return to sign in. Fifteen focused Flutter tests passed, including on-screen instructions and contrast in light and dark themes. Targeted static analysis passed. Physical iPhone acceptance is pending.

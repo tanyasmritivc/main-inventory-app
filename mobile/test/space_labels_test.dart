@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,7 @@ void main() {
   tearDownAll(() => Supabase.instance.dispose());
   const channel = MethodChannel('com.findez.app/item-labels');
   testWidgets(
-    'viewer prints chosen Space records and shares a native printer choice',
+    'whole Space wins over older item layouts and prints both selected items directly',
     (tester) async {
       tester.view.physicalSize = const Size(900, 1400);
       tester.view.devicePixelRatio = 1;
@@ -32,20 +33,7 @@ void main() {
         ),
         isCurrent: () => true,
       );
-      final writes = <dynamic>[];
-      Map<String, dynamic>? saved = {
-        'name': 'Previous',
-        'printer_id': 'ipp://fixture/previous',
-      };
       fixture.respond = (r) {
-        if (r.path.endsWith('/label-printer')) {
-          expect(r.path, '/organizations/org-a/label-printer');
-          if (r.method == 'PUT') {
-            saved = r.data;
-            writes.add(saved);
-          }
-          return {'printer': saved};
-        }
         expect(r.path, '/inventories/inv/search_items');
         return {
           'items': [
@@ -59,13 +47,11 @@ void main() {
           ],
         };
       };
-      final calls = <MethodCall>[];
+      final printed = Completer<MethodCall>();
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call);
-        return calls.length == 1
-            ? {'name': 'Shop', 'printer_id': 'ipp://fixture/printer'}
-            : null;
+        printed.complete(call);
+        return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await tester.pumpWidget(
@@ -74,50 +60,61 @@ void main() {
             api: scoped,
             spaceId: 's',
             spaceName: 'Garage',
-            loadTemplates: ({account}) async =>
-                LabelLibrary({'templates': [], 'assignments': {}}),
+            loadTemplates: ({account}) async => LabelLibrary({
+              'templates': [
+                {
+                  'id': 'space',
+                  'revision': 2,
+                  'layout': {
+                    ...defaultPrintLayout,
+                    'paper': {'width': 62, 'height': 29},
+                  },
+                },
+                {'id': 'item', 'revision': 1, 'layout': defaultPrintLayout},
+              ],
+              'assignments': {'space:s': 'space', 'item:a': 'item'},
+              'assignmentOrder': {'space:s': 2, 'item:a': 1},
+            }),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Item c'), findsNothing);
       expect(find.text('Choose printer'), findsNothing);
+      expect(find.text('Layout for this print'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Print labels'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select an item first.'), findsOneWidget);
       await tester.tap(find.text('Entire Space'));
       await tester.pumpAndSettle();
-      expect(find.text('Print 2 labels'), findsOneWidget);
-      await tester.tap(find.text('Item b'));
+      expect(find.text('Select an item first.'), findsNothing);
+      await tester.tap(find.text('Print 2 labels'));
+      // PDF rasterization completes on the engine thread, outside fake widget time.
+      for (var frame = 0; frame < 200 && !printed.isCompleted; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+      }
+      expect(printed.isCompleted, isTrue);
+      final call = await printed.future;
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Print 1 label'));
-      await tester.pumpAndSettle();
-      expect(calls, isEmpty);
-      await tester.tap(find.byType(DropdownButton<String>).last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Brother QL-820NWB').last);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Suggested · 62 × 29 mm'), findsOneWidget);
-      await tester.tap(find.text('Continue to print'));
-      await tester.pumpAndSettle();
-      expect(calls.map((c) => c.method), ['print']);
-      expect(calls.last.arguments['labels'], [
-        {
-          'name': 'Item a',
-          'url': 'https://findez.ai/inventory?inventory=inv&item=a',
-        },
+      expect(call.method, 'print');
+      expect(call.arguments['width_mm'], 62);
+      expect(call.arguments['height_mm'], 29);
+      expect(call.arguments['labels'], [
+        for (final id in ['a', 'b'])
+          {
+            'name': 'Item $id',
+            'url': 'https://findez.ai/inventory?inventory=inv&item=$id',
+          },
       ]);
-      expect(calls.last.arguments['printer_id'], 'ipp://fixture/previous');
-      expect(calls.last.arguments['width_mm'], 62.0);
-      expect(calls.last.arguments['height_mm'], 29.0);
-      await tester.tap(find.text('Print 1 label'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Brother QL-820NWB'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sheet printer').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue to print'));
-      await tester.pumpAndSettle();
-      expect(calls.last.arguments['printer_id'], 'ipp://fixture/printer');
-      expect(calls.last.arguments['paper'], 'sheet');
-      expect(writes.length, 1);
+      expect(
+        RegExp(
+          r'/Type\s*/Page\b',
+        ).allMatches(latin1.decode(call.arguments['document'])).length,
+        2,
+      );
     },
   );
   testWidgets(
@@ -193,8 +190,12 @@ void main() {
                   choice = await chooseLabelPaper(
                     context,
                     layoutHeight: height,
-                    hasItems: false,
-                    previous: choice,
+                    account: 'fixture',
+                    previous: {
+                      'mode': 'device',
+                      'printer_id': 'ipp://local',
+                      'printer_name': 'Brother QL-820NWB',
+                    },
                   );
                 },
                 child: const Text('Open'),
@@ -205,18 +206,14 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButton<String>).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Brother QL-820NWB').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose items'));
+      await tester.tap(find.text('Use size'));
       await tester.pumpAndSettle();
       expect(choice!['width_mm'], 62);
       height = 800;
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Suggested · 29 × 62 mm'), findsOneWidget);
-      await tester.tap(find.text('Choose items'));
+      await tester.tap(find.text('Use size'));
       await tester.pumpAndSettle();
       expect(choice!['width_mm'], 29);
       expect(choice!['height_mm'], 62);
@@ -226,7 +223,7 @@ void main() {
     'an imported driver profile ignores retired stock and preserves the supported size and margins',
     (tester) async {
       SharedPreferences.setMockInitialValues({
-        'findez.labelPrinterProfiles.v1': jsonEncode([
+        'findez.labelPrinterProfiles.v1.fixture': jsonEncode([
           {
             'id': 'fixture',
             'name': 'Shop driver',
@@ -251,7 +248,11 @@ void main() {
             builder: (context) => Scaffold(
               body: TextButton(
                 onPressed: () async {
-                  choice = await chooseLabelPaper(context, layoutHeight: 200);
+                  choice = await chooseLabelPaper(
+                    context,
+                    layoutHeight: 200,
+                    account: 'fixture',
+                  );
                 },
                 child: const Text('Open'),
               ),
@@ -266,12 +267,12 @@ void main() {
       await tester.tap(find.text('Shop driver').last);
       await tester.pumpAndSettle();
       expect(find.textContaining('Suggested · Loaded roll'), findsOneWidget);
-      await tester.tap(find.text('Continue to print'));
+      await tester.tap(find.text('Use size'));
       await tester.pumpAndSettle();
       expect(choice!['paper'], 'label');
       expect(choice!['width_mm'], 61);
       expect(choice!['height_mm'], 30);
-      expect(labelPreviewArea(choice), {'width': 55, 'height': 26});
+      expect(choice!['margins'], [1, 2, 3, 4]);
     },
   );
 }

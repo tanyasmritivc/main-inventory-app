@@ -26,28 +26,35 @@ String _mm(num n) => n == n.round() ? n.round().toString() : n.toString();
 Future<PaperSettings?> chooseLabelPaper(
   BuildContext context, {
   required double layoutHeight,
-  bool hasItems = true,
+  required String account,
   PaperSettings? previous,
 }) => showDialog<PaperSettings>(
   context: context,
   builder: (_) => _PaperPicker(
     ratio: 400 / layoutHeight,
-    hasItems: hasItems,
+    account: account,
     previous: previous,
   ),
 );
 
-Future<void> rememberLabelStock(PaperSettings paper) async {
+Future<void> rememberLabelStock(PaperSettings paper, String? account) async {
   final id = paper['profile_id'];
-  if (id == null) return;
+  if (id == null || account == null) return;
   try {
     final prefs = await SharedPreferences.getInstance();
     final rows =
-        jsonDecode(prefs.getString(_PaperPickerState.storage) ?? '[]') as List;
+        jsonDecode(
+              prefs.getString('findez.labelPrinterProfiles.v1.$account') ??
+                  '[]',
+            )
+            as List;
     for (final row in rows) {
       if (row['id'] == id) row['last'] = paper['stock'];
     }
-    await prefs.setString(_PaperPickerState.storage, jsonEncode(rows));
+    await prefs.setString(
+      'findez.labelPrinterProfiles.v1.$account',
+      jsonEncode(rows),
+    );
   } catch (_) {
     /* A print does not require writable preferences. */
   }
@@ -56,11 +63,11 @@ Future<void> rememberLabelStock(PaperSettings paper) async {
 class _PaperPicker extends StatefulWidget {
   const _PaperPicker({
     required this.ratio,
-    required this.hasItems,
+    required this.account,
     this.previous,
   });
   final double ratio;
-  final bool hasItems;
+  final String account;
   final PaperSettings? previous;
   @override
   State<_PaperPicker> createState() => _PaperPickerState();
@@ -73,7 +80,7 @@ class _PaperPickerState extends State<_PaperPicker> {
   final width = TextEditingController(text: '50'),
       height = TextEditingController(text: '28.13');
   final profiles = <String, Map<String, dynamic>>{};
-  static const storage = 'findez.labelPrinterProfiles.v1';
+  String get storage => 'findez.labelPrinterProfiles.v1.${widget.account}';
   String? fresh;
   DateTime? refreshedAt;
   final imported = TextEditingController();
@@ -138,7 +145,7 @@ class _PaperPickerState extends State<_PaperPicker> {
         if (mounted) {
           setState(
             () => error =
-                'Could not open the printer list. Choose a printer model below.',
+                'Could not open the printer list. Import printer settings or choose a standard size in the editor.',
           );
         }
       } finally {
@@ -236,13 +243,12 @@ class _PaperPickerState extends State<_PaperPicker> {
         ? profiles[modeId.substring(8)]
         : null;
     final brother =
-        modeId == 'brother' ||
         (modeId == 'device' &&
-            RegExp(
-              r'QL[ -]?820NWB',
-              caseSensitive: false,
-            ).hasMatch('${device?.name} ${device?.model}'));
-    final generic = modeId == 'roll';
+        RegExp(
+          r'QL[ -]?820NWB',
+          caseSensitive: false,
+        ).hasMatch('${device?.name} ${device?.model}'));
+    final generic = modeId == 'device';
     final sizes = <_Size>[];
     final names = <String, String>{};
     String? suggested;
@@ -316,25 +322,11 @@ class _PaperPickerState extends State<_PaperPicker> {
       }
       sizes.sort((a, b) => score(a).compareTo(score(b)));
       suggested = sizes.first.id;
-    } else if (modeId == 'sheet') {
-      names.addAll({
-        'sheet': 'Full sheet · printer default',
-        'a4': 'A4 · 210 × 297 mm',
-        'letter': 'US Letter · 8½ × 11 in',
-      });
-    } else if (modeId == 'system' || modeId == 'device') {
-      names.addAll({
-        'auto': 'Use printer paper size',
-        'sheet': 'Full sheet · multiple labels',
-        'a4': 'A4 · 210 × 297 mm',
-        'letter': 'US Letter · 8½ × 11 in',
-      });
-      sizes.addAll(_rolls);
     }
     for (final s in sizes) {
       names[s.id] = s.id == suggested ? 'Suggested · ${s.name}' : s.name;
     }
-    if (generic || modeId == 'system' || (modeId == 'device' && !brother)) {
+    if (generic && !brother) {
       names['custom'] = 'Custom label size';
     }
     final id = names.containsKey(stock)
@@ -352,18 +344,15 @@ class _PaperPickerState extends State<_PaperPicker> {
             id != 'custom' ||
             [w, h].every((n) => n.isFinite && n >= 10 && n <= 1000));
     final printers = {
-      'brother': 'Brother QL-820NWB',
-      'roll': 'Other label printer',
-      'sheet': 'Sheet printer',
-      'system': 'System print dialog',
       for (final p in profiles.values)
         'profile:${p['id']}': p['name'] as String,
       if (device != null) 'device': device!.name,
-      if (Platform.isIOS) 'nearby': 'Choose an AirPrint printer…',
+      if (Platform.isIOS || Platform.isAndroid)
+        'nearby': 'Choose a nearby printer…',
       'import': 'Import printer settings…',
     };
     return AlertDialog(
-      title: const Text('Choose printer and size'),
+      title: const Text('Printer label sizes'),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -448,9 +437,6 @@ class _PaperPickerState extends State<_PaperPicker> {
           onPressed: !valid
               ? null
               : () {
-                  final sheet =
-                      profile == null && ['a4', 'letter', 'sheet'].contains(id);
-                  final automatic = profile == null && id == 'auto';
                   final media = profileSizes
                       .where((s) => s['id'] == id)
                       .firstOrNull;
@@ -460,17 +446,9 @@ class _PaperPickerState extends State<_PaperPicker> {
                     'stock': id,
                     'manual_stock': stock != null,
                     'units': inches ? 'in' : 'mm',
-                    'paper': sheet
-                        ? 'sheet'
-                        : automatic
-                        ? 'auto'
-                        : 'label',
-                    if (!sheet && !automatic) ...{
-                      'width_mm': w,
-                      'height_mm': h,
-                    },
-                    if (sheet && (id == 'a4' || id == 'letter'))
-                      'sheet_size': id,
+                    'paper': 'label',
+                    'width_mm': w,
+                    'height_mm': h,
                     if (profile != null) 'profile_id': profile['id'],
                     if (margins != null) 'margins': margins,
                     if (modeId == 'device') ...{
@@ -480,7 +458,7 @@ class _PaperPickerState extends State<_PaperPicker> {
                     },
                   });
                 },
-          child: Text(widget.hasItems ? 'Continue to print' : 'Choose items'),
+          child: const Text('Use size'),
         ),
       ],
     );

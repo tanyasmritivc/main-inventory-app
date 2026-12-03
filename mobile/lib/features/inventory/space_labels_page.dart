@@ -47,8 +47,8 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   final selected = <String>{};
   bool busy = false;
   LabelLibrary? library;
-  String jobLayout = '';
-  PaperSettings? paper;
+  String? pendingTemplate, savedId;
+  bool selectionHint = false;
   String query = '';
   final search = FocusNode();
   @override
@@ -57,10 +57,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     super.dispose();
   }
 
-  String? error, printerError;
-  String get endpoint =>
-      '/organizations/${widget.api.inventoryContext?.organizationId}/label-printer';
-
+  String? error;
   @override
   void initState() {
     super.initState();
@@ -152,13 +149,16 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     try {
       final (rows, layouts) = await (
         readItems(),
-        widget.loadTemplates(account: widget.api.inventoryContext?.accountId),
+        widget.loadTemplates(
+          account:
+              widget.api.inventoryContext?.accountId ?? widget.api.accountId,
+        ),
       ).wait;
       widget.api.assertCurrentContext();
       if (mounted) {
         setState(() {
           library = layouts;
-          if (layouts.record(jobLayout) == null) jobLayout = '';
+          if (layouts.record(pendingTemplate) == null) pendingTemplate = null;
           items = rows;
           selected.removeWhere((id) => !rows.any((i) => i.id == id));
         });
@@ -172,17 +172,6 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
       }
     } finally {
       if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<String?> preferredPrinterId() async {
-    if (widget.api.inventoryContext?.organizationId == null) return null;
-    try {
-      final result = await widget.api.collaboration(endpoint);
-      return result['printer']?['printer_id'] as String?;
-    } catch (_) {
-      // AirPrint still offers the device's printers when the preference is offline.
-      return null;
     }
   }
 
@@ -226,27 +215,31 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
           .where((i) => selected.isEmpty || selected.contains(i.id))
           .map((i) => i.content)
           .toList(),
-      previewArea: labelPreviewArea(paper),
-      active: jobLayout.isNotEmpty
-          ? jobLayout
-          : library?.assigned(
-              selected.isEmpty ? null : sample?.itemId,
-              sample?.spaceId ?? widget.spaceId,
-            )?['id'],
+      active:
+          pendingTemplate ??
+          library?.assigned(
+            selected.isEmpty ? null : sample?.itemId,
+            selected.isEmpty ? widget.spaceId : sample?.spaceId,
+          )?['id'],
     );
     if (next != null && mounted) {
       setState(() {
         library = next;
         if (next.assignmentChanged || next.printTemplateId != null) {
-          jobLayout = next.printTemplateId ?? '';
+          savedId = next.printTemplateId;
+          pendingTemplate = selected.isEmpty && targetSpace == null
+              ? savedId
+              : null;
         }
       });
-      if (next.printTemplateId != null) await choosePrinter();
+      if (next.printTemplateId != null && selected.isEmpty) {
+        search.requestFocus();
+      }
     }
   }
 
   LabelMap? designFor(_LabelRow? item) =>
-      library?.record(jobLayout)?['layout'] as LabelMap? ??
+      library?.record(pendingTemplate)?['layout'] as LabelMap? ??
       library?.layout(item?.itemId, item?.spaceId ?? widget.spaceId);
   _LabelRow? get sample =>
       items?.where((i) => selected.contains(i.id)).firstOrNull ??
@@ -276,33 +269,20 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     }
   }
 
-  Future<void> choosePrinter() async {
-    final result = await chooseLabelPaper(
-      context,
-      layoutHeight: (designFor(sample)?['height'] as num? ?? 200).toDouble(),
-      previous: paper,
-      hasItems: selected.isNotEmpty,
-    );
-    if (!mounted || result == null) return;
-    setState(() => paper = result);
+  Future<void> printSelection() async {
+    if (busy) return;
     if (selected.isEmpty) {
-      search.requestFocus();
+      setState(() => selectionHint = true);
       return;
     }
-    await printSelection();
-  }
-
-  Future<void> printSelection() async {
-    final format = paper;
-    if (busy || selected.isEmpty || format == null) return;
     setState(() {
       busy = true;
       error = null;
-      printerError = null;
+      selectionHint = false;
     });
     try {
       widget.api.assertCurrentContext();
-      final (rows, printerId) = await (readItems(), preferredPrinterId()).wait;
+      final rows = await readItems();
       if (!mounted) return;
 
       final chosen = rows.where((i) => selected.contains(i.id)).toList();
@@ -315,82 +295,72 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
         return;
       }
       final library = await widget.loadTemplates(
-        account: widget.api.inventoryContext?.accountId,
+        account: widget.api.inventoryContext?.accountId ?? widget.api.accountId,
       );
       if (!mounted) return;
       widget.api.assertCurrentContext();
-      final override = library.record(jobLayout);
-      if (jobLayout.isNotEmpty && override == null) {
+      LabelMap? template(LabelLibrary? lib, _LabelRow row) =>
+          lib?.record(pendingTemplate) ??
+          lib?.assigned(row.itemId, row.spaceId);
+      if (chosen.any((row) {
+        final old = template(this.library, row), next = template(library, row);
+        return old?['id'] != next?['id'] ||
+            old?['revision'] != next?['revision'];
+      })) {
         setState(() {
           this.library = library;
-          jobLayout = '';
+          if (library.record(pendingTemplate) == null) pendingTemplate = null;
           error =
-              'This template is unavailable. Choose a layout and print again.';
+              'The saved layout changed. Review the updated preview and print again.';
         });
         return;
       }
-      final custom =
-          override != null ||
-          chosen.any((i) => library.layout(i.itemId, i.spaceId) != null);
+      final stock = LabelStock.forBatch(
+        chosen.map((row) => template(library, row)?['layout'] as LabelMap?),
+      );
       final designs = [
-        for (final i in chosen)
+        for (final row in chosen)
           (
-            (override?['layout'] as LabelMap?) ??
-                library.layout(i.itemId, i.spaceId) ??
+            (template(library, row)?['layout'] as LabelMap?) ??
                 defaultPrintLayout,
-            i.content,
+            row.content,
           ),
       ];
-      if (Platform.isAndroid || format['paper'] == 'auto') {
-        final completed = await Printing.layoutPdf(
+      final document = await labelDocument(designs, stock);
+      if (!mounted) return;
+      widget.api.assertCurrentContext();
+      final bool completed;
+      if (Platform.isAndroid) {
+        completed = await Printing.layoutPdf(
           name: '${widget.spaceName} labels',
-          format: labelPageFormat(format),
-          onLayout: (page) => labelDocument(designs, format, sheet: page),
+          format: stock.page,
+          dynamicLayout: false,
+          onLayout: (_) async => document,
         );
-        if (completed) await rememberLabelStock(format);
-        return;
+      } else {
+        final result = await channel.invokeMapMethod<String, dynamic>('print', {
+          ...stock.settings,
+          'document': document,
+          'space': widget.spaceName,
+          'labels': [
+            for (final row in chosen)
+              {'name': row.title, 'url': row.content.url},
+          ],
+        });
+        completed = result != null;
       }
-      final args = {
-        if (widget.spaceId == null ||
-            custom ||
-            format.containsKey('sheet_size') ||
-            format.containsKey('profile_id'))
-          'document': await labelDocument(designs, format),
-        'space': widget.spaceName,
-        'printer_id': printerId,
-        ...format,
-        'labels': [
-          for (final i in chosen) {'name': i.title, 'url': i.content.url},
-        ],
-      };
-      widget.api.assertCurrentContext();
-      final choice = await channel.invokeMapMethod<String, dynamic>(
-        'print',
-        args,
-      );
-      if (choice != null) await rememberLabelStock(format);
-      if (choice == null ||
-          choice['printer_id'] == null ||
-          choice['printer_id'] == printerId ||
-          !mounted ||
-          widget.api.inventoryContext?.organizationId == null) {
-        return;
-      }
-      widget.api.assertCurrentContext();
-      try {
-        await widget.api.collaboration(endpoint, method: 'PUT', data: choice);
-      } catch (_) {
-        if (mounted) {
-          setState(
-            () => printerError =
-                'The printer choice could not be saved for the team.',
-          );
-        }
+      if (completed) {
+        await rememberLabelStock(
+          stock.settings,
+          widget.api.inventoryContext?.accountId ?? widget.api.accountId,
+        );
       }
     } catch (e) {
       if (mounted) {
         setState(
-          () => error = e is PlatformException
+          () => error = e is FormatException
+              ? e.message
+              : e is PlatformException
               ? e.message ?? 'Printing is unavailable.'
               : describeError(e).$1,
         );
@@ -424,19 +394,21 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
     final all =
         selectable.isNotEmpty &&
         selectable.every((i) => selected.contains(i.id));
-    final assignments = {
-      for (final row in rows.where((i) => selected.contains(i.id)))
-        library?.assigned(row.itemId, row.spaceId)?['name'] ??
-            'Standard layout',
-    };
-    if (assignments.isEmpty) {
-      assignments.add(
-        library?.assigned(null, widget.spaceId)?['name'] ?? 'Standard layout',
-      );
-    }
-    final summary = assignments.length == 1
-        ? assignments.first
-        : 'Mixed layouts';
+    final displayTemplate =
+        library?.record(pendingTemplate) ??
+        library?.assigned(
+          selected.isEmpty ? null : sample?.itemId,
+          selected.isEmpty ? widget.spaceId : sample?.spaceId,
+        );
+    final previewLayout = designFor(sample);
+    final previewStock = LabelStock.fromLayout(
+      previewLayout ??
+          rows
+              .where((r) => selected.contains(r.id))
+              .map(designFor)
+              .whereType<LabelMap>()
+              .firstOrNull,
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Print labels')),
       body: SafeArea(
@@ -468,6 +440,8 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                                     setState(() {
                                       spaceMode = v.single;
                                       selected.clear();
+                                      savedId = pendingTemplate = null;
+                                      selectionHint = false;
                                       query = '';
                                       items = null;
                                     });
@@ -475,40 +449,6 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                                   },
                           ),
                         const SizedBox(height: 12),
-                        if (library?.templates.isNotEmpty == true &&
-                            rows.isNotEmpty)
-                          InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Layout for this print',
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                isExpanded: true,
-                                value: jobLayout,
-                                items: [
-                                  DropdownMenuItem(
-                                    value: '',
-                                    child: Text(
-                                      'Assigned · $summary',
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  for (final t in library!.templates)
-                                    DropdownMenuItem(
-                                      value: t['id'] as String,
-                                      child: Text(
-                                        t['name'] as String,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                ],
-                                onChanged: busy
-                                    ? null
-                                    : (id) =>
-                                          setState(() => jobLayout = id ?? ''),
-                              ),
-                            ),
-                          ),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton(
@@ -516,6 +456,11 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                             child: const Text('Label template maker'),
                           ),
                         ),
+                        if (savedId != null &&
+                            savedId == displayTemplate?['id'])
+                          SavedLabelStatus(
+                            LabelStock.fromLayout(displayTemplate?['layout']),
+                          ),
                         if (selected.isNotEmpty)
                           Wrap(
                             children: [
@@ -544,13 +489,12 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                                 ),
                                 child: AspectRatio(
                                   aspectRatio:
-                                      400 /
-                                      (designFor(sample)?['height'] as num? ??
-                                          200),
+                                      previewStock.width / previewStock.height,
                                   child: CustomPaint(
                                     painter: LabelPainter(
-                                      designFor(sample) ?? defaultPrintLayout,
+                                      previewLayout ?? defaultPrintLayout,
                                       sample!.content,
+                                      stock: previewStock,
                                     ),
                                   ),
                                 ),
@@ -571,7 +515,6 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                           ),
                         if (rows.isNotEmpty && visible.isEmpty)
                           const Text('No items match your search.'),
-                        if (printerError != null) Text(printerError!),
                         if (busy) const LinearProgressIndicator(),
                         if (error != null) ...[
                           Text(error!),
@@ -600,6 +543,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                             onChanged: busy
                                 ? null
                                 : (v) => setState(() {
+                                    selectionHint = false;
                                     selected.clear();
                                     if (v == true) {
                                       selected.addAll(
@@ -618,6 +562,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                     onChanged: busy
                         ? null
                         : (v) => setState(() {
+                            selectionHint = false;
                             if (v == true) {
                               selected.add(item.id);
                             } else {
@@ -628,12 +573,17 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                 },
               ),
             ),
+            if (selectionHint && selected.isEmpty)
+              Text(
+                spaceMode ? 'Select a Space first.' : 'Select an item first.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: busy || selected.isEmpty ? null : choosePrinter,
+                  onPressed: busy || library == null ? null : printSelection,
                   icon: const Icon(Icons.print),
                   label: Text(
                     selected.isEmpty

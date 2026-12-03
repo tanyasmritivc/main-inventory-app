@@ -76,7 +76,12 @@ class LabelLibrary {
 
   LabelMap? assigned(String? item, String? space) {
     final assignments = data['assignments'] as Map;
-    return record(assignments['item:$item'] ?? assignments['space:$space']);
+    final itemId = item == null ? null : assignments['item:$item'];
+    final spaceId = space == null ? null : assignments['space:$space'];
+    final order = data['assignmentOrder'] as Map? ?? const {};
+    final newerSpace =
+        (order['space:$space'] ?? 0) > (order['item:$item'] ?? 0);
+    return record(spaceId != null && newerSpace ? spaceId : itemId ?? spaceId);
   }
 
   LabelMap? layout(String? item, String? space) =>
@@ -94,24 +99,16 @@ Future<LabelLibrary?> editLabel(
   List<LabelMap> targets, {
   String? active,
   List<LabelContent> samples = const [],
-  Map<String, double>? previewArea,
 }) => Navigator.push<LabelLibrary>(
   context,
   MaterialPageRoute(
-    builder: (_) => _Designer(content, targets, active, samples, previewArea),
+    builder: (_) => _Designer(content, targets, active, samples),
   ),
 );
 
 class _Designer extends StatefulWidget {
-  const _Designer(
-    this.content,
-    this.targets,
-    this.active,
-    this.samples,
-    this.previewArea,
-  );
+  const _Designer(this.content, this.targets, this.active, this.samples);
   final List<LabelContent> samples;
-  final Map<String, double>? previewArea;
   final String? active;
   final LabelContent content;
   final List<LabelMap> targets;
@@ -135,6 +132,9 @@ class _DesignerState extends State<_Designer> {
     try {
       library = await LabelLibrary.load(account: account);
       final code = await rootBundle.loadString('assets/labels/label-design.js');
+      final stockControls = await rootBundle.loadString(
+        'assets/labels/stock-controls.js',
+      );
       final icons = await rootBundle.loadString('assets/labels/controls.html');
       if (!mounted) return;
       final dark = Theme.of(context).brightness == Brightness.dark;
@@ -145,7 +145,6 @@ class _DesignerState extends State<_Designer> {
         'qr': widget.content.previewQr,
         'targets': widget.targets,
         'sampleCount': math.max(1, widget.samples.length),
-        'previewArea': widget.previewArea,
       };
       // Encode user text as data, never as script or markup.
       final encoded = base64Encode(utf8.encode(jsonEncode(setup)));
@@ -186,6 +185,34 @@ class _DesignerState extends State<_Designer> {
           finish();
         },
       );
+      await controller.addJavaScriptChannel(
+        'LabelPrinter',
+        onMessageReceived: (message) async {
+          if (!mounted || writing || leaving || account == null) return;
+          final stock = jsonDecode(message.message) as Map;
+          final result = await chooseLabelPaper(
+            context,
+            account: account!,
+            layoutHeight: 400 * stock['height'] / stock['width'],
+          );
+          if (!mounted ||
+              result == null ||
+              account != Supabase.instance.client.auth.currentUser?.id) {
+            return;
+          }
+          final next = {
+            'width': result['width_mm'],
+            'height': result['height_mm'],
+            if (result['margins'] != null) 'margins': result['margins'],
+            if (result['profile_id'] != null || result['printer_id'] != null)
+              'printer': result['profile_id'] ?? result['printer_id'],
+            if (result['stock'] != null) 'media': result['stock'],
+          };
+          await controller.runJavaScript(
+            'window.applyPrinterStock(${jsonEncode(next)})',
+          );
+        },
+      );
       await controller.setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) =>
@@ -204,9 +231,14 @@ class _DesignerState extends State<_Designer> {
         '''<!doctype html><html class="${dark ? 'dark' : ''}"><head><meta name="viewport" content="width=device-width, initial-scale=1">
       <meta name="color-scheme" content="light dark"><style>html,body{margin:0;height:100%;background:var(--ld-surface);color:var(--ld-text)}
       body{display:flex;flex-direction:column}
+      [slot=stock]{padding:12px 0;border-bottom:1px solid var(--ld-line);font:14px system-ui}
+      [slot=stock] label{display:grid;gap:5px;margin:6px 0}
+      [slot=stock] select,[slot=stock] input,[slot=stock] button{min-width:0;max-width:100%;padding:8px;border-radius:8px;border:1px solid var(--ld-edge);background:var(--ld-input);color:var(--ld-text);font:inherit}
+      [slot=stock] [hidden]{display:none}
       :root{color-scheme:light;--ld-surface:#fff;--ld-panel:#fafafa;--ld-input:#f2f2f3;--ld-well:#f5f5f6;--ld-line:#dedee1;--ld-edge:#94949b;--ld-text:#171719;--ld-secondary:#52525b;--ld-quiet:#65656e;--ld-delete:#b42324}
       :root.dark{color-scheme:dark;--ld-surface:#18181a;--ld-panel:#141416;--ld-input:#222225;--ld-well:#111113;--ld-line:#2a2a2d;--ld-edge:#6e6e75;--ld-text:#f7f5f1;--ld-secondary:#a8a8ae;--ld-quiet:#8c8c93;--ld-delete:#ff6b6b}</style></head><body><main></main><template id="icons">$icons</template><script type="module">
       $code
+      $stockControls
       const setup=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("$encoded"),c=>c.charCodeAt(0))));
       let previewToken=0;
       const pending=new Map();
@@ -216,6 +248,7 @@ class _DesignerState extends State<_Designer> {
         LabelPreview.postMessage(JSON.stringify([token,index]));
       });
       setup.onUseForPrinting=id=>LabelPrint.postMessage(id);
+      installStockControls(document.querySelector("main"),setup);
       window.editor=createDesigner(document.querySelector("main"),setup,change=>new Promise((resolve,reject)=>{
         window.labelReply=(value,error)=>error?reject(new Error(error)):resolve(value);
         Labels.postMessage(JSON.stringify(change));
@@ -266,18 +299,18 @@ class _DesignerState extends State<_Designer> {
       library = await LabelLibrary.load(account: account);
       library!.assignmentChanged = changed;
       if (mounted) {
+        setState(() => writing = false);
         await sender.runJavaScript(
           'window.labelReply(${jsonEncode(library!.data)},null)',
         );
       }
     } catch (_) {
       if (mounted) {
+        setState(() => writing = false);
         await sender.runJavaScript(
           "window.labelReply(null,'Could not sync changes. Reopen the designer to load the latest version.')",
         );
       }
-    } finally {
-      if (mounted) setState(() => writing = false);
     }
   }
 
@@ -387,14 +420,20 @@ List<String> wrapLabelText(
 }
 
 class LabelPainter extends CustomPainter {
-  LabelPainter(this.layout, this.content);
+  LabelPainter(this.layout, this.content, {LabelStock? stock})
+    : stock = stock ?? LabelStock.fromLayout(layout);
+  final LabelStock stock;
   final LabelMap layout;
   final LabelContent content;
   @override
   void paint(Canvas canvas, Size size) {
-    final h = (layout['height'] as num).toDouble();
+    final width = stock.width - stock.margins.horizontal;
+    final h = 400 * (stock.height - stock.margins.vertical) / width;
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
     canvas.save();
-    canvas.scale(size.width / 400, size.height / h);
+    canvas.scale(size.width / stock.width, size.height / stock.height);
+    canvas.translate(stock.margins.left, stock.margins.top);
+    canvas.scale(width / 400);
     canvas.clipRect(Rect.fromLTWH(0, 0, 400, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, 400, h), Paint()..color = Colors.white);
     final ink = Paint()
@@ -403,7 +442,10 @@ class LabelPainter extends CustomPainter {
     for (final field in layout['fields'] as List) {
       final f = field as Map,
           kind = f['kind'],
-          sz = (f['size'] as num).toDouble();
+          sz = math.min(
+            (f['size'] as num).toDouble(),
+            kind == 'qr' ? h : h / 1.25,
+          );
       final storedWidth = f['width'];
       final fixedWidth = storedWidth is num && storedWidth.isFinite
           ? storedWidth.clamp(20, 400).toDouble()
@@ -412,7 +454,7 @@ class LabelPainter extends CustomPainter {
           .clamp(0, 400 - (kind == 'qr' ? sz : fixedWidth ?? 20))
           .toDouble();
       final y = ((f['y'] as num) * h)
-          .clamp(0, h - (kind == 'qr' ? sz : sz * 1.25))
+          .clamp(0, math.max(0.0, h - (kind == 'qr' ? sz : sz * 1.25)))
           .toDouble();
       if (kind == 'qr') {
         final qr = content.qr, n = qr.moduleCount, step = sz / (n + 8);
@@ -475,115 +517,155 @@ class LabelPainter extends CustomPainter {
       layout != old.layout || content != old.content;
 }
 
-Map<String, double>? labelPreviewArea(Map<String, Object>? paper) {
-  final width = paper?['width_mm'], height = paper?['height_mm'];
-  if (width is! num || height is! num || paper?['paper'] == 'sheet') {
-    return null;
-  }
-  if (paper?['margins'] case final List<num> m when m.length == 4) {
-    return {
-      'width': width - m[1].toDouble() - m[3],
-      'height': height - m[0].toDouble() - m[2],
-    };
-  }
-  final inset = math.min(2.0, math.min(width, height) * .04);
-  return {
-    'width': width.toDouble() - 2 * inset,
-    'height': height.toDouble() - 2 * inset,
-  };
-}
+class LabelStock {
+  const LabelStock(
+    this.width,
+    this.height,
+    this.margins, {
+    this.printer,
+    this.media,
+  });
+  final double width, height;
+  final EdgeInsets margins;
+  final String? printer, media;
 
-PdfPageFormat labelPageFormat(PaperSettings paper, {PdfPageFormat? fallback}) {
-  if (paper['sheet_size'] == 'a4') return PdfPageFormat.a4;
-  if (paper['sheet_size'] == 'letter') return PdfPageFormat.letter;
-  if (paper['paper'] == 'label') {
-    return PdfPageFormat(
-      (paper['width_mm'] as num) * PdfPageFormat.mm,
-      (paper['height_mm'] as num) * PdfPageFormat.mm,
+  factory LabelStock.fromLayout(LabelMap? layout) {
+    final paper = layout?['paper'] as Map?;
+    final shape = layout?['height'];
+    final width =
+        (paper?['width'] as num?)?.toDouble() ?? (shape == 600 ? 28.13 : 50.0);
+    final height =
+        (paper?['height'] as num?)?.toDouble() ??
+        (shape == 200 || shape == null ? 28.13 : 50.0);
+    final m = (paper?['margins'] as List?)?.cast<num>();
+    final inset = math.min(1.0, math.min(width, height) * .04);
+    final margins = m == null
+        ? EdgeInsets.all(inset)
+        : EdgeInsets.fromLTRB(
+            m[3].toDouble(),
+            m[0].toDouble(),
+            m[1].toDouble(),
+            m[2].toDouble(),
+          );
+    if (!width.isFinite ||
+        !height.isFinite ||
+        width < 1 ||
+        height < 1 ||
+        width > 5000 ||
+        height > 5000 ||
+        !margins.isNonNegative ||
+        !(width > margins.horizontal && height > margins.vertical)) {
+      throw const FormatException('Invalid label dimensions.');
+    }
+    return LabelStock(
+      width,
+      height,
+      margins,
+      printer: paper?['printer'] as String?,
+      media: paper?['media'] as String?,
     );
   }
-  return fallback ?? PdfPageFormat.letter;
+
+  PdfPageFormat get page => PdfPageFormat(
+    width * PdfPageFormat.mm,
+    height * PdfPageFormat.mm,
+    marginAll: 0,
+  );
+  PaperSettings get settings => {
+    'paper': 'label',
+    'width_mm': width,
+    'height_mm': height,
+    if (printer != null) 'profile_id': printer!,
+    if (printer != null &&
+        ['ipp', 'ipps'].contains(Uri.tryParse(printer!)?.scheme))
+      'printer_id': printer!,
+    if (media != null) 'stock': media!,
+  };
+
+  static LabelStock forBatch(Iterable<LabelMap?> layouts) {
+    LabelStock? chosen;
+    for (final layout in layouts.whereType<LabelMap>()) {
+      final stock = LabelStock.fromLayout(layout);
+      if (chosen != null &&
+          (stock.width != chosen.width ||
+              stock.height != chosen.height ||
+              stock.margins != chosen.margins)) {
+        throw const FormatException(
+          'These templates use different label sizes. Choose matching label sizes in the template maker, or print each size separately.',
+        );
+      }
+      chosen ??= stock;
+    }
+    return chosen ?? LabelStock.fromLayout(null);
+  }
 }
 
-Future<Uint8List> renderLabelPng(LabelMap layout, LabelContent content) async {
-  final h = (layout['height'] as num).toDouble(), rec = ui.PictureRecorder();
-  final scale = math.min(3.0, 2400 / h);
-  LabelPainter(
-    layout,
-    content,
-  ).paint(Canvas(rec), Size(400 * scale, h * scale));
-  final picture = rec.endRecording(),
-      image = await picture.toImage((400 * scale).ceil(), (h * scale).ceil());
+Future<Uint8List> renderLabelPng(
+  LabelMap layout,
+  LabelContent content, {
+  LabelStock? stock,
+}) async {
+  final paper = stock ?? LabelStock.fromLayout(layout);
+  final pxPerMm = math.min(24.0, 2400 / math.max(paper.width, paper.height));
+  final size = Size(
+    (paper.width * pxPerMm).roundToDouble().clamp(1, 2400),
+    (paper.height * pxPerMm).roundToDouble().clamp(1, 2400),
+  );
+  final rec = ui.PictureRecorder();
+  LabelPainter(layout, content, stock: paper).paint(Canvas(rec), size);
+  final picture = rec.endRecording();
+  final image = await picture.toImage(size.width.toInt(), size.height.toInt());
   picture.dispose();
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  return bytes!.buffer.asUint8List();
+  try {
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    return bytes!.buffer.asUint8List();
+  } finally {
+    image.dispose();
+  }
 }
 
 Future<Uint8List> labelDocument(
   List<(LabelMap, LabelContent)> rows,
-  Map<String, Object> paper, {
-  PdfPageFormat? sheet,
-}) async {
+  LabelStock stock,
+) async {
   final document = pw.Document();
-  final isSheet = paper['paper'] == 'sheet';
-  final page = labelPageFormat(paper, fallback: sheet);
-  final inset = isSheet
-      ? math.max(
-          10.0,
-          math.max(
-            math.max(page.marginLeft, page.marginRight),
-            math.max(page.marginTop, page.marginBottom),
-          ),
-        )
-      : math.min(2 * PdfPageFormat.mm, math.min(page.width, page.height) * .04);
-  final margins = paper['margins'] as List<num>?;
-  final padding = margins == null
-      ? pw.EdgeInsets.all(inset)
-      : pw.EdgeInsets.fromLTRB(
-          margins[3] * PdfPageFormat.mm,
-          margins[0] * PdfPageFormat.mm,
-          margins[1] * PdfPageFormat.mm,
-          margins[2] * PdfPageFormat.mm,
-        );
-  final width = page.width - padding.left - padding.right,
-      height = page.height - padding.top - padding.bottom;
-  final columns = isSheet ? math.max(1, (width / 180).floor()) : 1,
-      bands = isSheet ? math.max(1, (height / 100).floor()) : 1;
-  final slots = columns * bands;
-  for (int i = 0; i < rows.length; i += slots) {
-    final cells = <pw.Widget>[];
-    for (final (layout, content) in rows.skip(i).take(slots)) {
-      final fitted = paper['profile_id'] == null
-          ? layout
-          : <String, dynamic>{
-              ...layout,
-              'height': (400 * height / width).clamp(1, 8000),
-            };
-      final data = pw.MemoryImage(await renderLabelPng(fitted, content));
-      cells.add(
-        pw.Image(
-          data,
-          fit: pw.BoxFit.contain,
-          width: width / columns,
-          height: height / bands,
-        ),
-      );
-    }
+  for (final (layout, content) in rows) {
+    final image = pw.MemoryImage(
+      await renderLabelPng(layout, content, stock: stock),
+    );
     document.addPage(
       pw.Page(
-        pageFormat: page,
-        margin: padding,
-        build: (_) => pw.Column(
-          children: [
-            for (int j = 0; j < cells.length; j += columns)
-              pw.Row(children: cells.skip(j).take(columns).toList()),
-          ],
+        pageFormat: stock.page,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Image(
+          image,
+          width: stock.page.width,
+          height: stock.page.height,
+          fit: pw.BoxFit.fill,
         ),
       ),
     );
   }
   return document.save();
+}
+
+class SavedLabelStatus extends StatelessWidget {
+  const SavedLabelStatus(this.stock, {super.key});
+  final LabelStock stock;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.check, size: 18, color: Colors.green),
+        const SizedBox(width: 4),
+        Text(
+          'Saved · ${double.parse(stock.width.toStringAsFixed(2))} × ${double.parse(stock.height.toStringAsFixed(2))} mm',
+        ),
+      ],
+    ),
+  );
 }
 
 /// Keeps the editor outside the capture boundary used by PNG share and bin printing.
@@ -607,26 +689,32 @@ class EditableLabelCard extends StatefulWidget {
 class _EditableLabelCardState extends State<EditableLabelCard> {
   LabelLibrary? library;
   bool failed = false, printing = false;
-  String? jobLayout;
-  PaperSettings? paper;
-  LabelMap? get layout =>
-      library?.record(jobLayout)?['layout'] as LabelMap? ??
-      library?.layout(widget.item, widget.space);
+  String? savedId;
+  LabelMap? get layout => library?.layout(widget.item, widget.space);
 
   Future<void> printCard() async {
     if (printing || library == null) return;
-    final chosen = await chooseLabelPaper(
-      context,
-      layoutHeight: (layout?['height'] as num? ?? 200).toDouble(),
-      previous: paper,
-    );
-    if (!mounted || chosen == null) return;
-    setState(() {
-      printing = true;
-      paper = chosen;
-    });
+    setState(() => printing = true);
     try {
-      final design = layout;
+      final account = Supabase.instance.client.auth.currentUser?.id;
+      final latest = await LabelLibrary.load(account: account);
+      if (!mounted) return;
+      final previous = library?.assigned(widget.item, widget.space);
+      final current = latest.assigned(widget.item, widget.space);
+      setState(() => library = latest);
+      if (previous?['id'] != current?['id'] ||
+          previous?['revision'] != current?['revision']) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'The saved layout changed. Review the updated preview and print again.',
+            ),
+          ),
+        );
+        return;
+      }
+      final design = layout, stock = LabelStock.fromLayout(design);
+      final chosen = stock.settings;
       final name = widget.content.values['name'] ?? 'Label';
       final boundary =
           widget.captureKey.currentContext?.findRenderObject()
@@ -637,7 +725,7 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
       image.dispose();
       if (bytes == null) throw StateError('Label unavailable');
       final png = bytes.buffer.asUint8List();
-      if (Platform.isIOS && chosen['paper'] != 'auto') {
+      if (Platform.isIOS) {
         final result = await const MethodChannel('com.findez.app/item-labels')
             .invokeMethod('print', {
               ...chosen,
@@ -646,25 +734,22 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
               if (design != null)
                 'document': await labelDocument([
                   (design, widget.content),
-                ], chosen),
+                ], stock),
             });
-        if (result != null) await rememberLabelStock(chosen);
+        if (result != null) await rememberLabelStock(chosen, account);
       } else {
         final completed = await Printing.layoutPdf(
           name: name,
-          format: labelPageFormat(chosen),
+          format: stock.page,
+          dynamicLayout: false,
           onLayout: (page) async {
             if (design != null) {
-              return labelDocument(
-                [(design, widget.content)],
-                chosen,
-                sheet: page,
-              );
+              return labelDocument([(design, widget.content)], stock);
             }
             final pdf = pw.Document();
             pdf.addPage(
               pw.Page(
-                pageFormat: labelPageFormat(chosen, fallback: page),
+                pageFormat: stock.page,
                 margin: const pw.EdgeInsets.all(3),
                 build: (_) => pw.Center(
                   child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain),
@@ -674,7 +759,7 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
             return pdf.save();
           },
         );
-        if (completed) await rememberLabelStock(chosen);
+        if (completed) await rememberLabelStock(chosen, account);
       }
     } catch (_) {
       if (mounted) {
@@ -720,7 +805,9 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
           child: layout == null
               ? widget.original
               : AspectRatio(
-                  aspectRatio: 400 / (layout['height'] as num),
+                  aspectRatio:
+                      LabelStock.fromLayout(layout).width /
+                      LabelStock.fromLayout(layout).height,
                   child: CustomPaint(
                     painter: LabelPainter(layout, widget.content),
                   ),
@@ -741,25 +828,24 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
                       'space:${widget.space}',
                     ]),
                 ],
-                active:
-                    jobLayout ??
-                    library?.assigned(widget.item, widget.space)?['id'],
-                previewArea: labelPreviewArea(paper),
+                active: library?.assigned(widget.item, widget.space)?['id'],
               );
               if (next != null && mounted) {
                 setState(() {
                   library = next;
                   if (next.assignmentChanged || next.printTemplateId != null) {
-                    jobLayout = next.printTemplateId;
+                    savedId = next.printTemplateId;
                   }
                   failed = false;
                 });
-                if (next.printTemplateId != null) await printCard();
               }
             },
             child: const Text('Label template maker'),
           ),
         ),
+        if (savedId != null &&
+            savedId == library?.assigned(widget.item, widget.space)?['id'])
+          SavedLabelStatus(LabelStock.fromLayout(layout)),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

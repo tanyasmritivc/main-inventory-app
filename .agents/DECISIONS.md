@@ -1,3 +1,7 @@
+## December 2 · Mobile label print settings
+
+Use the same template paper, margins, orientation and assignment order on the mobile and web print paths. The editor owns paper changes. Saving for printing confirms the assignment and returns to selection. Native print receives a PDF with one label per physical page. A later whole-Space assignment supersedes earlier item assignments, and a subsequent item save can override that Space. Printer media imported into mobile is local to the signed-in account on the device.
+
 ## November 16 - World lives in mobile Settings
 
 The visual World experience is opened from the profile-photo Settings panel,

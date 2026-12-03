@@ -20,6 +20,11 @@ void main() {
       const content = LabelContent('test', {'name': 'WW WW'});
       LabelPainter({
         'height': 200,
+        'paper': {
+          'width': 50,
+          'height': 25,
+          'margins': [0, 0, 0, 0],
+        },
         'fields': [
           {'kind': 'name', 'size': 24, 'width': 54, 'x': 0, 'y': 0},
         ],
@@ -82,21 +87,59 @@ void main() {
         (library.layout('i', 's')!, content),
         (library.layout('other', 's')!, content),
       ];
-      for (final (paper, pages) in [
-        (
-          <String, Object>{
-            'paper': 'label',
-            'width_mm': 50.0,
-            'height_mm': 28.13,
+      expect(
+        () => LabelStock.forBatch([override, defaultPrintLayout]),
+        throwsFormatException,
+      );
+      final ordered = LabelLibrary({
+        ...library.data,
+        'assignmentOrder': {'item:i': 1, 'space:s': 2},
+      });
+      expect(ordered.layout('i', 's'), defaultPrintLayout);
+      final later = LabelLibrary({
+        ...library.data,
+        'assignmentOrder': {'item:i': 3, 'space:s': 2},
+      });
+      expect(later.layout('i', 's'), override);
+      final stock = LabelStock.forBatch([
+        defaultPrintLayout,
+        {
+          'height': 200,
+          'paper': {'width': 50, 'height': 28.13},
+        },
+      ]);
+      expect(stock.width, 50);
+      expect(stock.height, 28.13);
+      final rotated = LabelStock.fromLayout({
+        'height': 600,
+        'paper': {
+          'width': 29,
+          'height': 62,
+          'margins': [1, 2, 3, 4],
+          'printer': 'device',
+          'media': 'roll',
+        },
+      });
+      expect(rotated.margins.horizontal, 6);
+      expect(rotated.margins.top, 1);
+      expect(rotated.settings['stock'], 'roll');
+      expect(
+        () => LabelStock.forBatch([
+          defaultPrintLayout,
+          {
+            ...defaultPrintLayout,
+            'paper': {
+              'width': 50,
+              'height': 28.13,
+              'margins': [0, 0, 0, 0],
+            },
           },
-          2,
-        ),
-        (<String, Object>{'paper': 'sheet'}, 1),
-      ]) {
-        final file = latin1.decode(await labelDocument(rows, paper));
-        expect(file, startsWith('%PDF'));
-        expect(RegExp(r'/Type\s*/Page\b').allMatches(file).length, pages);
-      }
+        ]),
+        throwsFormatException,
+      );
+      final file = latin1.decode(await labelDocument(rows, stock));
+      expect(file, startsWith('%PDF'));
+      expect(RegExp(r'/Type\s*/Page\b').allMatches(file).length, 2);
     },
   );
 }

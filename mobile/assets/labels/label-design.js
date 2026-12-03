@@ -8,8 +8,24 @@ const startLayout = () => ({height:200,fields:[
   {kind:"name",x:.39,y:.06,size:23,text:""},
   {kind:"space",x:.39,y:.84,size:16,text:""}
 ]});
+function templateStock(layout) {
+  if (layout.paper) return layout.paper;
+  if (layout.height === 400) return {width:50,height:50};
+  if (layout.height === 600) return {width:28.13,height:50};
+  return {width:50,height:28.13};
+}
+function validStock(p) {
+  return p && [p.width,p.height].every(n=>Number.isFinite(n) && n>=1 && n<=5000)
+    && (p.margins === undefined || (Array.isArray(p.margins) && p.margins.length===4 &&
+      p.margins.every(n=>Number.isFinite(n) && n>=0) && p.margins[0]+p.margins[2]<p.height && p.margins[1]+p.margins[3]<p.width));
+}
+function templateArea(p) {
+  const inset=Math.min(1,Math.min(p.width,p.height)*.04);
+  const margins=p.margins ?? [inset,inset,inset,inset];
+  return {width:p.width-margins[1]-margins[3],height:p.height-margins[0]-margins[2],margins};
+}
 function validLayout(layout) {
-  return layout && [200,400,600].includes(layout.height) && Array.isArray(layout.fields) && layout.fields.length>0 && layout.fields.length<=32 &&
+  return layout && (!layout.paper || validStock(layout.paper)) && [200,400,600].includes(layout.height) && Array.isArray(layout.fields) && layout.fields.length>0 && layout.fields.length<=32 &&
     layout.fields.every(f=>f && Object.hasOwn(names,f.kind) && [f.x,f.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1) &&
       Number.isFinite(f.size)&&f.size>=8&&f.size<=180 && typeof f.text==="string"&&f.text.length<=200);
 }
@@ -62,6 +78,7 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
   if (!(editing && layout.fields.length===0) && !validLayout(layout)) throw new Error("Invalid label layout");
   const selection=new Set(Array.isArray(selected)?selected:[selected]);
   const ctx=measureContext();
+  const overlays=[];
   const fields=layout.fields.map((f,index)=>{
     const b=fieldBox(f,canvasHeight,values,ctx);
     const art=f.kind==="qr"?'<svg width="'+b.width+'" height="'+b.width+'" viewBox="'+qr.viewBox+'">'+qr.body+'</svg>':
@@ -74,17 +91,19 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
     }).join(""):"";
     const widthHandle=selectedField && selection.size===1 && !f.locked && f.kind!=="qr"
       ? '<g data-corner="width" style="cursor:ew-resize"><circle cx="'+b.width+'" cy="'+b.height/2+'" r="10" fill="transparent"/><rect x="'+(b.width-2.5)+'" y="'+(b.height/2-5)+'" width="5" height="10" rx="2" fill="white" stroke="#E8590C" stroke-width="2" vector-effect="non-scaling-stroke"/></g>' : "";
-    const caption=names[f.kind].toUpperCase()+" · "+Math.round(f.size);
+    const caption=names[f.kind].toUpperCase()+" · "+(f.locked?"LOCKED":Math.round(f.size));
     const tagWidth=caption.length*5.2+10;
     const tag=selectedField ? '<g aria-hidden="true" pointer-events="none" transform="translate('+Math.min(0,400-b.x-tagWidth)+' '+(b.y>=21?-20:4)+')"><rect width="'+tagWidth+'" height="16" rx="4" fill="#E8590C"/><text x="5" y="11.5" fill="#111112" font-size="8.5" font-family="monospace">'+caption+'</text></g>' : "";
-    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+'transform="translate('+b.x+' '+b.y+')" data-field="'+index+'">'+art+outline+handles+widthHandle+tag+'</g>';
+    const transform='transform="translate('+b.x+' '+b.y+')"';
+    if(selectedField)overlays.push('<g '+transform+' data-handles-for="'+index+'">'+handles+widthHandle+tag+'</g>');
+    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+transform+' data-field="'+index+'"'+(editing&&f.locked?' data-locked="true"':'')+'>'+art+outline+'</g>';
   });
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/><svg width="400" height="'+canvasHeight+'" overflow="hidden">'+fields.join("")+'</svg></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/><svg width="400" height="'+canvasHeight+'" overflow="hidden">'+fields.join("")+overlays.join("")+'</svg></svg>';
 }
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
   root.innerHTML=`<style>
-    :host{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;overflow:hidden;font:14px/1.4 var(--font-dm-sans,system-ui),sans-serif;color:var(--ld-text);--mono:var(--font-geist-mono,ui-monospace),monospace}
+    :host{container:label-editor / inline-size;display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;overflow:hidden;font:14px/1.4 var(--font-dm-sans,system-ui),sans-serif;color:var(--ld-text);--mono:var(--font-geist-mono,ui-monospace),monospace}
     *,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
     label{display:grid;gap:7px;min-width:0}
     .caption,summary,.well-title{font:500 11px/14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ld-secondary)}
@@ -97,7 +116,7 @@ function createDesigner(host, initial, perform) {
     :focus-visible{outline:2px solid currentColor;outline-offset:2px}
     .library,.footer,.row,.bar,.group,.samples,.save-actions{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}
     .library{align-items:end;padding:13px 24px;gap:12px;background:var(--ld-panel);border-bottom:1px solid var(--ld-line);flex:none}
-    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 322px;flex:1;min-height:0;overflow:auto}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,32%,440px);flex:1;min-height:0;overflow:auto}
     .board{display:flex;min-width:0;min-height:330px;flex-direction:column;gap:14px;padding:20px 24px}
     .bar{flex-wrap:wrap}.group{gap:0;border:1px solid var(--ld-line);border-radius:12px}.group button{min-height:36px;border:0;border-radius:0}.group button:first-child{border-radius:11px 0 0 11px}.group button:last-child{border-radius:0 11px 11px 0}.group button+button{border-left:1px solid var(--ld-line)}
     #zoom,#sampleCount,.numbers input{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -105,8 +124,8 @@ function createDesigner(host, initial, perform) {
     .well{position:relative;flex:1;min-height:180px;border:1px solid var(--ld-line);border-radius:20px;overflow:hidden;background-color:var(--ld-well);background-image:radial-gradient(var(--ld-line) 1px,transparent 1px);background-size:16px 16px}
     .well-title{position:absolute;top:14px;left:16px;z-index:1;pointer-events:none;color:var(--ld-quiet)}
     .view{height:100%;width:100%;overflow:auto;display:flex;flex-direction:column;padding:25px 14px;container-type:size}
-    .stage{position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(480px * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
-    #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}.stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{width:100%;height:100%}[data-field]{cursor:move}
+    .stage{display:flow-root;position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
+    #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}[data-field]{cursor:move}[data-locked]{cursor:default}#drawing{user-select:none;-webkit-user-select:none}
     #inline{position:absolute;z-index:2;min-height:30px;color:#111;background:white;border:2px solid #e8590c}
     .samples{background:var(--ld-panel);padding:7px 8px;border:1px solid var(--ld-line);border-radius:14px;gap:12px}
     .samples button{flex:none;width:36px;min-height:36px;border:1px solid var(--ld-line);background:var(--ld-input);font-size:20px;border-radius:10px}
@@ -123,7 +142,7 @@ function createDesigner(host, initial, perform) {
     #apply{background:var(--ld-text);color:var(--ld-surface);font-weight:600;border-color:transparent}
     #clear{min-height:26px;padding:0;text-decoration:underline;border:0}p{margin:4px 0 0;font-size:12px;color:var(--ld-quiet)}p:empty{display:none}
     #status:not(:empty){padding:4px 24px 8px}#status button{margin-left:6px}
-    @media(min-width:900px){
+    @container label-editor (width >= 860px){
       label{gap:4px}
       input,select{height:32px}
       button,.grid button,.group button,.samples button{min-height:32px}
@@ -137,21 +156,22 @@ function createDesigner(host, initial, perform) {
       .numbers{margin-top:8px}
       .save-actions button{min-height:36px}
     }
-    @media(max-width:899px){.workspace{display:block}.inspector{border-left:0;border-top:1px solid var(--ld-line);overflow:visible}.well{flex:none;height:clamp(225px,40dvh,420px)}}
-    @media(max-width:660px){.library,.footer,.board{padding:10px 12px}.inspector{padding:0 12px}.library{gap:6px}.library button{padding-inline:8px}.bar{gap:6px}.shape select{width:105px}.group button{padding-inline:8px}.footer{display:grid;gap:6px}.destination{width:100%}.save-actions{flex-wrap:nowrap}.save-actions button{flex:auto;min-height:40px;padding:3px 8px;font-size:12px}.section{padding:14px 0}.samples{gap:6px}}
+    @container label-editor (width < 860px){.workspace{display:block}.inspector{border-left:0;border-top:1px solid var(--ld-line);overflow:visible}.well{flex:none;height:clamp(225px,40dvh,420px)}}
+    @container label-editor (width <= 660px){.library,.footer,.board{padding:10px 12px}.inspector{padding:0 12px}.library{gap:6px}.library button{padding-inline:8px}.bar{gap:6px}.shape select{width:105px}.group button{padding-inline:8px}.footer{display:grid;gap:6px}.destination{width:100%}.save-actions{flex-wrap:nowrap}.save-actions button{flex:auto;min-height:40px;padding:3px 8px;font-size:12px}.section{padding:14px 0}.samples{gap:6px}}
   </style>
   <div class="library"><label class="grow"><span class="caption">Template library</span><select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
   <div class="workspace">
     <section class="board" aria-label="Label preview">
       <div class="bar"><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button></div>
         <div class="group"><button id="out" aria-label="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
-        <label class="shape">Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
+        <button id="canvasUnlock" hidden>Unlock field</button><label class="shape">Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
       <div class="well"><span class="well-title">Preview</span><div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><textarea id="inline" rows="2" maxlength="200" aria-label="Edit text on label" title="Shift+Enter for a new line" hidden></textarea></div></div></div>
+      <p id="inlineHint" hidden>Editing this text uses the same words on every label.</p>
       <p id="overflow" hidden>Text extends past the label. Widen the text box, move it, or reduce the font size.</p>
       <nav class="samples" id="samples" aria-label="Preview item" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sampleCount"></span><span id="sample"></span><button id="next" aria-label="Next item">›</button></nav>
     </section>
     <aside class="inspector" aria-label="Template settings">
-      <div class="section"><label><span class="caption">Template name</span><input id="name" maxlength="80"></label></div>
+      <slot name="stock"></slot><div class="section"><label><span class="caption">Template name</span><input id="name" maxlength="80"></label></div>
       <div class="section"><div class="row"><label class="grow"><span class="caption">Selected field</span><select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
         <div class="grid actions"><button id="duplicate" aria-label="Duplicate field">Duplicate</button><button id="lock"><span id="lockLabel">Lock</span></button><button id="remove">Delete</button></div>
         <div class="grid centers"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
@@ -170,14 +190,13 @@ function createDesigner(host, initial, perform) {
   for(const [key,name] of Object.entries(names)) el("kind").add(option(key,name));
   for(const target of initial.targets) el("target").add(option(target.key,target.label));
   const currentTargets=()=>initial.targets.find(t=>t.key===el("target").value)?.ids??[];
-  const canvasHeight=()=>initial.stock ? 400*initial.stock.height/initial.stock.width : layout.height;
-  if(initial.stock){
-    el("shape").parentElement.hidden=true;
-    el("shape").parentElement.style.display="none";
-    const caption=document.createElement("small");
-    caption.textContent=initial.stock.width.toFixed(1)+" × "+initial.stock.height.toFixed(1)+" mm design area";
-    el("shape").parentElement.after(caption);
-  }
+  let stockValid=true, saved=false;
+  const canvasHeight=()=>{
+    if(!layout.paper)return layout.height;
+    const area=templateArea(layout.paper);
+    return 400*area.height/area.width;
+  };
+  if(initial.onLoadStock)el("shape").parentElement.style.display="none";
   const stage=el("stage"), view=el("view"), drawing=el("drawing"), inline=el("inline");
   const measure=measureContext();
   let selected=new Set([0]), multi=false, zoom=1, guides=[], sampleIndex=0;
@@ -189,6 +208,7 @@ function createDesigner(host, initial, perform) {
   const snapshot=()=>({content:contents(),selection:[...selected],index});
   function restore(s){
     [layout,el("name").value]=JSON.parse(s.content);
+    stockValid=true;initial.onLoadStock?.(templateStock(layout));
     selected=new Set(s.selection);index=s.index;inlineIndex=null;inline.hidden=true;
     changed();
   }
@@ -215,8 +235,10 @@ function createDesigner(host, initial, perform) {
     typing="";controls();
   }
   function paint(){
-    stage.classList.toggle("fitted",!!initial.previewArea);
-    stage.style.setProperty("--label-ratio",String(initial.previewArea?initial.previewArea.width/initial.previewArea.height:400/canvasHeight()));
+    const paper=layout.paper;
+    stage.style.setProperty("--label-ratio",String(paper ? paper.width/paper.height : 400/canvasHeight()));
+    const margins=paper ? templateArea(paper).margins : [0,0,0,0];
+    drawing.style.margin=paper ? margins.map(n=>100*n/paper.width+"%").join(" ") : "";
     stage.style.setProperty("--zoom",String(zoom));
     const svg=renderDesign(layout,preview.values,preview.qr,[...selected],canvasHeight());
     const lines=guides.map(({axis,value})=>axis==="x"
@@ -246,7 +268,12 @@ function createDesigner(host, initial, perform) {
     el("custom").hidden=!single||f?.kind!=="text";el("value").value=f?.text??"";
     el("binding").hidden=!single||f?.kind==="qr";el("source").value=f?.kind??"";
     el("bold").hidden=!single||f?.kind==="qr";el("bold").setAttribute("aria-pressed",String(!!f?.bold));
-    el("edit").hidden=el("custom").hidden;
+    el("edit").hidden=!single||f?.kind==="qr";
+    el("edit").textContent=f?.kind==="text"?"Edit text":"Edit as custom text";
+    const unlock=el("canvasUnlock");
+    unlock.hidden=!selected.size||movable;
+    unlock.disabled=busy;
+    unlock.textContent=single && f?.locked ? "Unlock "+names[f.kind] : "Unlock selected fields";
     el("remove").disabled=el("centerX").disabled=el("centerY").disabled=busy||!movable;
     el("lock").disabled=busy||!selected.size;el("lockLabel").textContent=selected.size&&!movable?"Unlock":"Lock";
     el("duplicate").disabled=busy||!selected.size||layout.fields.length+selected.size>32;
@@ -255,8 +282,9 @@ function createDesigner(host, initial, perform) {
     el("undo").disabled=busy||!undoStack.length;el("redo").disabled=busy||!redoStack.length;
     const ids=currentTargets(),hasTarget=ids.length>0;
     el("destination").style.display=hasTarget?"grid":"none";el("save").hidden=!hasTarget&&!initial.onUseForPrinting;
-    el("applyLabel").textContent=(hasTarget||initial.onUseForPrinting)?(dirty||!id?"Save and use for printing":"Use for printing"):"Save to library";
-    const invalid=!layout.fields.length||!el("name").value.trim();
+    el("applyLabel").textContent=(hasTarget||initial.onUseForPrinting)?"Save for printing":"Save to library";
+    el("save").textContent=saved && !dirty ? "✓ Saved" : "Save to library only";
+    const invalid=!stockValid||!layout.fields.length||!el("name").value.trim();
     el("save").disabled=busy||invalid||(!dirty&&!!id);
     el("apply").disabled=busy||invalid||(!hasTarget&&!initial.onUseForPrinting&&!dirty&&!!id);
     el("clear").hidden=!ids.some(k=>library.assignments[k]);el("clear").disabled=busy;
@@ -269,12 +297,22 @@ function createDesigner(host, initial, perform) {
   }
   function load(record){
     id=record?.id??"";revision=record?.revision??0;layout=record?JSON.parse(JSON.stringify(record.layout)):startLayout();
-    index=0;selected=new Set([0]);dirty=false;typing="";undoStack.length=redoStack.length=0;
-    inline.hidden=true;inlineIndex=null;el("name").value=record?.name??"My label";baseline=contents();
+    stockValid=true;saved=false;
+    if(initial.onLoadStock){
+      layout.paper=templateStock(layout);
+      if(!record){
+        layout.fields[0]={...layout.fields[0],size:172,x:0,y:.1};
+        layout.fields[1]={...layout.fields[1],x:.45,size:24,bold:true};
+        layout.fields[2]={...layout.fields[2],x:.45,size:20,bold:true};
+      }
+      initial.onLoadStock(layout.paper);
+    }
+    index=0;selected=new Set([0]);dirty=!!(initial.onLoadStock && record && !record.layout.paper);typing="";undoStack.length=redoStack.length=0;
+    inline.hidden=true;inlineIndex=null;el("name").value=record?.name??"My label";baseline=dirty?"":contents();
     el("library").replaceChildren(option("","New template"),...library.templates.map(t=>option(t.id,t.name)));
     el("library").value=id;el("status").textContent="";controls();
   }
-  function changed(){dirty=baseline!==contents();el("status").textContent="";controls();}
+  function changed(){saved=false;dirty=baseline!==contents();el("status").textContent="";controls();}
   function discard(next){
     if(!dirty){next();return;}
     const notice=el("status");notice.replaceChildren("Discard unsaved changes? ");
@@ -306,7 +344,11 @@ function createDesigner(host, initial, perform) {
   function beginText(){
     if(el("edit").disabled||el("edit").hidden)return;
     const b=boxes()[index];
-    inlineIndex=index;inline.value=layout.fields[index].text;inline.hidden=false;
+    const field=layout.fields[index];
+    inlineIndex=index;
+    inline.value=field.kind==="text"?field.text:String(preview.values[field.kind]??"").slice(0,200);
+    el("inlineHint").hidden=field.kind==="text";
+    inline.hidden=false;
     const svg=drawing.firstElementChild,matrix=svg.getScreenCTM(), rect=stage.getBoundingClientRect();
     const left=clamp(matrix.a*b.x+matrix.e-rect.left,0,Math.max(0,rect.width-90));
     inline.style.left=left+"px";inline.style.top=clamp(matrix.d*b.y+matrix.f-rect.top,0,Math.max(0,rect.height-32))+"px";
@@ -316,8 +358,10 @@ function createDesigner(host, initial, perform) {
   }
   function finishText(commit){
     if(inlineIndex===null)return;
-    const i=inlineIndex;inlineIndex=null;inline.hidden=true;
-    if(commit)edit(()=>{layout.fields[i].text=inline.value;});
+    const field=layout.fields[inlineIndex];
+    inlineIndex=null;inline.hidden=true;el("inlineHint").hidden=true;
+    const original=field.kind==="text"?field.text:String(preview.values[field.kind]??"").slice(0,200);
+    if(commit && inline.value!==original)edit(()=>{field.kind="text";field.text=inline.value;});
   }
   inline.onblur=()=>finishText(true);
   inline.onkeydown=e=>{
@@ -325,6 +369,7 @@ function createDesigner(host, initial, perform) {
   };
   el("edit").onclick=beginText;
   el("multi").onclick=()=>{multi=!multi;controls();};
+  el("canvasUnlock").onclick=()=>el("lock").click();
   el("lock").onclick=()=>edit(()=>{const lock=[...selected].every(i=>!layout.fields[i].locked);for(const i of selected)layout.fields[i].locked=lock;});
   function duplicate(){
     if(el("duplicate").disabled)return;
@@ -369,7 +414,10 @@ function createDesigner(host, initial, perform) {
       const tolerance=4/(drawing.firstElementChild.getScreenCTM()?.a||1);
       dx=snapAxis(b.left,b.right,dx,xs,tolerance,"x");dy=snapAxis(b.top,b.bottom,dy,ys,tolerance,"y");
     }
-    dx=clamp(dx,-b.left,400-b.right);dy=clamp(dy,-b.top,h-b.bottom);
+    const i=index, field=layout.fields[i];
+    // Auto-width text reflows into the remaining space as it moves right.
+    const right=selected.size===1 && field.kind!=="qr" && field.width==null ? all[i].x+20 : b.right;
+    dx=clamp(dx,-b.left,400-right);dy=clamp(dy,-b.top,h-b.bottom);
     for(const i of selected){layout.fields[i].x=(all[i].x+dx)/400;layout.fields[i].y=(all[i].y+dy)/h;}
   }
   for(const axis of ["X","Y"])el("center"+axis).onclick=()=>edit(()=>{
@@ -406,11 +454,11 @@ function createDesigner(host, initial, perform) {
       if(drag?.before)restore(drag.before);
       drag=null;guides=[];pinch={distance:Math.max(1,distance()),zoom};lastTap=null;return;
     }
-    const group=e.target.closest("[data-field]");
+    const group=e.target.closest("[data-field],[data-handles-for]");
     if(!group){
       setSelection([]);drag={id:e.pointerId,pan:true,x:e.clientX,y:e.clientY,left:view.scrollLeft,top:view.scrollTop};lastTap=null;return;
     }
-    const i=Number(group.dataset.field),corner=e.target.closest("[data-corner]")?.dataset.corner;
+    const i=Number(group.dataset.field??group.dataset.handlesFor),corner=e.target.closest("[data-corner]")?.dataset.corner;
     const pendingToggle=(multi||e.shiftKey)&&!corner&&selected.has(i);
     if((multi||e.shiftKey)&&!corner&&!pendingToggle){
       const ids=new Set(selected);if(ids.has(i))ids.delete(i);else ids.add(i);setSelection([...ids],i);
@@ -437,6 +485,7 @@ function createDesigner(host, initial, perform) {
       const ratio=1+((west?-dx:dx)*b.width+(north?-dy:dy)*b.height)/(b.width*b.width+b.height*b.height);
       f.size=clamp(drag.size*ratio,Number(el("size").min),Number(el("size").max));
       const scale=f.size/drag.size;
+      if(f.kind!=="qr")f.width=clamp(b.width*scale,20,west?b.x+b.width:400-b.x);
       f.x=(west?b.x+b.width*(1-scale):b.x)/400;f.y=(north?b.y+b.height*(1-scale):b.y)/canvasHeight();constrain(f);
     }else move(drag.all,dx,dy,!e.altKey);
     dirty=baseline!==contents();paint();
@@ -456,6 +505,8 @@ function createDesigner(host, initial, perform) {
       else lastTap={i:d.i,time:Date.now()};
     }else lastTap=null;
   }
+  // The native double-click selection must not replace the inline text selection.
+  stage.ondblclick=e=>{if(e.target!==inline)e.preventDefault();};
   stage.onpointerup=e=>end(e);stage.onpointercancel=e=>end(e,true);
   stage.onlostpointercapture=e=>{if(pointers.has(e.pointerId))end(e,true);};
   const sampleCount=initial.sampleCount??1;
@@ -477,27 +528,32 @@ function createDesigner(host, initial, perform) {
   el("prev").onclick=()=>changeSample(-1);el("next").onclick=()=>changeSample(1);
   sampleControls();
   async function action(type){
-    if(busy)return;busy=true;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;
+    if(busy)return;busy=true;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;host.querySelector("[slot=stock]")?.setAttribute("inert","");
     const targets=currentTargets();
-    let saved=false;
+    let wrote=false;
     try{
       if(type!=="clear" && (dirty||!id)){
         const recordId=id||crypto.randomUUID?.()||"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16));
         library=await perform({action:"save",id:recordId,name:el("name").value.trim(),layout,revision});
         load(library.templates.find(t=>t.id===recordId));
-        saved=true;
+        saved=true;wrote=true;
       }
       if(type!=="save" && targets.length){
         library=await perform({action:"apply",id:type==="clear"?null:id,targets});
         const scope=el("target").selectedOptions[0].textContent;
         el("status").textContent=type==="clear"?"Assignment cleared.":"Ready to print · "+el("name").value+" · "+scope;
       }else el("status").textContent="Saved to your template library.";
-      if(type==="apply" && id && !disposed)initial.onUseForPrinting?.(id);
-    }catch(e){el("status").textContent=saved?"Template saved. Applying it failed. Select Use for printing to retry.":e.message||"Could not sync changes. Try again.";}
-    finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;sampleControls();controls();}
+      if(type==="apply" && id && !disposed)initial.onUseForPrinting?.(id,layout);
+    }catch(e){el("status").textContent=wrote?"Template saved. Applying it failed. Select Save for printing to retry.":e.message||"Could not sync changes. Try again.";}
+    finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;host.querySelector("[slot=stock]")?.removeAttribute("inert");sampleControls();controls();}
   }
   for(const type of ["save","apply","clear"])el(type).onclick=()=>action(type);
   load(library.templates.find(t=>t.id===(initial.active??library.assignments[currentTargets()[0]])));
-  return {dirty:()=>dirty,busy:()=>busy,dispose:()=>{disposed=true;sampleRequest++;stage.onpointermove=null;inline.onblur=null;}};
+  return {setStock(paper){
+    if(busy)return;
+    stockValid=validStock(paper);
+    if(!stockValid){saved=false;controls();return;}
+    edit(()=>{layout.paper=paper;layout.height=paper.width===paper.height?400:paper.width>paper.height?200:600;},"paper");
+  },dirty:()=>dirty,busy:()=>busy,dispose:()=>{disposed=true;sampleRequest++;stage.onpointermove=null;inline.onblur=null;}};
 }
-export {createDesigner, renderDesign, validLayout};
+export {createDesigner, renderDesign, validLayout, templateStock, templateArea};
