@@ -98,7 +98,7 @@ export async function saveLabel(label: PrintableLabel,paper?:LabelPaper|null) {
   const a = document.createElement("a"); a.href = canvas.toDataURL("image/png");
   a.download = `${label.title.replace(/[^a-z0-9]+/gi, "-").slice(0, 80) || "findez"}-label.png`; a.click();
 }
-export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = "auto") {
+export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = "auto", account?: string | null) {
   if (!labels.length) return;
   const sized = typeof paper === "object" ? paper : null;
   if (sized && ![sized.width, sized.height].every(n => Number.isFinite(n) && n >= (sized.printer?1:10) && n <= (sized.printer?5000:1000))) {
@@ -153,9 +153,9 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   window.addEventListener("afterprint", cleanup, { once: true });
   try {
     window.print();
-    if(sized?.printer && sized.media){
-      const record=printersOnDevice().find(r=>r.printer.id===sized.printer);
-      if(record)rememberPrinter({...record,last:sized.media});
+    if(account && sized?.printer && sized.media){
+      const record=printersOnDevice(account).find(r=>r.printer.id===sized.printer);
+      if(record)rememberPrinter(account,{...record,last:sized.media});
     }
   } catch (error) {
     cleanup();

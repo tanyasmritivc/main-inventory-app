@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { LabelPaper } from "@/lib/item-label";
+import styles from "./label-print-settings.module.css";
 import { PrinterPicker, type PrinterMode } from "./printer-picker";
 
 type Size = { id: string; name: string; width: number; height: number };
@@ -12,8 +13,8 @@ const commonSizes: Size[] = [
   { id: "shipping", name: "4 × 6 in", width: 101.6, height: 152.4 },
 ];
 
-// Brother QL-820NWB die-cut stock. Present the dimensions in the design's orientation.
-const brotherStock = [
+// Common die-cut stock in the current design orientation.
+const dieCutStock = [
   { id: "dk1209", name: "Small address", short: 29, long: 62 },
   { id: "dk1201", name: "Standard address", short: 29, long: 90 },
   { id: "dk1202", name: "Shipping", short: 62, long: 100 },
@@ -23,24 +24,24 @@ const auto = { id: "auto", name: "Use printer paper size" };
 const sheet = { id: "sheet", name: "Full sheet · printer default" };
 const custom = { id: "custom", name: "Custom label size" };
 
-export function LabelPrintSettings({ onChange, layoutHeight = 200 }: {
-  layoutHeight?: number; onChange: (paper: LabelPaper | null) => void;
+export function LabelPrintSettings({ account, onChange, layoutHeight = 200 }: {
+  account: string; layoutHeight?: number; onChange: (paper: LabelPaper | null) => void;
 }) {
-  const [mode, setMode] = useState<PrinterMode | null>(null);
+  const [mode, setMode] = useState<PrinterMode | null>("system");
   const [choice, choose] = useState("");
   const [unit, setUnit] = useState("mm");
   const [width, setWidth] = useState("50");
   const [height, setHeight] = useState("28.13");
   const ratio = 400 / layoutHeight;
-  const usesRoll = mode === "roll" || mode === "brother-ql820";
-  const sizes = mode === "brother-ql820" ? brotherStock.map(stock => {
+  const usesRoll = mode === "roll";
+  const sizes = [...commonSizes, ...dieCutStock.map(stock => {
     const width = ratio >= 1 ? stock.long : stock.short;
     const height = ratio >= 1 ? stock.short : stock.long;
     return { id: stock.id, width, height, name: `${width} × ${height} mm · ${stock.name}` };
-  }) : commonSizes;
+  })];
   const distance = (size: Size) => Math.abs(Math.log(size.width / size.height / ratio));
   const ranked = [...sizes].sort((a, b) => distance(a) - distance(b));
-  const options = usesRoll ? mode === "brother-ql820" ? ranked : [...ranked, custom]
+  const options = usesRoll ? [...ranked, custom]
     : mode === "sheet" ? [sheet, {id:"a4", name:"A4 · 210 × 297 mm"}, {id:"letter", name:"US Letter · 8½ × 11 in"}]
     : [auto, sheet, ...commonSizes, custom];
   const id = choice || (usesRoll ? ranked[0].id : options[0].id);
@@ -59,8 +60,9 @@ export function LabelPrintSettings({ onChange, layoutHeight = 200 }: {
     const convert = (value: string) => value ? String(Number((Number(value) * (next === "in" ? 1 / 25.4 : 25.4)).toFixed(6))) : "";
     setWidth(convert(width)); setHeight(convert(height)); setUnit(next);
   }
-  return <fieldset className="label-print-settings" aria-label="Print settings">
-    <PrinterPicker ratio={ratio} onMode={next => { choose(""); setMode(next); }}
+  return <details className={styles.options}><summary>Print settings</summary>
+    <fieldset className="label-print-settings" aria-label="Print settings">
+    <PrinterPicker account={account} ratio={ratio} onMode={next => { choose(""); setMode(next); }}
       onChange={p => { setMode(null); onChange(p ?? null); }} />
     {mode && <>
       <label>Paper or label size<select className="product-input" value={id} onChange={e => choose(e.target.value)}>
@@ -75,5 +77,5 @@ export function LabelPrintSettings({ onChange, layoutHeight = 200 }: {
       <small>{id === "custom" && (unit === "mm" ? "Each side must be 10–1000 mm. " : "Each side must be 0.394–39.37 in. ")}
         {usesRoll ? "Match the dimensions on your roll, then confirm that size in the print dialog." : "Confirm your printer and paper in the print dialog."}</small>
     </>}
-  </fieldset>;
+  </fieldset></details>;
 }

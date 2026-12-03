@@ -25,13 +25,13 @@ test("connected media drives the same SVG in preview and print, with unequal har
   const label:PrintableLabel={data:"https://findez.ai",title:"Bolt",subtitle:"Pit",details:[],layout:{height:200,fields:[{kind:"name",x:.25,y:.5,size:30,text:""}]}};
   const svg=await labelImage(label,paper);
   expect(svg).toContain('viewBox="0 0 400 '+400*85/31+'"');
-  rememberPrinter({printer});rememberPrinter({printer:{...printer,id:"sheet"},last:"letter"});
+  rememberPrinter("user",{printer});rememberPrinter("user",{printer:{...printer,id:"sheet"},last:"letter"});
   const print=jest.spyOn(window,"print").mockImplementation(()=>{
     const job=document.querySelector(".findez-print-job")!;
     expect(job.querySelector("style")?.textContent).toContain("size: 38mm 90mm; margin: 1mm 2mm 3mm 4mm");
     expect(job.querySelector("article")?.innerHTML).toBe(new DOMParser().parseFromString(svg,"text/html").body.innerHTML);
     window.dispatchEvent(new Event("afterprint"));
   });
-  try {await printLabels([label],paper);expect(printersOnDevice().map(p=>p.last)).toEqual(["roll","letter"]);}
+  try {await printLabels([label],paper,"user");expect(printersOnDevice("user").map(p=>p.last)).toEqual(["roll","letter"]);}
   finally {print.mockRestore();}
 });

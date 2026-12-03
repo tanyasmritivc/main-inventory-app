@@ -1,0 +1,15 @@
+.options {
+  max-width: 32rem;
+  margin-block: 0.5rem;
+}
+.options summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted-foreground);
+}
+.options fieldset {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+}

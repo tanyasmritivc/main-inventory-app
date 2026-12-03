@@ -492,7 +492,7 @@ function createDesigner(host, initial, perform) {
         const scope=el("target").selectedOptions[0].textContent;
         el("status").textContent=type==="clear"?"Assignment cleared.":"Ready to print · "+el("name").value+" · "+scope;
       }else el("status").textContent="Saved to your template library.";
-      if(type==="apply" && id && !disposed)initial.onUseForPrinting?.(id);
+      if(type==="apply" && id && !disposed)initial.onUseForPrinting?.(id,layout);
     }catch(e){el("status").textContent=saved?"Template saved. Applying it failed. Select Use for printing to retry.":e.message||"Could not sync changes. Try again.";}
     finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;sampleControls();controls();}
   }

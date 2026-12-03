@@ -1,6 +1,6 @@
 "use client";
 
-import { LabelPrintDialog } from "./label-print-dialog";
+import { LabelPrintSettings } from "./label-print-settings";
 import type { LabelPaper } from "@/lib/item-label";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Printer, Search, X } from "lucide-react";
@@ -16,27 +16,13 @@ import {assigned,labelValues,readLibrary} from "@/lib/label-library";
 import styles from "./organization-labels.module.css";
 
 type Group = { inventory_id: string; spaces?: { id: string; name: string }[] };
-type PrinterPreference = { printer: { name: string } | null };
 
-export function OrganizationLabels({ world, account, groups, initialSpace }: {
+export function OrganizationLabels({ account, groups, initialSpace }: {
   world: string; account: string; groups: Group[]; initialSpace?: string;
 }) {
   const spaces = groups.flatMap(g => (g.spaces || []).map(s => ({ ...s, inventory: g.inventory_id })));
   const [spaceId, setSpace] = useState(initialSpace ?? "");
   const space = spaces.find(s => s.id === spaceId);
-  const prefPath = "/organizations/" + encodeURIComponent(world) + "/label-printer";
-  const [preferred, setPreferred] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    function load() {
-      accountRequest<PrinterPreference>(account, prefPath, { signal: controller.signal })
-        .then(r => { if (!controller.signal.aborted) { setPreferred(r.printer?.name ?? ""); } })
-        .catch(() => { if (!controller.signal.aborted) setPreferred(""); });
-    }
-    load();
-    window.addEventListener("focus", load);
-    return () => {controller.abort(); window.removeEventListener("focus", load);};
-  }, [account, prefPath]);
   const spaceControl = <label className={styles.space}>Space<select className="product-input" value={spaceId} onChange={e => setSpace(e.target.value)}>
       <option value="">Choose a Space</option>
       {spaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -44,7 +30,7 @@ export function OrganizationLabels({ world, account, groups, initialSpace }: {
   return <section className={`product-page label-studio-page ${styles.page}`}>
     <PageHeader className="product-page-header"><h1>Print labels</h1></PageHeader>
     <p className={styles.intro}>Select your items or design a label template.</p>
-    {space ? <SpaceLabels key={space.id} account={account} space={space} preferred={preferred} spaceControl={spaceControl} /> : spaceControl}
+    {space ? <SpaceLabels key={JSON.stringify([account,space.inventory,space.id])} account={account} space={space} spaceControl={spaceControl} /> : spaceControl}
   </section>;
 }
 
@@ -56,9 +42,8 @@ function printable(row: InventoryItem, space: {name:string; inventory:string}, l
     };
   }
 
-function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl: ReactNode; account: string; space: {id: string; name: string; inventory: string}; preferred: string }) {
-  const [choosingPrinter,setChoosingPrinter] = useState(false);
-  const [paper, setPaper] = useState<LabelPaper | null>(null);
+function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode; account: string; space: {id: string; name: string; inventory: string} }) {
+  const [paper, setPaper] = useState<LabelPaper | null>("auto");
   const active = useRef(false);
   useEffect(() => {active.current=true; return () => {active.current=false;};}, []);
   const [items, setItems] = useState<InventoryItem[]>();
@@ -118,7 +103,8 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     return () => { live = false; };
   }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory,paper]);
 
-  async function print() {
+  async function print(templateId = jobLayout) {
+    if (!paper || !selection.size) return;
     setPrinting(true); setError("");
     try {
       const fresh = await accountRequest<{items:InventoryItem[]}>(account,path,{method:"POST",body:{query:""}});
@@ -127,22 +113,25 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
       if (rows.length !== selection.size) { setItems(fresh.items.filter(i => i.space_id === space.id)); select(new Set(rows.map(i => i.item_id))); setError("This Space changed. Review your selection before printing."); return; }
       const library=await readLibrary(account);
       if(!active.current)return;
-      const override=library.templates.find(t=>t.id===jobLayout);
-      if(jobLayout&&!override){setError("This template is unavailable. Choose a layout and print again.");setLibrary(library);setJobLayout("");return;}
+      const override=library.templates.find(t=>t.id===templateId);
+      if(templateId&&!override){setError("This template is unavailable. Choose a layout and print again.");setLibrary(library);setJobLayout("");return;}
       await printLabels(rows.map(row=>{
         const template=override??assigned(library,row.item_id,space.id);
         return printable(row,space,template?.layout);
-      }),paper!);
+      }),paper,account);
     } catch { setError("Could not print these labels. Check access and try again."); }
     finally { setPrinting(false); }
   }
   return <>
     {spaceControl}
-    <LabelPrintDialog open={choosingPrinter} onClose={()=>setChoosingPrinter(false)} count={selection.size} onChooseItems={()=>search.current?.focus()}
-      layoutHeight={sampleTemplate?.layout.height} paper={paper} onChange={setPaper} onPrint={()=>void print()}/>
     <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
       <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={assignedNames}/>
-      <LabelDesigner onUseForPrinting={id=>{setJobLayout(id);setChoosingPrinter(true);}} samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({
+      <LabelDesigner onUseForPrinting={id => {
+        setJobLayout(id);
+        if (!selection.size) requestAnimationFrame(() => search.current?.focus());
+        else if (paper) void print(id);
+        else setError("Choose a valid paper size in Print settings.");
+      }} samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({
           values:labelValues(i,space.name),data:printable(i,space).data
         }))} paper={paper} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
         onSync={(next,applied)=>{setLibrary(next);setTemplateError(false);if(applied)setJobLayout("");}}
@@ -153,6 +142,7 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
         values={sample?labelValues(sample,space.name):{name:"Item name",space:space.name}}
         data={"https://findez.ai/inventory?"+new URLSearchParams({inventory:space.inventory,...(sample?{item:sample.item_id}:{space:space.name})})}/>
     </div>
+    <LabelPrintSettings account={account} layoutHeight={sampleTemplate?.layout.height} onChange={setPaper}/>
     {!!selection.size && library && <details open={showPreview} onToggle={e => setShowPreview(e.currentTarget.open)}>
       <summary>Preview label{selection.size > 1 && sample ? " · " + itemDisplayName(sample) : ""}</summary>
       {showPreview && (art ? <img src={art} alt={"Print artwork for " + sample?.name} style={{display:"block",width:"auto",maxWidth:"100%",height:"auto",maxHeight:200,marginTop:8}}/> :
@@ -162,7 +152,6 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
     {error && <p role="alert">{error} <button onClick={() => reload(v => v+1)}>Reload</button></p>}
     {!items && !error && <p role="status">Loading items…</p>}
     {items && (items.length === 0 ? <p>This Space has no items to label.</p> : <>
-      {preferred && <p className={styles.printer}>Team printer · {preferred}</p>}
       <div className={`space-label-print-bar ${styles.toolbar}`} role="group" aria-label="Label selection and printing">
         <div className={styles.search}>
           <Search size={16} aria-hidden="true" />
@@ -176,7 +165,7 @@ function SpaceLabels({ account, space, preferred, spaceControl }: { spaceControl
         <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
           {selection.size === items.length ? "Clear selection" : "Select entire Space"}
         </button>
-        <button className="product-button primary" disabled={!library || !selection.size || printing} onClick={() => setChoosingPrinter(true)}>
+        <button className="product-button primary" disabled={!library || !selection.size || !paper || printing} onClick={() => void print()}>
           <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
         </button>
       </div>

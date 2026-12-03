@@ -1,3 +1,7 @@
+## December 2 · Direct web label printing
+
+Print and Use for printing open the device print dialog for selected labels. With no items selected, applying a design returns to item selection. Optional inline Print settings supports rolls, sheets, custom dimensions and connected printer media. The active production build is `yPaJk_I6SRMQ8B6hz3n0L`. All 795 frontend tests passed and the public print bundle was verified.
+
 ## December 2 · Responsive web label editor
 
 The label template maker sizes its dialog and preview to the available viewport. The inspector moves below the preview when the editor is narrow. Verified nine desktop and mobile viewport sizes in Chromium and all 794 frontend tests. Confirmed the updated assets on findez.ai after deploying build `Fwy5-D7tfeGkYf2jTwG0o`.

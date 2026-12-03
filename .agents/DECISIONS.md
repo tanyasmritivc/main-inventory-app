@@ -1,3 +1,7 @@
+## December 2 · Printer choices on the web
+
+Let the system print dialog present installed printers. Only show named FindEZ printer profiles that the current account connected in this browser. Older unscoped profiles have no owner information and can be reconnected through Print settings. Keep manual stock sizes available independently of any printer model.
+
 ## November 17 — preserve inventory facts before optional model context
 
 Imported descriptions must not disappear at the provider depth boundary. Send

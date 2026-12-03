@@ -12,11 +12,11 @@ function browser() {
   if (/Safari\//.test(ua)) return "safari";
   return "other";
 }
-export type PrinterMode = "brother-ql820" | "roll" | "sheet" | "system";
-export function PrinterPicker({onChange, onMode, ratio}:{onMode:(mode:PrinterMode)=>void; ratio:number; onChange:(paper:LabelPaper|null|undefined)=>void}) {
+export type PrinterMode = "roll" | "sheet" | "system";
+export function PrinterPicker({account, onChange, onMode, ratio}:{account:string; onMode:(mode:PrinterMode)=>void; ratio:number; onChange:(paper:LabelPaper|null|undefined)=>void}) {
   const [printers,setPrinters]=useState<SavedPrinter[]>([]);
   const [selected,setSelected]=useState("");
-  const [mode,setMode]=useState("");
+  const [mode,setMode]=useState("system");
   const [media,setMedia]=useState("");
   const [snapshot,setSnapshot]=useState({id:"",at:0});
   const fresh=snapshot.id;
@@ -27,7 +27,7 @@ export function PrinterPicker({onChange, onMode, ratio}:{onMode:(mode:PrinterMod
   const [link,setLink]=useState("");
   const [platform,setPlatform]=useState("");
   const accept=useRef<(p:Printer)=>void>(()=>{});
-  useEffect(()=>{setPrinters(printersOnDevice()); setPlatform(navigator.userAgent);},[]);
+  useEffect(()=>{setPrinters(printersOnDevice(account)); setPlatform(navigator.userAgent);},[account]);
   const record=printers.find(r=>r.printer.id===selected);
   const suggestion=record && suggestMedia(record, fresh===selected, ratio);
   const automatic=suggestion?.reason==="Supported size" ? undefined : suggestion?.size;
@@ -56,9 +56,9 @@ export function PrinterPicker({onChange, onMode, ratio}:{onMode:(mode:PrinterMod
     if (!id) onChange(undefined);
   }
   function connect(p:Printer) {
-    const last=printersOnDevice().find(r=>r.printer.id===p.id)?.last;
+    const last=printersOnDevice(account).find(r=>r.printer.id===p.id)?.last;
     const record={printer:p,last};
-    setPrinters(rememberPrinter(record));setSnapshot({id:p.id,at:Date.now()});select(p.id);
+    setPrinters(rememberPrinter(account,record));setSnapshot({id:p.id,at:Date.now()});select(p.id);
     setOpen(false);setPaste(false);setStatus("");
   }
   useEffect(()=>{accept.current=connect;});
@@ -91,7 +91,7 @@ export function PrinterPicker({onChange, onMode, ratio}:{onMode:(mode:PrinterMod
       const value=e.target.value;
       setOpen(value==="connect");setStatus("");setPaste(false);
       if(value.startsWith("device:")){
-        setPrinters(printersOnDevice());select(value.slice(7));return;
+        setPrinters(printersOnDevice(account));select(value.slice(7));return;
       }
       setSelected("");setChangingSize(false);setMedia("");setMode(value);
       if(value==="connect") onChange(null);
@@ -99,10 +99,9 @@ export function PrinterPicker({onChange, onMode, ratio}:{onMode:(mode:PrinterMod
     }}>
       <option value="" disabled>Choose a printer</option>
       {printers.map(({printer})=><option key={printer.id} value={"device:"+printer.id}>{printer.name}</option>)}
-      <option value="brother-ql820">Brother QL-820NWB</option>
-      <option value="roll">Other label printer</option>
+      <option value="roll">Label roll</option>
       <option value="sheet">Sheet printer</option>
-      <option value="system">System print dialog</option>
+      <option value="system">Choose in print dialog</option>
       <option value="connect">Connect an installed printer…</option>
     </select></label>
     {selected && <button className="text-action" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>Refresh printer sizes</button>}

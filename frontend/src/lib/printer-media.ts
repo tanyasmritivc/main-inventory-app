@@ -62,18 +62,18 @@ export function suggestMedia({ printer, last }: SavedPrinter, fresh: boolean, ra
   if (preferred) return { size: preferred, reason: "Printer default" };
   return { size: closestShape(printer.sizes, ratio), reason: "Supported size" };
 }
-const key = "findez.print.profiles.v1";
-export function printersOnDevice(): SavedPrinter[] {
+const profileKey = (account: string) => "findez.print.profiles.v2." + account;
+export function printersOnDevice(account: string): SavedPrinter[] {
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+    const list: unknown = JSON.parse(localStorage.getItem(profileKey(account)) || "[]");
     return Array.isArray(list) ? list.slice(0,12).flatMap(entry => {
       try {return [{printer:readPrinter(entry.printer), last:typeof entry.last === "string" ? entry.last : undefined}];}
       catch {return [];}
     }) : [];
   } catch {return [];}
 }
-export function rememberPrinter(record: SavedPrinter) {
-  const all = [record,...printersOnDevice().filter(p => p.printer.id !== record.printer.id)].slice(0,12);
-  try {localStorage.setItem(key,JSON.stringify(all));} catch { /* Current print setup still works in private browsing. */ }
+export function rememberPrinter(account: string, record: SavedPrinter) {
+  const all = [record,...printersOnDevice(account).filter(p => p.printer.id !== record.printer.id)].slice(0,12);
+  try {localStorage.setItem(profileKey(account),JSON.stringify(all));} catch { /* Current print setup still works in private browsing. */ }
   return all;
 }

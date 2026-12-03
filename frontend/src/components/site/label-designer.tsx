@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {Tag,X,Plus,Copy,LockKeyhole,Trash2,Undo2,Redo2,Printer,AlignCenterHorizontal,AlignCenterVertical} from "lucide-react";
 import styles from "./label-designer.module.css";
 import QRCode from "qrcode";
-import {createDesigner,type Library,type Target,type Values} from "@/lib/label-design";
+import {createDesigner,type Library,type Layout,type Target,type Values} from "@/lib/label-design";
 import {readLibrary} from "@/lib/label-library";
 
 import {printableArea,type LabelPaper} from "@/lib/item-label";
@@ -15,7 +15,7 @@ async function previewItem(item:PreviewItem){
 }
 
 export function LabelDesigner({samples,paper,account,targets,values,data,active,onSync,onUseForPrinting}:{
-  onUseForPrinting?:(id:string)=>void; samples?:()=>PreviewItem[];paper?:LabelPaper|null;account?:string|null;targets:Target[];values:Values;data:string;active?:string;onSync?:(lib:Library,applied:boolean)=>void;
+  onUseForPrinting?:(id:string,layout:Layout)=>void; samples?:()=>PreviewItem[];paper?:LabelPaper|null;account?:string|null;targets:Target[];values:Values;data:string;active?:string;onSync?:(lib:Library,applied:boolean)=>void;
 }){
   const [open,setOpen]=useState(false);
   const [attempt,retry]=useState(0);
@@ -40,7 +40,7 @@ export function LabelDesigner({samples,paper,account,targets,values,data,active,
     Promise.all([readLibrary(current.account),sampleAt(0)]).then(([library,first])=>{
       if(!live)return;
       editor.current=createDesigner(mount,{...current,...first,sampleCount:items.length||1,sampleAt,
-        onUseForPrinting:current.onUseForPrinting ? id=>{if(live){setOpen(false);current.onUseForPrinting?.(id);}} : undefined,
+        onUseForPrinting:current.onUseForPrinting ? (id,layout)=>{if(live){setOpen(false);current.onUseForPrinting?.(id,layout);}} : undefined,
         previewArea:typeof current.paper==="object"&&current.paper&&!current.paper.printer?printableArea(current.paper):undefined,
         stock:typeof current.paper==="object"&&current.paper?.printer?printableArea(current.paper):undefined,library},async change=>{
         const next=await readLibrary(current.account,change);

@@ -55,7 +55,7 @@ test("one action saves a portrait design and retries an interrupted assignment w
   await waitFor(()=>expect(control("status").textContent).toMatch(/Ready to print/));
   expect(changes).toEqual(["save","apply","apply"]);
   const saved=library.templates[0];
-  expect(next).toHaveBeenCalledWith(saved.id);
+  expect(next).toHaveBeenCalledWith(saved.id,saved.layout);
   expect(saved.layout.height).toBe(600);
   expect(saved.layout.fields[0].x).toBe(.28);
   expect(library.assignments).toEqual({"item:a":saved.id,"item:b":saved.id});
@@ -116,7 +116,7 @@ test("larger type reflows inside its box and prints each line at the chosen size
   expect(lines(20,"A\n\n123456789").map(l=>l[0])).toEqual(["A","","12345678","9"]);
 });
 
-test("a designer with no items can save to the library and then proceed to printer selection",async()=>{
+test("a designer with no items can save to the library and hand the saved layout back to the print page",async()=>{
   const host=document.createElement("div");
   const library:Library={templates:[],assignments:{}};
   const next=jest.fn();
@@ -129,5 +129,5 @@ test("a designer with no items can save to the library and then proceed to print
   await waitFor(()=>expect(button("applyLabel").textContent).toBe("Use for printing"));
   expect(next).not.toHaveBeenCalled();
   button("apply").click();
-  await waitFor(()=>expect(next).toHaveBeenCalledWith(library.templates[0].id));
+  await waitFor(()=>expect(next).toHaveBeenCalledWith(library.templates[0].id,library.templates[0].layout));
 });
