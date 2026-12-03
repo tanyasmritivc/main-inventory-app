@@ -1,3 +1,7 @@
+## December 2 · Web label editor and empty print selection
+
+Production build `PYMCQEE6Qr1drtUW2uQ8K` exposes field unlocking above the canvas, keeps resize handles accessible over overlapping fields and allows auto-width text to reflow while moving. Editing item-bound text explicitly creates custom wording when the user changes it. Empty Print shows a muted selection hint. The Founders Access sidebar link uses a quieter rose. Browser checks covered Chrome mouse and touch input and native macOS WebKit mouse events with a synthetic template. Physical printer output was outside this UI change.
+
 ## December 2 · Physical label size in the web template
 
 Label size, optional printer-reported stock and printable margins now save with the template. Save for printing applies the design, closes the editor and shows a green confirmation beside its launcher. Printing starts from the item selection. New landscape designs default to 50 × 28.13 mm. Verified two-item PDFs in Chromium and WebKit with landscape and portrait stock, matching preview line breaks, and QR decoding on 300 dpi landscape renders. All 794 frontend tests and TypeScript passed. Public build `oI_MeEm686RUUII8ddbEx` verified. Physical printer output remains unverified.

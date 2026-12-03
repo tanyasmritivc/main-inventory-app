@@ -84,3 +84,6 @@
   .item { grid-template-columns: 16px minmax(0, 1fr); gap: 1px 10px; }
   .description { grid-column: 2; }
 }
+
+.printHint { color: var(--app-muted); font-size: .8125rem; text-align: end; }
+.printHint:empty { position: absolute; }

@@ -37,6 +37,7 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
   const [mode, setMode] = useState<"spaces" | "items">("items");
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [showSelectionHint, setShowSelectionHint] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
@@ -135,13 +136,14 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
   }, [chosen, codes, generateCodes]);
 
   async function print(rows: LabelRecord[]) {
-    if (!rows.length) return;
+    if (!rows.length) { setShowSelectionHint(true); return; }
     setError("");
     try { await printLabels(rows,undefined,accountId); }
     catch (e) { setError(e instanceof LabelStockMismatch ? e.message : "The labels could not be printed. Please try again."); }
   }
 
   function toggle(id: string) {
+    setShowSelectionHint(false);
     setSelected((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
@@ -151,6 +153,7 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
   }
 
   function switchMode(value: "spaces" | "items") {
+    setShowSelectionHint(false);
     setMode(value);
     setSelected(new Set());
     setCodes({});
@@ -164,9 +167,10 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
         <div className="product-actions">
           {chosen.length === 1 && <button disabled={!library} className="product-button" onClick={() => { setError(""); void saveLabel(chosen[0]).catch(() => setError("The label could not be saved. Please try again.")); }}>Save label</button>}
           {selected.size > 0 && <button className="product-button" onClick={() => setSelected(new Set())}>Clear</button>}
+          <small role="status" style={{color:"var(--app-muted)"}}>{showSelectionHint && !chosen.length && (mode==="items" ? "Select an item first." : "Select a Space first.")}</small>
           <button
             className="product-button primary"
-            disabled={chosen.length === 0 || !library}
+            disabled={chosen.length > 0 && !library}
             onClick={() => void print(chosen)}
           >
             <Printer size={14} /> Print / PDF{chosen.length > 0 ? ` ${chosen.length}` : ""}
@@ -203,7 +207,7 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
 
       <div className="label-selection-heading">
         <span>{selected.size} selected</span>
-        <button className="text-action" onClick={() => setSelected(new Set(filtered.map((label) => label.id)))} disabled={filtered.length === 0}>Select all</button>
+        <button className="text-action" onClick={() => { setShowSelectionHint(false); setSelected(new Set(filtered.map((label) => label.id))); }} disabled={filtered.length === 0}>Select all</button>
       </div>
       <div className={`labels-workspace ${chosen.length > 0 ? "has-preview" : ""}`}>
         <div className="label-picker">

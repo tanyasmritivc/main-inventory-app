@@ -44,7 +44,12 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
   const active = useRef(false);
   useEffect(() => {active.current=true; return () => {active.current=false;};}, []);
   const [items, setItems] = useState<InventoryItem[]>();
-  const [selection, select] = useState<Set<string>>(new Set());
+  const [showSelectionHint, setShowSelectionHint] = useState(false);
+  const [selection, setSelection] = useState<Set<string>>(new Set());
+  function select(next: Set<string>) {
+    setSelection(next);
+    setShowSelectionHint(false);
+  }
   const [error, setError] = useState("");
   const [printing, setPrinting] = useState(false);
   const [revision, reload] = useState(0);
@@ -101,7 +106,7 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
   }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory]);
 
   async function print(templateId = jobLayout) {
-    if (!selection.size) return;
+    if (!selection.size) { setShowSelectionHint(true); return; }
     setPrinting(true); setError("");
     try {
       const fresh = await accountRequest<{items:InventoryItem[]}>(account,path,{method:"POST",body:{query:""}});
@@ -160,10 +165,11 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
         <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
           {selection.size === items.length ? "Clear selection" : "Select entire Space"}
         </button>
-        <button className="product-button primary" disabled={!library || !selection.size || printing} onClick={() => void print()}>
+        <button className="product-button primary" disabled={printing || (!library && selection.size > 0)} onClick={() => void print()}>
           <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
         </button>
       </div>
+      <small className={styles.printHint} role="status">{showSelectionHint && "Select an item first."}</small>
       {words.length > 0 && matches.length === 0 && <p className={styles.noMatches}>No items match your search.</p>}
       <div className={styles.items}>{matches.map(({item: i}) => <label key={i.item_id} className={styles.item}><input type="checkbox" checked={selection.has(i.item_id)} onChange={e => {
         const next = new Set(selection); if(e.target.checked) next.add(i.item_id); else next.delete(i.item_id); select(next);

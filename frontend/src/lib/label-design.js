@@ -78,6 +78,7 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
   if (!(editing && layout.fields.length===0) && !validLayout(layout)) throw new Error("Invalid label layout");
   const selection=new Set(Array.isArray(selected)?selected:[selected]);
   const ctx=measureContext();
+  const overlays=[];
   const fields=layout.fields.map((f,index)=>{
     const b=fieldBox(f,canvasHeight,values,ctx);
     const art=f.kind==="qr"?'<svg width="'+b.width+'" height="'+b.width+'" viewBox="'+qr.viewBox+'">'+qr.body+'</svg>':
@@ -90,12 +91,14 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
     }).join(""):"";
     const widthHandle=selectedField && selection.size===1 && !f.locked && f.kind!=="qr"
       ? '<g data-corner="width" style="cursor:ew-resize"><circle cx="'+b.width+'" cy="'+b.height/2+'" r="10" fill="transparent"/><rect x="'+(b.width-2.5)+'" y="'+(b.height/2-5)+'" width="5" height="10" rx="2" fill="white" stroke="#E8590C" stroke-width="2" vector-effect="non-scaling-stroke"/></g>' : "";
-    const caption=names[f.kind].toUpperCase()+" · "+Math.round(f.size);
+    const caption=names[f.kind].toUpperCase()+" · "+(f.locked?"LOCKED":Math.round(f.size));
     const tagWidth=caption.length*5.2+10;
     const tag=selectedField ? '<g aria-hidden="true" pointer-events="none" transform="translate('+Math.min(0,400-b.x-tagWidth)+' '+(b.y>=21?-20:4)+')"><rect width="'+tagWidth+'" height="16" rx="4" fill="#E8590C"/><text x="5" y="11.5" fill="#111112" font-size="8.5" font-family="monospace">'+caption+'</text></g>' : "";
-    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+'transform="translate('+b.x+' '+b.y+')" data-field="'+index+'">'+art+outline+handles+widthHandle+tag+'</g>';
+    const transform='transform="translate('+b.x+' '+b.y+')"';
+    if(selectedField)overlays.push('<g '+transform+' data-handles-for="'+index+'">'+handles+widthHandle+tag+'</g>');
+    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+transform+' data-field="'+index+'"'+(editing&&f.locked?' data-locked="true"':'')+'>'+art+outline+'</g>';
   });
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/><svg width="400" height="'+canvasHeight+'" overflow="hidden">'+fields.join("")+'</svg></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/><svg width="400" height="'+canvasHeight+'" overflow="hidden">'+fields.join("")+overlays.join("")+'</svg></svg>';
 }
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
@@ -122,7 +125,7 @@ function createDesigner(host, initial, perform) {
     .well-title{position:absolute;top:14px;left:16px;z-index:1;pointer-events:none;color:var(--ld-quiet)}
     .view{height:100%;width:100%;overflow:auto;display:flex;flex-direction:column;padding:25px 14px;container-type:size}
     .stage{display:flow-root;position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
-    #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}[data-field]{cursor:move}
+    #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}[data-field]{cursor:move}[data-locked]{cursor:default}#drawing{user-select:none;-webkit-user-select:none}
     #inline{position:absolute;z-index:2;min-height:30px;color:#111;background:white;border:2px solid #e8590c}
     .samples{background:var(--ld-panel);padding:7px 8px;border:1px solid var(--ld-line);border-radius:14px;gap:12px}
     .samples button{flex:none;width:36px;min-height:36px;border:1px solid var(--ld-line);background:var(--ld-input);font-size:20px;border-radius:10px}
@@ -161,8 +164,9 @@ function createDesigner(host, initial, perform) {
     <section class="board" aria-label="Label preview">
       <div class="bar"><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button></div>
         <div class="group"><button id="out" aria-label="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="in" aria-label="Zoom in">+</button></div>
-        <label class="shape">Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
+        <button id="canvasUnlock" hidden>Unlock field</button><label class="shape">Shape<select id="shape"><option value="200">Landscape</option><option value="400">Square</option><option value="600">Portrait</option></select></label></div>
       <div class="well"><span class="well-title">Preview</span><div class="view" id="view"><div class="stage" id="stage" tabindex="0" aria-label="Label canvas, use arrow keys to move selected fields"><div id="drawing"></div><textarea id="inline" rows="2" maxlength="200" aria-label="Edit text on label" title="Shift+Enter for a new line" hidden></textarea></div></div></div>
+      <p id="inlineHint" hidden>Editing this text uses the same words on every label.</p>
       <p id="overflow" hidden>Text extends past the label. Widen the text box, move it, or reduce the font size.</p>
       <nav class="samples" id="samples" aria-label="Preview item" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sampleCount"></span><span id="sample"></span><button id="next" aria-label="Next item">›</button></nav>
     </section>
@@ -264,7 +268,12 @@ function createDesigner(host, initial, perform) {
     el("custom").hidden=!single||f?.kind!=="text";el("value").value=f?.text??"";
     el("binding").hidden=!single||f?.kind==="qr";el("source").value=f?.kind??"";
     el("bold").hidden=!single||f?.kind==="qr";el("bold").setAttribute("aria-pressed",String(!!f?.bold));
-    el("edit").hidden=el("custom").hidden;
+    el("edit").hidden=!single||f?.kind==="qr";
+    el("edit").textContent=f?.kind==="text"?"Edit text":"Edit as custom text";
+    const unlock=el("canvasUnlock");
+    unlock.hidden=!selected.size||movable;
+    unlock.disabled=busy;
+    unlock.textContent=single && f?.locked ? "Unlock "+names[f.kind] : "Unlock selected fields";
     el("remove").disabled=el("centerX").disabled=el("centerY").disabled=busy||!movable;
     el("lock").disabled=busy||!selected.size;el("lockLabel").textContent=selected.size&&!movable?"Unlock":"Lock";
     el("duplicate").disabled=busy||!selected.size||layout.fields.length+selected.size>32;
@@ -335,7 +344,11 @@ function createDesigner(host, initial, perform) {
   function beginText(){
     if(el("edit").disabled||el("edit").hidden)return;
     const b=boxes()[index];
-    inlineIndex=index;inline.value=layout.fields[index].text;inline.hidden=false;
+    const field=layout.fields[index];
+    inlineIndex=index;
+    inline.value=field.kind==="text"?field.text:String(preview.values[field.kind]??"").slice(0,200);
+    el("inlineHint").hidden=field.kind==="text";
+    inline.hidden=false;
     const svg=drawing.firstElementChild,matrix=svg.getScreenCTM(), rect=stage.getBoundingClientRect();
     const left=clamp(matrix.a*b.x+matrix.e-rect.left,0,Math.max(0,rect.width-90));
     inline.style.left=left+"px";inline.style.top=clamp(matrix.d*b.y+matrix.f-rect.top,0,Math.max(0,rect.height-32))+"px";
@@ -345,8 +358,10 @@ function createDesigner(host, initial, perform) {
   }
   function finishText(commit){
     if(inlineIndex===null)return;
-    const i=inlineIndex;inlineIndex=null;inline.hidden=true;
-    if(commit)edit(()=>{layout.fields[i].text=inline.value;});
+    const field=layout.fields[inlineIndex];
+    inlineIndex=null;inline.hidden=true;el("inlineHint").hidden=true;
+    const original=field.kind==="text"?field.text:String(preview.values[field.kind]??"").slice(0,200);
+    if(commit && inline.value!==original)edit(()=>{field.kind="text";field.text=inline.value;});
   }
   inline.onblur=()=>finishText(true);
   inline.onkeydown=e=>{
@@ -354,6 +369,7 @@ function createDesigner(host, initial, perform) {
   };
   el("edit").onclick=beginText;
   el("multi").onclick=()=>{multi=!multi;controls();};
+  el("canvasUnlock").onclick=()=>el("lock").click();
   el("lock").onclick=()=>edit(()=>{const lock=[...selected].every(i=>!layout.fields[i].locked);for(const i of selected)layout.fields[i].locked=lock;});
   function duplicate(){
     if(el("duplicate").disabled)return;
@@ -398,7 +414,10 @@ function createDesigner(host, initial, perform) {
       const tolerance=4/(drawing.firstElementChild.getScreenCTM()?.a||1);
       dx=snapAxis(b.left,b.right,dx,xs,tolerance,"x");dy=snapAxis(b.top,b.bottom,dy,ys,tolerance,"y");
     }
-    dx=clamp(dx,-b.left,400-b.right);dy=clamp(dy,-b.top,h-b.bottom);
+    const i=index, field=layout.fields[i];
+    // Auto-width text reflows into the remaining space as it moves right.
+    const right=selected.size===1 && field.kind!=="qr" && field.width==null ? all[i].x+20 : b.right;
+    dx=clamp(dx,-b.left,400-right);dy=clamp(dy,-b.top,h-b.bottom);
     for(const i of selected){layout.fields[i].x=(all[i].x+dx)/400;layout.fields[i].y=(all[i].y+dy)/h;}
   }
   for(const axis of ["X","Y"])el("center"+axis).onclick=()=>edit(()=>{
@@ -435,11 +454,11 @@ function createDesigner(host, initial, perform) {
       if(drag?.before)restore(drag.before);
       drag=null;guides=[];pinch={distance:Math.max(1,distance()),zoom};lastTap=null;return;
     }
-    const group=e.target.closest("[data-field]");
+    const group=e.target.closest("[data-field],[data-handles-for]");
     if(!group){
       setSelection([]);drag={id:e.pointerId,pan:true,x:e.clientX,y:e.clientY,left:view.scrollLeft,top:view.scrollTop};lastTap=null;return;
     }
-    const i=Number(group.dataset.field),corner=e.target.closest("[data-corner]")?.dataset.corner;
+    const i=Number(group.dataset.field??group.dataset.handlesFor),corner=e.target.closest("[data-corner]")?.dataset.corner;
     const pendingToggle=(multi||e.shiftKey)&&!corner&&selected.has(i);
     if((multi||e.shiftKey)&&!corner&&!pendingToggle){
       const ids=new Set(selected);if(ids.has(i))ids.delete(i);else ids.add(i);setSelection([...ids],i);
@@ -466,6 +485,7 @@ function createDesigner(host, initial, perform) {
       const ratio=1+((west?-dx:dx)*b.width+(north?-dy:dy)*b.height)/(b.width*b.width+b.height*b.height);
       f.size=clamp(drag.size*ratio,Number(el("size").min),Number(el("size").max));
       const scale=f.size/drag.size;
+      if(f.kind!=="qr")f.width=clamp(b.width*scale,20,west?b.x+b.width:400-b.x);
       f.x=(west?b.x+b.width*(1-scale):b.x)/400;f.y=(north?b.y+b.height*(1-scale):b.y)/canvasHeight();constrain(f);
     }else move(drag.all,dx,dy,!e.altKey);
     dirty=baseline!==contents();paint();
@@ -485,6 +505,8 @@ function createDesigner(host, initial, perform) {
       else lastTap={i:d.i,time:Date.now()};
     }else lastTap=null;
   }
+  // The native double-click selection must not replace the inline text selection.
+  stage.ondblclick=e=>{if(e.target!==inline)e.preventDefault();};
   stage.onpointerup=e=>end(e);stage.onpointercancel=e=>end(e,true);
   stage.onlostpointercapture=e=>{if(pointers.has(e.pointerId))end(e,true);};
   const sampleCount=initial.sampleCount??1;

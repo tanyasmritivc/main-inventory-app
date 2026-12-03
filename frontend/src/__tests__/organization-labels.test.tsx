@@ -128,3 +128,14 @@ test("using a template without selected items returns to item selection",async()
  expect(screen.queryByRole("dialog")).toBeNull();
  expect(printLabels).not.toHaveBeenCalled();
 });
+
+test("empty Print shows a selection hint and selecting an item clears it", async () => {
+  api.mockResolvedValue({items});
+  render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
+  const first = await screen.findByLabelText("a");
+  fireEvent.click(screen.getByRole("button", {name:"Print"}));
+  expect(screen.getByText("Select an item first.")).toBeTruthy();
+  expect(printLabels).not.toHaveBeenCalled();
+  fireEvent.click(first);
+  expect(screen.queryByText("Select an item first.")).toBeNull();
+});

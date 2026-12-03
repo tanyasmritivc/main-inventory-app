@@ -1,15 +1,15 @@
 :global(html[data-app-theme] .app-frame .app-sidebar-footer) > .link.link {
-  --founders-surface: #faf9fa;
-  --founders-sheen: #fbd3e7;
-  --founders-edge: #e88ab8;
-  --founders-edge-end: #d580c5;
+  --founders-surface: #faf9f8;
+  --founders-sheen: #efe4e4;
+  --founders-edge: #ba9399;
+  --founders-edge-end: #ae888e;
   position: relative;
   background:
     linear-gradient(110deg, var(--founders-surface) 55%, var(--founders-sheen)) padding-box,
     linear-gradient(115deg, var(--founders-edge), var(--founders-edge-end)) border-box;
   border: 1px solid transparent;
   color: var(--text);
-  box-shadow: 0 0 16px #e66eaa24;
+  box-shadow: 0 0 16px #946f7710;
   text-decoration: none;
   animation: float 6s ease-in-out infinite;
   transition: box-shadow 180ms ease;
@@ -17,13 +17,13 @@
 
 :global(html[data-app-theme="dark"] .app-frame .app-sidebar-footer) > .link.link {
   --founders-surface: #242424;
-  --founders-sheen: #68334f;
-  --founders-edge: #f29bc6;
-  --founders-edge-end: #d589ce;
+  --founders-sheen: #453339;
+  --founders-edge: #946f77;
+  --founders-edge-end: #796068;
 }
 
 :global(html[data-app-theme] .app-frame .app-sidebar-footer) > .link.link:hover {
-  box-shadow: 0 0 20px #ec8dbc42;
+  box-shadow: 0 0 20px #946f7726;
   animation-play-state: paused;
 }
 
