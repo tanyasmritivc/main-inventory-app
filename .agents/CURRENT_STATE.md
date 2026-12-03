@@ -1,3 +1,7 @@
+## December 2 · Web labels use the template maker's saved layout
+
+Removed the external layout picker. Organization printing resolves each item's saved assignment, falling back to its Space. Older templates without paper dimensions now use the same physical size in the editor, preview and print. In Chromium and macOS WebKit, an older template and its explicitly saved 50 × 28.13 mm equivalent produced identical rasterized pages, with the expected item QR decoded on each page. All 796 web tests and TypeScript passed. Verified production build `gl-3Zo5FFb9ElR3XWQdWQ` and its public organization page bundle. The user confirmed the physical label after an editor save. The legacy case was checked through rendered print output.
+
 ## December 2 · Web label editor and empty print selection
 
 Production build `PYMCQEE6Qr1drtUW2uQ8K` exposes field unlocking above the canvas, keeps resize handles accessible over overlapping fields and allows auto-width text to reflow while moving. Editing item-bound text explicitly creates custom wording when the user changes it. Empty Print shows a muted selection hint. The Founders Access sidebar link uses a quieter rose. Browser checks covered Chrome mouse and touch input and native macOS WebKit mouse events with a synthetic template. Physical printer output was outside this UI change.

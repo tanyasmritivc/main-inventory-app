@@ -3,7 +3,7 @@ import { inventoryHref } from "@/lib/inventory-selection";
 import type { InventoryItem } from "@/lib/api";
 import type { PhotoContext } from "@/lib/item-photos";
 
-import {renderDesign,templateArea,type LabelStock,type Layout,type Values} from "./label-design";
+import {renderDesign,templateArea,templateStock,type LabelStock,type Layout,type Values} from "./label-design";
 
 import {printersOnDevice, rememberPrinter, validMargins, type Margins} from "./printer-media";
 export type SizedPaper = {width:number; height:number; margins?:Margins; printer?:string; media?:string};
@@ -33,7 +33,7 @@ function labelQr(label: PrintableLabel) {
 }
 
 export class LabelStockMismatch extends Error {
-  constructor(){super("These templates use different label sizes. Choose one layout for this print, or print each size separately.");}
+  constructor(){super("These templates use different label sizes. Choose matching label sizes in the template maker, or print each size separately.");}
 }
 
 function templateArtwork(label:PrintableLabel, qr:string, stock:LabelStock, includeMargins:boolean) {
@@ -96,7 +96,8 @@ function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width:
   return `<svg xmlns="http://www.w3.org/2000/svg" width="680" height="${height}" viewBox="0 0 680 ${height}" role="img"><title>${escapeLabel(label.title)}</title><rect width="680" height="${height}" rx="20" fill="white"/><svg x="20" y="${(height - 184) / 2}" width="184" height="184" viewBox="${viewBox}">${qrBody}</svg>${content}${brand}</svg>`;
 }
 export async function labelImage(label: PrintableLabel, paper?:LabelPaper|null): Promise<string> {
-  if(label.layout?.paper)return templateArtwork(label,await labelQr(label),label.layout.paper,true);
+  if(label.layout && (label.layout.paper || !paper || paper==="auto"))
+    return templateArtwork(label,await labelQr(label),templateStock(label.layout),true);
   const stock=typeof paper==="object" && paper?.printer ? {...printableArea(paper),useStock:true} : false;
   return renderLabel(label, await labelQr(label),stock);
 }
@@ -112,11 +113,15 @@ export async function saveLabel(label: PrintableLabel,paper?:LabelPaper|null) {
 }
 export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = "auto", account?: string | null) {
   if (!labels.length) return;
-  const stock=labels.find(label=>label.layout?.paper)?.layout?.paper;
+  // Older designs have a canvas shape but no paper record. The editor already
+  // resolves that shape to physical stock, including before a template is resaved.
+  const stocks=labels.flatMap(({layout}) => layout && (layout.paper || paper==="auto")
+    ? [templateStock(layout)] : []);
+  const stock=stocks[0];
   if(stock){
     const sameStock=(p:LabelStock)=>p.width===stock.width && p.height===stock.height &&
       templateArea(p).margins.every((m,i)=>m===templateArea(stock).margins[i]);
-    if(labels.some(label=>label.layout?.paper && !sameStock(label.layout.paper)))throw new LabelStockMismatch();
+    if(stocks.some(p=>!sameStock(p)))throw new LabelStockMismatch();
     paper=stock;
   }
   const sized = typeof paper === "object" ? paper : null;

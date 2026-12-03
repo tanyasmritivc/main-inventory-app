@@ -65,22 +65,18 @@ test("search keeps checked items across queries and selects the entire Space whe
  expect(screen.queryByText("Outside part")).toBeNull();
 });
 
-test("a saved library template can override the Space and item layouts for just one print",async()=>{
+test("Print uses each saved assignment without an outside template selector",async()=>{
  const {readLibrary}=jest.requireMock("@/lib/label-library");
  const templates=["Space layout","Item layout","Portrait"].map((name,i)=>({name,id:name,revision:1,layout:{height:[200,400,600][i],fields:[{kind:"name",text:"",x:0.25,y:0.2,size:16}]}}));
  readLibrary.mockResolvedValue({templates,assignments:{"space:s":"Space layout","item:a":"Item layout"}});
  api.mockImplementation(async(_,path)=>path.endsWith("label-printer")?{printer:null}:{items});
  render(<OrganizationLabels world="org" account="member" groups={groups} initialSpace="s"/>);
  fireEvent.click(await screen.findByText("Select entire Space"));
- await screen.findByText("Assigned · Mixed layouts");
+ expect(screen.queryByLabelText("Layout for this print")).toBeNull();
  fireEvent.click(screen.getByRole("button",{name:"Print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(1));
  const jobs=(printLabels as jest.Mock).mock.calls;
  expect(jobs[0][0].map((l:{layout:{height:number}})=>l.layout.height)).toEqual([400,200]);
- fireEvent.change(screen.getByLabelText("Layout for this print"),{target:{value:"Portrait"}});
- fireEvent.click(screen.getByRole("button",{name:"Print"}));
- await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(2));
- expect(jobs[1][0]).toEqual(["a","b"].map(id=>expect.objectContaining({layout:templates[2].layout,values:expect.objectContaining({name:id,space:"Garage"})})));
  expect(readLibrary.mock.calls.every((args:unknown[])=>args.length===1)).toBe(true);
 });
 
@@ -91,7 +87,7 @@ test("saving with items selected shows confirmation and waits for a separate pri
  readLibrary.mockImplementation(async(_account:string,change?:import("@/lib/label-design").Change)=>{
    if(change?.action==="save")library.templates.push({...change,revision:1});
    if(change?.action==="apply")for(const key of change.targets)library.assignments[key]=change.id!;
-   return library;
+   return {...library,templates:[...library.templates],assignments:{...library.assignments}};
  });
  Object.assign(globalThis,{TextEncoder});
  api.mockImplementation(async(_,path)=>path.endsWith("label-printer")?{printer:null}:{items});
@@ -110,6 +106,12 @@ test("saving with items selected shows confirmation and waits for a separate pri
  await waitFor(()=>expect(printLabels).toHaveBeenCalledWith(
    [expect.objectContaining({layout:library.templates[0].layout})],undefined,"member"
  ));
+ fireEvent.click(screen.getByLabelText("b"));
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
+ await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(2));
+ const rows=(printLabels as jest.Mock).mock.calls[1][0];
+ expect(rows[0].layout).toEqual(library.templates[0].layout);
+ expect(rows[1].layout).toBeUndefined();
  expect(screen.queryByRole("dialog")).toBeNull();
 });
 

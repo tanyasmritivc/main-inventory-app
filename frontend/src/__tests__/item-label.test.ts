@@ -40,7 +40,7 @@ test('system print sees only the selected label job and cancellation cleans up',
   }
 });
 
-test('only saved templates on automatically selected paper use the full roll area', async () => {
+test('legacy templates print at the same physical size as the editor before resaving', async () => {
   const standard = itemLabel(item);
   const custom = {
     ...standard,
@@ -56,10 +56,11 @@ test('only saved templates on automatically selected paper use the full roll are
     await printLabels([custom],'sheet');
     await printLabels([custom],{width:50,height:28.13});
     await printLabels([standard]);
-    expect(jobs.map(job => job.dataset.templatePaper)).toEqual(['auto',undefined,undefined,undefined]);
+    expect(jobs.map(job => job.dataset.exactStock)).toEqual(['',undefined,undefined,undefined]);
+    expect(jobs[0].querySelector('style')?.textContent).toContain('size: 50mm 50mm');
     const articles = jobs[0].querySelectorAll('article');
     expect(articles[0].hasAttribute('data-template')).toBe(false);
-    expect(articles[1].querySelector('.roll-label-art')?.getAttribute('viewBox')).toBe('0 0 400 400');
+    expect(articles[1].querySelector('.sized-label-art svg')?.getAttribute('viewBox')).toBe('0 0 400 400');
     expect(articles[1].hasAttribute('data-template')).toBe(true);
   } finally {
     print.mockRestore();
@@ -84,4 +85,25 @@ test("saved stock prints the same artwork as the preview at physical dimensions"
    await expect(printLabels([label,{...label,layout:{...label.layout,paper:{width:80,height:40}}}])).rejects.toThrow("different label sizes");
    expect(print).toHaveBeenCalledTimes(1);
  }finally{print.mockRestore();}
+});
+
+test("Large print produces identical artwork and physical pages before and after saving stock",async()=>{
+  const layout={height:200,fields:[
+    {kind:"qr" as const,x:0,y:.05,size:180,text:""},
+    {kind:"name" as const,x:.46,y:.04,size:24,bold:true,text:""}
+  ]};
+  const old={...itemLabel(item),title:"OIL REFILL, HYDRAULIC FLUID DTE 24 - 1 GL / 3.78 L",layout};
+  const saved={...old,layout:{...layout,paper:{width:50,height:28.13}}};
+  expect(await labelImage(old)).toEqual(await labelImage(saved));
+  const pages:string[]=[];
+  const print=jest.spyOn(window,"print").mockImplementation(()=>{
+    pages.push(document.querySelector(".findez-print-job")!.outerHTML);
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  try {
+    await printLabels([old]); await printLabels([saved]);
+    expect(pages[0]).toBe(pages[1]);
+    expect(pages[0]).toContain("size: 50mm 28.13mm");
+    await expect(printLabels([old,{...saved,layout:{...layout,height:400}}])).rejects.toThrow("different label sizes");
+  } finally {print.mockRestore();}
 });

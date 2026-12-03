@@ -7,7 +7,6 @@ import { itemDisplayName, type InventoryItem } from "@/lib/api";
 import { labelDataUrl, labelImage, LabelStockMismatch, printLabels } from "@/lib/item-label";
 import { PageHeader } from "./app-theme-ui";
 
-import {PrintTemplateChoice} from "./print-template-choice";
 import type {Library} from "@/lib/label-design";
 import {LabelDesigner} from "./label-designer";
 import {assigned,labelValues,readLibrary} from "@/lib/label-library";
@@ -76,7 +75,6 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
     return text.includes(word) || (compact.length > 0 && part.includes(compact));
   }));
   const [library,setLibrary]=useState<Library|null>(null);
-  const [jobLayout,setJobLayout]=useState("");
   const [templateError,setTemplateError]=useState(false);
   const [templateAttempt,retryTemplates]=useState(0);
   useEffect(()=>{
@@ -85,13 +83,11 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
       .catch(()=>{if(live)setTemplateError(true);});
     return ()=>{live=false;};
   },[account,templateAttempt]);
-  const scopedIds=selection.size?[...selection]:[null];
-  const assignedNames=new Set(scopedIds.map(id=>assigned(library,id,space.id)?.name??"Standard layout"));
   const sample=items?.find(i=>selection.has(i.item_id))??items?.[0];
   const [showPreview, setShowPreview] = useState(false);
   const [art, setArt] = useState("");
   const [previewError, setPreviewError] = useState(false);
-  const sampleTemplate = library?.templates.find(t => t.id === jobLayout) ?? assigned(library, sample?.item_id, space.id);
+  const sampleTemplate = assigned(library, selection.size ? sample?.item_id : null, space.id);
 
   useEffect(() => {
     let live = true;
@@ -105,7 +101,7 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
     return () => { live = false; };
   }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory]);
 
-  async function print(templateId = jobLayout) {
+  async function print() {
     if (!selection.size) { setShowSelectionHint(true); return; }
     setPrinting(true); setError("");
     try {
@@ -113,12 +109,20 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
       if (!active.current) return;
       const rows = fresh.items.filter(i => i.space_id === space.id && selection.has(i.item_id));
       if (rows.length !== selection.size) { setItems(fresh.items.filter(i => i.space_id === space.id)); select(new Set(rows.map(i => i.item_id))); setError("This Space changed. Review your selection before printing."); return; }
-      const library=await readLibrary(account);
+      const latest=await readLibrary(account);
       if(!active.current)return;
-      const override=library.templates.find(t=>t.id===templateId);
-      if(templateId&&!override){setError("This template is unavailable. Choose a layout and print again.");setLibrary(library);setJobLayout("");return;}
+      if (rows.some(row => {
+        const seen = assigned(library,row.item_id,space.id);
+        const current = assigned(latest,row.item_id,space.id);
+        return seen?.id !== current?.id || seen?.revision !== current?.revision;
+      })) {
+        setLibrary(latest);
+        setError("The saved layout changed. Review the updated preview and print again.");
+        setShowPreview(true);
+        return;
+      }
       await printLabels(rows.map(row=>{
-        const template=override??assigned(library,row.item_id,space.id);
+        const template=assigned(latest,row.item_id,space.id);
         return printable(row,space,template?.layout);
       }),undefined,account);
     } catch (e) { setError(e instanceof LabelStockMismatch ? e.message : "Could not print these labels. Check access and try again."); }
@@ -127,15 +131,12 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
   return <>
     {spaceControl}
     <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
-      <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={assignedNames}/>
-      <LabelDesigner onUseForPrinting={id => {
-        setJobLayout(id);
+      <LabelDesigner onUseForPrinting={() => {
         if (!selection.size) requestAnimationFrame(() => search.current?.focus());
-
       }} samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({
           values:labelValues(i,space.name),data:printable(i,space).data
-        }))} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
-        onSync={(next,applied)=>{setLibrary(next);setTemplateError(false);if(applied)setJobLayout("");}}
+        }))} account={account} active={sampleTemplate?.id}
+        onSync={next=>{setLibrary(next);setTemplateError(false);}}
         targets={[
           ...(selection.size?[{key:"items",label:`Selected items (${selection.size})`,ids:[...selection].map(id=>"item:"+id)}]:[]),
           {key:"space",label:space.name+" · entire Space",ids:["space:"+space.id]}

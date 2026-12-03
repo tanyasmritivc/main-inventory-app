@@ -23,8 +23,8 @@ function ItemLabelControls({accountId,item,context}:{accountId?:string|null; ite
     return()=>{live=false;};
   },[accountId,revision]);
   const space=item.space_id??(context?.kind==="team"?context.spaceId:null);
-  const [jobLayout,setJobLayout]=useState("");
-  const layout=library?.templates.find(t=>t.id===jobLayout)?.layout ?? assigned(library,item.item_id,space)?.layout;
+  const template=assigned(library,item.item_id,space);
+  const layout=template?.layout;
   const label = {...itemLabel(item,context),layout,values:labelValues(item)}, key=JSON.stringify(label);
   const [preview, setPreview] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   useEffect(() => { let active = true; setPreview(""); setError(""); labelImage(JSON.parse(key)).then(svg => { if (active) setPreview(labelDataUrl(svg)); }).catch(() => { if (active) setError("The label could not be prepared."); }); return () => { active = false; }; }, [key]);
@@ -35,8 +35,8 @@ function ItemLabelControls({accountId,item,context}:{accountId?:string|null; ite
   return <section className="item-info-section"><h3>Item QR code</h3>
     {preview && <img className="item-qr-card" src={preview} alt={`Item label: ${item.name}, ${item.location}, quantity ${item.quantity}`} />}
     <p className="workspace-muted">Scan this code to quickly find this item in FindEZ</p>
-      <LabelDesigner onUseForPrinting={setJobLayout} account={accountId} data={label.data} values={label.values} active={jobLayout||assigned(library,item.item_id,space)?.id}
-        targets={[{key:"item",label:"This item",ids:["item:"+item.item_id]},...(space?[{key:"space",label:"Entire Space",ids:["space:"+space]}]:[])]} onSync={(next, applied)=>{setLibrary(next);if(applied)setJobLayout("");}}/>
+      <LabelDesigner onUseForPrinting={()=>setMessage("")} account={accountId} data={label.data} values={label.values} active={template?.id}
+        targets={[{key:"item",label:"This item",ids:["item:"+item.item_id]},...(space?[{key:"space",label:"Entire Space",ids:["space:"+space]}]:[])]} onSync={setLibrary}/>
       {syncError&&<p role="alert">Could not load label templates. <button onClick={()=>reload(v=>v+1)}>Retry</button></p>}
     <div className="item-info-actions">
       <button type="button" disabled={busy || !preview} onClick={() => void run(async () => { if (navigator.share) await navigator.share({ title: item.name, url: label.data }); else { await navigator.clipboard.writeText(label.data); setMessage("Item link copied."); } })}><Share2 size={15} />Share item</button>

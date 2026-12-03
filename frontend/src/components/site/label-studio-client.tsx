@@ -1,6 +1,5 @@
 "use client";
 
-import {PrintTemplateChoice} from "./print-template-choice";
 import {LabelDesigner} from "./label-designer";
 import {assigned,labelValues,readLibrary} from "@/lib/label-library";
 import {labelDataUrl,labelImage} from "@/lib/item-label";
@@ -43,7 +42,7 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
 
-  const [jobLayout,setJobLayout]=useState("");
+  const [pendingTemplate,setPendingTemplate]=useState("");
   const [library,setLibrary]=useState<Library|null>(null);
   const [syncVersion,reloadLibrary]=useState(0);
   useEffect(()=>{let live=true;setLibrary(null);
@@ -112,8 +111,8 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
   }, [labels, query]);
 
   const chosen = useMemo(
-    () => labels.filter((label) => selected.has(label.id)).map(label=>({...label,layout:(library?.templates.find(t=>t.id===jobLayout)??assigned(library,mode==="items"?label.id:null,label.spaceId))?.layout})),
-    [labels, selected,library,mode,jobLayout],
+    () => labels.filter((label) => selected.has(label.id)).map(label=>({...label,layout:(library?.templates.find(t=>t.id===pendingTemplate)??assigned(library,mode==="items"?label.id:null,label.spaceId))?.layout})),
+    [labels, selected,library,mode,pendingTemplate],
   );
 
   const generateCodes = useCallback(async (rows: LabelRecord[]) => {
@@ -154,6 +153,7 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
 
   function switchMode(value: "spaces" | "items") {
     setShowSelectionHint(false);
+    setPendingTemplate("");
     setMode(value);
     setSelected(new Set());
     setCodes({});
@@ -179,15 +179,14 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
       </PageHeader>
 
       <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
-        <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={new Set(chosen.map(r=>assigned(library,mode==="items"?r.id:null,r.spaceId)?.name??"Standard layout"))}/>
         <LabelDesigner onUseForPrinting={id => {
-          setJobLayout(id);
+          setPendingTemplate(chosen.length ? "" : id);
           if (!chosen.length) requestAnimationFrame(() => search.current?.focus());
 
-        }} samples={()=>chosen.length?chosen:labels} active={jobLayout||assigned(library,mode==="items"?chosen[0]?.id:null,chosen[0]?.spaceId)?.id} account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}
+        }} samples={()=>chosen.length?chosen:labels} active={pendingTemplate||assigned(library,mode==="items"?chosen[0]?.id:null,chosen[0]?.spaceId)?.id} account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}
         targets={chosen.length?[{key:"selected",label:`Selected ${mode} (${chosen.length})`,ids:chosen.map(r=>(mode==="items"?"item:":"space:")+r.id)},
           ...(mode==="items"&&chosen[0]?.spaceId && chosen.every(v=>v.spaceId===chosen[0].spaceId)?[{key:"space",label:chosen[0].group+" · entire Space",ids:["space:"+chosen[0].spaceId]}]:[])]:[]}
-        onSync={(next,applied)=>{setLibrary(next);if(applied)setJobLayout("");}}/></div>
+        onSync={(next,applied)=>{setLibrary(next);if(applied)setPendingTemplate("");}}/></div>
       {error==="Could not load label templates."&&<button onClick={()=>{setError("");reloadLibrary(v=>v+1);}}>Reload templates</button>}
       {error && <div className="product-notice error">{error}</div>}
 
