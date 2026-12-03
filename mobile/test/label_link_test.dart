@@ -3,6 +3,18 @@ import 'package:mobile/core/label_link.dart';
 import 'package:mobile/core/invitation_destination.dart';
 
 void main() {
+  test('camera scanner resolves both generations of Space labels', () {
+    expect(
+      LabelLink.fromBarcode(Uri.parse('findez://space/A%2FB'))?.space,
+      'A/B',
+    );
+    final label = LabelLink.fromBarcode(
+      Uri.parse('https://www.findez.ai/inventory?space=Tools&inventory=inv-1'),
+    );
+    expect(label?.space, 'Tools');
+    expect(label?.inventory, 'inv-1');
+    expect(LabelLink.fromBarcode(Uri.parse('0123456789')), isNull);
+  });
   test('printed camera links and Safari handoff retain their destination', () {
     for (final host in ['findez.ai', 'www.findez.ai']) {
       for (final path in ['inventory', 'open-app']) {

@@ -621,6 +621,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Join workspace'), findsOneWidget);
+    links.add(Uri.parse('https://findez.ai/inventory?space=%FF'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
     links.add(Uri.parse('findez://space-invite?code=ABC123'));
     await tester.pumpAndSettle();
     expect(find.text('Join space'), findsNothing);

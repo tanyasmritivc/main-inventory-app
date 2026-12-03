@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'open_scanned_item.dart';
+import '../../core/label_link.dart';
+import 'label_link_page.dart';
 import '../../core/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -35,6 +37,23 @@ Future<void> runSpaceBarcodeFlow({
 
   BarcodeLookupResult lookup;
   try {
+    final uri = Uri.tryParse(scanCode);
+    if (shareId == null && uri != null) {
+      final label = LabelLink.fromBarcode(uri);
+      if (label != null) {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => LabelLinkPage(
+              link: label,
+              api: api,
+              permission: permission,
+              onItemUpdated: () => unawaited(onItemsSaved()),
+            ),
+          ),
+        );
+        return;
+      }
+    }
     lookup = await api.barcodeLookup(barcode: scanCode);
     if (!context.mounted) return;
     if (lookup.foundInInventory) {

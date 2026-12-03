@@ -1,6 +1,8 @@
 import 'package:mobile/core/notification_visit.dart';
 import '../../core/ui/photo_source_sheet.dart';
 import 'open_scanned_item.dart';
+import '../../core/label_link.dart';
+import 'label_link_page.dart';
 import 'package:mobile/core/ui/glass_control.dart';
 import '../../core/app_theme.dart';
 import 'dart:async';
@@ -37,8 +39,7 @@ class ScanPage extends StatefulWidget {
     required this.onSaved,
     this.onCaptureCompleted,
     this.visit,
-    this.isActive = false,
-    this.onSpaceScanned,
+    this.isActive = true,
     this.onSkipCoachmark,
     this.showAppBar = true,
   });
@@ -50,7 +51,6 @@ class ScanPage extends StatefulWidget {
   /// Called only when every draft has a confirmed item or Review receipt.
   final ValueChanged<String>? onCaptureCompleted;
   final bool isActive;
-  final void Function(String spaceName)? onSpaceScanned;
   final VoidCallback? onSkipCoachmark;
   final bool showAppBar;
 
@@ -382,24 +382,23 @@ class _ScanPageState extends State<ScanPage> {
 
   Future<void> _processBarcode(String trimmedBarcode) async {
     final uri = Uri.tryParse(trimmedBarcode);
-    final isInventoryLink =
-        uri?.scheme == 'https' &&
-        uri?.host == 'findez.ai' &&
-        uri?.path == '/inventory';
-    final spaceName =
-        isInventoryLink &&
-            (uri!.queryParameters['inventory'] == null ||
-                uri.queryParameters['inventory'] ==
-                    widget.api.inventoryContext?.inventoryId)
-        ? uri.queryParameters['space']
-        : uri?.scheme == 'findez' && uri?.host == 'space'
-        ? uri?.pathSegments.join('/')
-        : null;
-    if (spaceName != null && spaceName.trim().isNotEmpty) {
-      if (mounted) {
-        Navigator.pop(context);
-        widget.onSpaceScanned?.call(spaceName);
-      }
+    final LabelLink? label;
+    try {
+      label = uri == null ? null : LabelLink.fromBarcode(uri);
+    } on FormatException {
+      setState(() => _error = 'This label could not be read. Scan it again.');
+      return;
+    }
+    if (label case final target?) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => LabelLinkPage(
+            link: target,
+            api: widget.api,
+            onItemUpdated: widget.onSaved,
+          ),
+        ),
+      );
       return;
     }
 
@@ -2153,6 +2152,7 @@ class _ScanPageState extends State<ScanPage> {
                                                     );
                                                   },
                                                   onDetect: (capture) {
+                                                    if (!_cameraMode) return;
                                                     final codes =
                                                         capture.barcodes;
                                                     if (codes.isEmpty) return;

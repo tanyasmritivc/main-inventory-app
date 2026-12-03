@@ -9,6 +9,9 @@ import 'package:mobile/core/inventory_context.dart';
 import 'package:mobile/features/inventory/inventory_page.dart';
 import 'package:mobile/features/inventory/item_editor_sheet.dart';
 import 'package:mobile/features/scan/import_sheet_page.dart';
+import 'package:mobile/features/scan/label_link_page.dart';
+import 'package:mobile/features/scan/scan_page.dart';
+import 'package:mobile/features/scan/space_barcode_flow.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'support/hierarchy_fixture.dart';
@@ -223,6 +226,85 @@ void main() {
     expect(fixture.requests.where((r) => r.method != 'GET'), isEmpty);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'standalone scanner opens one destination and retains its route on Back',
+    (tester) async {
+      final api = fixture.api;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.create(Brightness.light),
+          home: ScanPage(api: api, onSaved: () {}),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Scan Barcode'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final detect = tester
+          .widget<MobileScanner>(find.byType(MobileScanner))
+          .onDetect!;
+      const scan = BarcodeCapture(
+        barcodes: [
+          Barcode(rawValue: 'https://www.findez.ai/inventory?space=Example'),
+        ],
+      );
+      detect(scan);
+      detect(scan);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(LabelLinkPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(ScanPage), findsOneWidget);
+      expect(fixture.requests.where((r) => r.method != 'GET'), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Space barcode route retains the caller’s permission and refresh callback',
+    (tester) async {
+      var refreshed = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => runSpaceBarcodeFlow(
+                  context: context,
+                  api: fixture.api,
+                  preselectedSpace: 'Garage',
+                  permission: 'view',
+                  detectedBarcode:
+                      'https://www.findez.ai/inventory?item=item-1',
+                  onItemsSaved: () async {
+                    refreshed++;
+                  },
+                ),
+                child: const Text('Open scanned item'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open scanned item'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final page = tester.widget<LabelLinkPage>(find.byType(LabelLinkPage));
+      expect(page.permission, 'view');
+      expect(refreshed, 0);
+      page.onItemUpdated!();
+      expect(refreshed, 1);
+      expect(
+        fixture.requests.where((r) => r.path.contains('barcode_lookup')),
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('spreadsheet action keeps the current inventory and Space', (
     tester,

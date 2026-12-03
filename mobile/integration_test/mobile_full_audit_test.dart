@@ -34,6 +34,8 @@ import 'space_chat_layout_test.dart' as audit26;
 import 'response_feedback_test.dart' as audit27;
 import 'extraction_progress_test.dart' as audit28;
 import '../test/world_setup_error_test.dart' as audit29;
+import '../test/space_capture_entry_test.dart' as space_capture;
+import 'support/synthetic_host.dart';
 
 // Standalone suites may leave a singleton or control override behind. Reset
 // them so each audit uses its own transport, identity, and native controls.
@@ -60,6 +62,10 @@ void audit(String name, void Function() register) {
 
 void main() {
   audit('world_setup_error', audit29.main);
+  audit('Space capture entry', () {
+    syntheticHostControls();
+    space_capture.main();
+  });
   audit('launch_extended_audit', audit0.main);
   audit('release_audit', audit1.main);
   audit('store_screen_audit', audit2.main);

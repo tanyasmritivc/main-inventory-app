@@ -52,8 +52,9 @@ class _InvitationHostState extends State<InvitationHost>
   void _presentPlace() {
     final destination = _pendingDestination;
     final owner = _auth.currentUser?.id;
-    if (destination == null || owner == null || !widget.ready || !mounted)
+    if (destination == null || owner == null || !widget.ready || !mounted) {
       return;
+    }
     if (_placeOwner != null && _placeOwner != owner) {
       _pendingDestination = null;
       return;
@@ -61,8 +62,9 @@ class _InvitationHostState extends State<InvitationHost>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _auth.currentUser?.id != owner) return;
       final navigator = widget.navigatorKey.currentState;
-      if (navigator == null || !identical(_pendingDestination, destination))
+      if (navigator == null || !identical(_pendingDestination, destination)) {
         return;
+      }
       _pendingDestination = null;
       navigator.popUntil((route) => route.isFirst);
       InvitationNavigation.instance.open(owner, destination);
@@ -119,8 +121,21 @@ class _InvitationHostState extends State<InvitationHost>
   }
 
   Future<void> _queue(Uri uri) async {
-    final place = placeFromLink(uri);
-    final label = LabelLink.parse(uri);
+    final LastPlace? place;
+    final LabelLink? label;
+    final Invitation? invitation;
+    try {
+      place = placeFromLink(uri);
+      label = LabelLink.parse(uri);
+      invitation = place == null && label == null
+          ? Invitation.fromUri(uri)
+          : null;
+    } on FormatException {
+      _notice(
+        'This link could not be read. Open a new link or scan the label again.',
+      );
+      return;
+    }
     if (place != null || label != null) {
       _pendingDestination = InvitationDestination(
         workspaceId: place?.id,
@@ -130,7 +145,6 @@ class _InvitationHostState extends State<InvitationHost>
       _presentPlace();
       return;
     }
-    final invitation = Invitation.fromUri(uri);
     if (invitation == null) return;
     if (_presenting && _inbox.pending?.key == invitation.key) return;
     try {

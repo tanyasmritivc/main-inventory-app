@@ -8,9 +8,17 @@ import '../inventory/space_directory.dart';
 import 'open_scanned_item.dart';
 
 class LabelLinkPage extends StatefulWidget {
-  const LabelLinkPage({super.key, required this.link, required this.api});
+  const LabelLinkPage({
+    super.key,
+    required this.link,
+    required this.api,
+    this.onItemUpdated,
+    this.permission = 'edit',
+  });
   final LabelLink link;
   final ApiClient api;
+  final VoidCallback? onItemUpdated;
+  final String permission;
   @override
   State<LabelLinkPage> createState() => _LabelLinkPageState();
 }
@@ -49,7 +57,11 @@ class _LabelLinkPageState extends State<LabelLinkPage> {
           context,
           api,
           link.item!,
-          onItemUpdated: InventoryCache.clear,
+          permission: widget.permission,
+          onItemUpdated: () {
+            InventoryCache.clear();
+            widget.onItemUpdated?.call();
+          },
         );
       } else {
         final spaces = await api.listSpaces();
@@ -63,8 +75,9 @@ class _LabelLinkPageState extends State<LabelLinkPage> {
         }
         await openDirectorySpace(context, api, matches.single);
       }
-      if (mounted && ModalRoute.of(context)?.isCurrent == true)
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.pop(context);
+      }
     } catch (reason) {
       if (mounted) setState(() => error = describeError(reason).$1);
     }

@@ -1,3 +1,7 @@
+## December 3 · iOS 1.1.6 (266) App Review preparation
+
+App Store Connect processed build 266 and it is selected in the editable 1.1.6 draft. Public App Review submission is pending. The in-app scanners now open FindEZ item and Space labels, retain caller permissions and refresh inventory after an edit. The signed release runtime passed an isolated physical iPhone launch and sign-in navigation check, preserving the installed TestFlight build 263. See [the release audit](../docs/plans/mobile266-release-audit.md) for test coverage and device limits.
+
 ## December 2 · Mobile label editor and print settings, 1.1.6 (264)
 
 Mobile uses the web editor and stores physical stock and printer margins in the template. The newest applicable item or Space assignment determines each selected item's layout. Batch printing refreshes assignments and renders one correctly sized PDF page per item. Apple acknowledged the TestFlight upload of build 264.

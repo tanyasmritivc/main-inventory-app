@@ -813,10 +813,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   await Future<void>.delayed(const Duration(milliseconds: 350));
                   if (mounted) await _openHomeSpace({'name': spaceName});
                 },
-                onSpaceScanned: (spaceName) {
-                  setState(() => _inventoryRefreshToken++);
-                  _animateTo(3);
-                },
                 onSkipCoachmark: () {},
               ),
               IndexedStack(

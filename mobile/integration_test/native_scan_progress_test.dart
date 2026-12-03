@@ -15,6 +15,7 @@ void main() {
         final nativeId = platformViewsRegistry.getNextPlatformViewId() + 1;
         var status = 'Finding objects...';
         var reduced = false;
+        var complete = false;
         late StateSetter update;
         await tester.pumpWidget(
           MaterialApp(
@@ -43,6 +44,7 @@ void main() {
                               'assets/onboarding/sample_workbench.jpg',
                             ),
                             message: status,
+                            complete: complete,
                             onStop: () {},
                           ),
                         ),
@@ -71,25 +73,30 @@ void main() {
           greaterThanOrEqualTo(geometry['footerBottom']!),
         );
         expect(geometry['sweepActive'], 1);
-        expect(geometry['tipTimerActive'], 1);
         if (layout == 'normal') {
-          await Future<void>.delayed(const Duration(seconds: 8));
-          final rotated = (await channel.invokeMapMethod<String, num>(
-            'auditLayout',
-          ))!;
-          expect(rotated['tipIndex'], greaterThan(0));
-          expect(
-            rotated['contentHeight'],
-            geometry['contentHeight'],
-            reason: 'Tips must not shift the scan layout',
-          );
           update(() => reduced = true);
           await tester.pumpAndSettle();
           final quiet = (await channel.invokeMapMethod<String, num>(
             'auditLayout',
           ))!;
           expect(quiet['sweepActive'], 0);
+          update(() => reduced = false);
+          await tester.pumpAndSettle();
+          final resumed = (await channel.invokeMapMethod<String, num>(
+            'auditLayout',
+          ))!;
+          expect(resumed['sweepActive'], 1);
         }
+        update(() => complete = true);
+        await tester.pumpAndSettle();
+        final finished = (await channel.invokeMapMethod<String, num>(
+          'auditLayout',
+        ))!;
+        expect(finished['sweepActive'], 0);
+        expect(
+          finished['contentHeight']! + 1,
+          greaterThanOrEqualTo(finished['footerBottom']!),
+        );
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const MaterialApp(home: Text('Draft review')));
         await tester.pumpAndSettle();

@@ -203,9 +203,26 @@ void main() {
       await tester.enterText(find.byType(TextField), 'absent');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
+      expect(fixture.requests.last.queryParameters['query'], 'absent');
+      final orderList = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('No matching order lines on this page.'),
+        180,
+        scrollable: orderList,
+      );
       expect(
         find.text('No matching order lines on this page.'),
         findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byTooltip('Clear search'),
+        -180,
+        scrollable: orderList,
       );
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();

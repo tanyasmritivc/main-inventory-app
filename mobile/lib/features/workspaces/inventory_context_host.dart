@@ -59,8 +59,9 @@ class _InventoryContextHostState extends State<InventoryContextHost>
     if (link == null ||
         nav == null ||
         !mounted ||
-        widget.api.accountId != _places.accountId)
+        widget.api.accountId != _places.accountId) {
       return;
+    }
     _label = null;
     nav.popUntil((route) => route.isFirst);
     nav.push(
@@ -421,10 +422,11 @@ class _InventoryContextHostState extends State<InventoryContextHost>
         ),
       );
     }
-    if (_label != null)
+    if (_label != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openPendingLabel();
       });
+    }
     final navigator = Navigator(
       key: _navigationKey,
       onGenerateRoute: (_) => MaterialPageRoute<void>(
