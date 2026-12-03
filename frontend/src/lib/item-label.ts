@@ -3,7 +3,7 @@ import { inventoryHref } from "@/lib/inventory-selection";
 import type { InventoryItem } from "@/lib/api";
 import type { PhotoContext } from "@/lib/item-photos";
 
-import {renderDesign,type Layout,type Values} from "./label-design";
+import {renderDesign,templateArea,type LabelStock,type Layout,type Values} from "./label-design";
 
 import {printersOnDevice, rememberPrinter, validMargins, type Margins} from "./printer-media";
 export type SizedPaper = {width:number; height:number; margins?:Margins; printer?:string; media?:string};
@@ -32,7 +32,18 @@ function labelQr(label: PrintableLabel) {
   return QRCode.toString(label.data, { type: "svg", margin: 4, errorCorrectionLevel: "M" });
 }
 
-function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width: number; height: number } = false): string {
+export class LabelStockMismatch extends Error {
+  constructor(){super("These templates use different label sizes. Choose one layout for this print, or print each size separately.");}
+}
+
+function templateArtwork(label:PrintableLabel, qr:string, stock:LabelStock, includeMargins:boolean) {
+  const area=templateArea(stock);
+  const content=renderLabel(label,qr,{width:area.width,height:area.height,useStock:true});
+  if(!includeMargins)return content;
+  const width=400, height=width*stock.height/stock.width;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${stock.width} ${stock.height}"><rect width="100%" height="100%" fill="white"/>${content.replace("<svg ",`<svg x="${area.margins[3]}" y="${area.margins[0]}" width="${area.width}" height="${area.height}" `)}</svg>`;
+}
+function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width: number; height: number; useStock?:boolean } = false): string {
   const viewBox = qr.match(/viewBox="([^"]+)"/)![1];
   const qrBody = qr.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   if(label.layout){
@@ -85,6 +96,7 @@ function renderLabel(label: PrintableLabel, qr: string, roll: boolean | { width:
   return `<svg xmlns="http://www.w3.org/2000/svg" width="680" height="${height}" viewBox="0 0 680 ${height}" role="img"><title>${escapeLabel(label.title)}</title><rect width="680" height="${height}" rx="20" fill="white"/><svg x="20" y="${(height - 184) / 2}" width="184" height="184" viewBox="${viewBox}">${qrBody}</svg>${content}${brand}</svg>`;
 }
 export async function labelImage(label: PrintableLabel, paper?:LabelPaper|null): Promise<string> {
+  if(label.layout?.paper)return templateArtwork(label,await labelQr(label),label.layout.paper,true);
   const stock=typeof paper==="object" && paper?.printer ? {...printableArea(paper),useStock:true} : false;
   return renderLabel(label, await labelQr(label),stock);
 }
@@ -100,6 +112,13 @@ export async function saveLabel(label: PrintableLabel,paper?:LabelPaper|null) {
 }
 export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = "auto", account?: string | null) {
   if (!labels.length) return;
+  const stock=labels.find(label=>label.layout?.paper)?.layout?.paper;
+  if(stock){
+    const sameStock=(p:LabelStock)=>p.width===stock.width && p.height===stock.height &&
+      templateArea(p).margins.every((m,i)=>m===templateArea(stock).margins[i]);
+    if(labels.some(label=>label.layout?.paper && !sameStock(label.layout.paper)))throw new LabelStockMismatch();
+    paper=stock;
+  }
   const sized = typeof paper === "object" ? paper : null;
   if (sized && ![sized.width, sized.height].every(n => Number.isFinite(n) && n >= (sized.printer?1:10) && n <= (sized.printer?5000:1000))) {
     throw new Error("Enter valid label dimensions.");
@@ -111,14 +130,15 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   sheet.className = "findez-print-job";
   const sheetSize = paper === "a4" ? "210mm 297mm" : paper === "letter" ? "8.5in 11in" : undefined;
   sheet.dataset.paper = sheetSize ? "sheet" : typeof paper === "string" ? paper : "label";
-  if(sized?.printer)sheet.dataset.driverPaper="";
+  if(stock)sheet.dataset.exactStock="";
+  else if(sized?.printer)sheet.dataset.driverPaper="";
   sheet.setAttribute("aria-label", "Selected item labels");
   // Unnamed page margins also apply when Safari changes paper inside an open print dialog.
   const margins = document.createElement("style");
   const autoTemplates = paper === "auto" && labels.some(label => label.layout);
   if (autoTemplates) sheet.dataset.templatePaper = "auto";
-  const area = sized && printableArea(sized);
-  const cssMargins = area && (sized?.printer ? area.margins.map(n=>n+"mm").join(" ") : area.margins[0]+"mm");
+  const area = stock ? templateArea(stock) : sized && printableArea(sized);
+  const cssMargins = area && (sized?.printer || stock ? area.margins.map(n=>n+"mm").join(" ") : area.margins[0]+"mm");
   margins.textContent = sized ? `@page { size: ${sized.width}mm ${sized.height}mm; margin: ${cssMargins}; }`
     : sheetSize ? `@page { size: ${sheetSize}; margin: 6mm 3mm; }`
     : autoTemplates ? "@page { margin: min(3%, 6mm) min(3%, 3mm); }" : "@page { margin: 6mm 3mm; }";
@@ -126,7 +146,11 @@ export async function printLabels(labels: PrintableLabel[], paper: LabelPaper = 
   for (const [index, item] of labels.entries()) {
     const label = document.createElement("article");
     if (item.layout) label.dataset.template = "";
-    if (sized && area) {
+    if(stock && area){
+      label.style.width=area.width+"mm";
+      label.style.height=area.height+"mm";
+      label.innerHTML=templateArtwork(item,codes[index],stock,false);
+    } else if (sized && area) {
       // Leave clearance for browser rounding and honor a narrower native printable area.
       const {width,height}=area;
       label.style.width = `${width}mm`;

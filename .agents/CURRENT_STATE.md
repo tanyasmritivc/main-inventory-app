@@ -1,3 +1,7 @@
+## December 2 · Physical label size in the web template
+
+Label size, optional printer-reported stock and printable margins now save with the template. Save for printing applies the design, closes the editor and shows a green confirmation beside its launcher. Printing starts from the item selection. New landscape designs default to 50 × 28.13 mm. Verified two-item PDFs in Chromium and WebKit with landscape and portrait stock, matching preview line breaks, and QR decoding on 300 dpi landscape renders. All 794 frontend tests and TypeScript passed. Public build `oI_MeEm686RUUII8ddbEx` verified. Physical printer output remains unverified.
+
 ## December 2 · Direct web label printing
 
 Print and Use for printing open the device print dialog for selected labels. With no items selected, applying a design returns to item selection. Optional inline Print settings supports rolls, sheets, custom dimensions and connected printer media. The active production build is `yPaJk_I6SRMQ8B6hz3n0L`. All 795 frontend tests passed and the public print bundle was verified.

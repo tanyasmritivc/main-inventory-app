@@ -1,3 +1,7 @@
+## December 2 · Store physical stock with the label design
+
+The template owns label dimensions and printable margins. Driver media and manual sizes share one editor control. Save for printing selects the saved layout for the subsequent print action. The system dialog remains responsible for choosing the physical device. Read legacy templates in their existing shape and persist dimensions when edited and saved.
+
 ## December 2 · Printer choices on the web
 
 Let the system print dialog present installed printers. Only show named FindEZ printer profiles that the current account connected in this browser. Older unscoped profiles have no owner information and can be reconnected through Print settings. Keep manual stock sizes available independently of any printer model.

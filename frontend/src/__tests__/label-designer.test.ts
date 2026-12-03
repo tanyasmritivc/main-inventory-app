@@ -126,7 +126,7 @@ test("a designer with no items can save to the library and hand the saved layout
   });
   const button=(id:string)=>host.shadowRoot!.getElementById(id) as HTMLButtonElement;
   button("save").click();
-  await waitFor(()=>expect(button("applyLabel").textContent).toBe("Use for printing"));
+  await waitFor(()=>expect(button("save").textContent).toBe("✓ Saved"));
   expect(next).not.toHaveBeenCalled();
   button("apply").click();
   await waitFor(()=>expect(next).toHaveBeenCalledWith(library.templates[0].id,library.templates[0].layout));

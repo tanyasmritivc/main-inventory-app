@@ -9,60 +9,33 @@ const profile=readPrinter({id:"test",name:"Shop printer",version:1,sizes:[
   {id:"b",name:"Roll B",width:38,height:90}
 ]});
 beforeEach(()=>{Object.assign(globalThis,{TextDecoder});localStorage.clear();});
-test("paired settings constrain choices, reselecting a cached queue requires a choice, manual mode still works",async()=>{
-  const onChange=jest.fn();
-  render(<LabelPrintSettings account="one" onChange={onChange}/>);
-  fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"connect"}});
-  fireEvent.click(screen.getByText("Set up or import a printer"));
-  fireEvent.click(screen.getByText("Paste printer settings"));
-  fireEvent.change(screen.getByLabelText("Settings from Print Setup"),{target:{value:"FindEZPrinter1."+btoa(JSON.stringify(profile))}});
-  await waitFor(()=>expect((screen.getByLabelText("Printer") as HTMLSelectElement).value).toBe("device:test"));
-  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({width:25,height:50,media:"a"}));
-  expect(screen.getAllByRole("option").map(o=>o.textContent)).not.toContain("4 × 6 in");
-  fireEvent.click(screen.getByRole("button",{name:"Change size"}));
-  fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"b"}});
-  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"b"}));
-  fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"system"}});
-  expect(onChange).toHaveBeenLastCalledWith("auto");
+const initial={width:50,height:28.13};
+test("selects supported media directly and uses reported margins when pairing",async()=>{
+ const change=jest.fn();
+ render(<LabelPrintSettings account="one" initialPaper={initial} onChange={change}/>);
+ const picker=screen.getByLabelText("Label size");
+ fireEvent.change(picker,{target:{value:"connect"}});
+ fireEvent.click(screen.getByText("Set up or import a printer"));
+ fireEvent.click(screen.getByText("Paste printer settings"));
+ fireEvent.change(screen.getByLabelText("Settings from Print Setup"),{target:{value:"FindEZPrinter1."+btoa(JSON.stringify(profile))}});
+ await waitFor(()=>expect(change).toHaveBeenLastCalledWith(expect.objectContaining({printer:"test",media:"a",width:25,height:50})));
+ fireEvent.change(picker,{target:{value:JSON.stringify(["test","b"])}});
+ expect(change).toHaveBeenLastCalledWith(expect.objectContaining({media:"b",width:38,height:90}));
 });
-test("a saved printer without confirmed stock or history waits for stock selection",()=>{
-  rememberPrinter("one",{printer:profile});
-  const onChange=jest.fn();render(<LabelPrintSettings account="one" onChange={onChange}/>);
-  fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"device:test"}});
-  expect(onChange).toHaveBeenLastCalledWith(null);
-  fireEvent.click(screen.getByRole("button",{name:/^Use .* mm$/}));
-  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({printer:"test"}));
-});
-
-test("template shape updates the automatic size and preserves a manual override", async()=>{
-  const onChange=jest.fn();
-  const {rerender}=render(<LabelPrintSettings account="one" onChange={onChange} layoutHeight={200}/>);
-  const roll={...profile,sizes:[{...profile.sizes[0],id:"square",width:50,height:50},{...profile.sizes[0],id:"short",width:50,height:28.13}]};
-  fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"connect"}});
-  fireEvent.click(screen.getByText("Set up or import a printer"));
-  fireEvent.click(screen.getByText("Paste printer settings"));
-  fireEvent.change(screen.getByLabelText("Settings from Print Setup"),{target:{value:"FindEZPrinter1."+btoa(JSON.stringify(roll))}});
-  await waitFor(()=>expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"short"})));
-  rerender(<LabelPrintSettings account="one" onChange={onChange} layoutHeight={400}/>);
-  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"square"}));
-  fireEvent.click(screen.getByRole("button",{name:"Change size"}));
-  fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"short"}});
-  rerender(<LabelPrintSettings account="one" onChange={onChange} layoutHeight={500}/>);
-  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({media:"short"}));
-});
-
-test("named printers belong to the signed-in account on this browser", () => {
-  const name = "Brother QL-820NWB";
-  const record = {printer:{...profile,name}};
-  localStorage.setItem("findez.print.profiles.v1",JSON.stringify([record]));
-  rememberPrinter("owner",record);
-  const onChange = jest.fn();
-  const {unmount} = render(<LabelPrintSettings account="other" onChange={onChange}/>);
-  fireEvent.click(screen.getByText("Print settings"));
-  expect(screen.queryByRole("option",{name})).toBeNull();
-  expect(onChange).toHaveBeenLastCalledWith("auto");
-  unmount();
-  render(<LabelPrintSettings account="owner" onChange={onChange}/>);
-  fireEvent.click(screen.getByText("Print settings"));
-  expect(screen.getByRole("option",{name})).toBeTruthy();
+test("only offers this account’s connected printers; permits manual sizes in inches",()=>{
+ rememberPrinter("owner",{printer:profile});
+ const change=jest.fn();
+ const {unmount}=render(<LabelPrintSettings account="other" initialPaper={initial} onChange={change}/>);
+ expect(screen.queryByRole("group",{name:"Shop printer"})).toBeNull();
+ fireEvent.change(screen.getByLabelText("Label size"),{target:{value:"custom"}});
+ fireEvent.change(screen.getByLabelText("Units"),{target:{value:"in"}});
+ fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:""}});
+ expect(change).toHaveBeenLastCalledWith(null);
+ fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:"4"}});
+ fireEvent.change(screen.getByLabelText("Height (in)"),{target:{value:"6"}});
+ expect(change.mock.lastCall[0].width).toBeCloseTo(101.6);
+ expect(change.mock.lastCall[0].height).toBeCloseTo(152.4);
+ unmount();
+ render(<LabelPrintSettings account="owner" initialPaper={initial} onChange={change}/>);
+ expect(screen.getByRole("group",{name:"Shop printer"})).toBeTruthy();
 });

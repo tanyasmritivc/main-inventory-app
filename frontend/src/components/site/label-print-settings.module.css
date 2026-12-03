@@ -1,15 +1,4 @@
-.options {
-  max-width: 32rem;
-  margin-block: 0.5rem;
-}
-.options summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--muted-foreground);
-}
-.options fieldset {
-  display: grid;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-}
+.options { display:grid; gap:8px; padding:12px 0; border-bottom:1px solid var(--ld-line); font:14px/1.4 var(--font-dm-sans,system-ui),sans-serif; }
+.options label { display:grid; gap:4px; min-width:0; }
+.options select,.options input { width:100%; min-width:0; box-sizing:border-box; }
+.options button { justify-self:start; }

@@ -8,8 +8,24 @@ const startLayout = () => ({height:200,fields:[
   {kind:"name",x:.39,y:.06,size:23,text:""},
   {kind:"space",x:.39,y:.84,size:16,text:""}
 ]});
+function templateStock(layout) {
+  if (layout.paper) return layout.paper;
+  if (layout.height === 400) return {width:50,height:50};
+  if (layout.height === 600) return {width:28.13,height:50};
+  return {width:50,height:28.13};
+}
+function validStock(p) {
+  return p && [p.width,p.height].every(n=>Number.isFinite(n) && n>=1 && n<=5000)
+    && (p.margins === undefined || (Array.isArray(p.margins) && p.margins.length===4 &&
+      p.margins.every(n=>Number.isFinite(n) && n>=0) && p.margins[0]+p.margins[2]<p.height && p.margins[1]+p.margins[3]<p.width));
+}
+function templateArea(p) {
+  const inset=Math.min(1,Math.min(p.width,p.height)*.04);
+  const margins=p.margins ?? [inset,inset,inset,inset];
+  return {width:p.width-margins[1]-margins[3],height:p.height-margins[0]-margins[2],margins};
+}
 function validLayout(layout) {
-  return layout && [200,400,600].includes(layout.height) && Array.isArray(layout.fields) && layout.fields.length>0 && layout.fields.length<=32 &&
+  return layout && (!layout.paper || validStock(layout.paper)) && [200,400,600].includes(layout.height) && Array.isArray(layout.fields) && layout.fields.length>0 && layout.fields.length<=32 &&
     layout.fields.every(f=>f && Object.hasOwn(names,f.kind) && [f.x,f.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1) &&
       Number.isFinite(f.size)&&f.size>=8&&f.size<=180 && typeof f.text==="string"&&f.text.length<=200);
 }
@@ -105,8 +121,8 @@ function createDesigner(host, initial, perform) {
     .well{position:relative;flex:1;min-height:180px;border:1px solid var(--ld-line);border-radius:20px;overflow:hidden;background-color:var(--ld-well);background-image:radial-gradient(var(--ld-line) 1px,transparent 1px);background-size:16px 16px}
     .well-title{position:absolute;top:14px;left:16px;z-index:1;pointer-events:none;color:var(--ld-quiet)}
     .view{height:100%;width:100%;overflow:auto;display:flex;flex-direction:column;padding:25px 14px;container-type:size}
-    .stage{position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
-    #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}.stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{width:100%;height:100%}[data-field]{cursor:move}
+    .stage{display:flow-root;position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
+    #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}[data-field]{cursor:move}
     #inline{position:absolute;z-index:2;min-height:30px;color:#111;background:white;border:2px solid #e8590c}
     .samples{background:var(--ld-panel);padding:7px 8px;border:1px solid var(--ld-line);border-radius:14px;gap:12px}
     .samples button{flex:none;width:36px;min-height:36px;border:1px solid var(--ld-line);background:var(--ld-input);font-size:20px;border-radius:10px}
@@ -151,7 +167,7 @@ function createDesigner(host, initial, perform) {
       <nav class="samples" id="samples" aria-label="Preview item" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sampleCount"></span><span id="sample"></span><button id="next" aria-label="Next item">›</button></nav>
     </section>
     <aside class="inspector" aria-label="Template settings">
-      <div class="section"><label><span class="caption">Template name</span><input id="name" maxlength="80"></label></div>
+      <slot name="stock"></slot><div class="section"><label><span class="caption">Template name</span><input id="name" maxlength="80"></label></div>
       <div class="section"><div class="row"><label class="grow"><span class="caption">Selected field</span><select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
         <div class="grid actions"><button id="duplicate" aria-label="Duplicate field">Duplicate</button><button id="lock"><span id="lockLabel">Lock</span></button><button id="remove">Delete</button></div>
         <div class="grid centers"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
@@ -170,14 +186,13 @@ function createDesigner(host, initial, perform) {
   for(const [key,name] of Object.entries(names)) el("kind").add(option(key,name));
   for(const target of initial.targets) el("target").add(option(target.key,target.label));
   const currentTargets=()=>initial.targets.find(t=>t.key===el("target").value)?.ids??[];
-  const canvasHeight=()=>initial.stock ? 400*initial.stock.height/initial.stock.width : layout.height;
-  if(initial.stock){
-    el("shape").parentElement.hidden=true;
-    el("shape").parentElement.style.display="none";
-    const caption=document.createElement("small");
-    caption.textContent=initial.stock.width.toFixed(1)+" × "+initial.stock.height.toFixed(1)+" mm design area";
-    el("shape").parentElement.after(caption);
-  }
+  let stockValid=true, saved=false;
+  const canvasHeight=()=>{
+    if(!layout.paper)return layout.height;
+    const area=templateArea(layout.paper);
+    return 400*area.height/area.width;
+  };
+  if(initial.onLoadStock)el("shape").parentElement.style.display="none";
   const stage=el("stage"), view=el("view"), drawing=el("drawing"), inline=el("inline");
   const measure=measureContext();
   let selected=new Set([0]), multi=false, zoom=1, guides=[], sampleIndex=0;
@@ -189,6 +204,7 @@ function createDesigner(host, initial, perform) {
   const snapshot=()=>({content:contents(),selection:[...selected],index});
   function restore(s){
     [layout,el("name").value]=JSON.parse(s.content);
+    stockValid=true;initial.onLoadStock?.(templateStock(layout));
     selected=new Set(s.selection);index=s.index;inlineIndex=null;inline.hidden=true;
     changed();
   }
@@ -215,8 +231,10 @@ function createDesigner(host, initial, perform) {
     typing="";controls();
   }
   function paint(){
-    stage.classList.toggle("fitted",!!initial.previewArea);
-    stage.style.setProperty("--label-ratio",String(initial.previewArea?initial.previewArea.width/initial.previewArea.height:400/canvasHeight()));
+    const paper=layout.paper;
+    stage.style.setProperty("--label-ratio",String(paper ? paper.width/paper.height : 400/canvasHeight()));
+    const margins=paper ? templateArea(paper).margins : [0,0,0,0];
+    drawing.style.margin=paper ? margins.map(n=>100*n/paper.width+"%").join(" ") : "";
     stage.style.setProperty("--zoom",String(zoom));
     const svg=renderDesign(layout,preview.values,preview.qr,[...selected],canvasHeight());
     const lines=guides.map(({axis,value})=>axis==="x"
@@ -255,8 +273,9 @@ function createDesigner(host, initial, perform) {
     el("undo").disabled=busy||!undoStack.length;el("redo").disabled=busy||!redoStack.length;
     const ids=currentTargets(),hasTarget=ids.length>0;
     el("destination").style.display=hasTarget?"grid":"none";el("save").hidden=!hasTarget&&!initial.onUseForPrinting;
-    el("applyLabel").textContent=(hasTarget||initial.onUseForPrinting)?(dirty||!id?"Save and use for printing":"Use for printing"):"Save to library";
-    const invalid=!layout.fields.length||!el("name").value.trim();
+    el("applyLabel").textContent=(hasTarget||initial.onUseForPrinting)?"Save for printing":"Save to library";
+    el("save").textContent=saved && !dirty ? "✓ Saved" : "Save to library only";
+    const invalid=!stockValid||!layout.fields.length||!el("name").value.trim();
     el("save").disabled=busy||invalid||(!dirty&&!!id);
     el("apply").disabled=busy||invalid||(!hasTarget&&!initial.onUseForPrinting&&!dirty&&!!id);
     el("clear").hidden=!ids.some(k=>library.assignments[k]);el("clear").disabled=busy;
@@ -269,12 +288,22 @@ function createDesigner(host, initial, perform) {
   }
   function load(record){
     id=record?.id??"";revision=record?.revision??0;layout=record?JSON.parse(JSON.stringify(record.layout)):startLayout();
-    index=0;selected=new Set([0]);dirty=false;typing="";undoStack.length=redoStack.length=0;
-    inline.hidden=true;inlineIndex=null;el("name").value=record?.name??"My label";baseline=contents();
+    stockValid=true;saved=false;
+    if(initial.onLoadStock){
+      layout.paper=templateStock(layout);
+      if(!record){
+        layout.fields[0]={...layout.fields[0],size:172,x:0,y:.1};
+        layout.fields[1]={...layout.fields[1],x:.45,size:24,bold:true};
+        layout.fields[2]={...layout.fields[2],x:.45,size:20,bold:true};
+      }
+      initial.onLoadStock(layout.paper);
+    }
+    index=0;selected=new Set([0]);dirty=!!(initial.onLoadStock && record && !record.layout.paper);typing="";undoStack.length=redoStack.length=0;
+    inline.hidden=true;inlineIndex=null;el("name").value=record?.name??"My label";baseline=dirty?"":contents();
     el("library").replaceChildren(option("","New template"),...library.templates.map(t=>option(t.id,t.name)));
     el("library").value=id;el("status").textContent="";controls();
   }
-  function changed(){dirty=baseline!==contents();el("status").textContent="";controls();}
+  function changed(){saved=false;dirty=baseline!==contents();el("status").textContent="";controls();}
   function discard(next){
     if(!dirty){next();return;}
     const notice=el("status");notice.replaceChildren("Discard unsaved changes? ");
@@ -477,15 +506,15 @@ function createDesigner(host, initial, perform) {
   el("prev").onclick=()=>changeSample(-1);el("next").onclick=()=>changeSample(1);
   sampleControls();
   async function action(type){
-    if(busy)return;busy=true;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;
+    if(busy)return;busy=true;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=true);el("stage").inert=true;host.querySelector("[slot=stock]")?.setAttribute("inert","");
     const targets=currentTargets();
-    let saved=false;
+    let wrote=false;
     try{
       if(type!=="clear" && (dirty||!id)){
         const recordId=id||crypto.randomUUID?.()||"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16));
         library=await perform({action:"save",id:recordId,name:el("name").value.trim(),layout,revision});
         load(library.templates.find(t=>t.id===recordId));
-        saved=true;
+        saved=true;wrote=true;
       }
       if(type!=="save" && targets.length){
         library=await perform({action:"apply",id:type==="clear"?null:id,targets});
@@ -493,11 +522,16 @@ function createDesigner(host, initial, perform) {
         el("status").textContent=type==="clear"?"Assignment cleared.":"Ready to print · "+el("name").value+" · "+scope;
       }else el("status").textContent="Saved to your template library.";
       if(type==="apply" && id && !disposed)initial.onUseForPrinting?.(id,layout);
-    }catch(e){el("status").textContent=saved?"Template saved. Applying it failed. Select Use for printing to retry.":e.message||"Could not sync changes. Try again.";}
-    finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;sampleControls();controls();}
+    }catch(e){el("status").textContent=wrote?"Template saved. Applying it failed. Select Save for printing to retry.":e.message||"Could not sync changes. Try again.";}
+    finally{busy=false;root.querySelectorAll("input,textarea,select,button").forEach(v=>v.disabled=false);el("stage").inert=false;host.querySelector("[slot=stock]")?.removeAttribute("inert");sampleControls();controls();}
   }
   for(const type of ["save","apply","clear"])el(type).onclick=()=>action(type);
   load(library.templates.find(t=>t.id===(initial.active??library.assignments[currentTargets()[0]])));
-  return {dirty:()=>dirty,busy:()=>busy,dispose:()=>{disposed=true;sampleRequest++;stage.onpointermove=null;inline.onblur=null;}};
+  return {setStock(paper){
+    if(busy)return;
+    stockValid=validStock(paper);
+    if(!stockValid){saved=false;controls();return;}
+    edit(()=>{layout.paper=paper;layout.height=paper.width===paper.height?400:paper.width>paper.height?200:600;},"paper");
+  },dirty:()=>dirty,busy:()=>busy,dispose:()=>{disposed=true;sampleRequest++;stage.onpointermove=null;inline.onblur=null;}};
 }
-export {createDesigner, renderDesign, validLayout};
+export {createDesigner, renderDesign, validLayout, templateStock, templateArea};

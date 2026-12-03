@@ -1,7 +1,5 @@
 "use client";
 
-import { LabelPrintSettings } from "./label-print-settings";
-import type { LabelPaper } from "@/lib/item-label";
 import {PrintTemplateChoice} from "./print-template-choice";
 import {LabelDesigner} from "./label-designer";
 import {assigned,labelValues,readLibrary} from "@/lib/label-library";
@@ -14,7 +12,7 @@ import { PageHeader } from "./app-theme-ui";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckSquare, Printer, Square } from "lucide-react";
 import QRCode from "qrcode";
-import { printLabels, saveLabel } from "@/lib/item-label";
+import { LabelStockMismatch, printLabels, saveLabel } from "@/lib/item-label";
 import { inventoryHref } from "@/lib/inventory-selection";
 import { InventoryItem, Space, getSpaces, itemDisplayDescription, itemDisplayName, searchItems } from "@/lib/api";
 import { useApiSession } from "@/lib/use-api-session";
@@ -36,7 +34,6 @@ export function LabelStudioClient({ initialItemId }: { initialItemId?: string })
 
 function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApiSession> & {initialItemId?:string}) {
   const search = useRef<HTMLInputElement>(null);
-  const [paper, setPaper] = useState<LabelPaper | null>("auto");
   const [mode, setMode] = useState<"spaces" | "items">("items");
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -138,10 +135,10 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
   }, [chosen, codes, generateCodes]);
 
   async function print(rows: LabelRecord[]) {
-    if (!paper || !rows.length) return;
+    if (!rows.length) return;
     setError("");
-    try { await printLabels(rows,paper,accountId); }
-    catch { setError("The labels could not be printed. Please try again."); }
+    try { await printLabels(rows,undefined,accountId); }
+    catch (e) { setError(e instanceof LabelStockMismatch ? e.message : "The labels could not be printed. Please try again."); }
   }
 
   function toggle(id: string) {
@@ -169,7 +166,7 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
           {selected.size > 0 && <button className="product-button" onClick={() => setSelected(new Set())}>Clear</button>}
           <button
             className="product-button primary"
-            disabled={chosen.length === 0 || !library || !paper}
+            disabled={chosen.length === 0 || !library}
             onClick={() => void print(chosen)}
           >
             <Printer size={14} /> Print / PDF{chosen.length > 0 ? ` ${chosen.length}` : ""}
@@ -177,15 +174,13 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
         </div>
       </PageHeader>
 
-      {accountId && <LabelPrintSettings account={accountId} layoutHeight={chosen[0]?.layout?.height ?? library?.templates.find(t => t.id === jobLayout)?.layout.height} onChange={setPaper}/>}
       <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap"}}>
         <PrintTemplateChoice library={library} value={jobLayout} onChange={setJobLayout} assignedNames={new Set(chosen.map(r=>assigned(library,mode==="items"?r.id:null,r.spaceId)?.name??"Standard layout"))}/>
-        <LabelDesigner onUseForPrinting={(id, layout) => {
+        <LabelDesigner onUseForPrinting={id => {
           setJobLayout(id);
           if (!chosen.length) requestAnimationFrame(() => search.current?.focus());
-          else if (paper) void print(chosen.map(row => ({...row, layout})));
-          else setError("Choose a valid paper size in Print settings.");
-        }} samples={()=>chosen.length?chosen:labels} paper={paper} active={jobLayout||assigned(library,mode==="items"?chosen[0]?.id:null,chosen[0]?.spaceId)?.id} account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}
+
+        }} samples={()=>chosen.length?chosen:labels} active={jobLayout||assigned(library,mode==="items"?chosen[0]?.id:null,chosen[0]?.spaceId)?.id} account={accountId} values={chosen[0]?.values??labels[0]?.values??{name:"Item name"}} data={chosen[0]?.data??labels[0]?.data??"https://findez.ai"}
         targets={chosen.length?[{key:"selected",label:`Selected ${mode} (${chosen.length})`,ids:chosen.map(r=>(mode==="items"?"item:":"space:")+r.id)},
           ...(mode==="items"&&chosen[0]?.spaceId && chosen.every(v=>v.spaceId===chosen[0].spaceId)?[{key:"space",label:chosen[0].group+" · entire Space",ids:["space:"+chosen[0].spaceId]}]:[])]:[]}
         onSync={(next,applied)=>{setLibrary(next);if(applied)setJobLayout("");}}/></div>
@@ -226,7 +221,7 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
 
         {chosen.length > 0 && <div className="print-label-sheet">
           {chosen.map((label) => (
-            (label.layout || (typeof paper==="object" && paper?.printer)) ? <TemplatePreview paper={paper} key={label.id} label={label}/> : <article className="print-label" key={label.id}>
+            label.layout ? <TemplatePreview key={label.id} label={label}/> : <article className="print-label" key={label.id}>
               {codes[label.id] ? <img src={codes[label.id]} alt={`QR code for ${label.title}`} /> : <span className="qr-placeholder" />}
               <div><h2>{label.title}</h2><p>{label.subtitle}</p><ul>{label.details.map((detail) => <li key={detail}>{detail}</li>)}</ul><footer><strong>FindEZ</strong><span>Scan to open</span></footer></div>
             </article>
@@ -237,8 +232,8 @@ function LabelStudio({token, accountId, initialItemId}: ReturnType<typeof useApi
   );
 }
 
-function TemplatePreview({label,paper}:{label:LabelRecord;paper:LabelPaper|null}){
+function TemplatePreview({label}:{label:LabelRecord}){
   const [src,setSrc]=useState("");
-  useEffect(()=>{let live=true;setSrc("");labelImage(label,paper).then(svg=>{if(live)setSrc(labelDataUrl(svg));}).catch(()=>{if(live)setSrc("");});return()=>{live=false;};},[label,paper]);
+  useEffect(()=>{let live=true;setSrc("");labelImage(label).then(svg=>{if(live)setSrc(labelDataUrl(svg));}).catch(()=>{if(live)setSrc("");});return()=>{live=false;};},[label]);
   return <article className="print-label">{src && <img style={{width:"100%",height:"auto"}} src={src} alt={label.title+" label"}/>}</article>;
 }

@@ -65,3 +65,23 @@ test('only saved templates on automatically selected paper use the full roll are
     print.mockRestore();
   }
 });
+
+test("saved stock prints the same artwork as the preview at physical dimensions",async()=>{
+ const paper={width:50,height:28.13,margins:[1,2,3,4] as [number,number,number,number]};
+ const label={...itemLabel(item),layout:{height:200,paper,fields:[{kind:"qr" as const,x:.03,y:.05,size:175,text:""}]}};
+ const preview=new DOMParser().parseFromString(await labelImage(label),"text/html").querySelector("svg > svg")!;
+ expect(preview.getAttribute("x")).toBe("4");
+ const print=jest.spyOn(window,"print").mockImplementation(()=>{
+   const job=document.querySelector(".findez-print-job")!;
+   const card=job.querySelector("article")!;
+   expect(job.querySelector("style")?.textContent).toContain("size: 50mm 28.13mm; margin: 1mm 2mm 3mm 4mm");
+   expect(card.style.width).toBe("44mm");
+   expect(card.querySelector("svg")?.innerHTML).toBe(preview.innerHTML);
+   window.dispatchEvent(new Event("afterprint"));
+ });
+ try{
+   await printLabels([label,label]);
+   await expect(printLabels([label,{...label,layout:{...label.layout,paper:{width:80,height:40}}}])).rejects.toThrow("different label sizes");
+   expect(print).toHaveBeenCalledTimes(1);
+ }finally{print.mockRestore();}
+});

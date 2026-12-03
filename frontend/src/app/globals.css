@@ -1689,6 +1689,16 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
   .findez-print-job[data-paper="label"] article:last-child { break-after: auto; }
 }
 
+@media print {
+  /* WebKit can reserve a larger feed margin than the CSS page requests. */
+  html:has(.findez-print-job[data-exact-stock]),
+  body:has(> .findez-print-job[data-exact-stock]),
+  .findez-print-job[data-exact-stock] { height:100% !important; }
+  .findez-print-job[data-exact-stock] { display:block; }
+  .findez-print-job[data-exact-stock] article { box-sizing:border-box; max-height:calc(100% - 0.3mm); margin:0; padding:0; border:0; overflow:hidden; }
+  .findez-print-job[data-exact-stock] article > svg { display:block; width:100%; height:100%; }
+}
+
 .printer-picker { display:grid; gap:8px; min-width:0; }
 .printer-picker-row { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
 .printer-picker-row label { flex:1 1 12rem; }

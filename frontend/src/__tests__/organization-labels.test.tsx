@@ -24,19 +24,10 @@ test("Print opens the device flow with only the selected Space records",async()=
  expect(screen.queryByRole("textbox")).toBeNull();
  fireEvent.click(screen.getByText("Select entire Space"));
  fireEvent.click(screen.getByLabelText("b"));
- fireEvent.click(screen.getByText("Print settings"));
- fireEvent.change(screen.getByLabelText("Printer"),{target:{value:"roll"}});
- fireEvent.change(screen.getByLabelText("Paper or label size"),{target:{value:"custom"}});
- fireEvent.change(screen.getByLabelText("Units"),{target:{value:"in"}});
- fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:""}});
- expect((screen.getByRole("button",{name:"Print"}) as HTMLButtonElement).disabled).toBe(true);
- fireEvent.change(screen.getByLabelText("Width (in)"),{target:{value:"4"}});
- fireEvent.change(screen.getByLabelText("Height (in)"),{target:{value:"6"}});
+ expect(screen.queryByLabelText("Label size")).toBeNull();
  fireEvent.click(screen.getByRole("button",{name:"Print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledTimes(1));
  expect((printLabels as jest.Mock).mock.calls[0][0]).toEqual([{title:"a",subtitle:"Garage",details:[],data:"https://findez.ai/inventory?item=a&inventory=inv"}]);
- expect((printLabels as jest.Mock).mock.calls[0][1].width).toBeCloseTo(101.6);
- expect((printLabels as jest.Mock).mock.calls[0][1].height).toBeCloseTo(152.4);
  expect(screen.queryByLabelText("c")).toBeNull();
 });
 test("items moved before print are excluded and require a fresh selection",async()=>{
@@ -94,7 +85,7 @@ test("a saved library template can override the Space and item layouts for just 
 });
 
 
-test("Use for printing prints the freshly saved design through the system dialog",async()=>{
+test("saving with items selected shows confirmation and waits for a separate print action",async()=>{
  const {readLibrary}=jest.requireMock("@/lib/label-library");
  const library:import("@/lib/label-design").Library={templates:[],assignments:{}};
  readLibrary.mockImplementation(async(_account:string,change?:import("@/lib/label-design").Change)=>{
@@ -110,9 +101,14 @@ test("Use for printing prints the freshly saved design through the system dialog
  const editor=await screen.findByRole("dialog",{name:"Label template maker"});
  const apply=()=>Array.from(editor.querySelectorAll("div")).find(el=>el.shadowRoot)?.shadowRoot?.getElementById("apply");
  await waitFor(()=>expect(apply()).toBeTruthy());
+ fireEvent.change(await screen.findByLabelText("Label size"),{target:{value:"62 × 29 mm"}});
  fireEvent.click(apply()!);
+ await screen.findByText("Saved");
+ expect(printLabels).not.toHaveBeenCalled();
+ expect(library.templates[0].layout.paper).toEqual({width:62,height:29});
+ fireEvent.click(screen.getByRole("button",{name:"Print"}));
  await waitFor(()=>expect(printLabels).toHaveBeenCalledWith(
-   [expect.objectContaining({layout:library.templates[0].layout})],"auto","member"
+   [expect.objectContaining({layout:library.templates[0].layout})],undefined,"member"
  ));
  expect(screen.queryByRole("dialog")).toBeNull();
 });

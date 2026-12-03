@@ -53,3 +53,8 @@
   .dialog { width: calc(100vw - 12px); height: calc(100dvh - 12px); }
   .header { padding: 10px 14px; }
 }
+
+.saved { display:inline-flex; align-items:center; gap:4px; color:#20743a; font-size:.85rem; animation:labelSaved .18s ease-out both; }
+:global(.dark) .saved { color:#72d891; }
+@keyframes labelSaved { from {opacity:0;transform:translateY(2px)} to {opacity:1;transform:translateY(0)} }
+@media (prefers-reduced-motion:reduce) { .saved {animation:none} }

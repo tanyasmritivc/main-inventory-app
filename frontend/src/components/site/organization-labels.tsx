@@ -1,12 +1,10 @@
 "use client";
 
-import { LabelPrintSettings } from "./label-print-settings";
-import type { LabelPaper } from "@/lib/item-label";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Printer, Search, X } from "lucide-react";
 import { accountRequest } from "@/lib/account-request";
 import { itemDisplayName, type InventoryItem } from "@/lib/api";
-import { labelDataUrl, labelImage, printLabels } from "@/lib/item-label";
+import { labelDataUrl, labelImage, LabelStockMismatch, printLabels } from "@/lib/item-label";
 import { PageHeader } from "./app-theme-ui";
 
 import {PrintTemplateChoice} from "./print-template-choice";
@@ -43,7 +41,6 @@ function printable(row: InventoryItem, space: {name:string; inventory:string}, l
   }
 
 function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode; account: string; space: {id: string; name: string; inventory: string} }) {
-  const [paper, setPaper] = useState<LabelPaper | null>("auto");
   const active = useRef(false);
   useEffect(() => {active.current=true; return () => {active.current=false;};}, []);
   const [items, setItems] = useState<InventoryItem[]>();
@@ -96,15 +93,15 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
     setArt("");
     setPreviewError(false);
     if (showPreview && sample && selection.size) {
-      labelImage(printable(sample, {name:space.name, inventory:space.inventory}, sampleTemplate?.layout),paper)
+      labelImage(printable(sample, {name:space.name, inventory:space.inventory}, sampleTemplate?.layout))
         .then(svg => { if (live) setArt(labelDataUrl(svg)); })
         .catch(() => { if (live) setPreviewError(true); });
     }
     return () => { live = false; };
-  }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory,paper]);
+  }, [showPreview, sample, sampleTemplate, selection.size, space.name, space.inventory]);
 
   async function print(templateId = jobLayout) {
-    if (!paper || !selection.size) return;
+    if (!selection.size) return;
     setPrinting(true); setError("");
     try {
       const fresh = await accountRequest<{items:InventoryItem[]}>(account,path,{method:"POST",body:{query:""}});
@@ -118,8 +115,8 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
       await printLabels(rows.map(row=>{
         const template=override??assigned(library,row.item_id,space.id);
         return printable(row,space,template?.layout);
-      }),paper,account);
-    } catch { setError("Could not print these labels. Check access and try again."); }
+      }),undefined,account);
+    } catch (e) { setError(e instanceof LabelStockMismatch ? e.message : "Could not print these labels. Check access and try again."); }
     finally { setPrinting(false); }
   }
   return <>
@@ -129,11 +126,10 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
       <LabelDesigner onUseForPrinting={id => {
         setJobLayout(id);
         if (!selection.size) requestAnimationFrame(() => search.current?.focus());
-        else if (paper) void print(id);
-        else setError("Choose a valid paper size in Print settings.");
+
       }} samples={()=>(items??[]).filter(i=>!selection.size||selection.has(i.item_id)).map(i=>({
           values:labelValues(i,space.name),data:printable(i,space).data
-        }))} paper={paper} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
+        }))} account={account} active={jobLayout||assigned(library,selection.size?sample?.item_id:null,space.id)?.id}
         onSync={(next,applied)=>{setLibrary(next);setTemplateError(false);if(applied)setJobLayout("");}}
         targets={[
           ...(selection.size?[{key:"items",label:`Selected items (${selection.size})`,ids:[...selection].map(id=>"item:"+id)}]:[]),
@@ -142,7 +138,6 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
         values={sample?labelValues(sample,space.name):{name:"Item name",space:space.name}}
         data={"https://findez.ai/inventory?"+new URLSearchParams({inventory:space.inventory,...(sample?{item:sample.item_id}:{space:space.name})})}/>
     </div>
-    <LabelPrintSettings account={account} layoutHeight={sampleTemplate?.layout.height} onChange={setPaper}/>
     {!!selection.size && library && <details open={showPreview} onToggle={e => setShowPreview(e.currentTarget.open)}>
       <summary>Preview label{selection.size > 1 && sample ? " · " + itemDisplayName(sample) : ""}</summary>
       {showPreview && (art ? <img src={art} alt={"Print artwork for " + sample?.name} style={{display:"block",width:"auto",maxWidth:"100%",height:"auto",maxHeight:200,marginTop:8}}/> :
@@ -165,7 +160,7 @@ function SpaceLabels({ account, space, spaceControl }: { spaceControl: ReactNode
         <button className="text-action" onClick={() => select(selection.size === items.length ? new Set() : new Set(items.map(i => i.item_id)))}>
           {selection.size === items.length ? "Clear selection" : "Select entire Space"}
         </button>
-        <button className="product-button primary" disabled={!library || !selection.size || !paper || printing} onClick={() => void print()}>
+        <button className="product-button primary" disabled={!library || !selection.size || printing} onClick={() => void print()}>
           <Printer size={16} />{printing ? "Preparing labels…" : "Print"}
         </button>
       </div>
