@@ -1,3 +1,7 @@
+## December 3 · First Space creation button, iOS 1.1.6 (267)
+
+The Spaces tab shows only **Start now** while the first-Space prompt is visible. The bottom **New space** button returns for users with creation permission as soon as the first Space exists, even when it contains zero items. Flutter analysis passed, all 63 focused tests passed, and Apple acknowledged the TestFlight upload.
+
 ## December 3 · iOS 1.1.6 (266) App Review preparation
 
 App Store Connect processed build 266 and it is selected in the editable 1.1.6 draft. Public App Review submission is pending. The in-app scanners now open FindEZ item and Space labels, retain caller permissions and refresh inventory after an edit. The signed release runtime passed an isolated physical iPhone launch and sign-in navigation check, preserving the installed TestFlight build 263. See [the release audit](../docs/plans/mobile266-release-audit.md) for test coverage and device limits.

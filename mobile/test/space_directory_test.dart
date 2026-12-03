@@ -53,6 +53,7 @@ void main() {
       if (r.path == '/worlds/personal/directory') {
         return {
           'can_create_space': role != 'viewer',
+          'has_items': spaces.any((s) => (s['item_count'] as int? ?? 0) > 0),
           'inventories': [group()],
         };
       }
@@ -502,6 +503,27 @@ void main() {
     expect(request.data, {'name': 'Parts bins'});
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('First Space prompt gives way to New space after creation', (
+    tester,
+  ) async {
+    spaces.clear();
+    await mount(tester);
+    expect(find.text('Start now').hitTestable(), findsOneWidget);
+    expect(find.text('New space'), findsNothing);
+
+    // A newly created Space can still contain zero items.
+    spaces.add({'id': 'first', 'name': 'Electronics', 'item_count': 0});
+    final refresh = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    final refreshed = refresh.onRefresh();
+    await tester.pumpAndSettle();
+    await refreshed;
+    expect(find.text('Start now'), findsNothing);
+    expect(find.text('Electronics'), findsOneWidget);
+    expect(find.text('New space').hitTestable(), findsOneWidget);
+  });
+
   testWidgets(
     'World New space creates directly in organization and refreshes',
     (tester) async {

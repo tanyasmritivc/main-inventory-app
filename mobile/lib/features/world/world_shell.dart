@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 import '../../core/account_refresh.dart';
 import 'native_bottom_tabs.dart';
 import 'first_space.dart';
-import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'organization_orders.dart';
 import '../inventory/space_labels_page.dart';
@@ -556,30 +555,14 @@ class _WorldShellState extends State<WorldShell> {
     ];
     return RefreshIndicator(
       onRefresh: _load,
-      child: first
-          ? Padding(
-              // Keep the scrolling onboarding content above the floating New space button.
-              padding: EdgeInsets.only(
-                bottom: _directory?['can_create_space'] == true
-                    ? math.max(
-                        76,
-                        MediaQuery.textScalerOf(context).scale(18) + 48,
-                      )
-                    : 18,
-              ),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 82, 20, 0),
-                children: [
-                  ...entries,
-                  FirstSpaceDirectory(onStart: _startFirstSpace),
-                ],
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 82, 20, 100),
-              children: entries,
-            ),
+      child: ListView(
+        physics: first ? const AlwaysScrollableScrollPhysics() : null,
+        padding: EdgeInsets.fromLTRB(20, 82, 20, first ? 18 : 100),
+        children: [
+          ...entries,
+          if (first) FirstSpaceDirectory(onStart: _startFirstSpace),
+        ],
+      ),
     );
   }
 
@@ -865,6 +848,8 @@ class _WorldShellState extends State<WorldShell> {
                           ),
                         ),
                         if (!keyboard &&
+                            _spaceGroups != null &&
+                            !_firstSpace &&
                             _directory?['can_create_space'] == true)
                           Align(
                             alignment: Alignment.bottomCenter,

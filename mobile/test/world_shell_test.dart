@@ -492,7 +492,7 @@ void main() {
     );
     expect(
       find.descendant(of: transition, matching: find.text('New space')),
-      findsOneWidget,
+      findsNothing,
     );
     final content = tester.getRect(find.byKey(const ValueKey('world-content')));
     await tester.pumpAndSettle();
