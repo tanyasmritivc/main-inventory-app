@@ -84,7 +84,7 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
 function createDesigner(host, initial, perform) {
   const root=host.attachShadow({mode:"open"});
   root.innerHTML=`<style>
-    :host{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;overflow:hidden;font:14px/1.4 var(--font-dm-sans,system-ui),sans-serif;color:var(--ld-text);--mono:var(--font-geist-mono,ui-monospace),monospace}
+    :host{container:label-editor / inline-size;display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;overflow:hidden;font:14px/1.4 var(--font-dm-sans,system-ui),sans-serif;color:var(--ld-text);--mono:var(--font-geist-mono,ui-monospace),monospace}
     *,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
     label{display:grid;gap:7px;min-width:0}
     .caption,summary,.well-title{font:500 11px/14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ld-secondary)}
@@ -97,7 +97,7 @@ function createDesigner(host, initial, perform) {
     :focus-visible{outline:2px solid currentColor;outline-offset:2px}
     .library,.footer,.row,.bar,.group,.samples,.save-actions{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}
     .library{align-items:end;padding:13px 24px;gap:12px;background:var(--ld-panel);border-bottom:1px solid var(--ld-line);flex:none}
-    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 322px;flex:1;min-height:0;overflow:auto}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,32%,440px);flex:1;min-height:0;overflow:auto}
     .board{display:flex;min-width:0;min-height:330px;flex-direction:column;gap:14px;padding:20px 24px}
     .bar{flex-wrap:wrap}.group{gap:0;border:1px solid var(--ld-line);border-radius:12px}.group button{min-height:36px;border:0;border-radius:0}.group button:first-child{border-radius:11px 0 0 11px}.group button:last-child{border-radius:0 11px 11px 0}.group button+button{border-left:1px solid var(--ld-line)}
     #zoom,#sampleCount,.numbers input{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -105,7 +105,7 @@ function createDesigner(host, initial, perform) {
     .well{position:relative;flex:1;min-height:180px;border:1px solid var(--ld-line);border-radius:20px;overflow:hidden;background-color:var(--ld-well);background-image:radial-gradient(var(--ld-line) 1px,transparent 1px);background-size:16px 16px}
     .well-title{position:absolute;top:14px;left:16px;z-index:1;pointer-events:none;color:var(--ld-quiet)}
     .view{height:100%;width:100%;overflow:auto;display:flex;flex-direction:column;padding:25px 14px;container-type:size}
-    .stage{position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(480px * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
+    .stage{position:relative;flex:none;width:min(calc(100% * var(--zoom)),calc(100cqh * var(--label-ratio) * var(--zoom)));margin:auto;background:white;border-radius:8px;box-shadow:0 12px 32px #0005;line-height:0;touch-action:none}
     #drawing{overflow:hidden;border-radius:inherit}.stage #drawing>svg{display:block;width:100%;height:auto}.stage.fitted #drawing{aspect-ratio:var(--label-ratio)}.stage.fitted #drawing>svg{width:100%;height:100%}[data-field]{cursor:move}
     #inline{position:absolute;z-index:2;min-height:30px;color:#111;background:white;border:2px solid #e8590c}
     .samples{background:var(--ld-panel);padding:7px 8px;border:1px solid var(--ld-line);border-radius:14px;gap:12px}
@@ -123,7 +123,7 @@ function createDesigner(host, initial, perform) {
     #apply{background:var(--ld-text);color:var(--ld-surface);font-weight:600;border-color:transparent}
     #clear{min-height:26px;padding:0;text-decoration:underline;border:0}p{margin:4px 0 0;font-size:12px;color:var(--ld-quiet)}p:empty{display:none}
     #status:not(:empty){padding:4px 24px 8px}#status button{margin-left:6px}
-    @media(min-width:900px){
+    @container label-editor (width >= 860px){
       label{gap:4px}
       input,select{height:32px}
       button,.grid button,.group button,.samples button{min-height:32px}
@@ -137,8 +137,8 @@ function createDesigner(host, initial, perform) {
       .numbers{margin-top:8px}
       .save-actions button{min-height:36px}
     }
-    @media(max-width:899px){.workspace{display:block}.inspector{border-left:0;border-top:1px solid var(--ld-line);overflow:visible}.well{flex:none;height:clamp(225px,40dvh,420px)}}
-    @media(max-width:660px){.library,.footer,.board{padding:10px 12px}.inspector{padding:0 12px}.library{gap:6px}.library button{padding-inline:8px}.bar{gap:6px}.shape select{width:105px}.group button{padding-inline:8px}.footer{display:grid;gap:6px}.destination{width:100%}.save-actions{flex-wrap:nowrap}.save-actions button{flex:auto;min-height:40px;padding:3px 8px;font-size:12px}.section{padding:14px 0}.samples{gap:6px}}
+    @container label-editor (width < 860px){.workspace{display:block}.inspector{border-left:0;border-top:1px solid var(--ld-line);overflow:visible}.well{flex:none;height:clamp(225px,40dvh,420px)}}
+    @container label-editor (width <= 660px){.library,.footer,.board{padding:10px 12px}.inspector{padding:0 12px}.library{gap:6px}.library button{padding-inline:8px}.bar{gap:6px}.shape select{width:105px}.group button{padding-inline:8px}.footer{display:grid;gap:6px}.destination{width:100%}.save-actions{flex-wrap:nowrap}.save-actions button{flex:auto;min-height:40px;padding:3px 8px;font-size:12px}.section{padding:14px 0}.samples{gap:6px}}
   </style>
   <div class="library"><label class="grow"><span class="caption">Template library</span><select id="library"></select></label><button id="new">New</button><button id="copy">Duplicate</button></div>
   <div class="workspace">

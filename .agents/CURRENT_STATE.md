@@ -1,3 +1,7 @@
+## December 2 · Responsive web label editor
+
+The label template maker sizes its dialog and preview to the available viewport. The inspector moves below the preview when the editor is narrow. Verified nine desktop and mobile viewport sizes in Chromium and all 794 frontend tests. Confirmed the updated assets on findez.ai after deploying build `Fwy5-D7tfeGkYf2jTwG0o`.
+
 ## December 1 · Printed labels from iPhone Camera
 
 The live Apple association covers item and Space queries on existing inventory URLs. An external iPhone browser visit retains the label through sign-in or signup, then offers FindEZ on the App Store. Website navigation keeps its existing inventory behavior. Both production hosts and Apple’s association CDN returned the new rules. Production build `SmJOLQN-eFFBzJkjiZKgf`. The matching native handler is in iOS build 262.

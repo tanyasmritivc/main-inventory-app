@@ -12,8 +12,9 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(900px, calc(100vw - 48px));
-  height: min(600px, 80dvh);
+  box-sizing: border-box;
+  width: min(calc(100% - 32px), max(920px, 80%));
+  height: 84dvh;
   max-width: none;
   max-height: none;
   padding: 0;
@@ -48,7 +49,7 @@
 .close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .mount { display: flex; flex: 1; min-height: 0; }
 .message { margin: 14px 24px; }
-@media(max-width:600px) {
+@media(max-width:660px), (max-height:500px) {
   .dialog { width: calc(100vw - 12px); height: calc(100dvh - 12px); }
   .header { padding: 10px 14px; }
 }
