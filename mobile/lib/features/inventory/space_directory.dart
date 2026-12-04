@@ -158,7 +158,8 @@ class SpaceDirectoryTile extends StatefulWidget {
   // A standard two-line ListTile plus the vertical content insets.
   static const placeholderHeight = 96.0;
 
-  static Widget placeholder(int row) {
+  static Widget placeholder(BuildContext context, int row) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     const palettes = [
       SpaceTexturePalette.plum,
       SpaceTexturePalette.terracotta,
@@ -180,7 +181,8 @@ class SpaceDirectoryTile extends StatefulWidget {
     return SizedBox(
       height: placeholderHeight,
       child: _SpaceCard(
-        outline: const Color(0xff262626),
+        fill: dark ? Colors.transparent : Colors.white,
+        outline: dark ? const Color(0xff262626) : const Color(0xffe5e5ea),
         leading: Opacity(
           opacity: .45,
           child: SpaceTexture.swatch(palettes[row]),
@@ -188,20 +190,22 @@ class SpaceDirectoryTile extends StatefulWidget {
         title: bar(
           const [112.0, 92.0, 128.0, 104.0][row],
           12,
-          const Color(0xff242424),
+          dark ? const Color(0xff242424) : const Color(0xffe4e4e9),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: bar(
             const [64.0, 52.0, 60.0, 56.0][row],
             10,
-            const Color(0xff1a1a1a),
+            dark ? const Color(0xff1a1a1a) : const Color(0xffefeff3),
           ),
         ),
-        trailing: const IconButton(
+        trailing: IconButton(
           onPressed: null,
-          disabledColor: Color(0xff333333),
-          icon: Icon(CupertinoIcons.ellipsis),
+          disabledColor: dark
+              ? const Color(0xff333333)
+              : const Color(0xffc7c7cc),
+          icon: const Icon(CupertinoIcons.ellipsis),
         ),
       ),
     );
@@ -368,6 +372,7 @@ class _SpaceCard extends StatelessWidget {
   const _SpaceCard({
     this.outlineKey,
     this.outline,
+    this.fill = Colors.transparent,
     required this.leading,
     required this.title,
     required this.subtitle,
@@ -376,13 +381,14 @@ class _SpaceCard extends StatelessWidget {
   });
   final Key? outlineKey;
   final Color? outline;
+  final Color fill;
   final Widget leading, title, subtitle, trailing;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Material(
     key: outlineKey,
-    color: Colors.transparent,
+    color: fill,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
       side: BorderSide(color: outline ?? AppTheme.border(context)),

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/ui/app_text.dart';
@@ -259,208 +261,232 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = Color(0xffa1a1a1);
+    final light = Theme.of(context).brightness == Brightness.light;
+    final ink = light ? const Color(0xff0a0a0b) : Colors.white;
+    final muted = light ? const Color(0xff6e6e73) : const Color(0xffa1a1a1);
     final canSave = !loading && (creating ? validName : choice != null);
+    final panel = Material(
+      color: light
+          ? Colors.white.withValues(alpha: .92)
+          : const Color(0xff1e1e1e),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(36),
+        side: BorderSide(
+          color: light
+              ? Colors.black.withValues(alpha: .06)
+              : const Color(0x12ffffff),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: light
+                      ? Colors.black.withValues(alpha: .18)
+                      : Colors.white.withAlpha(56),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppText(
+                          'Save to a space',
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.pop(context),
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        icon: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: light
+                              ? Colors.black.withValues(alpha: .06)
+                              : const Color(0x1affffff),
+                          child: Icon(
+                            Icons.close,
+                            size: 16,
+                            color: light
+                                ? const Color(0xff3c3c43)
+                                : const Color(0xffc7c7cc),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppText(
+                    'Where should this file go?',
+                    style: TextStyle(color: muted, fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: light
+                            ? Colors.black.withValues(alpha: .045)
+                            : const Color(0xff1c1c1e),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.insert_drive_file_outlined,
+                            size: 15,
+                            color: muted,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: AppText(
+                              filename,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, color: muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (loading)
+                    const LinearProgressIndicator()
+                  else ...[
+                    for (final row in choices)
+                      _SpaceOption(
+                        title: row['name'] as String,
+                        subtitle: _spaceDetail(row, choices),
+                        selected: !creating && identical(choice, row),
+                        onTap: () => setState(() {
+                          choice = row;
+                          creating = false;
+                          error = null;
+                        }),
+                      ),
+                    if (canCreate)
+                      _SpaceOption(
+                        title: '+ New space',
+                        subtitle: choices.isEmpty
+                            ? 'Your first space'
+                            : 'Create a space for this file',
+                        selected: creating,
+                        onTap: () => setState(() {
+                          creating = true;
+                          error = null;
+                        }),
+                      ),
+                    if (creating)
+                      TextField(
+                        controller: name,
+                        onChanged: (_) => setState(() => error = null),
+                        textInputAction: TextInputAction.done,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyLarge?.copyWith(color: ink),
+                        decoration: InputDecoration(
+                          labelText: 'Space name',
+                          labelStyle: TextStyle(color: muted),
+                          filled: true,
+                          fillColor: light
+                              ? Colors.black.withValues(alpha: .045)
+                              : const Color(0xff292929),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          errorText: nameTooLong
+                              ? 'Use 100 characters or fewer.'
+                              : null,
+                        ),
+                      ),
+                    if (choices.isEmpty && !canCreate && error == null)
+                      AppText(
+                        'You need edit access to a space to import this file.',
+                        style: TextStyle(color: muted),
+                      ),
+                    if (error != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: AppText(error!, style: TextStyle(color: ink)),
+                      ),
+                    if (error != null && choices.isEmpty && !canCreate)
+                      TextButton(
+                        onPressed: _load,
+                        child: const AppText('Retry'),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: canSave ? _save : null,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(60),
+                backgroundColor: ink,
+                foregroundColor: light ? Colors.white : Colors.black,
+                disabledBackgroundColor: light
+                    ? const Color(0xffe5e5ea)
+                    : const Color(0xff363636),
+                disabledForegroundColor: muted,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+              child: const AppText(
+                'Save to space',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Material(
-          color: const Color(0xff1e1e1e),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(36),
-            side: const BorderSide(color: Color(0x12ffffff)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withAlpha(56),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
+        child: light
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(36),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+                  child: panel,
                 ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: AppText(
-                              'Save to a space',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Close',
-                            onPressed: () => Navigator.pop(context),
-                            constraints: const BoxConstraints(
-                              minWidth: 44,
-                              minHeight: 44,
-                            ),
-                            icon: const CircleAvatar(
-                              radius: 16,
-                              backgroundColor: Color(0x1affffff),
-                              child: Icon(
-                                Icons.close,
-                                size: 16,
-                                color: Color(0xffc7c7cc),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const AppText(
-                        'Where should this file go?',
-                        style: TextStyle(color: muted, fontSize: 14),
-                      ),
-                      const SizedBox(height: 10),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xff1c1c1e),
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.insert_drive_file_outlined,
-                                size: 15,
-                                color: muted,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: AppText(
-                                  filename,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: muted,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      if (loading)
-                        const LinearProgressIndicator()
-                      else ...[
-                        for (final row in choices)
-                          _SpaceOption(
-                            title: row['name'] as String,
-                            subtitle: _spaceDetail(row, choices),
-                            selected: !creating && identical(choice, row),
-                            onTap: () => setState(() {
-                              choice = row;
-                              creating = false;
-                              error = null;
-                            }),
-                          ),
-                        if (canCreate)
-                          _SpaceOption(
-                            title: '+ New space',
-                            subtitle: choices.isEmpty
-                                ? 'Your first space'
-                                : 'Create a space for this file',
-                            selected: creating,
-                            onTap: () => setState(() {
-                              creating = true;
-                              error = null;
-                            }),
-                          ),
-                        if (creating)
-                          TextField(
-                            controller: name,
-                            onChanged: (_) => setState(() => error = null),
-                            textInputAction: TextInputAction.done,
-                            style: Theme.of(context).textTheme.bodyLarge
-                                ?.copyWith(color: Colors.white),
-                            decoration: InputDecoration(
-                              labelText: 'Space name',
-                              labelStyle: const TextStyle(color: muted),
-                              filled: true,
-                              fillColor: const Color(0xff292929),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              errorText: nameTooLong
-                                  ? 'Use 100 characters or fewer.'
-                                  : null,
-                            ),
-                          ),
-                        if (choices.isEmpty && !canCreate && error == null)
-                          const AppText(
-                            'You need edit access to a space to import this file.',
-                            style: TextStyle(color: muted),
-                          ),
-                        if (error != null)
-                          Semantics(
-                            liveRegion: true,
-                            child: AppText(
-                              error!,
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          ),
-                        if (error != null && choices.isEmpty && !canCreate)
-                          TextButton(
-                            onPressed: _load,
-                            child: const AppText('Retry'),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: canSave ? _save : null,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(60),
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    disabledBackgroundColor: const Color(0xff363636),
-                    disabledForegroundColor: muted,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                  child: const AppText(
-                    'Save to space',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+              )
+            : panel,
       ),
     );
   }
@@ -478,6 +504,8 @@ class _SpaceOption extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
+    final light = Theme.of(context).brightness == Brightness.light;
+    final ink = light ? const Color(0xff0a0a0b) : Colors.white;
     final radius = BorderRadius.circular(18);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -486,11 +514,13 @@ class _SpaceOption extends StatelessWidget {
         inMutuallyExclusiveGroup: true,
         button: true,
         child: Material(
-          color: const Color(0x12ffffff),
+          color: light
+              ? Colors.black.withValues(alpha: .045)
+              : const Color(0x12ffffff),
           shape: RoundedRectangleBorder(
             borderRadius: radius,
             side: BorderSide(
-              color: selected ? Colors.white54 : Colors.transparent,
+              color: selected ? ink.withAlpha(138) : Colors.transparent,
             ),
           ),
           child: InkWell(
@@ -507,14 +537,11 @@ class _SpaceOption extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: selected ? Colors.white : Colors.white38,
+                        color: selected ? ink : ink.withAlpha(97),
                       ),
                     ),
                     child: selected
-                        ? const CircleAvatar(
-                            radius: 5,
-                            backgroundColor: Colors.white,
-                          )
+                        ? CircleAvatar(radius: 5, backgroundColor: ink)
                         : null,
                   ),
                   const SizedBox(width: 12),
@@ -524,8 +551,8 @@ class _SpaceOption extends StatelessWidget {
                       children: [
                         AppText(
                           title,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: ink,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -533,8 +560,10 @@ class _SpaceOption extends StatelessWidget {
                         if (subtitle.isNotEmpty)
                           AppText(
                             subtitle,
-                            style: const TextStyle(
-                              color: Color(0xffa1a1a1),
+                            style: TextStyle(
+                              color: light
+                                  ? const Color(0xff6e6e73)
+                                  : const Color(0xffa1a1a1),
                               fontSize: 13,
                             ),
                           ),

@@ -7,6 +7,9 @@ import 'package:flutter/rendering.dart';
 
 import '../inventory/space_directory.dart';
 
+const _lightInk = Color(0xff0a0a0b);
+const _lightMuted = Color(0xff6e6e73);
+
 enum FirstSpaceAction { extract, spreadsheet, chat }
 
 class _Arrival extends StatelessWidget {
@@ -38,7 +41,7 @@ class FirstSpaceAskLanding extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final base = dark ? const Color(0xff151515) : theme.colorScheme.surface;
+    final base = dark ? const Color(0xff151515) : const Color(0xfff2f2f5);
     return SingleChildScrollView(
       child: Center(
         child: ConstrainedBox(
@@ -63,7 +66,7 @@ class FirstSpaceAskLanding extends StatelessWidget {
                         stops: const [0, .6, 1],
                         colors: [
                           base,
-                          base.withValues(alpha: .6),
+                          dark ? base.withValues(alpha: .6) : base,
                           base.withValues(alpha: 0),
                         ],
                       ),
@@ -81,6 +84,7 @@ class FirstSpaceAskLanding extends StatelessWidget {
                             'Create your first space',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.titleLarge?.copyWith(
+                              color: dark ? null : _lightInk,
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
                             ),
@@ -93,7 +97,7 @@ class FirstSpaceAskLanding extends StatelessWidget {
                               fontSize: 15,
                               color: dark
                                   ? const Color(0xff8e8e93)
-                                  : theme.colorScheme.onSurfaceVariant,
+                                  : _lightMuted,
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -164,32 +168,42 @@ class _StartButton extends StatelessWidget {
   final VoidCallback onStart;
   final bool wide;
   @override
-  Widget build(BuildContext context) => Material(
-    color: wide ? const Color(0xff1f1f1f) : Colors.white,
-    borderRadius: BorderRadius.circular(wide ? 25 : 21),
-    child: InkWell(
-      onTap: onStart,
+  Widget build(BuildContext context) {
+    final light = Theme.of(context).brightness == Brightness.light;
+    return Material(
+      color: light
+          ? _lightInk
+          : wide
+          ? const Color(0xff1f1f1f)
+          : Colors.white,
       borderRadius: BorderRadius.circular(wide ? 25 : 21),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: wide ? 50 : 44),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: wide ? 8 : 28, vertical: 8),
-          child: Center(
-            widthFactor: wide ? null : 1,
-            heightFactor: 1,
-            child: Text(
-              'Start now',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: wide ? Colors.white : Colors.black,
-                fontSize: wide ? 17 : 16,
-                fontWeight: FontWeight.w600,
+      child: InkWell(
+        onTap: onStart,
+        borderRadius: BorderRadius.circular(wide ? 25 : 21),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: wide ? 50 : 44),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: wide ? 8 : 28,
+              vertical: 8,
+            ),
+            child: Center(
+              widthFactor: wide ? null : 1,
+              heightFactor: 1,
+              child: Text(
+                'Start now',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: light || wide ? Colors.white : Colors.black,
+                  fontSize: wide ? 17 : 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class FirstSpaceDirectory extends StatelessWidget {
@@ -210,19 +224,33 @@ class FirstSpaceDirectory extends StatelessWidget {
               child: ExcludeSemantics(
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
-                  shaderCallback: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0, .4, .56, .7, .85, 1],
-                    colors: [
-                      Colors.white,
-                      Color(0xe6ffffff),
-                      Color(0x2effffff),
-                      Color(0x0fffffff),
-                      Colors.transparent,
-                      Colors.transparent,
-                    ],
-                  ).createShader,
+                  shaderCallback:
+                      (dark
+                              ? const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: [0, .4, .56, .7, .85, 1],
+                                  colors: [
+                                    Colors.white,
+                                    Color(0xe6ffffff),
+                                    Color(0x2effffff),
+                                    Color(0x0fffffff),
+                                    Colors.transparent,
+                                    Colors.transparent,
+                                  ],
+                                )
+                              : const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: [0, .30, .40, .48],
+                                  colors: [
+                                    Colors.white,
+                                    Color(0xe6ffffff),
+                                    Color(0x14ffffff),
+                                    Colors.transparent,
+                                  ],
+                                ))
+                          .createShader,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -231,13 +259,31 @@ class FirstSpaceDirectory extends StatelessWidget {
                           padding: const EdgeInsets.only(
                             bottom: SpaceDirectoryTile.rowGap,
                           ),
-                          child: SpaceDirectoryTile.placeholder(i),
+                          child: SpaceDirectoryTile.placeholder(context, i),
                         ),
                     ],
                   ),
                 ),
               ),
             ),
+            if (!dark)
+              const Positioned(
+                top: 2 * rowExtent - 4 - 60,
+                left: 0,
+                right: 0,
+                height: 60,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00ffffff), Colors.white],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(top: 2 * rowExtent - 4),
               child: Column(
@@ -248,7 +294,7 @@ class FirstSpaceDirectory extends StatelessWidget {
                       fontSize: 15,
                       color: dark
                           ? const Color(0xff636366)
-                          : theme.colorScheme.onSurfaceVariant,
+                          : const Color(0xff8e8e93),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -256,6 +302,7 @@ class FirstSpaceDirectory extends StatelessWidget {
                     'Create your first space',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineMedium?.copyWith(
+                      color: dark ? null : _lightInk,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -.5,
@@ -267,9 +314,7 @@ class FirstSpaceDirectory extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       fontSize: 16,
-                      color: dark
-                          ? const Color(0xffa1a1a1)
-                          : theme.colorScheme.onSurfaceVariant,
+                      color: dark ? const Color(0xffa1a1a1) : _lightMuted,
                     ),
                   ),
                   const SizedBox(height: 28),
@@ -300,6 +345,11 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
     transitionBuilder: (_, _, _, child) => child,
     pageBuilder: (ctx, animation, _) {
       final theme = Theme.of(ctx);
+      final dark = theme.brightness == Brightness.dark;
+      final ink = dark ? Colors.white : _lightInk;
+      final panelColor = dark
+          ? const Color(0xff1e1e1e)
+          : Colors.white.withValues(alpha: .92);
       void close([FirstSpaceAction? action]) {
         if (ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx, action);
       }
@@ -310,7 +360,7 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
         IconData icon, {
         bool primary = false,
       }) {
-        final color = primary ? Colors.black : Colors.white;
+        final color = primary ? (dark ? Colors.black : Colors.white) : ink;
         final children = [
           Icon(icon, size: primary ? 22 : 24, color: color),
           SizedBox(width: primary ? 10 : 0, height: primary ? 0 : 8),
@@ -327,7 +377,11 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
           ),
         ];
         return Material(
-          color: primary ? Colors.white : Colors.white.withValues(alpha: .07),
+          color: primary
+              ? ink
+              : (dark
+                    ? Colors.white.withValues(alpha: .07)
+                    : Colors.black.withValues(alpha: .045)),
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             onTap: () => close(action),
@@ -349,6 +403,16 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
           ),
         );
       }
+
+      Widget frostedPanel(Widget panel) => dark
+          ? panel
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(36),
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+                child: panel,
+              ),
+            );
 
       Widget present(Widget panel) {
         if (reduce) return panel;
@@ -372,7 +436,11 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
               onTap: () => close(),
               child: BackdropFilter(
                 filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: const ColoredBox(color: Color(0x66000000)),
+                child: ColoredBox(
+                  color: dark
+                      ? const Color(0x66000000)
+                      : Colors.black.withValues(alpha: .25),
+                ),
               ),
             ),
           ),
@@ -385,86 +453,94 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
                   key: const ValueKey('first-space-sheet'),
                   direction: DismissDirection.down,
                   onDismissed: (_) => close(),
-                  child: Material(
-                    clipBehavior: Clip.antiAlias,
-                    color: const Color(0xff1e1e1e),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(36),
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: .07),
+                  child: frostedPanel(
+                    Material(
+                      clipBehavior: Clip.antiAlias,
+                      color: panelColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(36),
+                        side: BorderSide(
+                          color: dark
+                              ? Colors.white.withValues(alpha: .07)
+                              : Colors.black.withValues(alpha: .06),
+                        ),
                       ),
-                    ),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .22),
-                              borderRadius: BorderRadius.circular(3),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: dark
+                                    ? Colors.white.withValues(alpha: .22)
+                                    : Colors.black.withValues(alpha: .18),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Add your first items',
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    color: Colors.white,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Add your first items',
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      color: ink,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: 'Close',
-                                onPressed: () => close(),
-                                icon: CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: Colors.white.withValues(
-                                    alpha: .10,
+                                IconButton(
+                                  tooltip: 'Close',
+                                  onPressed: () => close(),
+                                  icon: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: dark
+                                        ? Colors.white.withValues(alpha: .10)
+                                        : Colors.black.withValues(alpha: .06),
+                                    child: Icon(
+                                      CupertinoIcons.xmark,
+                                      size: 12,
+                                      color: dark
+                                          ? const Color(0xffc7c7cc)
+                                          : const Color(0xff3c3c43),
+                                    ),
                                   ),
-                                  child: const Icon(
-                                    CupertinoIcons.xmark,
-                                    size: 12,
-                                    color: Color(0xffc7c7cc),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            tile(
+                              FirstSpaceAction.extract,
+                              'Auto extract',
+                              CupertinoIcons.camera,
+                              primary: true,
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: tile(
+                                    FirstSpaceAction.spreadsheet,
+                                    'Spreadsheet',
+                                    CupertinoIcons.table,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          tile(
-                            FirstSpaceAction.extract,
-                            'Auto extract',
-                            CupertinoIcons.camera,
-                            primary: true,
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: tile(
-                                  FirstSpaceAction.spreadsheet,
-                                  'Spreadsheet',
-                                  CupertinoIcons.table,
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: tile(
+                                    FirstSpaceAction.chat,
+                                    'Chat',
+                                    CupertinoIcons.chat_bubble,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: tile(
-                                  FirstSpaceAction.chat,
-                                  'Chat',
-                                  CupertinoIcons.chat_bubble,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

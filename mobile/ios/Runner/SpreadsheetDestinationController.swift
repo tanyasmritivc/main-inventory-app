@@ -2,6 +2,8 @@ import UIKit
 
 /// UIKit owns presentation and editing. The caller resolves the selected row and imports the file.
 final class SpreadsheetDestinationController: UITableViewController, UITextFieldDelegate {
+  private let light: Bool
+  private let ink = UIColor(red: 10/255, green: 10/255, blue: 11/255, alpha: 1)
   private let filename: String
   private let maxLength: Int
   private let retry: () -> Void
@@ -17,6 +19,7 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
   private var finishing = false
 
   init(model: [String: Any], retry: @escaping () -> Void, completion: @escaping ([String: Any]?) -> Void) {
+    light = model["dark"] as? Bool == false
     filename = model["filename"] as? String ?? "Spreadsheet"
     maxLength = model["maxLength"] as? Int ?? 100
     self.retry = retry
@@ -32,6 +35,20 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
     title = "Save to a space"
     navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
     navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Save", style: .done, target: self, action: #selector(save))
+    if light {
+      let backdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterialLight))
+      backdrop.contentView.backgroundColor = UIColor.white.withAlphaComponent(0.92)
+      tableView.backgroundColor = .clear
+      tableView.backgroundView = backdrop
+      tableView.tintColor = ink
+      name.textColor = ink
+      navigationController?.navigationBar.tintColor = ink
+      navigationController?.navigationBar.titleTextAttributes = [.foregroundColor: ink]
+      if #available(iOS 26.0, *) {
+        navigationItem.rightBarButtonItem?.style = .prominent
+        navigationItem.rightBarButtonItem?.tintColor = ink
+      }
+    }
     tableView.keyboardDismissMode = .interactive
     tableView.rowHeight = UITableView.automaticDimension
     tableView.estimatedRowHeight = 48
@@ -128,6 +145,11 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
   override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
     var content = cell.defaultContentConfiguration()
+    if light {
+      cell.backgroundColor = UIColor.black.withAlphaComponent(0.045)
+      content.textProperties.color = ink
+      content.imageProperties.tintColor = ink
+    }
     cell.selectionStyle = .none
     if indexPath.section == 0 {
       content.text = filename
