@@ -6,7 +6,7 @@ export function mountHeader(){const life=homeLife();const nav=$('x-nav');let pY=
 return ()=>life.close();}
 export function mountTour(){const life=homeLife(),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,Q=(s,r=document)=>[...r.querySelectorAll(s)];
 const stage=$('x-stage'),sc=$('x-scale');let S=1;
-function fit(){S=stage.clientWidth/1160;sc.style.transform=`scale(${S})`}life.on(window,'resize',fit);fit();
+function fit(){S=stage.clientWidth/sc.offsetWidth;sc.style.transform=`scale(${S})`}life.on(window,'resize',fit);fit();
 // ---------- product tour ----------
 const app=$('app'),cur=$('cur'),pscan=$('pscan');let tm=[],paused=false;
 const at=(ms,f)=>tm.push(life.timeout(f,ms));

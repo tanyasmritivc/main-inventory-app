@@ -1,3 +1,7 @@
+## December 3 · Mobile website entry
+
+Published the responsive marketing header and homepage demo on findez.ai. The phone menu includes the four Solutions destinations. Open the web app goes to sign-in, and the iPhone action links to the App Store. Live touch-emulated checks covered 320, 375, 390, 430 and 768 CSS pixels, including navigation and horizontal overflow. Desktop hover navigation and demo sizing passed at 1440 pixels. Native Instagram browser acceptance remains unverified.
+
 ## November 29 · New chat navigation
 
 On the website, New chat and Back to chat open a blank conversation in the selected organization or personal workspace. History still opens saved conversations, and ordinary refresh can resume the active thread. The web build is live and 63 focused tests passed.
