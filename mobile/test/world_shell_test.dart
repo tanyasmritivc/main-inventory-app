@@ -53,7 +53,7 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(390, 844),
     double scale = 1,
-    double keyboard = 0,
+    double? keyboard,
     Brightness brightness = Brightness.light,
     bool bold = false,
   }) async {
@@ -79,7 +79,9 @@ void main() {
                 AppTextSize.standard.factor,
               ),
               boldText: bold,
-              viewInsets: EdgeInsets.only(bottom: keyboard),
+              viewInsets: keyboard == null
+                  ? MediaQuery.viewInsetsOf(context)
+                  : EdgeInsets.only(bottom: keyboard),
             ),
             child: child!,
           ),
@@ -782,6 +784,75 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final fromSheet in [false, true]) {
+    testWidgets('First Space keeps chat input connected, fromSheet=$fromSheet', (
+      tester,
+    ) async {
+      addTearDown(tester.view.resetViewInsets);
+      const question = 'Can I track my bearings here?';
+      final requests = <http.Request>[];
+      await http.runWithClient(
+        () async {
+          await mount(tester);
+          final prompt = find.text('Start now').hitTestable();
+          expect(prompt, findsOneWidget);
+          final editable = find.byType(EditableText).hitTestable();
+          final original = tester.state<EditableTextState>(editable);
+          if (fromSheet) {
+            await tester.tap(prompt);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Chat').hitTestable());
+          } else {
+            await tester.tap(editable);
+          }
+          await tester.pumpAndSettle();
+          expect(original.widget.focusNode.hasPrimaryFocus, isTrue);
+          for (final inset in [96.0, 220.0, 300.0]) {
+            tester.view.viewInsets = FakeViewPadding(bottom: inset);
+            await tester.pump();
+            expect(tester.state<EditableTextState>(editable), same(original));
+            expect(original.widget.focusNode.hasPrimaryFocus, isTrue);
+            expect(tester.testTextInput.hasAnyClients, isTrue);
+          }
+          expect(prompt, findsNothing);
+          tester.testTextInput.enterText('Can I');
+          await tester.pump();
+          await tester.tap(find.byTooltip('Hide keyboard'));
+          tester.view.resetViewInsets();
+          await tester.pumpAndSettle();
+          expect(prompt, findsOneWidget);
+          expect(original.widget.controller.text, 'Can I');
+          await tester.tap(editable);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+          await tester.pump();
+          expect(original.widget.focusNode.hasPrimaryFocus, isTrue);
+          tester.testTextInput.enterText(question);
+          await tester.pump();
+          expect(original.widget.controller.text, question);
+          await tester.tap(find.byTooltip('Send message').hitTestable());
+          tester.view.resetViewInsets();
+          for (var i = 0; i < 25; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 2)),
+            );
+          }
+          expect(requests.single.url.path, '/worlds/personal/ai_command');
+          expect(jsonDecode(requests.single.body)['message'], question);
+          expect(find.textContaining('You can track bearings.'), findsWidgets);
+          await tester.pumpWidget(const SizedBox());
+        },
+        () => MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            'data: {"type":"done","assistant_message":"You can track bearings.","conversation_id":"10000000-0000-4000-8000-000000000001","answer_context":{}}\n\ndata: [DONE]\n\n',
+            200,
+          );
+        }),
+      );
+    });
+  }
 
   testWidgets('Ask focuses chat and retains the draft on Back', (tester) async {
     final requests = <http.Request>[];

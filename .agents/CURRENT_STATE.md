@@ -1,3 +1,7 @@
+## December 3 · Chat before the first Space, iOS 1.1.6 (271)
+
+The Ask landing keeps its active text field when the keyboard opens or closes on the first-Space screen. Regression tests reproduced the lost input connection from both the field and Start now → Chat before the fix. Both paths now retain the draft after dismissing and reopening the keyboard, send one request, and display a mocked reply. Flutter analysis and all 52 focused tests passed. Apple validated the signed build. The isolated QA copy installed on the paired iPhone. Typing on the physical device remains unverified.
+
 ## December 3 · Spreadsheet destination sheet, iOS 1.1.6 (270)
 
 The import sheet strips generated transfer IDs from displayed filenames, suggests a Space name within the API’s 100-code-point limit and checks user edits before submission. The compact layout hides the redundant creation row for a first Space and keeps Save and Cancel above the keyboard. The matching Fastener workbook mapped all 295 rows locally. Analysis and 34 focused tests passed. The isolated release copy launched on the paired iPhone.

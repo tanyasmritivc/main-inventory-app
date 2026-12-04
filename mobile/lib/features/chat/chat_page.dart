@@ -230,6 +230,8 @@ class _ChatPageState extends State<ChatPage>
   bool get wantKeepAlive => true;
   late final TextEditingController _controller;
   final _focusNode = FocusNode();
+  // Keep the active text input connected as onboarding and keyboard layouts swap.
+  final _landingComposerKey = GlobalKey();
   bool _firstChatHint = false;
   static const _firstSpaceLift = 60.0;
   bool _pendingFirstSpaceReturn = false;
@@ -3786,6 +3788,7 @@ class _ChatPageState extends State<ChatPage>
   Widget _worldLanding(bool canSend, bool compact) => LayoutBuilder(
     builder: (context, bounds) {
       final composer = ConstrainedBox(
+        key: _landingComposerKey,
         constraints: const BoxConstraints(maxWidth: 680),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
