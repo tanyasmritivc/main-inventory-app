@@ -1,3 +1,5 @@
+import { audiences } from './solution-audiences';
+
 // Server-rendered copy and sample questions from the supplied Solutions prototype.
 export function SolutionsHero(){return (<section className={"s-hero"}><div className={"x-in"}>
 <h1 className={"s-h1"}>{"Know what you have. Find it when you need it."}<span >{"Better visibility into the parts, tools, equipment and materials your team depends on."}</span></h1>
@@ -14,12 +16,6 @@ export function SolutionsHero(){return (<section className={"s-hero"}><div class
 <div className={"s-foot"}><span id={"s-stat"}>{"inventory map"}</span><span className={"s-fr"}><span >{"Sample data"}</span><a className={"s-more"} id={"s-more"} href={"/solutions/robotics"}>{"Robotics teams"}<svg width={"12"} height={"12"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"}><path d={"M5 12h14M13 6l6 6-6 6"}></path></svg></a></span></div>
 </div>
 </div></section>);}
-const audiences = [
-  {name: 'Robotics teams', tags: 'FTC · FRC · ROBOTICS CLUBS', headline: "Spend more time building, less time searching.", description: "Track the parts, motors, electronics and spares your robotics team shares. Ask what’s available before the next build.", href: '/solutions/robotics', link: 'Explore Robotics teams'},
-  {name: 'Workshops & manufacturing', tags: 'CNC · 3D PRINTING · TOOLING', headline: "Keep the essentials ready for work.", description: "Tools, materials and spare parts across the shop floor. Know what's there, how much, and where it belongs.", href: '/solutions/workshops', link: 'Explore Workshops'},
-  {name: 'Hardware & engineering teams', tags: 'ELECTRONICS · MATERIALS · SHARED TOOLS', headline: "Know what's available before buying more.", description: "Prototypes pull parts from everywhere. See what your team already has, and how many, before anyone buys it again.", href: '/solutions/makerspaces', link: 'Explore Makerspaces'},
-  {name: 'Research labs', tags: 'COMPONENTS · EQUIPMENT · SUPPLIES', headline: "Keep shared equipment accounted for.", description: 'Keep records of lab components, equipment, supplies and materials in one searchable inventory.', href: '/solutions/engineering-labs', link: 'Explore Engineering labs'},
-];
 export function AudienceCards(){return <section className="x-sec"><div className="x-in">
   <h2 className="x-h2">Built around the places where things get lost.<span>Four kinds of teams. One way to find things.</span></h2>
   <div className="s-audience-grid">{audiences.map(a=><article className="s-audience-card" key={a.href}>

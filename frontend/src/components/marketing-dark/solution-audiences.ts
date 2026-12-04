@@ -1,0 +1,6 @@
+export const audiences = [
+  {name: 'Robotics teams', tags: 'FTC · FRC · ROBOTICS CLUBS', headline: "Spend more time building, less time searching.", description: "Track the parts, motors, electronics and spares your robotics team shares. Ask what’s available before the next build.", href: '/solutions/robotics', link: 'Explore Robotics teams'},
+  {name: 'Workshops & manufacturing', tags: 'CNC · 3D PRINTING · TOOLING', headline: "Keep the essentials ready for work.", description: "Tools, materials and spare parts across the shop floor. Know what's there, how much, and where it belongs.", href: '/solutions/workshops', link: 'Explore Workshops'},
+  {name: 'Hardware & engineering teams', tags: 'ELECTRONICS · MATERIALS · SHARED TOOLS', headline: "Know what's available before buying more.", description: "Prototypes pull parts from everywhere. See what your team already has, and how many, before anyone buys it again.", href: '/solutions/makerspaces', link: 'Explore Makerspaces'},
+  {name: 'Research labs', tags: 'COMPONENTS · EQUIPMENT · SUPPLIES', headline: "Keep shared equipment accounted for.", description: 'Keep records of lab components, equipment, supplies and materials in one searchable inventory.', href: '/solutions/engineering-labs', link: 'Explore Engineering labs'},
+];
