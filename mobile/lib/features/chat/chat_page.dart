@@ -2864,15 +2864,12 @@ class _ChatPageState extends State<ChatPage>
         return;
       }
       final saved = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => ImportSheetPage(
-            api: widget.api,
-            pickOnOpen: true,
-            location: widget.api.chatSpaceName ?? '',
-            spaceId: widget.api.chatSpaceId,
-          ),
-        ),
+        ImportSheetPage(
+          api: widget.api,
+          pickOnOpen: true,
+          location: widget.api.chatSpaceName ?? '',
+          spaceId: widget.api.chatSpaceId,
+        ).route(),
       );
       if (mounted && saved == true) widget.onInventoryMutated?.call();
       return;

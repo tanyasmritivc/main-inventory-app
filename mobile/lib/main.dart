@@ -204,13 +204,10 @@ class _MyAppState extends State<MyApp> {
         );
         if (selectedApi != null && mounted) {
           await navigator.push<bool>(
-            MaterialPageRoute(
-              fullscreenDialog: true,
-              builder: (_) => ImportSheetPage(
-                api: selectedApi,
-                initialFilePath: attachment.path,
-              ),
-            ),
+            ImportSheetPage(
+              api: selectedApi,
+              initialFilePath: attachment.path,
+            ).route(),
           );
         }
       } catch (error) {

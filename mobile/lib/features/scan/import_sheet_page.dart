@@ -1,7 +1,7 @@
 import '../../core/spreadsheet_file.dart';
 import '../../core/app_theme.dart';
 import 'dart:io';
-import 'dart:typed_data';
+import '../../core/upgrade_sheet.dart';
 import 'spreadsheet_destination_sheet.dart';
 
 import 'package:dio/dio.dart' as dio;
@@ -28,6 +28,13 @@ class ImportSheetPage extends StatefulWidget {
     this.pickOnOpen = false,
   });
 
+  Route<bool> route() => PageRouteBuilder<bool>(
+    opaque: false,
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (_, _, _) => this,
+  );
+
   final ApiClient api;
   final String location;
   final String? shareId;
@@ -45,10 +52,8 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
   _ImportState _state = _ImportState.ready;
   String? _filename;
   String? _errorMessage;
-  Map<String, dynamic>? _pendingImport;
 
-  ImportDestination? _destination;
-  PlatformFile? _file;
+  String? _targetName;
   bool _choosing = false;
   @override
   void initState() {
@@ -117,7 +122,10 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
     try {
       _choosing = true;
       picked = await FilePicker.platform.pickFiles(
-        type: FileType.any,
+        type: widget.kind == 'inventory' ? FileType.custom : FileType.any,
+        allowedExtensions: widget.kind == 'inventory'
+            ? spreadsheetExtensions
+            : null,
         allowMultiple: false,
         withData: false,
         withReadStream: true,
@@ -134,7 +142,7 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
     }
     if (!mounted) return;
     if (picked == null || picked.files.isEmpty) {
-      if (widget.pickOnOpen && _file == null) Navigator.pop(context, false);
+      if (widget.pickOnOpen) Navigator.pop(context, false);
       return;
     }
 
@@ -159,74 +167,24 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       return;
     }
 
-    if (widget.kind == 'inventory' && _destination == null) {
-      _choosing = true;
-      setState(() => _state = _ImportState.choosingDestination);
-      try {
-        final destination = await showModalBottomSheet<ImportDestination>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          isDismissible: false,
-          enableDrag: false,
-          showDragHandle: false,
-          builder: (_) => SpreadsheetDestinationSheet(
-            api: widget.api,
-            filename: file.name,
-            location: widget.location,
-            spaceId: widget.spaceId,
-            shareId: widget.shareId,
-          ),
-        );
-        if (!mounted) return;
-        if (destination == null) {
-          Navigator.pop(context, false);
-          return;
-        }
-        _destination = destination;
-      } finally {
-        _choosing = false;
-      }
+    if (widget.kind == 'inventory') {
+      await _importInventory(file);
+      return;
     }
     setState(() {
-      _file = file;
-      _filename = widget.kind == 'inventory'
-          ? spreadsheetDisplayName(file.name)
-          : file.name;
+      _filename = file.name;
       _errorMessage = null;
       _state = _ImportState.uploading;
     });
-
     try {
-      final api = _destination?.api ?? widget.api;
-      api.assertCurrentContext();
-      if (file.path == null && file.bytes == null && file.readStream != null) {
-        final bytes = BytesBuilder(copy: false);
-        await for (final chunk in file.readStream!) {
-          bytes.add(chunk);
-        }
-        file = PlatformFile(
-          name: file.name,
-          size: file.size,
-          bytes: bytes.takeBytes(),
-        );
-        _file = file;
-      }
-      final multipart = await _multipartFile(file);
-      final source = await api.uploadConnectorSource(
-        file: multipart,
-        location: _destination?.name ?? widget.location,
-        shareId: widget.shareId,
+      final source = await widget.api.uploadConnectorSource(
+        file: await _multipartFile(file),
+        location: widget.location,
         kind: widget.kind,
-        spaceId: _destination?.id ?? widget.spaceId,
-        direct: widget.kind == 'inventory',
+        shareId: widget.shareId,
+        spaceId: widget.spaceId,
       );
       if (!mounted) return;
-      if (widget.kind == 'inventory') {
-        _pendingImport = source;
-        await _finishImport();
-        return;
-      }
       final result = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => ConnectorReviewPage(api: widget.api, source: source),
@@ -247,63 +205,144 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
     }
   }
 
-  Future<void> _finishImport() async {
-    final source = _pendingImport;
-    if (source == null) return;
+  Future<void> _importInventory(PlatformFile file) async {
+    setState(() => _state = _ImportState.choosingDestination);
+    final sheet = SpreadsheetDestinationSheet(
+      api: widget.api,
+      filename: file.name,
+      location: widget.location,
+      spaceId: widget.spaceId,
+      shareId: widget.shareId,
+    );
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final selection = await (reduce
+        ? showGeneralDialog<ImportDestination>(
+            context: context,
+            barrierDismissible: true,
+            barrierColor: Colors.black.withAlpha(102),
+            barrierLabel: MaterialLocalizations.of(
+              context,
+            ).modalBarrierDismissLabel,
+            transitionDuration: const Duration(milliseconds: 140),
+            pageBuilder: (ctx, _, _) => Align(
+              alignment: Alignment.bottomCenter,
+              child: GestureDetector(
+                onVerticalDragEnd: (event) {
+                  if ((event.primaryVelocity ?? 0) > 250) Navigator.pop(ctx);
+                },
+                child: sheet,
+              ),
+            ),
+          )
+        : showModalBottomSheet<ImportDestination>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            barrierColor: Colors.black.withAlpha(102),
+            elevation: 0,
+            showDragHandle: false,
+            sheetAnimationStyle: const AnimationStyle(
+              duration: Duration(milliseconds: 420),
+              reverseDuration: Duration(milliseconds: 220),
+            ),
+            builder: (_) => sheet,
+          ));
+    if (!mounted) return;
+    if (selection == null) {
+      Navigator.pop(context, false);
+      return;
+    }
     setState(() {
+      _targetName = selection.name;
       _state = _ImportState.uploading;
-      _errorMessage = null;
     });
+    var changed = false;
     try {
-      Map<String, dynamic> receipt;
-      var batches = 0;
-      do {
-        receipt = await (_destination?.api ?? widget.api).connectorImport(
-          source['id'] as String,
-          action: 'import',
-          data: {},
-        );
-        if (++batches > 30) {
-          throw const FormatException(
-            'Import is still pending. Resume to check saved results.',
-          );
-        }
-      } while (receipt['status'] == 'importing');
-      final counts = receipt['counts'] as Map;
-      if (counts['failed'] != 0 ||
-          counts['pending'] != 0 ||
-          counts['skipped'] != 0) {
-        throw FormatException(
-          '${counts['imported']} items saved; ${counts['failed']} could not be saved. Resume to retry only unfinished rows.',
-        );
-      }
-      if (receipt['status'] != 'complete') {
-        throw const FormatException(
-          'The save could not be confirmed. Resume the import.',
-        );
-      }
-      if (mounted) {
+      final multipart = await _multipartFile(file);
+      final target = await selection.resolve();
+      changed = selection.space == null;
+      target.api.assertCurrentContext();
+      final result = await target.api.importSpreadsheet(
+        file: multipart,
+        location: target.name,
+        shareId: widget.shareId,
+      );
+      target.api.assertCurrentContext();
+      changed = changed || result.inserted > 0;
+      if (result.failures > 0) throw const FormatException();
+      if (!mounted) return;
+      final count = result.inserted;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText(
+            count == 0
+                ? 'Imported into ${target.name}'
+                : 'Imported $count ${count == 1 ? "item" : "items"} into ${target.name}',
+          ),
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _state = _ImportState.ready);
+      final (reason, kind) = describeError(error);
+      if (kind == ErrorKind.planLimit) {
+        await showUpgradeSheet(context, widget.api, reason: reason);
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              "${counts['imported']} items saved to ${_destination?.name ?? widget.location}.",
+          const SnackBar(
+            content: AppText(
+              "Couldn't import that file. Try again or use a different file.",
             ),
           ),
         );
-        Navigator.of(context).pop(true);
       }
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = describeError(error).$1;
-          _state = _ImportState.ready;
-        });
-      }
+      if (mounted) Navigator.pop(context, changed);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.kind == 'inventory' &&
+        (_state != _ImportState.ready ||
+            (widget.pickOnOpen && _errorMessage == null) ||
+            (widget.initialFilePath != null && _errorMessage == null))) {
+      final busy = _state == _ImportState.uploading;
+      return PopScope(
+        canPop: !busy,
+        child: Material(
+          type: MaterialType.transparency,
+          child: ColoredBox(
+            color: busy ? Colors.black.withAlpha(219) : Colors.transparent,
+            child: busy
+                ? Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2.5,
+                          ),
+                          const SizedBox(height: 14),
+                          AppText(
+                            'Importing into $_targetName',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: Color(0xffa1a1a1),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.expand(),
+          ),
+        ),
+      );
+    }
     return PopScope(
       canPop: _state != _ImportState.uploading,
       child: Scaffold(
@@ -324,19 +363,14 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
               _ImportState.choosingDestination => const SizedBox.shrink(),
               _ImportState.ready => _ReadyView(
                 key: const ValueKey('ready'),
-                location: _destination?.name ?? widget.location,
+                location: widget.location,
                 errorMessage: _errorMessage,
-                onChooseFile: _pendingImport == null
-                    ? (_destination != null && _file != null
-                          ? () => _importFile(_file!)
-                          : _pickAndImport)
-                    : _finishImport,
-                resuming: _pendingImport != null || _destination != null,
+                onChooseFile: _pickAndImport,
               ),
               _ImportState.uploading => _UploadingView(
                 key: const ValueKey('uploading'),
                 filename: _filename ?? 'Spreadsheet',
-                location: _destination?.name ?? widget.location,
+                location: widget.location,
                 direct: widget.kind == 'inventory',
               ),
             },
@@ -353,13 +387,11 @@ class _ReadyView extends StatelessWidget {
     required this.location,
     required this.errorMessage,
     required this.onChooseFile,
-    this.resuming = false,
   });
 
   final String location;
   final String? errorMessage;
   final VoidCallback onChooseFile;
-  final bool resuming;
 
   @override
   Widget build(BuildContext context) {
@@ -396,7 +428,7 @@ class _ReadyView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
               ),
             ),
-            child: AppText(resuming ? 'Resume import' : 'Choose file'),
+            child: const AppText('Choose file'),
           ),
         ),
         const SizedBox(height: 12),

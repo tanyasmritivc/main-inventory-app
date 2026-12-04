@@ -14,8 +14,9 @@ import 'package:mobile/core/place_session.dart';
 import 'package:mobile/features/world/world_shell.dart';
 import 'support/hierarchy_fixture.dart';
 
-class _Picker extends FilePicker {
+class TestSpreadsheetPicker extends FilePicker {
   FilePickerResult? result;
+  int calls = 0;
   @override
   Future<FilePickerResult?> pickFiles({
     String? dialogTitle,
@@ -30,7 +31,12 @@ class _Picker extends FilePicker {
     bool withReadStream = false,
     bool lockParentWindow = false,
     bool readSequential = false,
-  }) async => result;
+  }) async {
+    calls++;
+    expect(type, FileType.custom);
+    expect(allowedExtensions, spreadsheetExtensions);
+    return result;
+  }
 }
 
 void main() {
@@ -57,9 +63,9 @@ void main() {
     },
   );
   testWidgets(
-    'direct import fixes Space, bypasses review and resumes the same session after failure',
+    'a failed direct upload shows the import error and does not retry',
     (tester) async {
-      final picker = _Picker()
+      final picker = TestSpreadsheetPicker()
         ..result = FilePickerResult([
           PlatformFile(
             name: 'items.json',
@@ -78,30 +84,12 @@ void main() {
             ],
           };
         }
-        if (request.path.endsWith('/connectors/imports')) {
-          final fields = Map.fromEntries((request.data as dio.FormData).fields);
-          expect(fields['direct'], 'true');
-          expect(fields['space_id'], 'garage-space');
-          expect(fields['location'], 'Garage');
-          return {'id': 'session', 'kind': 'inventory', 'status': 'review'};
-        }
-        expect(
-          request.path,
-          '/inventories/inventory-a/connectors/imports/session/import',
-        );
+        expect(request.path, '/inventories/inventory-a/import/spreadsheet');
+        final form = request.data as dio.FormData;
+        expect(Map.fromEntries(form.fields), {'location': 'Garage'});
+        expect(form.files.single.key, 'file');
         attempts++;
-        if (attempts == 1) throw dio.DioException(requestOptions: request);
-        return {
-          'id': 'session',
-          'status': 'complete',
-          'counts': {
-            'imported': 2,
-            'skipped': 0,
-            'failed': 0,
-            'pending': 0,
-            'total': 2,
-          },
-        };
+        throw dio.DioException(requestOptions: request);
       };
       final api = ApiClient.forInventory(
         fixture.api,
@@ -128,7 +116,7 @@ void main() {
                       ),
                     ),
                   );
-                  expect(saved, true);
+                  expect(saved, false);
                 },
                 child: const Text('Import'),
               ),
@@ -140,20 +128,26 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Choose file'));
       await tester.pumpAndSettle();
-      expect(find.text('Save to Space'), findsOneWidget);
+      expect(find.text('Save to a space'), findsOneWidget);
       expect(attempts, 0);
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      expect(find.text('Resume import'), findsOneWidget);
-      expect(find.text('Review import'), findsNothing);
-      await tester.tap(find.text('Resume import'));
-      await tester.pumpAndSettle();
-      expect(attempts, 2);
       expect(
-        fixture.requests
-            .where((r) => r.path.endsWith('/connectors/imports'))
-            .length,
-        1,
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Save to space'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Garage'));
+      await tester.pump();
+      await tester.tap(find.text('Save to space'));
+      await tester.pumpAndSettle();
+      expect(attempts, 1);
+      expect(
+        find.text(
+          "Couldn't import that file. Try again or use a different file.",
+        ),
+        findsOneWidget,
       );
       expect(find.text('Import'), findsOneWidget);
       expect(AppTheme.lightBg, const Color(0xFFF6F7F9));
@@ -166,7 +160,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.reset);
-      FilePicker.platform = _Picker()
+      FilePicker.platform = TestSpreadsheetPicker()
         ..result = FilePickerResult([
           PlatformFile(
             name: 'Bolts.csv',
@@ -207,15 +201,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Spreadsheet'));
       await tester.pumpAndSettle();
-      expect(find.text('Save to Space'), findsOneWidget);
+      expect(find.text('Save to a space'), findsOneWidget);
       expect(find.text('Bolts'), findsOneWidget);
-      expect(tester.getSize(find.byType(BottomSheet)).height, lessThan(300));
+      expect(tester.getSize(find.byType(BottomSheet)).height, lessThan(450));
       tester.view.viewInsets = const FakeViewPadding(bottom: 302);
       await tester.pumpAndSettle();
-      expect(tester.getBottomLeft(find.text('Save')).dy, lessThan(844 - 302));
+      expect(
+        tester.getBottomLeft(find.text('Save to space')).dy,
+        lessThan(844 - 302),
+      );
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Search Spaces').hitTestable(), findsOneWidget);
       expect(
@@ -230,7 +227,7 @@ void main() {
       );
     },
   );
-  for (final mode in ['create', 'existing', 'cancel']) {
+  for (final mode in ['create', 'existing', 'duplicate', 'cancel']) {
     testWidgets('world spreadsheet modal: $mode with 295 rows', (tester) async {
       fixture.requests.clear();
       fixture.status = 200;
@@ -242,14 +239,14 @@ void main() {
         size: partRows.length + 14,
         bytes: Uint8List.fromList(utf8.encode('name,quantity\n$partRows')),
       );
-      FilePicker.platform = _Picker()..result = FilePickerResult([file]);
+      FilePicker.platform = TestSpreadsheetPicker()
+        ..result = FilePickerResult([file]);
       final world = ApiClient.forWorld(
         fixture.api,
         'org-a',
         isCurrent: () => true,
       );
-      var created = 0, uploaded = 0, batches = 0;
-      final target = mode == 'existing' ? 'old' : 'new';
+      var created = 0, uploaded = 0;
       fixture.respond = (r) {
         switch ((r.method, r.path)) {
           case ('GET', '/worlds/org-a/directory'):
@@ -262,7 +259,7 @@ void main() {
                   'inventory_id': 'inventory-a',
                   'organization_id': 'org-a',
                   'can_edit': true,
-                  'spaces': mode == 'existing'
+                  'spaces': mode == 'existing' || mode == 'duplicate'
                       ? [
                           {'id': 'old', 'name': 'Garage'},
                         ]
@@ -289,33 +286,16 @@ void main() {
             };
           case ('GET', '/inventories/inventory-a'):
             return {'inventory': inventory('inventory-a')};
-          case ('POST', '/inventories/inventory-a/connectors/imports'):
+          case ('POST', '/inventories/inventory-a/import/spreadsheet'):
             final data = r.data as dio.FormData;
-            expect(
-              Map.fromEntries(data.fields),
-              containsPair('space_id', target),
-            );
-            expect(
-              Map.fromEntries(data.fields),
-              containsPair('direct', 'true'),
-            );
+            expect(Map.fromEntries(data.fields), {
+              'location': mode == 'create'
+                  ? 'Fastener and Mechanical Parts Database'
+                  : 'Garage',
+            });
+            expect(data.files.single.key, 'file');
             uploaded++;
-            return {'id': 'session', 'status': 'review'};
-          case (
-            'POST',
-            '/inventories/inventory-a/connectors/imports/session/import',
-          ):
-            batches++;
-            return {
-              'id': 'session',
-              'status': batches == 1 ? 'importing' : 'complete',
-              'counts': {
-                'imported': batches == 1 ? 200 : 295,
-                'pending': batches == 1 ? 95 : 0,
-                'skipped': 0,
-                'failed': 0,
-              },
-            };
+            return {'inserted': 295, 'failures': 0, 'total_found': 295};
           default:
             throw StateError('Unexpected request ${r.method} ${r.path}');
         }
@@ -343,7 +323,7 @@ void main() {
       await tester.tap(find.text('Start import'));
       await tester.pumpAndSettle();
       expect(find.text('Read only'), findsNothing);
-      expect(find.text('Save to Space'), findsOneWidget);
+      expect(find.text('Save to a space'), findsOneWidget);
       if (mode == 'cancel') {
         expect(
           tester.widget<TextField>(find.byType(TextField)).controller!.text,
@@ -360,13 +340,15 @@ void main() {
         final field = find.byType(TextField);
         final proposed = tester.widget<TextField>(field).controller!.text;
         expect(proposed, 'Fastener and Mechanical Parts Database');
-        expect(find.text('Create new Space'), findsNothing);
+        expect(find.text('+ New space'), findsOneWidget);
         await tester.enterText(field, '👩‍🔧' * 34);
         await tester.pumpAndSettle();
         expect(find.text('Use 100 characters or fewer.'), findsOneWidget);
         expect(
           tester
-              .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Save to space'),
+              )
               .onPressed,
           isNull,
         );
@@ -374,11 +356,19 @@ void main() {
         await tester.pump();
         expect(
           tester
-              .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Save to space'),
+              )
               .onPressed,
           isNull,
         );
         await tester.enterText(field, proposed);
+        await tester.pump();
+      }
+      if (mode == 'duplicate') {
+        await tester.tap(find.text('+ New space'));
+        await tester.pump();
+        await tester.enterText(find.byType(TextField), '  gArAgE  ');
         await tester.pump();
       }
       if (mode == 'existing') {
@@ -386,12 +376,14 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(fixture.requests.every((r) => r.method == 'GET'), isTrue);
-      await tester.tap(find.text(mode == 'cancel' ? 'Cancel' : 'Save'));
+      await tester.tap(
+        mode == 'cancel' ? find.byTooltip('Close') : find.text('Save to space'),
+      );
       await tester.pumpAndSettle();
       expect(saved, mode != 'cancel');
       expect(created, mode == 'create' ? 1 : 0);
       expect(uploaded, mode == 'cancel' ? 0 : 1);
-      expect(batches, mode == 'cancel' ? 0 : 2);
+
       expect(
         fixture.requests.any(
           (r) => r.path.contains('captures') || r.path.contains('ai_command'),

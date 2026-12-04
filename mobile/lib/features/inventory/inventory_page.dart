@@ -651,13 +651,12 @@ class _LocationItemsPageState extends State<LocationItemsPage>
 
   Future<void> _importSpreadsheet() async {
     final imported = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => ImportSheetPage(
-          api: widget.api,
-          location: _location,
-          spaceId: widget.spaceId,
-        ),
-      ),
+      ImportSheetPage(
+        pickOnOpen: true,
+        api: widget.api,
+        location: _location,
+        spaceId: widget.spaceId,
+      ).route(),
     );
     if (imported != true) return;
 

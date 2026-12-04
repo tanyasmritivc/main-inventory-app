@@ -1,11 +1,62 @@
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
-import '../../core/api_error.dart';
+import '../../core/ui/app_text.dart';
 import '../../core/inventory_context.dart';
 import '../../core/place_session.dart';
 import '../../core/spreadsheet_file.dart';
 
-typedef ImportDestination = ({ApiClient api, String name, String? id});
+class ImportDestination {
+  const ImportDestination(this.api, this.name, this.space, this.world);
+  final ApiClient api;
+  final String name;
+  final Map<String, dynamic>? space;
+  final String? world;
+
+  Future<({ApiClient api, String name})> resolve() async {
+    api.assertCurrentContext();
+    final target =
+        space ??
+        (world == null
+            ? await api.createSpace(name: name)
+            : Map<String, dynamic>.from(
+                (await api.collaboration(
+                      '/worlds/${Uri.encodeComponent(world!)}/spaces',
+                      method: 'POST',
+                      data: {'name': name},
+                    ))['space']
+                    as Map,
+              ));
+    api.assertCurrentContext();
+    final targetName = target['name'] as String;
+    if (world == null) return (api: api, name: targetName);
+    final id = target['inventory_id'] as String;
+    final result = await api.collaboration(
+      '/inventories/${Uri.encodeComponent(id)}',
+    );
+    api.assertCurrentContext();
+    final inventory = InventoryContext.fromJson(
+      Map<String, dynamic>.from(result['inventory'] as Map),
+      accountId: api.accountId!,
+      expectedInventory: id,
+    );
+    if (!inventory.canEdit ||
+        inventory.organizationId != target['organization_id'] ||
+        (world != 'personal' && inventory.organizationId != world)) {
+      throw const FormatException('Choose an editable space.');
+    }
+    return (
+      api: ApiClient.forInventory(
+        api,
+        inventory,
+        isCurrent: () {
+          api.assertCurrentContext();
+          return true;
+        },
+      ),
+      name: targetName,
+    );
+  }
+}
 
 /// Popping the sheet with a destination is the user's final save action.
 class SpreadsheetDestinationSheet extends StatefulWidget {
@@ -31,10 +82,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
 
   // The API counts Unicode code points. Keep composed characters intact when shortening the suggestion.
   String _suggestName(String file) {
-    final stem = file
-        .replaceFirst(RegExp(r'\.[^.]+$'), '')
-        .replaceAll(RegExp(r'[_-]+'), ' ')
-        .trim();
+    final stem = file.replaceFirst(RegExp(r'\.[^.]+$'), '').trim();
     final result = StringBuffer();
     var length = 0;
     for (final character in stem.characters) {
@@ -51,7 +99,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
   bool get validName => name.text.trim().isNotEmpty && !nameTooLong;
   final choices = <Map<String, dynamic>>[];
   Map<String, dynamic>? choice;
-  bool creating = false, canCreate = false, loading = true, saving = false;
+  bool creating = false, canCreate = false, loading = true;
   String? error;
   String? get world =>
       widget.api.inventoryContext == null ? widget.api.worldKey : null;
@@ -99,6 +147,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
               ...space,
               'inventory_id': group['inventory_id'],
               'organization_id': group['organization_id'],
+              'inventory_name': group['name'],
             });
           }
         }
@@ -111,227 +160,339 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
       choices
         ..clear()
         ..addAll(rows);
-      choice = rows
-          .where(
-            (r) => widget.spaceId != null
-                ? r['id'] == widget.spaceId
-                : r['name'] == widget.location,
-          )
-          .firstOrNull;
+      choice = null;
       canCreate = allow;
       creating = rows.isEmpty && allow;
     } catch (e) {
-      if (mounted) error = describeError(e).$1;
+      if (mounted) error = "Couldn't load spaces. Try again.";
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  Future<void> _save() async {
-    if (saving || (creating && !validName)) return;
-    setState(() {
-      saving = true;
-      error = null;
-    });
-    try {
-      final api = widget.api;
-      api.assertCurrentContext();
-      var space = choice;
-      if (creating) {
-        final value = name.text.trim();
-        space = world == null
-            ? await api.createSpace(name: value)
-            : Map<String, dynamic>.from(
-                (await api.collaboration(
-                      '/worlds/${Uri.encodeComponent(world!)}/spaces',
-                      method: 'POST',
-                      data: {'name': value},
-                    ))['space']
-                    as Map,
-              );
-        if (space['id'] is! String) {
-          throw const FormatException(
-            'Space creation could not be confirmed. Reopen the destination picker.',
-          );
-        }
-        if (!mounted) return;
-        // If resolving the inventory fails, retry this Space instead of creating another.
-        choices.add(space);
-        choice = space;
-        creating = false;
+  void _save() {
+    Map<String, dynamic>? selected = choice;
+    if (creating) {
+      final key = name.text.trim().toLowerCase();
+      final matches = choices.where(
+        (s) => (s['name'] as String).trim().toLowerCase() == key,
+      );
+      if (matches.length > 1) {
+        setState(() {
+          creating = false;
+          choice = null;
+          error = 'Select the existing space you want to use.';
+        });
+        return;
       }
-      if (space == null) return;
-      ApiClient destination = api;
-      if (world != null) {
-        final id = space['inventory_id'] as String;
-        final result = await api.collaboration(
-          '/inventories/${Uri.encodeComponent(id)}',
-        );
-        api.assertCurrentContext();
-        final inventory = InventoryContext.fromJson(
-          Map<String, dynamic>.from(result['inventory'] as Map),
-          accountId: api.accountId!,
-          expectedInventory: id,
-        );
-        if (!inventory.canEdit ||
-            inventory.organizationId != space['organization_id'] ||
-            (world != 'personal' && inventory.organizationId != world)) {
-          throw const FormatException(
-            'Choose an editable Space in this organization.',
-          );
-        }
-        destination = ApiClient.forInventory(
-          api,
-          inventory,
-          isCurrent: () {
-            api.assertCurrentContext();
-            return true;
-          },
-        );
-      }
-      if (space['id'] == null && widget.shareId == null) {
-        throw const FormatException('Select a Space with a valid destination.');
-      }
-      destination.assertCurrentContext();
-      if (mounted) {
-        Navigator.pop<ImportDestination>(context, (
-          api: destination,
-          name: space['name'] as String,
-          id: space['id'] as String?,
-        ));
-      }
-    } catch (e) {
-      if (mounted) setState(() => error = describeError(e).$1);
-    } finally {
-      if (mounted) setState(() => saving = false);
+      selected = matches.firstOrNull;
     }
+    final label = selected?['name'] as String? ?? name.text.trim();
+    Navigator.pop(
+      context,
+      ImportDestination(widget.api, label, selected, world),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return PopScope(
-      canPop: !saving,
+    const muted = Color(0xffa1a1a1);
+    final canSave = !loading && (creating ? validName : choice != null);
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.only(top: 20),
-                  children: [
-                    Text('Save to Space', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 4),
-                    Text(
-                      filename,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
+        child: Material(
+          color: const Color(0xff1e1e1e),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(36),
+            side: const BorderSide(color: Color(0x12ffffff)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(56),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: AppText(
+                              'Save to a space',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Close',
+                            onPressed: () => Navigator.pop(context),
+                            constraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
+                            icon: const CircleAvatar(
+                              radius: 16,
+                              backgroundColor: Color(0x1affffff),
+                              child: Icon(
+                                Icons.close,
+                                size: 16,
+                                color: Color(0xffc7c7cc),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const AppText(
+                        'Where should this file go?',
+                        style: TextStyle(color: muted, fontSize: 14),
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xff1c1c1e),
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.insert_drive_file_outlined,
+                                size: 15,
+                                color: muted,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: AppText(
+                                  filename,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (loading)
+                        const LinearProgressIndicator()
+                      else ...[
+                        for (final row in choices)
+                          _SpaceOption(
+                            title: row['name'] as String,
+                            subtitle: [
+                              if (row['inventory_name'] is String &&
+                                  choices
+                                          .where(
+                                            (other) =>
+                                                other['name'] == row['name'],
+                                          )
+                                          .length >
+                                      1)
+                                row['inventory_name'],
+                              if (row['item_count'] is num)
+                                "${row['item_count']} ${row['item_count'] == 1 ? 'item' : 'items'}",
+                            ].join(' · '),
+                            selected: !creating && identical(choice, row),
+                            onTap: () => setState(() {
+                              choice = row;
+                              creating = false;
+                              error = null;
+                            }),
+                          ),
+                        if (canCreate)
+                          _SpaceOption(
+                            title: '+ New space',
+                            subtitle: choices.isEmpty
+                                ? 'Your first space'
+                                : 'Create a space for this file',
+                            selected: creating,
+                            onTap: () => setState(() {
+                              creating = true;
+                              error = null;
+                            }),
+                          ),
+                        if (creating)
+                          TextField(
+                            controller: name,
+                            onChanged: (_) => setState(() => error = null),
+                            textInputAction: TextInputAction.done,
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(color: Colors.white),
+                            decoration: InputDecoration(
+                              labelText: 'Space name',
+                              labelStyle: const TextStyle(color: muted),
+                              filled: true,
+                              fillColor: const Color(0xff292929),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              errorText: nameTooLong
+                                  ? 'Use 100 characters or fewer.'
+                                  : null,
+                            ),
+                          ),
+                        if (choices.isEmpty && !canCreate && error == null)
+                          const AppText(
+                            'You need edit access to a space to import this file.',
+                            style: TextStyle(color: muted),
+                          ),
+                        if (error != null)
+                          Semantics(
+                            liveRegion: true,
+                            child: AppText(
+                              error!,
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        if (error != null && choices.isEmpty && !canCreate)
+                          TextButton(
+                            onPressed: _load,
+                            child: const AppText('Retry'),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: canSave ? _save : null,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(60),
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                    disabledBackgroundColor: const Color(0xff363636),
+                    disabledForegroundColor: muted,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  child: const AppText(
+                    'Save to space',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SpaceOption extends StatelessWidget {
+  const _SpaceOption({
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+  final String title, subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(18);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        checked: selected,
+        inMutuallyExclusiveGroup: true,
+        button: true,
+        child: Material(
+          color: const Color(0x12ffffff),
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(
+              color: selected ? Colors.white54 : Colors.transparent,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selected ? Colors.white : Colors.white38,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    if (loading) const LinearProgressIndicator(),
-                    if (!loading) ...[
-                      if (canCreate && choices.isNotEmpty)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.add),
-                          title: const Text('Create new Space'),
-                          trailing: creating ? const Icon(Icons.check) : null,
-                          onTap: saving
-                              ? null
-                              : () => setState(() => creating = true),
-                        ),
-                      if (creating)
-                        TextField(
-                          controller: name,
-                          enabled: !saving,
-                          textInputAction: TextInputAction.done,
-                          onChanged: (_) => setState(() => error = null),
-                          decoration: InputDecoration(
-                            labelText: 'New Space name',
-                            border: const OutlineInputBorder(),
-                            isDense: true,
-                            errorText: nameTooLong
-                                ? 'Use 100 characters or fewer.'
-                                : null,
-                          ),
-                        ),
-                      for (final row in choices)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.folder_outlined),
-                          title: Text(row['name'] as String),
-                          trailing: !creating && identical(row, choice)
-                              ? const Icon(Icons.check)
-                              : null,
-                          onTap: saving
-                              ? null
-                              : () => setState(() {
-                                  creating = false;
-                                  choice = row;
-                                  error = null;
-                                }),
-                        ),
-                      if (choices.isEmpty && !canCreate && error == null)
-                        const Text(
-                          'You need edit access to a Space to import this file.',
-                        ),
-                      if (error != null)
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            error!,
-                            style: TextStyle(color: colors.error),
-                          ),
-                        ),
-                      if (error != null && choices.isEmpty && !canCreate)
-                        TextButton(
-                          onPressed: _load,
-                          child: const Text('Retry'),
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: saving ? null : () => Navigator.pop(context),
-                      child: const Text('Cancel'),
-                    ),
+                    child: selected
+                        ? const CircleAvatar(
+                            radius: 5,
+                            backgroundColor: Colors.white,
+                          )
+                        : null,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.onSurface,
-                        foregroundColor: colors.surface,
-                      ),
-                      onPressed:
-                          loading ||
-                              saving ||
-                              (creating ? !validName : choice == null)
-                          ? null
-                          : _save,
-                      child: Text(saving ? 'Preparing…' : 'Save'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppText(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (subtitle.isNotEmpty)
+                          AppText(
+                            subtitle,
+                            style: const TextStyle(
+                              color: Color(0xffa1a1a1),
+                              fontSize: 13,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),

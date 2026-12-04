@@ -100,11 +100,7 @@ class _AssistantConnectionsPageState extends State<AssistantConnectionsPage> {
                           api = selected;
                         }
                         await Navigator.of(context).push<bool>(
-                          MaterialPageRoute(
-                            fullscreenDialog: true,
-                            builder: (_) =>
-                                ImportSheetPage(api: api, pickOnOpen: true),
-                          ),
+                          ImportSheetPage(api: api, pickOnOpen: true).route(),
                         );
                         return;
                       }

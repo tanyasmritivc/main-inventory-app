@@ -1,3 +1,5 @@
+import 'package:file_picker/file_picker.dart';
+import 'direct_spreadsheet_import_test.dart' show TestSpreadsheetPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mobile/core/ui/native_menu_button.dart';
@@ -306,22 +308,21 @@ void main() {
     },
   );
 
-  testWidgets('spreadsheet action keeps the current inventory and Space', (
-    tester,
-  ) async {
-    final api = await mount(tester);
-    await open(tester);
-    await tester.tap(find.text('Import Spreadsheet'));
-    await tester.pumpAndSettle();
-    final page = tester.widget<ImportSheetPage>(find.byType(ImportSheetPage));
-    expect(page.api, same(api));
-    expect(page.location, 'Garage');
-    expect(find.text('Choose file'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(LocationItemsPage), findsOneWidget);
-    expect(fixture.requests.where((r) => r.method != 'GET'), isEmpty);
-  });
+  testWidgets(
+    'cancelling the spreadsheet picker returns to the current Space',
+    (tester) async {
+      final picker = TestSpreadsheetPicker();
+      FilePicker.platform = picker;
+      await mount(tester);
+      await open(tester);
+      await tester.tap(find.text('Import Spreadsheet'));
+      await tester.pumpAndSettle();
+      expect(picker.calls, 1);
+      expect(find.byType(ImportSheetPage), findsNothing);
+      expect(find.byType(LocationItemsPage), findsOneWidget);
+      expect(fixture.requests.where((r) => r.method != 'GET'), isEmpty);
+    },
+  );
 
   for (final viewer in [false, true]) {
     testWidgets('read-only $viewer does not expose capture entry points', (

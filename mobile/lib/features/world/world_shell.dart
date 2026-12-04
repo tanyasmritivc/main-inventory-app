@@ -289,10 +289,7 @@ class _WorldShellState extends State<WorldShell> {
     if (kind == 'spreadsheet') {
       final api = _chatApi;
       final saved = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => ImportSheetPage(api: api, pickOnOpen: true),
-        ),
+        ImportSheetPage(api: api, pickOnOpen: true).route(),
       );
       if (saved == true && mounted) {
         _revision++;

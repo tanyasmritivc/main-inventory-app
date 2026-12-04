@@ -253,13 +253,12 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
 
   Future<void> _importSpreadsheet() async {
     final imported = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => ImportSheetPage(
-          api: widget.api,
-          location: widget.shareName,
-          shareId: widget.shareId,
-        ),
-      ),
+      ImportSheetPage(
+        pickOnOpen: true,
+        api: widget.api,
+        location: widget.shareName,
+        shareId: widget.shareId,
+      ).route(),
     );
     if (imported == true) await _load();
   }
