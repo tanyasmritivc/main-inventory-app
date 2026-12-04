@@ -1,4 +1,4 @@
-export const shareTitle = "FindEZ AI | Engineering starts with knowing what you have";
+export const shareTitle = "FindEZ AI | The Intelligence behind your physical resources";
 export const shareDescription = "AI-powered physical inventory intelligence. Snap a shelf, ask what you have and where it is, and compare a CAD design with your inventory.";
 
 const image = "/brand/findez-petals-512.png";

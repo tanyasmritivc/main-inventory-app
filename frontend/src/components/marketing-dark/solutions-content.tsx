@@ -3,7 +3,7 @@ import { audiences } from './solution-audiences';
 // Server-rendered copy and sample questions from the supplied Solutions prototype.
 export function SolutionsHero(){return (<section className={"s-hero"}><div className={"x-in"}>
 <h1 className={"s-h1"}>{"Know what you have. Find it when you need it."}<span >{"Better visibility into the parts, tools, equipment and materials your team depends on."}</span></h1>
-<div className={"x-ctas"}><a className={"x-p w lg"} href={"/signup"}>{"Get Free Founders Access"}</a><a className={"x-p d lg"} href={"#sm"}>{"See how it works"}</a></div>
+<div className={"x-ctas"}><a className={"x-p lg brand-edge"} href={"/signup"}>{"Get Free Founders Access"}</a><a className={"x-p d lg"} href={"#sm"}>{"See how it works"}</a></div>
 <div className={"s-ins"} id={"s-ins"}>
 <div className={"s-tabs"} role={"tablist"}><button className={"s-tab on"} role={"tab"} aria-selected={"true"}>{"Robotics teams"}</button><button className={"s-tab"} role={"tab"} aria-selected={"false"}>{"Hardware & engineering teams"}</button><button className={"s-tab"} role={"tab"} aria-selected={"false"}>{"Research labs"}</button><button className={"s-tab"} role={"tab"} aria-selected={"false"}>{"Workshops & manufacturing"}</button></div>
 <div className={"s-body"}>

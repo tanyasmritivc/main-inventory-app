@@ -1,3 +1,7 @@
+## December 3 · Public homepage and mobile app prompt
+
+The homepage now reads “The Intelligence behind your physical resources.” Solutions links directly to the overview in both menus. The four audience links are on that overview. The partner introduction addresses teams and uses a smaller supporting line. Primary download, signup, and app-prompt buttons use the copper-to-steel gradient edge. The mobile prompt uses the website’s Inter fonts. The production build and 31 focused tests passed. Live browser checks covered 320, 390, 430, and 1440 CSS pixels with phone emulation.
+
 ## December 3 · Mobile website entry
 
 Published the responsive marketing header and homepage demo on findez.ai. The phone menu includes the four Solutions destinations. Open the web app goes to sign-in, and the iPhone action links to the App Store. Live touch-emulated checks covered 320, 375, 390, 430 and 768 CSS pixels, including navigation and horizontal overflow. Desktop hover navigation and demo sizing passed at 1440 pixels. Native Instagram browser acceptance remains unverified.

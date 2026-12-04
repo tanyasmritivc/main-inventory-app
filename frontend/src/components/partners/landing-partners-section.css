@@ -9,7 +9,7 @@
 #partners-home .ph-pt{padding:140px 0 120px}
 #partners-home .ph-pt-head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:48px;align-items:end}
 #partners-home .ph-pt-h{font:500 clamp(38px,5vw,56px)/1.04 var(--font-app-tight),var(--font-app-inter);letter-spacing:-.045em}
-#partners-home .ph-pt-h .ph-g{color:var(--g2)}
+#partners-home .ph-pt-h .ph-g{display:block;margin-top:.55em;color:var(--g1);font-size:clamp(21px,2.25vw,30px);line-height:1.18;letter-spacing:-.025em;text-wrap:balance}
 #partners-home .ph-wd{display:inline-block}
 @media (prefers-reduced-motion:no-preference){
  #partners-home .ph-wd{

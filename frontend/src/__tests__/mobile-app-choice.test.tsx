@@ -22,7 +22,7 @@ test.each([["iPhone Instagram", 1], ["Macintosh", 5]])("offers an explicit choic
   device(String(ua), Number(touches));
   const entry = window.location.href;
   const view = render(<MobileAppChoice />);
-  expect(screen.getByRole("dialog", { name: "FindEZ is better in the app" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "FindEZ mobile app" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Open FindEZ app" }).getAttribute("href")).toBe("https://www.findez.ai/open-app");
   expect(screen.getByRole("link", { name: "Get it on the App Store" }).getAttribute("href")).toBe(APP_STORE_URL);
   fireEvent.click(screen.getByRole("button", { name: "Continue on website" }));

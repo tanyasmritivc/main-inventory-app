@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { audiences } from './solution-audiences';
 
 export function PhoneMenu({ cadHref }: { cadHref: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -38,9 +37,6 @@ export function PhoneMenu({ cadHref }: { cadHref: string }) {
       if ((event.target as Element).closest('a') && menu.current) menu.current.open = false;
     }}>
       <Link href="/solutions">Solutions</Link>
-      <div className="x-phone-audiences">
-        {audiences.map(({ href, name }) => <Link key={href} href={href}>{name}</Link>)}
-      </div>
       <Link href={cadHref}>CAD Intelligence</Link>
       <Link href="/founders">Founders Access</Link>
       <Link href="/docs/api">Developers</Link>

@@ -15,12 +15,12 @@ export function PartnersSection() {
   <div className="ph-pt-head" id="head">
    <div>
     <h2 className="ph-pt-h" id="pt-h">
-      <HeadlineWords text="Partnering with robotics teams around the world." />{' '}
+      <HeadlineWords text="Partnering with teams around the world." />{' '}
       <span className="ph-g"><HeadlineWords text="Teams and platforms that run on FindEZ AI." /></span>
     </h2>
    </div>
    <div className="ph-side ph-rv">
-    <p>Robotics teams run their parts on FindEZ AI, and platforms like ARES build it into their own products. If your team or tool needs an inventory that answers back, build with us.</p>
+    <p>Teams manage their parts on FindEZ AI, and platforms like ARES build it into their own products. If your team or tool needs an inventory that answers back, build with us.</p>
     <div className="ph-x-ctas"><a className="x-p w" href="/partners">See all partners <span aria-hidden="true">&#8594;</span></a><a className="x-p d" href="/book-demo">Become a partner</a></div>
    </div>
   </div>
