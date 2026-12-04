@@ -1,3 +1,7 @@
+## December 3 · Founders Access button finish
+
+Primary download, signup and app-prompt buttons share the sidebar Founders Access charcoal and muted rose gradient, with its matching light-theme finish.
+
 ## December 3 · Compact mobile web layouts
 
 Phone layouts center page headings and actions, use even side margins, and group inventory details under each item name. Documentation navigation collapses into an “On this page” menu. The production build and all 773 web tests passed. Browser checks covered 320 to 1440 CSS pixels, including signed-in views with isolated inventory data.
