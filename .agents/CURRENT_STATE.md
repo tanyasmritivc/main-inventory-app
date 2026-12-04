@@ -1,3 +1,7 @@
+## December 3 · Label borders, dividers and title fields
+
+The label maker supports draggable frames and horizontal and vertical dividers with adjustable size and weight. A template can bind its title to an inventory field independently of other text. The web preview and print renderer share the same geometry. Verified the public editor chunk, mouse and touch gestures, TypeScript and 27 label and print tests.
+
 ## December 2 · Whole-Space batch label assignments
 
 The live label library records the order of explicit assignment actions per account. Web preview and print use that order for Space and item assignments. Existing rows retain their historical item-first behavior until the next Save for printing. Verified the production migration and public web bundle for build `RTAFXyHLWw9TKw_d40PhQ`. All 798 web tests and TypeScript passed. A local PostgreSQL fixture exercised legacy assignments, reapplying a Space, later selected-item changes and owner isolation. Chromium rendered two distinct item codes with the same QR dimensions, field positions and font sizes. Physical print acceptance remains open.

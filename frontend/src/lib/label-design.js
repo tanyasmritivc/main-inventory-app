@@ -1,6 +1,8 @@
 // Web label editor and print renderer. Mobile ships its own editor presentation.
 // Layout coordinates are fractions of the canvas. Font and QR sizes use a 400-unit width.
 const names = {qr:"QR code", name:"Name", part:"Part number", space:"Space", quantity:"Quantity", category:"Category", barcode:"Barcode", text:"Custom text"};
+const shapes = {border:"Border",horizontal:"Horizontal line",vertical:"Vertical line"};
+const fieldName = field => shapes[field.shape] ?? names[field.kind];
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const escape = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const startLayout = () => ({height:200,fields:[
@@ -27,7 +29,7 @@ function templateArea(p) {
 function validLayout(layout) {
   return layout && (!layout.paper || validStock(layout.paper)) && [200,400,600].includes(layout.height) && Array.isArray(layout.fields) && layout.fields.length>0 && layout.fields.length<=32 &&
     layout.fields.every(f=>f && Object.hasOwn(names,f.kind) && [f.x,f.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1) &&
-      Number.isFinite(f.size)&&f.size>=8&&f.size<=180 && typeof f.text==="string"&&f.text.length<=200);
+      Number.isFinite(f.size)&&f.size>=8&&f.size<=180 && typeof f.text==="string"&&f.text.length<=200 && validShape(f));
 }
 const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined,{granularity:"grapheme"}) : null;
 function wrapLines(value, width, measure) {
@@ -51,7 +53,28 @@ function wrapLines(value, width, measure) {
   }
   return lines;
 }
+function shapeBox(field, height) {
+  const stroke=Math.min(field.stroke,height);
+  const width=field.shape==="vertical" ? stroke : field.width;
+  const boxHeight=field.shape==="horizontal" ? stroke : field.heightFraction*height;
+  return {x:clamp(field.x*400,0,400-width),y:clamp(field.y*height,0,height-boxHeight),
+    width,height:boxHeight,stroke:Math.min(stroke,width/2,boxHeight/2)};
+}
+function shapeArt(field, box) {
+  if(field.shape!=="border")return `<rect width="${box.width}" height="${box.height}" fill="#111"/>`;
+  const inset=box.stroke/2;
+  return `<rect x="${inset}" y="${inset}" width="${box.width-box.stroke}" height="${box.height-box.stroke}" rx="${field.radius}" fill="none" stroke="#111" stroke-width="${box.stroke}"/>`;
+}
+function validShape(f) {
+  if(f.shape===undefined)return true;
+  return f.kind==="text" && Object.hasOwn(shapes,f.shape) &&
+    Number.isFinite(f.width) && f.width>=4 && f.width<=400 &&
+    Number.isFinite(f.heightFraction) && f.heightFraction>0 && f.heightFraction<=1 &&
+    Number.isFinite(f.stroke) && f.stroke>=0.5 && f.stroke<=8 &&
+    Number.isFinite(f.radius) && f.radius>=0 && f.radius<=40;
+}
 function fieldBox(field, height, values, ctx) {
+  if(field.shape)return shapeBox(field,height);
   const qr=field.kind==="qr";
   const size=Math.min(field.size,qr?height:height/1.25);
   const fixedWidth=Number.isFinite(field.width) ? clamp(field.width,20,400) : null;
@@ -81,22 +104,23 @@ function renderDesign(layout,values,qr,selected=-1,canvasHeight=layout.height) {
   const overlays=[];
   const fields=layout.fields.map((f,index)=>{
     const b=fieldBox(f,canvasHeight,values,ctx);
-    const art=f.kind==="qr"?'<svg width="'+b.width+'" height="'+b.width+'" viewBox="'+qr.viewBox+'">'+qr.body+'</svg>':
+    const art=f.shape?shapeArt(f,b):f.kind==="qr"?'<svg width="'+b.width+'" height="'+b.width+'" viewBox="'+qr.viewBox+'">'+qr.body+'</svg>':
       '<text x="0" y="'+b.font+'" font-family="Arial, sans-serif" font-size="'+b.font+'" font-weight="'+(f.bold?'bold':'normal')+'" fill="#111">'+b.lines.map((line,i)=>'<tspan x="0" y="'+(b.font+i*b.lineHeight)+'">'+escape(line)+'</tspan>').join("")+'</text>';
     const selectedField=editing && selection.has(index);
-    const outline=editing?'<rect width="'+b.width+'" height="'+b.height+'" fill="transparent" stroke="'+(selectedField?'#E8590C':'none')+'" stroke-width="2" vector-effect="non-scaling-stroke"/>':'';
+    const shapeHit=editing && f.shape ? `<rect width="${b.width}" height="${b.height}" rx="${f.shape==="border"?f.radius:0}" fill="none" stroke="transparent" stroke-width="10" pointer-events="stroke"/>` : "";
+    const outline=editing?'<rect width="'+b.width+'" height="'+b.height+'" fill="'+(f.shape?'none':'transparent')+'" stroke="'+(selectedField?'#E8590C':'none')+'" stroke-width="2" vector-effect="non-scaling-stroke"/>':'';
     const handles=selectedField && selection.size===1 && !f.locked ? ["nw","ne","sw","se"].map(corner=>{
       const cx=corner.endsWith("e")?b.width:0, cy=corner.startsWith("s")?b.height:0;
       return '<g data-corner="'+corner+'" style="cursor:'+corner+'-resize"><circle cx="'+cx+'" cy="'+cy+'" r="9" fill="transparent"/><rect x="'+(cx-3.8)+'" y="'+(cy-3.8)+'" width="7.6" height="7.6" rx="1.5" fill="white" stroke="#E8590C" stroke-width="2" vector-effect="non-scaling-stroke"/></g>';
     }).join(""):"";
-    const widthHandle=selectedField && selection.size===1 && !f.locked && f.kind!=="qr"
+    const widthHandle=selectedField && selection.size===1 && !f.locked && !f.shape && f.kind!=="qr"
       ? '<g data-corner="width" style="cursor:ew-resize"><circle cx="'+b.width+'" cy="'+b.height/2+'" r="10" fill="transparent"/><rect x="'+(b.width-2.5)+'" y="'+(b.height/2-5)+'" width="5" height="10" rx="2" fill="white" stroke="#E8590C" stroke-width="2" vector-effect="non-scaling-stroke"/></g>' : "";
-    const caption=names[f.kind].toUpperCase()+" · "+(f.locked?"LOCKED":Math.round(f.size));
+    const caption=fieldName(f).toUpperCase()+(f.locked?" · LOCKED":f.shape?"":" · "+Math.round(f.size));
     const tagWidth=caption.length*5.2+10;
     const tag=selectedField ? '<g aria-hidden="true" pointer-events="none" transform="translate('+Math.min(0,400-b.x-tagWidth)+' '+(b.y>=21?-20:4)+')"><rect width="'+tagWidth+'" height="16" rx="4" fill="#E8590C"/><text x="5" y="11.5" fill="#111112" font-size="8.5" font-family="monospace">'+caption+'</text></g>' : "";
     const transform='transform="translate('+b.x+' '+b.y+')"';
     if(selectedField)overlays.push('<g '+transform+' data-handles-for="'+index+'">'+handles+widthHandle+tag+'</g>');
-    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+transform+' data-field="'+index+'"'+(editing&&f.locked?' data-locked="true"':'')+'>'+art+outline+'</g>';
+    return '<g '+(editing&&b.overflow?'data-overflow="true" ':'')+transform+' data-field="'+index+'"'+(editing&&f.locked?' data-locked="true"':'')+'>'+art+shapeHit+outline+'</g>';
   });
   return '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="'+canvasHeight+'" viewBox="0 0 400 '+canvasHeight+'" role="img" aria-label="Label preview"><rect width="100%" height="100%" fill="white"/><svg width="400" height="'+canvasHeight+'" overflow="hidden">'+fields.join("")+overlays.join("")+'</svg></svg>';
 }
@@ -171,14 +195,20 @@ function createDesigner(host, initial, perform) {
       <nav class="samples" id="samples" aria-label="Preview item" hidden><button id="prev" aria-label="Previous item">‹</button><span id="sampleCount"></span><span id="sample"></span><button id="next" aria-label="Next item">›</button></nav>
     </section>
     <aside class="inspector" aria-label="Template settings">
-      <slot name="stock"></slot><div class="section"><label><span class="caption">Template name</span><input id="name" maxlength="80"></label></div>
+      <slot name="stock"></slot><div class="section"><label><span class="caption">Template name</span><input id="name" maxlength="80"></label>
+        <label><span class="caption">Use as label title</span><select id="titleSource"></select></label></div>
+      <div class="section"><span class="caption">Borders and lines</span><div class="grid actions"><button data-shape="border">Border</button><button data-shape="horizontal">Horizontal line</button><button data-shape="vertical">Vertical line</button></div></div>
       <div class="section"><div class="row"><label class="grow"><span class="caption">Selected field</span><select id="field"></select></label><button id="multi" aria-pressed="false">Select multiple</button></div>
         <div class="grid actions"><button id="duplicate" aria-label="Duplicate field">Duplicate</button><button id="lock"><span id="lockLabel">Lock</span></button><button id="remove">Delete</button></div>
         <div class="grid centers"><button id="centerX">Center horizontally</button><button id="centerY">Center vertically</button></div>
         <label id="binding"><span class="caption">Field content</span><select id="source"></select></label><label id="custom"><span class="caption">Text</span><textarea id="value" rows="2" maxlength="200"></textarea></label>
         <div class="extras"><button id="edit">Edit text</button><button id="bold" aria-pressed="false">Bold</button></div>
       </div>
-      <div class="section"><details open><summary>Precise position and size</summary><div class="numbers grid"><label>Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label><label id="widthControl">Text width (%)<input id="width" type="number" min="5" max="100" step="0.25"></label></div></details></div>
+      <div class="section"><details open><summary>Precise position and size</summary><div class="numbers grid"><label id="sizeControl">Size<input id="size" type="number"></label><label>X (%)<input id="x" type="number" min="0" max="100"></label><label>Y (%)<input id="y" type="number" min="0" max="100"></label><label id="widthControl">Text width (%)<input id="width" type="number" min="5" max="100" step="0.25"></label>
+        <label id="geometryWidth">Width (%)<input id="shapeWidth" type="number" min="1" max="100" step="0.25"></label>
+        <label id="geometryHeight">Height (%)<input id="shapeHeight" type="number" min="0.1" max="100" step="0.1"></label>
+        <label id="geometryStroke">Line weight<input id="stroke" type="number" min="0.5" max="8" step="0.5"></label>
+        <label id="geometryRadius">Corner radius<input id="radius" type="number" min="0" max="40"></label></div></details></div>
       <div class="section"><div class="row"><label class="grow"><span class="caption">Add field</span><select id="kind"></select></label><button id="add">Add field</button></div></div>
     </aside>
   </div>
@@ -248,13 +278,31 @@ function createDesigner(host, initial, perform) {
     el("overflow").hidden=!drawing.querySelector("[data-overflow]");
     el("zoom").textContent=Math.round(zoom*100)+"%";
   }
+  const titleField=()=>layout.fields.find(f=>f.title && !f.shape) ??
+    layout.fields.find(f=>f.kind==="name") ?? layout.fields.find(f=>f.kind==="part");
+  const shapeButtons=root.querySelectorAll("button[data-shape]");
   function controls(){
     const f=layout.fields[index], single=selected.size===1;
     const movable=selected.size>0 && [...selected].every(i=>!layout.fields[i].locked);
-    el("field").replaceChildren(...layout.fields.map((v,i)=>option(i,(i+1)+". "+names[v.kind]+(v.locked?" · locked":"")+(v.kind==="text"&&v.text?" · "+v.text:""))));
+    const title=titleField(), shape=f?.shape;
+    el("titleSource").value=title?.kind??"";
+    el("titleSource").disabled=busy||!!title?.locked||(!title && layout.fields.length>=32);
+    for(const button of shapeButtons)button.disabled=busy||layout.fields.length>=32;
+    el("geometryWidth").hidden=!single||!shape||shape==="vertical";
+    el("geometryHeight").hidden=!single||!shape||shape==="horizontal";
+    el("geometryStroke").hidden=!single||!shape;
+    el("geometryRadius").hidden=!single||shape!=="border";
+    el("sizeControl").hidden=!!shape;
+    if(shape){
+      el("shapeWidth").value=f.width/4;
+      el("shapeHeight").value=Number((f.heightFraction*100).toFixed(2));
+      el("stroke").value=f.stroke;
+      el("radius").value=f.radius;
+    }
+    el("field").replaceChildren(...layout.fields.map((v,i)=>option(i,(i+1)+". "+fieldName(v)+(v.locked?" · locked":"")+(v.kind==="text"&&v.text?" · "+v.text:""))));
     el("field").selectedIndex=index;
     el("shape").value=layout.height;
-    el("widthControl").hidden=!single||f?.kind==="qr";
+    el("widthControl").hidden=!single||!!shape||f?.kind==="qr";
     el("width").disabled=busy||!single||!movable;
     if(single && f.kind!=="qr"){
       const right=400-fieldBox(f,canvasHeight(),preview.values,measure).x;
@@ -264,16 +312,16 @@ function createDesigner(host, initial, perform) {
     }
     el("size").min=f?.kind==="qr"?24:8; el("size").max=f?.kind==="qr"?180:72;
     el("size").value=f?.size??""; el("x").value=f?Math.round(f.x*100):""; el("y").value=f?Math.round(f.y*100):"";
-    for(const id of ["x","y","size","value","source","bold","edit"])el(id).disabled=busy||!single||!movable;
-    el("custom").hidden=!single||f?.kind!=="text";el("value").value=f?.text??"";
-    el("binding").hidden=!single||f?.kind==="qr";el("source").value=f?.kind??"";
-    el("bold").hidden=!single||f?.kind==="qr";el("bold").setAttribute("aria-pressed",String(!!f?.bold));
-    el("edit").hidden=!single||f?.kind==="qr";
+    for(const id of ["x","y","size","value","source","bold","edit","shapeWidth","shapeHeight","stroke","radius"])el(id).disabled=busy||!single||!movable;
+    el("custom").hidden=!single||!!shape||f?.kind!=="text";el("value").value=f?.text??"";
+    el("binding").hidden=!single||!!shape||f?.kind==="qr";el("source").value=f?.kind??"";
+    el("bold").hidden=!single||!!shape||f?.kind==="qr";el("bold").setAttribute("aria-pressed",String(!!f?.bold));
+    el("edit").hidden=!single||!!shape||f?.kind==="qr";
     el("edit").textContent=f?.kind==="text"?"Edit text":"Edit as custom text";
     const unlock=el("canvasUnlock");
     unlock.hidden=!selected.size||movable;
     unlock.disabled=busy;
-    unlock.textContent=single && f?.locked ? "Unlock "+names[f.kind] : "Unlock selected fields";
+    unlock.textContent=single && f?.locked ? "Unlock "+fieldName(f) : "Unlock selected fields";
     el("remove").disabled=el("centerX").disabled=el("centerY").disabled=busy||!movable;
     el("lock").disabled=busy||!selected.size;el("lockLabel").textContent=selected.size&&!movable?"Unlock":"Lock";
     el("duplicate").disabled=busy||!selected.size||layout.fields.length+selected.size>32;
@@ -331,6 +379,27 @@ function createDesigner(host, initial, perform) {
   function constrain(f){const b=fieldBox(f,canvasHeight(),preview.values,measure);f.x=b.x/400;f.y=b.y/canvasHeight();}
   el("shape").onchange=()=>edit(()=>{layout.height=Number(el("shape").value);layout.fields.forEach(constrain);});
   el("add").onclick=()=>edit(()=>{const kind=el("kind").value;layout.fields.push({kind,x:.08,y:.08,size:kind==="qr"?100:20,text:kind==="text"?"Your text":""});index=layout.fields.length-1;selected=new Set([index]);});
+  for(const button of shapeButtons)button.onclick=()=>edit(()=>{
+    const shape=button.dataset.shape;
+    // A blank text fallback keeps the rest of the layout printable by older clients.
+    const field={kind:"text",text:"",size:20,shape,stroke:2,radius:8,width:384,heightFraction:.92,
+      x:shape==="vertical"?.5:.02,y:shape==="horizontal"?.74:.04};
+    layout.fields.unshift(field);index=0;selected=new Set([0]);
+  });
+  el("titleSource").add(option("","Choose a field"));
+  el("titleSource").options[0].disabled=true;
+  for(const kind of ["name","part","barcode","category","space","quantity","text"])
+    el("titleSource").add(option(kind,kind==="name"?"Item name":names[kind]));
+  el("titleSource").onchange=()=>edit(()=>{
+    const kind=el("titleSource").value;
+    let field=titleField();
+    if(!field){
+      field={kind,x:.08,y:.08,size:23,text:""};layout.fields.push(field);
+    }
+    field.title=true;field.kind=kind;
+    if(kind==="text"&&!field.text)field.text="Your text";
+    index=layout.fields.indexOf(field);selected=new Set([index]);
+  });
   function remove(){
     if(el("remove").disabled)return;
     edit(()=>{layout.fields=layout.fields.filter((_,i)=>!selected.has(i));index=-1;selected.clear();});
@@ -374,7 +443,7 @@ function createDesigner(host, initial, perform) {
   function duplicate(){
     if(el("duplicate").disabled)return;
     edit(()=>{
-      const copies=[...selected].sort((a,b)=>a-b).map(i=>({...layout.fields[i],locked:false}));
+      const copies=[...selected].sort((a,b)=>a-b).map(i=>({...layout.fields[i],locked:false,title:false}));
       const first=layout.fields.length;
       for(const f of copies){f.x+=.025;f.y+=10/canvasHeight();constrain(f);layout.fields.push(f);}
       selected=new Set(copies.map((_,i)=>first+i));index=first;
@@ -391,6 +460,13 @@ function createDesigner(host, initial, perform) {
     if(!input.value)delete f.width;
     else f.width=clamp(input.valueAsNumber*4,20,Number(input.max)*4);
   });
+  for(const [control,key,factor] of [["shapeWidth","width",4],["shapeHeight","heightFraction",.01],["stroke","stroke",1],["radius","radius",1]]){
+    const input=el(control);
+    input.onchange=()=>{
+      if(!Number.isFinite(input.valueAsNumber)){controls();return;}
+      edit(()=>{const f=layout.fields[index];f[key]=clamp(input.valueAsNumber,Number(input.min),Number(input.max))*factor;constrain(f);});
+    };
+  }
   function selectionBounds(all){
     const parts=[...selected].map(i=>all[i]);
     return {left:Math.min(...parts.map(b=>b.x)),right:Math.max(...parts.map(b=>b.x+b.width)),
@@ -482,11 +558,23 @@ function createDesigner(host, initial, perform) {
       layout.fields[drag.i].width=clamp(b.width+dx,20,400-b.x);
     }else if(drag.corner){
       const b=drag.all[drag.i],f=layout.fields[drag.i],west=drag.corner.endsWith("w"),north=drag.corner.startsWith("n");
-      const ratio=1+((west?-dx:dx)*b.width+(north?-dy:dy)*b.height)/(b.width*b.width+b.height*b.height);
-      f.size=clamp(drag.size*ratio,Number(el("size").min),Number(el("size").max));
-      const scale=f.size/drag.size;
-      if(f.kind!=="qr")f.width=clamp(b.width*scale,20,west?b.x+b.width:400-b.x);
-      f.x=(west?b.x+b.width*(1-scale):b.x)/400;f.y=(north?b.y+b.height*(1-scale):b.y)/canvasHeight();constrain(f);
+      if(f.shape){
+        const h=canvasHeight();
+        if(f.shape!=="vertical"){
+          f.width=clamp(b.width+(west?-dx:dx),4,west?b.x+b.width:400-b.x);
+          f.x=(west?b.x+b.width-f.width:b.x)/400;
+        }
+        if(f.shape!=="horizontal"){
+          const next=clamp(b.height+(north?-dy:dy),Math.min(4,b.height),north?b.y+b.height:h-b.y);
+          f.heightFraction=next/h;f.y=(north?b.y+b.height-next:b.y)/h;
+        }
+      }else{
+        const ratio=1+((west?-dx:dx)*b.width+(north?-dy:dy)*b.height)/(b.width*b.width+b.height*b.height);
+        f.size=clamp(drag.size*ratio,Number(el("size").min),Number(el("size").max));
+        const scale=f.size/drag.size;
+        if(f.kind!=="qr")f.width=clamp(b.width*scale,20,west?b.x+b.width:400-b.x);
+        f.x=(west?b.x+b.width*(1-scale):b.x)/400;f.y=(north?b.y+b.height*(1-scale):b.y)/canvasHeight();constrain(f);
+      }
     }else move(drag.all,dx,dy,!e.altKey);
     dirty=baseline!==contents();paint();
   };

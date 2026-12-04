@@ -131,3 +131,39 @@ test("a designer with no items can save to the library and hand the saved layout
   button("apply").click();
   await waitFor(()=>expect(next).toHaveBeenCalledWith(library.templates[0].id,library.templates[0].layout));
 });
+
+test("saves editable dividers and a frame with a title bound separately for each printed item", async () => {
+  const host = document.createElement("div");
+  const library:Library = {templates:[],assignments:{}};
+  const qr = {viewBox:"0 0 1 1",body:""};
+  createDesigner(host,{library,qr,values:{name:"Screw",part:"PN-F118"},targets:[]}, async change => {
+    if (change.action==="save") library.templates.push({...change,revision:1});
+    return library;
+  });
+  const root=host.shadowRoot!;
+  const control=(id:string)=>root.getElementById(id) as HTMLInputElement;
+  const set=(id:string,value:string)=>fireEvent.change(control(id),{target:{value}});
+  set("titleSource","part");
+  control("duplicate").click();
+  for(const shape of ["border","horizontal","vertical"]){
+    (root.querySelector('[data-shape="'+shape+'"]') as HTMLButtonElement).click();
+    set("stroke","3");
+  }
+  set("shapeHeight","60");
+  control("undo").click();
+  expect(control("shapeHeight").value).toBe("92");
+  control("redo").click();
+  control("apply").click();
+  await waitFor(()=>expect(library.templates).toHaveLength(1));
+  const {layout}=library.templates[0];
+  expect(layout.fields[0]).toMatchObject({shape:"vertical",stroke:3,heightFraction:.6});
+  for(const part of ["PN-F118","PN-F119",""]){
+    const svg=new DOMParser().parseFromString(renderDesign(layout,{name:"Screw",part},qr),"image/svg+xml");
+    expect(Array.from(svg.querySelectorAll("tspan")).filter(t=>part && t.textContent===part)).toHaveLength(part?2:0);
+    expect(svg.documentElement.textContent).not.toContain("Screw");
+    expect(svg.querySelector('[data-field="2"] rect')?.getAttribute("rx")).toBe("8");
+    expect(svg.querySelector('[data-field="1"] rect')?.getAttribute("height")).toBe("3");
+    expect(svg.querySelector('[data-field="0"] rect')?.getAttribute("width")).toBe("3");
+    expect(svg.querySelector("[data-corner]")).toBeNull();
+  }
+});
