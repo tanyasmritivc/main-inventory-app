@@ -1,3 +1,7 @@
+## December 3 · Label borders, dividers and title fields
+
+The label editor can bind a title to an inventory field and add frames and dividers. The native preview and PDF painter honor the saved frame, divider geometry and line weight. Build 268 includes the shared editor. Flutter analysis and 11 focused label tests passed. Physical printer output remains unverified.
+
 ## December 3 · First Space creation button, iOS 1.1.6 (267)
 
 The Spaces tab shows only **Start now** while the first-Space prompt is visible. The bottom **New space** button returns for users with creation permission as soon as the first Space exists, even when it contains zero items. Flutter analysis passed, all 63 focused tests passed, and Apple acknowledged the TestFlight upload.

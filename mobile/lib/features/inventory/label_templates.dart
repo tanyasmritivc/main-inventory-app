@@ -440,8 +440,12 @@ class LabelPainter extends CustomPainter {
       ..color = Colors.black
       ..isAntiAlias = false;
     for (final field in layout['fields'] as List) {
-      final f = field as Map,
-          kind = f['kind'],
+      final f = field as Map;
+      if (f['shape'] != null) {
+        _paintShape(canvas, f, h);
+        continue;
+      }
+      final kind = f['kind'],
           sz = math.min(
             (f['size'] as num).toDouble(),
             kind == 'qr' ? h : h / 1.25,
@@ -510,6 +514,41 @@ class LabelPainter extends CustomPainter {
       }
     }
     canvas.restore();
+  }
+
+  // Uses the same 400-unit printable area as the SVG template editor.
+  void _paintShape(Canvas canvas, Map field, double height) {
+    final shape = field['shape'];
+    final stroke = math.min((field['stroke'] as num).toDouble(), height);
+    final width = shape == 'vertical'
+        ? stroke
+        : (field['width'] as num).toDouble();
+    final boxHeight = shape == 'horizontal'
+        ? stroke
+        : (field['heightFraction'] as num) * height;
+    final left = ((field['x'] as num) * 400).clamp(0.0, 400 - width).toDouble();
+    final top = ((field['y'] as num) * height)
+        .clamp(0.0, height - boxHeight)
+        .toDouble();
+    final rect = Rect.fromLTWH(left, top, width, boxHeight.toDouble());
+    final paint = Paint()..color = const Color(0xff111111);
+    if (shape == 'border') {
+      final weight = math.min(stroke, math.min(width, rect.height) / 2);
+      paint.style = PaintingStyle.stroke;
+      paint.strokeWidth = weight;
+      final inside = rect.deflate(weight / 2);
+      final radius = (field['radius'] as num).toDouble();
+      canvas.drawRRect(
+        RRect.fromRectXY(
+          inside,
+          math.min(radius, inside.width / 2),
+          math.min(radius, inside.height / 2),
+        ),
+        paint,
+      );
+    } else {
+      canvas.drawRect(rect, paint);
+    }
   }
 
   @override

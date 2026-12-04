@@ -14,6 +14,53 @@ void main() {
     expect(lines, ['Bolt', 'M4', '', '1234', '567']);
   });
   test(
+    'prints a rounded frame and both divider orientations at their saved positions',
+    () async {
+      final recorder = ui.PictureRecorder();
+      const base = {
+        'kind': 'text',
+        'size': 20,
+        'text': '',
+        'radius': 8,
+        'stroke': 2,
+        'width': 384,
+        'heightFraction': .92,
+        'x': .02,
+        'y': .04,
+      };
+      LabelPainter(
+        {
+          'height': 200,
+          'paper': {
+            'width': 50,
+            'height': 25,
+            'margins': [0, 0, 0, 0],
+          },
+          'fields': [
+            {...base, 'shape': 'border'},
+            {...base, 'shape': 'horizontal', 'y': .7},
+            {...base, 'shape': 'vertical', 'x': .5, 'heightFraction': .4},
+          ],
+        },
+        const LabelContent('test', {}),
+      ).paint(ui.Canvas(recorder), const ui.Size(400, 200));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(400, 200);
+      final pixels = (await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!;
+      bool dark(int x, int y) => pixels.getUint8(4 * (400 * y + x)) < 128;
+      expect(dark(30, 8), isTrue);
+      expect(dark(8, 8), isFalse);
+      expect(dark(30, 140), isTrue);
+      expect(dark(30, 143), isFalse);
+      expect(dark(200, 45), isTrue);
+      expect(dark(200, 100), isFalse);
+      image.dispose();
+      picture.dispose();
+    },
+  );
+  test(
     'native print painter keeps the font size and draws a second line',
     () async {
       final recorder = ui.PictureRecorder();
