@@ -2,13 +2,22 @@ import type { CSSProperties } from 'react';
 import { HomeReveals, Constellation, SpreadsheetDemo, HomeInventory } from './HomeMotion';
 import './landing-partners-section.css';
 
+function HeadlineWords({ text }: { text: string }) {
+  return text.split(' ').map((word, index) => (
+    <span key={index}>{index > 0 && ' '}<span className="ph-wd">{word}</span></span>
+  ));
+}
+
 export function PartnersSection() {
   return <div id="partners-home">
 <section className="pt ph-pt" id="partners" aria-labelledby="pt-h">
  <div className="x-in">
   <div className="ph-pt-head" id="head">
    <div>
-    <h2 className="ph-pt-h" id="pt-h"><span><span className="ph-wd" style={{"transitionDelay": "0.000s"} as CSSProperties}>Partnering</span> <span className="ph-wd" style={{"transitionDelay": "0.055s"} as CSSProperties}>with</span> <span className="ph-wd" style={{"transitionDelay": "0.110s"} as CSSProperties}>robotics</span> <span className="ph-wd" style={{"transitionDelay": "0.165s"} as CSSProperties}>teams</span> <span className="ph-wd" style={{"transitionDelay": "0.220s"} as CSSProperties}>around</span> <span className="ph-wd" style={{"transitionDelay": "0.275s"} as CSSProperties}>the</span> <span className="ph-wd" style={{"transitionDelay": "0.330s"} as CSSProperties}>world.</span></span> <span className="ph-g"><span className="ph-wd" style={{"transitionDelay": "0.385s"} as CSSProperties}>Teams</span> <span className="ph-wd" style={{"transitionDelay": "0.440s"} as CSSProperties}>and</span> <span className="ph-wd" style={{"transitionDelay": "0.495s"} as CSSProperties}>platforms</span> <span className="ph-wd" style={{"transitionDelay": "0.550s"} as CSSProperties}>that</span> <span className="ph-wd" style={{"transitionDelay": "0.605s"} as CSSProperties}>run</span> <span className="ph-wd" style={{"transitionDelay": "0.660s"} as CSSProperties}>on</span> <span className="ph-wd" style={{"transitionDelay": "0.715s"} as CSSProperties}>FindEZ&nbsp;AI.</span></span></h2>
+    <h2 className="ph-pt-h" id="pt-h">
+      <HeadlineWords text="Partnering with robotics teams around the world." />{' '}
+      <span className="ph-g"><HeadlineWords text="Teams and platforms that run on FindEZ AI." /></span>
+    </h2>
    </div>
    <div className="ph-side ph-rv">
     <p>Robotics teams run their parts on FindEZ AI, and platforms like ARES build it into their own products. If your team or tool needs an inventory that answers back, build with us.</p>

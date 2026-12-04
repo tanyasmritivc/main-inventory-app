@@ -3,7 +3,45 @@ import { useEffect } from 'react';
 import { canvasFrames, clamp, highlightRows, reduced, reveal, visible } from './motion';
 const $ = id => document.querySelector('#partners #' + id);
 export function HomeReveals() {
-    useEffect(() => reveal(document.getElementById('partners'), '#head, .ph-rv', .3), []);
+    useEffect(() => reveal(document.getElementById('partners'), '.ph-rv', .3), []);
+    useEffect(() => {
+        const heading = $('pt-h');
+        const words = [...heading.querySelectorAll('.ph-wd')];
+        const preference = matchMedia('(prefers-reduced-motion: reduce)');
+        let frame = 0;
+        function paint() {
+            frame = 0;
+            const top = heading.getBoundingClientRect().top;
+            // Stagger the words across the scroll distance while overlapping their fades.
+            const progress = clamp((innerHeight * .94 - top) / (innerHeight * .38));
+            words.forEach((word, i) => {
+                const start = .55 * i / (words.length - 1);
+                const t = clamp((progress - start) / .45);
+                const eased = t * t * (3 - 2 * t);
+                word.style.setProperty('--word-reveal', eased.toFixed(4));
+            });
+        }
+        function schedule() {
+            if (!frame && !preference.matches) frame = requestAnimationFrame(paint);
+        }
+        const observer = new IntersectionObserver(([entry]) => {
+            window.removeEventListener('scroll', schedule);
+            if (entry.isIntersecting) window.addEventListener('scroll', schedule, {passive: true});
+            schedule();
+        }, {rootMargin: '100px 0px'});
+        observer.observe(heading);
+        window.addEventListener('resize', schedule);
+        preference.addEventListener('change', schedule);
+        if (!preference.matches) paint();
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('scroll', schedule);
+            window.removeEventListener('resize', schedule);
+            preference.removeEventListener('change', schedule);
+            cancelAnimationFrame(frame);
+            words.forEach(word => word.style.removeProperty('--word-reveal'));
+        };
+    }, []);
     return null;
 }
 export function HomeInventory() {
