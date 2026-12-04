@@ -130,6 +130,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
   Timer? _hold;
   Map<String, dynamic> _answers = {};
   int _step = 0;
+  int _signupBackStep = 4;
   int _answerEpoch = 0;
   String? _authMethod;
   String? _activeAuthUser;
@@ -220,7 +221,10 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
     _hold?.cancel();
     _answerEpoch++;
     _selecting = false;
-    if (step == 5) onboardingEvent('onboarding_signup_shown');
+    if (step == 5) {
+      _signupBackStep = _step;
+      onboardingEvent('onboarding_signup_shown');
+    }
     setState(() {
       _oldStep = _reduced ? null : _step;
       _step = step;
@@ -237,7 +241,15 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
     if (_selecting || _motion.isAnimating || _step < 1 || _step > 4) return;
     final question = _step - 1;
     final epoch = ++_answerEpoch;
-    final updated = {..._answers, _keys[question]: value, 'completed_at': null};
+    final skipping = value == null;
+    final updated = {
+      ..._answers,
+      if (skipping)
+        for (final key in _keys.skip(question)) key: null
+      else
+        _keys[question]: value,
+      'completed_at': null,
+    };
     setState(() {
       _selecting = true;
       _answers = updated;
@@ -250,7 +262,9 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
         'value': value ?? 'skipped',
       });
       if (!mounted || epoch != _answerEpoch) return;
-      if (value == null || _reduced) {
+      if (skipping) {
+        _go(5);
+      } else if (_reduced) {
         _go(_step + 1);
       } else {
         _hold = Timer(const Duration(milliseconds: 650), () {
@@ -409,7 +423,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                       if (auth.showEmail) {
                         auth.closeEmail();
                       } else if (!_motion.isAnimating) {
-                        _go(_step - 1);
+                        _go(_step == 5 ? _signupBackStep : _step - 1);
                       }
                     },
               icon: const Icon(Icons.chevron_left, size: 24),
@@ -917,7 +931,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                     if (auth.showEmail) {
                       auth.closeEmail();
                     } else {
-                      _go(_step - 1);
+                      _go(_step == 5 ? _signupBackStep : _step - 1);
                     }
                   }
                 },

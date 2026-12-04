@@ -156,7 +156,7 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     await settle(t, ms);
   }
 
-  Future<void> questions(WidgetTester t, {bool skip = false}) async {
+  Future<void> questions(WidgetTester t) async {
     await tap(t, 'Get started');
     await captureFrame(t, 'question-1');
     var questionNumber = 1;
@@ -166,7 +166,7 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
       'Finding things when I need them',
       'FIRST or robotics community',
     ]) {
-      await tap(t, skip ? 'Skip' : answer);
+      await tap(t, answer);
       await captureFrame(t, 'step-${++questionNumber}');
     }
   }
@@ -226,7 +226,9 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     (t) async {
       var finished = false;
       await launch(t, finished: () => finished = true);
-      await questions(t, skip: true);
+      await tap(t, 'Get started');
+      await tap(t, 'Skip');
+      expect(find.text('Create your account'), findsOneWidget);
       expect(find.byKey(const ValueKey('onboarding-summary')), findsNothing);
       await email(t);
       expect(find.text("You're all set"), findsOneWidget);
@@ -358,9 +360,46 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
       expect((await OnboardingV5Store().read())['use_case'], 'home');
       await tap(t, 'Skip');
       expect((await OnboardingV5Store().read())['use_case'], isNull);
-      expect(find.text('Who will use FindEZ?'), findsOneWidget);
+      expect(find.text('Create your account'), findsOneWidget);
     },
   );
+
+  for (var step = 1; step <= 4; step++) {
+    testWidgets('Skip on question $step goes straight to account creation', (
+      t,
+    ) async {
+      const answers = {
+        'use_case': 'robotics',
+        'used_by': 'team',
+        'main_need': 'find',
+        'heard_from': 'first',
+      };
+      const labels = [
+        'Robotics team',
+        'A team or class',
+        'Finding things when I need them',
+        'FIRST or robotics community',
+      ];
+      await OnboardingV5Store().save(answers);
+      await launch(t);
+      await tap(t, 'Get started');
+      for (final label in labels.take(step - 1)) {
+        await tap(t, label);
+      }
+      await tap(t, 'Skip');
+      expect(find.text('Create your account'), findsOneWidget);
+      final saved = await OnboardingV5Store().read();
+      for (final entry in answers.entries.take(step - 1)) {
+        expect(saved[entry.key], entry.value);
+      }
+      for (final key in answers.keys.skip(step - 1)) {
+        expect(saved, containsPair(key, null));
+      }
+      await t.tap(find.byTooltip('Back'));
+      await settle(t);
+      expect(find.text(labels[step - 1]), findsOneWidget);
+    });
+  }
 
   test('old users cannot acquire an unbound signup draft', () async {
     final store = OnboardingV5Store();

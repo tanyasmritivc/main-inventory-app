@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/ui/app_text.dart';
+import '../../core/ui/native_presentation.dart';
 import '../../core/inventory_context.dart';
 import '../../core/place_session.dart';
 import '../../core/spreadsheet_file.dart';
@@ -71,17 +72,11 @@ class SpreadsheetDestinationSheet extends StatefulWidget {
   final ApiClient api;
   final String filename, location;
   final String? spaceId, shareId;
-  @override
-  State<SpreadsheetDestinationSheet> createState() => _DestinationState();
-}
-
-class _DestinationState extends State<SpreadsheetDestinationSheet> {
+  String? get world => api.inventoryContext == null ? api.worldKey : null;
   static const maxNameLength = 100;
-  late final filename = spreadsheetDisplayName(widget.filename);
-  late final name = TextEditingController(text: _suggestName(filename));
 
   // The API counts Unicode code points. Keep composed characters intact when shortening the suggestion.
-  String _suggestName(String file) {
+  static String _suggestName(String file) {
     final stem = file.replaceFirst(RegExp(r'\.[^.]+$'), '').trim();
     final result = StringBuffer();
     var length = 0;
@@ -95,15 +90,116 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
         : result.toString().trim();
   }
 
-  bool get nameTooLong => name.text.trim().runes.length > maxNameLength;
+  Future<(List<Map<String, dynamic>>, bool)> _options() async {
+    api.assertCurrentContext();
+    final rows = <Map<String, dynamic>>[];
+    bool allow = false;
+    if (shareId != null) {
+      rows.add({'id': spaceId, 'name': location});
+    } else if (world != null) {
+      final path = '/worlds/${Uri.encodeComponent(world!)}';
+      final results = await Future.wait([
+        api.collaboration('$path/spaces'),
+        api.collaboration('$path/directory'),
+      ]);
+      if (results.any((r) => r['world'] != world)) {
+        throw const FormatException(
+          'The organization changed. Reopen the import.',
+        );
+      }
+      allow = results[1]['can_create_space'] == true;
+      for (final group in placeRows(results[0]['inventories'])) {
+        if (group['can_edit'] != true) continue;
+        for (final space in placeRows(group['spaces'])) {
+          rows.add({
+            ...space,
+            'inventory_id': group['inventory_id'],
+            'organization_id': group['organization_id'],
+            'inventory_name': group['name'],
+          });
+        }
+      }
+    } else {
+      allow = api.canEdit;
+      if (allow) rows.addAll(await api.listSpaces());
+    }
+    api.assertCurrentContext();
+    return (rows, allow);
+  }
+
+  Future<ImportDestination?> showNative(BuildContext context) async {
+    final displayName = spreadsheetDisplayName(filename);
+    var spaces = <Map<String, dynamic>>[];
+    var allowCreate = false;
+    final result = await NativePresentation.show(
+      context,
+      model: {
+        'kind': 'spreadsheetDestination',
+        'load': true,
+        'filename': displayName,
+        'suggestion': _suggestName(displayName),
+        'maxLength': maxNameLength,
+      },
+      onAction: (id, _) async {
+        try {
+          (spaces, allowCreate) = await _options();
+          return {
+            'spaces': [
+              for (final row in spaces)
+                {'name': row['name'], 'detail': _spaceDetail(row, spaces)},
+            ],
+            'canCreate': allowCreate,
+          };
+        } catch (_) {
+          return {'loadFailed': true};
+        }
+      },
+    );
+    if (result == null) return null;
+    if (result['error'] != null) {
+      throw StateError('Could not open the space picker.');
+    }
+    api.assertCurrentContext();
+    final index = result['index'];
+    if (index is int && index >= 0 && index < spaces.length) {
+      final row = spaces[index];
+      return ImportDestination(api, row['name'] as String, row, world);
+    }
+    final name = (result['name'] as String?)?.trim() ?? '';
+    if (!allowCreate || name.isEmpty || name.runes.length > maxNameLength) {
+      throw const FormatException('Choose a valid space.');
+    }
+    final matches = spaces.where(
+      (s) => (s['name'] as String).trim().toLowerCase() == name.toLowerCase(),
+    );
+    final existing = matches.singleOrNull;
+    if (existing == null && matches.isNotEmpty) {
+      throw const FormatException('Choose the existing space.');
+    }
+    return ImportDestination(
+      api,
+      existing?['name'] as String? ?? name,
+      existing,
+      world,
+    );
+  }
+
+  @override
+  State<SpreadsheetDestinationSheet> createState() => _DestinationState();
+}
+
+class _DestinationState extends State<SpreadsheetDestinationSheet> {
+  late final filename = spreadsheetDisplayName(widget.filename);
+  late final name = TextEditingController(
+    text: SpreadsheetDestinationSheet._suggestName(filename),
+  );
+  bool get nameTooLong =>
+      name.text.trim().runes.length > SpreadsheetDestinationSheet.maxNameLength;
   bool get validName => name.text.trim().isNotEmpty && !nameTooLong;
   final choices = <Map<String, dynamic>>[];
   Map<String, dynamic>? choice;
   bool creating = false, canCreate = false, loading = true;
   String? error;
-  String? get world =>
-      widget.api.inventoryContext == null ? widget.api.worldKey : null;
-
   @override
   void initState() {
     super.initState();
@@ -122,40 +218,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
       error = null;
     });
     try {
-      final api = widget.api;
-      api.assertCurrentContext();
-      final rows = <Map<String, dynamic>>[];
-      bool allow = false;
-      if (widget.shareId != null) {
-        rows.add({'id': widget.spaceId, 'name': widget.location});
-      } else if (world != null) {
-        final path = '/worlds/${Uri.encodeComponent(world!)}';
-        final results = await Future.wait([
-          api.collaboration('$path/spaces'),
-          api.collaboration('$path/directory'),
-        ]);
-        if (results.any((r) => r['world'] != world)) {
-          throw const FormatException(
-            'The organization changed. Reopen the import.',
-          );
-        }
-        allow = results[1]['can_create_space'] == true;
-        for (final group in placeRows(results[0]['inventories'])) {
-          if (group['can_edit'] != true) continue;
-          for (final space in placeRows(group['spaces'])) {
-            rows.add({
-              ...space,
-              'inventory_id': group['inventory_id'],
-              'organization_id': group['organization_id'],
-              'inventory_name': group['name'],
-            });
-          }
-        }
-      } else {
-        allow = api.canEdit;
-        if (allow) rows.addAll(await api.listSpaces());
-      }
-      api.assertCurrentContext();
+      final (rows, allow) = await widget._options();
       if (!mounted) return;
       choices
         ..clear()
@@ -190,7 +253,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
     final label = selected?['name'] as String? ?? name.text.trim();
     Navigator.pop(
       context,
-      ImportDestination(widget.api, label, selected, world),
+      ImportDestination(widget.api, label, selected, widget.world),
     );
   }
 
@@ -310,19 +373,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
                         for (final row in choices)
                           _SpaceOption(
                             title: row['name'] as String,
-                            subtitle: [
-                              if (row['inventory_name'] is String &&
-                                  choices
-                                          .where(
-                                            (other) =>
-                                                other['name'] == row['name'],
-                                          )
-                                          .length >
-                                      1)
-                                row['inventory_name'],
-                              if (row['item_count'] is num)
-                                "${row['item_count']} ${row['item_count'] == 1 ? 'item' : 'items'}",
-                            ].join(' · '),
+                            subtitle: _spaceDetail(row, choices),
                             selected: !creating && identical(choice, row),
                             onTap: () => setState(() {
                               choice = row;
@@ -499,3 +550,14 @@ class _SpaceOption extends StatelessWidget {
     );
   }
 }
+
+String _spaceDetail(
+  Map<String, dynamic> row,
+  List<Map<String, dynamic>> spaces,
+) => [
+  if (row['inventory_name'] is String &&
+      spaces.where((s) => s['name'] == row['name']).length > 1)
+    row['inventory_name'],
+  if (row['item_count'] is num)
+    "${row['item_count']} ${row['item_count'] == 1 ? 'item' : 'items'}",
+].join(' · ');

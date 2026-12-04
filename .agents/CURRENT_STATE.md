@@ -1,3 +1,9 @@
+## December 3 · Mobile onboarding and iOS spreadsheet destination, 1.1.6 (273)
+
+Skip on any of the four onboarding questions opens account creation. Previous answers are retained and the remaining answers are cleared. Back returns to the question where Skip was tapped.
+
+The iOS spreadsheet destination uses a UIKit page sheet with system text, grouped rows, an editable Space name, and navigation-bar Cancel and Save. Dart continues to resolve authorized destinations and import the spreadsheet. Flutter analysis passed and 1,465 tests passed with one skip. An isolated iPhone simulator UI test exercised name entry, saving with the keyboard open, selecting an existing Space, and canceling. The additional full-app Files picker simulator test could not build within available disk space.
+
 ## December 3 · Chat before the first Space, iOS 1.1.6 (271)
 
 The Ask landing keeps its active text field when the keyboard opens or closes on the first-Space screen. Regression tests reproduced the lost input connection from both the field and Start now → Chat before the fix. Both paths now retain the draft after dismissing and reopening the keyboard, send one request, and display a mocked reply. Flutter analysis and all 52 focused tests passed. Apple validated the signed build. The isolated QA copy installed on the paired iPhone. Typing on the physical device remains unverified.

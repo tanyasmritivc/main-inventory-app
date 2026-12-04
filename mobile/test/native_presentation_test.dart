@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile/features/scan/spreadsheet_destination_sheet.dart';
 import 'package:mobile/features/chat/extraction_details_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -99,6 +100,36 @@ void main() {
     );
     return context;
   }
+
+  testWidgets(
+    'native spreadsheet picker returns the exact editable destination',
+    (tester) async {
+      final context = await mount(tester);
+      final api = HistoryApi();
+      final picker = SpreadsheetDestinationSheet(
+        api: api,
+        filename: 'Parts.csv',
+        location: 'Workshop',
+        spaceId: 'shop-id',
+        shareId: 'share',
+      );
+      final selected = picker.showNative(context);
+      await tester.pumpAndSettle();
+      expect(presented['kind'], 'spreadsheetDestination');
+      expect(presented['suggestion'], 'Parts');
+      expect(await action('load'), {
+        'spaces': [
+          {'name': 'Workshop', 'detail': ''},
+        ],
+        'canCreate': false,
+      });
+      completion.complete({'index': 0});
+      await tester.pumpAndSettle();
+      final result = await selected;
+      expect(result?.name, 'Workshop');
+      expect(result?.space?['id'], 'shop-id');
+    },
+  );
 
   for (final choice in ['camera', 'photos', 'cancel']) {
     testWidgets('native photo source $choice returns exactly one result', (

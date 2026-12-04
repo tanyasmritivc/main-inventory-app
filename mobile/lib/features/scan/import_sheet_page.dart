@@ -3,6 +3,7 @@ import '../../core/app_theme.dart';
 import 'dart:io';
 import '../../core/upgrade_sheet.dart';
 import 'spreadsheet_destination_sheet.dart';
+import '../../core/ui/native_presentation.dart';
 
 import 'package:dio/dio.dart' as dio;
 import 'package:file_picker/file_picker.dart';
@@ -215,52 +216,68 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       shareId: widget.shareId,
     );
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final selection = await (reduce
-        ? showGeneralDialog<ImportDestination>(
-            context: context,
-            barrierDismissible: true,
-            barrierColor: Colors.black.withAlpha(102),
-            barrierLabel: MaterialLocalizations.of(
-              context,
-            ).modalBarrierDismissLabel,
-            transitionDuration: const Duration(milliseconds: 140),
-            pageBuilder: (ctx, _, _) => Align(
-              alignment: Alignment.bottomCenter,
-              child: GestureDetector(
-                onVerticalDragEnd: (event) {
-                  if ((event.primaryVelocity ?? 0) > 250) Navigator.pop(ctx);
-                },
-                child: sheet,
-              ),
-            ),
-          )
-        : showModalBottomSheet<ImportDestination>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            barrierColor: Colors.black.withAlpha(102),
-            elevation: 0,
-            showDragHandle: false,
-            sheetAnimationStyle: const AnimationStyle(
-              duration: Duration(milliseconds: 420),
-              reverseDuration: Duration(milliseconds: 220),
-            ),
-            builder: (_) => sheet,
-          ));
+    final ImportDestination? selection;
+    try {
+      selection = usesNativePresentation
+          ? await sheet.showNative(context)
+          : await (reduce
+                ? showGeneralDialog<ImportDestination>(
+                    context: context,
+                    barrierDismissible: true,
+                    barrierColor: Colors.black.withAlpha(102),
+                    barrierLabel: MaterialLocalizations.of(
+                      context,
+                    ).modalBarrierDismissLabel,
+                    transitionDuration: const Duration(milliseconds: 140),
+                    pageBuilder: (ctx, _, _) => Align(
+                      alignment: Alignment.bottomCenter,
+                      child: GestureDetector(
+                        onVerticalDragEnd: (event) {
+                          if ((event.primaryVelocity ?? 0) > 250) {
+                            Navigator.pop(ctx);
+                          }
+                        },
+                        child: sheet,
+                      ),
+                    ),
+                  )
+                : showModalBottomSheet<ImportDestination>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    barrierColor: Colors.black.withAlpha(102),
+                    elevation: 0,
+                    showDragHandle: false,
+                    sheetAnimationStyle: const AnimationStyle(
+                      duration: Duration(milliseconds: 420),
+                      reverseDuration: Duration(milliseconds: 220),
+                    ),
+                    builder: (_) => sheet,
+                  ));
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _state = _ImportState.ready;
+          _errorMessage = 'Could not open the space picker. Try again.';
+        });
+      }
+      return;
+    }
     if (!mounted) return;
-    if (selection == null) {
+    final destination = selection;
+    if (destination == null) {
       Navigator.pop(context, false);
       return;
     }
     setState(() {
-      _targetName = selection.name;
+      _targetName = destination.name;
       _state = _ImportState.uploading;
     });
     var changed = false;
     try {
       final multipart = await _multipartFile(file);
-      final target = await selection.resolve();
-      changed = selection.space == null;
+      final target = await destination.resolve();
+      changed = destination.space == null;
       target.api.assertCurrentContext();
       final result = await target.api.importSpreadsheet(
         file: multipart,

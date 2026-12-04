@@ -44,12 +44,34 @@ final class NativePresentation: NSObject, UIAdaptivePresentationControllerDelega
   }
 
   private func present(_ data: [String: Any], reply: @escaping FlutterResult) {
-    guard result == nil, let parent = presenter(), !parent.isBeingDismissed else {
+    guard result == nil else {
       reply(FlutterError(code: "presentation_busy", message: "Another control is open.", details: nil)); return
     }
     token = data["token"] as? String
     result = reply
     model = data
+    // Files calls Flutter as its dismissal starts. Wait for UIKit to finish
+    // before presenting the destination sheet from the underlying controller.
+    if data["kind"] as? String == "spreadsheetDestination",
+       let transition = presenter()?.transitionCoordinator {
+      let waitingToken = token
+      if transition.animate(alongsideTransition: nil, completion: { [weak self] _ in
+        DispatchQueue.main.async {
+          guard let self = self, self.result != nil, self.token == waitingToken else { return }
+          self.show(data)
+        }
+      }) { return }
+    }
+    show(data)
+  }
+
+  private func show(_ data: [String: Any]) {
+    guard let parent = presenter(), !parent.isBeingDismissed else {
+      let reply = result
+      result = nil; token = nil; model = [:]
+      reply?(FlutterError(code: "presentation_busy", message: "Another control is open.", details: nil))
+      return
+    }
     if data["kind"] as? String == "organization" {
       let list = NativeListController(page: data, owner: self)
       list.modalPresentationStyle = .popover
@@ -85,6 +107,15 @@ final class NativePresentation: NSObject, UIAdaptivePresentationControllerDelega
         presentation.prefersScrollingExpandsWhenScrolledToEdge = false
       }
       controller = sheet
+    } else if data["kind"] as? String == "spreadsheetDestination" {
+      let picker = SpreadsheetDestinationController(model: data,
+        retry: { [weak self] in self?.perform(["id": "load", "close": false]) },
+        completion: { [weak self] value in self?.finish(value) })
+      let navigation = UINavigationController(rootViewController: picker)
+      navigation.modalPresentationStyle = .pageSheet
+      navigation.sheetPresentationController?.detents = [.medium(), .large()]
+      navigation.sheetPresentationController?.prefersGrabberVisible = true
+      controller = navigation
     } else if data["kind"] as? String == "alert" {
       let alert = makeAlert(data) { [weak self] value in self?.finish(value) }
       controller = alert
@@ -167,8 +198,9 @@ final class NativePresentation: NSObject, UIAdaptivePresentationControllerDelega
     }
     guard let activeToken = token else { return }
     busy = true
-    controller?.isModalInPresentation = true
-    controller?.view.isUserInteractionEnabled = false
+    let pickingSpace = model["kind"] as? String == "spreadsheetDestination"
+    controller?.isModalInPresentation = !pickingSpace
+    controller?.view.isUserInteractionEnabled = pickingSpace
     var args: [String: Any] = ["token": activeToken, "id": id]
     if let value = value { args["value"] = value }
     channel.invokeMethod("action", arguments: args) { [weak self] response in
@@ -178,6 +210,10 @@ final class NativePresentation: NSObject, UIAdaptivePresentationControllerDelega
       self.controller?.view.isUserInteractionEnabled = true
       guard let updated = response as? [String: Any] else {
         self.showError("Could not complete that action. Please try again."); return
+      }
+      if let picker = (self.controller as? UINavigationController)?.topViewController as? SpreadsheetDestinationController {
+        picker.update(updated)
+        return
       }
       self.model = updated
       if let dark = updated["dark"] as? Bool { self.controller?.overrideUserInterfaceStyle = dark ? .dark : .light }
