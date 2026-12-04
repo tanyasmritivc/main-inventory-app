@@ -192,6 +192,22 @@ void main() {
         expect(find.text('Chat'), findsOneWidget);
       });
     }
+    testWidgets('editable Space offers an explicit spreadsheet import', (
+      tester,
+    ) async {
+      final context = await mount(tester);
+      final pending = showChatSourceMenu(
+        context,
+        GlobalKey(),
+        questionsOnly: true,
+        allowSpaceImport: true,
+      );
+      await tester.pumpAndSettle();
+      expect(leaves(model), contains('spreadsheet'));
+      completion.complete({'action': 'spreadsheet'});
+      await tester.pumpAndSettle();
+      expect(await pending, 'spreadsheet');
+    });
     for (final result in [
       null,
       {'action': 'auto_extract'},

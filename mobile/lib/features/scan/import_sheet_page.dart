@@ -1,6 +1,8 @@
 import '../../core/spreadsheet_file.dart';
 import '../../core/app_theme.dart';
 import 'dart:io';
+import 'dart:typed_data';
+import 'spreadsheet_destination_sheet.dart';
 
 import 'package:dio/dio.dart' as dio;
 import 'package:file_picker/file_picker.dart';
@@ -17,12 +19,13 @@ class ImportSheetPage extends StatefulWidget {
   const ImportSheetPage({
     super.key,
     required this.api,
-    required this.location,
+    this.location = '',
     this.shareId,
     this.spaceId,
     this.kind = 'inventory',
     this.initialFilePath,
     this.initialFilename,
+    this.pickOnOpen = false,
   });
 
   final ApiClient api;
@@ -32,6 +35,7 @@ class ImportSheetPage extends StatefulWidget {
   final String kind;
   final String? initialFilePath;
   final String? initialFilename;
+  final bool pickOnOpen;
 
   @override
   State<ImportSheetPage> createState() => _ImportSheetPageState();
@@ -43,11 +47,21 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
   String? _errorMessage;
   Map<String, dynamic>? _pendingImport;
 
+  ImportDestination? _destination;
+  PlatformFile? _file;
+  bool _choosing = false;
   @override
   void initState() {
     super.initState();
     final path = widget.initialFilePath;
-    if (path == null || path.isEmpty) return;
+    if (path == null || path.isEmpty) {
+      if (widget.pickOnOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _pickAndImport();
+        });
+      }
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _importSharedFile(path);
@@ -83,6 +97,9 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       return dio.MultipartFile.fromFile(path, filename: safeName);
     }
 
+    if (file.bytes != null) {
+      return dio.MultipartFile.fromBytes(file.bytes!, filename: safeName);
+    }
     final stream = file.readStream;
     if (stream == null) {
       throw StateError('The selected file could not be opened.');
@@ -95,8 +112,10 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
   }
 
   Future<void> _pickAndImport() async {
+    if (_choosing || _state == _ImportState.uploading) return;
     FilePickerResult? picked;
     try {
+      _choosing = true;
       picked = await FilePicker.platform.pickFiles(
         type: FileType.any,
         allowMultiple: false,
@@ -110,8 +129,14 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       });
       debugPrint('[Import] file picker failed: $error');
       return;
+    } finally {
+      _choosing = false;
     }
-    if (picked == null || picked.files.isEmpty) return;
+    if (!mounted) return;
+    if (picked == null || picked.files.isEmpty) {
+      if (widget.pickOnOpen && _file == null) Navigator.pop(context, false);
+      return;
+    }
 
     await _importFile(picked.files.single);
   }
@@ -134,20 +159,63 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       return;
     }
 
+    if (widget.kind == 'inventory' && _destination == null) {
+      _choosing = true;
+      try {
+        final destination = await showModalBottomSheet<ImportDestination>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          isDismissible: false,
+          enableDrag: false,
+          showDragHandle: true,
+          builder: (_) => SpreadsheetDestinationSheet(
+            api: widget.api,
+            filename: file.name,
+            location: widget.location,
+            spaceId: widget.spaceId,
+            shareId: widget.shareId,
+          ),
+        );
+        if (!mounted) return;
+        if (destination == null) {
+          Navigator.pop(context, false);
+          return;
+        }
+        _destination = destination;
+      } finally {
+        _choosing = false;
+      }
+    }
     setState(() {
+      _file = file;
       _filename = file.name;
       _errorMessage = null;
       _state = _ImportState.uploading;
     });
 
     try {
+      final api = _destination?.api ?? widget.api;
+      api.assertCurrentContext();
+      if (file.path == null && file.bytes == null && file.readStream != null) {
+        final bytes = BytesBuilder(copy: false);
+        await for (final chunk in file.readStream!) {
+          bytes.add(chunk);
+        }
+        file = PlatformFile(
+          name: file.name,
+          size: file.size,
+          bytes: bytes.takeBytes(),
+        );
+        _file = file;
+      }
       final multipart = await _multipartFile(file);
-      final source = await widget.api.uploadConnectorSource(
+      final source = await api.uploadConnectorSource(
         file: multipart,
-        location: widget.location,
+        location: _destination?.name ?? widget.location,
         shareId: widget.shareId,
         kind: widget.kind,
-        spaceId: widget.spaceId,
+        spaceId: _destination?.id ?? widget.spaceId,
         direct: widget.kind == 'inventory',
       );
       if (!mounted) return;
@@ -187,7 +255,7 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       Map<String, dynamic> receipt;
       var batches = 0;
       do {
-        receipt = await widget.api.connectorImport(
+        receipt = await (_destination?.api ?? widget.api).connectorImport(
           source['id'] as String,
           action: 'import',
           data: {},
@@ -206,7 +274,21 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
           '${counts['imported']} items saved; ${counts['failed']} could not be saved. Resume to retry only unfinished rows.',
         );
       }
-      if (mounted) Navigator.of(context).pop(true);
+      if (receipt['status'] != 'complete') {
+        throw const FormatException(
+          'The save could not be confirmed. Resume the import.',
+        );
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "${counts['imported']} items saved to ${_destination?.name ?? widget.location}.",
+            ),
+          ),
+        );
+        Navigator.of(context).pop(true);
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -238,17 +320,20 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
             child: switch (_state) {
               _ImportState.ready => _ReadyView(
                 key: const ValueKey('ready'),
-                location: widget.location,
+                location: _destination?.name ?? widget.location,
                 errorMessage: _errorMessage,
                 onChooseFile: _pendingImport == null
-                    ? _pickAndImport
+                    ? (_destination != null && _file != null
+                          ? () => _importFile(_file!)
+                          : _pickAndImport)
                     : _finishImport,
-                resuming: _pendingImport != null,
+                resuming: _pendingImport != null || _destination != null,
               ),
               _ImportState.uploading => _UploadingView(
                 key: const ValueKey('uploading'),
                 filename: _filename ?? 'Spreadsheet',
-                location: widget.location,
+                location: _destination?.name ?? widget.location,
+                direct: widget.kind == 'inventory',
               ),
             },
           ),
@@ -277,22 +362,24 @@ class _ReadyView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
       children: [
-        AppText(
-          'Save to',
-          style: TextStyle(
-            color: AppTheme.textSecondary(context),
-            fontSize: 13,
+        if (location.isNotEmpty)
+          AppText(
+            'Save to',
+            style: TextStyle(
+              color: AppTheme.textSecondary(context),
+              fontSize: 13,
+            ),
           ),
-        ),
         const SizedBox(height: 8),
-        AppText(
-          location,
-          style: TextStyle(
-            color: AppTheme.textPrimary(context),
-            fontSize: 24,
-            fontWeight: FontWeight.w400,
+        if (location.isNotEmpty)
+          AppText(
+            location,
+            style: TextStyle(
+              color: AppTheme.textPrimary(context),
+              fontSize: 24,
+              fontWeight: FontWeight.w400,
+            ),
           ),
-        ),
         const SizedBox(height: 28),
         SizedBox(
           width: double.infinity,
@@ -337,10 +424,12 @@ class _UploadingView extends StatelessWidget {
     super.key,
     required this.filename,
     required this.location,
+    required this.direct,
   });
 
   final String filename;
   final String location;
+  final bool direct;
 
   @override
   Widget build(BuildContext context) {
@@ -360,7 +449,7 @@ class _UploadingView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             AppText(
-              'Reading your file...',
+              direct ? 'Saving items…' : 'Reading your file...',
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 18,
@@ -369,7 +458,9 @@ class _UploadingView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             AppText(
-              '$filename\nPreparing a preview for $location',
+              direct
+                  ? '$filename\nSaving to $location'
+                  : '$filename\nPreparing a preview for $location',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppTheme.foreground(context, Color(0x73FFFFFF)),
@@ -378,14 +469,15 @@ class _UploadingView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            AppText(
-              'You will review the rows before anything is saved.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                fontSize: 12,
+            if (!direct)
+              AppText(
+                'You will review the rows before anything is saved.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
+                  fontSize: 12,
+                ),
               ),
-            ),
           ],
         ),
       ),

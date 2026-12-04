@@ -26,7 +26,7 @@ import 'features/onboarding/chat_onboarding_gate.dart';
 import 'features/announcements/announcement_host.dart';
 import 'features/splash/splash_page.dart';
 import 'features/workspaces/inventory_context_host.dart';
-import 'features/scan/shared_spreadsheet_page.dart';
+import 'features/scan/import_sheet_page.dart';
 import 'features/sharing/invitation_host.dart';
 import 'package:mobile/core/ui/app_text.dart';
 
@@ -205,9 +205,10 @@ class _MyAppState extends State<MyApp> {
         if (selectedApi != null && mounted) {
           await navigator.push<bool>(
             MaterialPageRoute(
-              builder: (_) => SharedSpreadsheetPage(
+              fullscreenDialog: true,
+              builder: (_) => ImportSheetPage(
                 api: selectedApi,
-                filePath: attachment.path,
+                initialFilePath: attachment.path,
               ),
             ),
           );

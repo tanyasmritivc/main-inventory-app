@@ -1,3 +1,9 @@
+## December 3 · Direct mobile spreadsheet imports, iOS 1.1.6 (269)
+
+First Space onboarding, inventory tools in Ask, Space imports, spreadsheet connections and iOS shared files use the direct import flow. After choosing a file, the user selects an editable Space or names a new one and taps Save once. A failed commit can resume the same import session. Save waits for the connector to confirm completion.
+
+Flutter analysis passed. The full suite recorded 1,456 passes and one skip. The focused import and menu run passed all 23 tests, including the first-Space flow from the Spaces tab, cancel, create, existing Space and retry. The deployed parser processed synthetic 295-row CSV and XLSX files in memory. Build 269 launched on the paired iPhone under the isolated QA identifier. A signed-in production inventory write was outside these checks.
+
 ## December 3 · Label borders, dividers and title fields
 
 The label editor can bind a title to an inventory field and add frames and dividers. The native preview and PDF painter honor the saved frame, divider geometry and line weight. Build 268 includes the shared editor. Flutter analysis and 11 focused label tests passed. Physical printer output remains unverified.

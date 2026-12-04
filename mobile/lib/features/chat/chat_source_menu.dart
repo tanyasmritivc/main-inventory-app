@@ -12,9 +12,15 @@ Future<String?> showChatSourceMenu(
   bool nativeAttach = false,
   String initialPage = 'root',
   bool questionsOnly = false,
+  bool allowSpaceImport = false,
 }) {
   if (usesNativePresentation) {
-    return _showNativeSourceMenu(context, initialPage, questionsOnly);
+    return _showNativeSourceMenu(
+      context,
+      initialPage,
+      questionsOnly,
+      allowSpaceImport,
+    );
   }
   final anchor = anchorKey.currentContext?.findRenderObject() as RenderBox?;
   if (anchor == null) return Future.value();
@@ -30,6 +36,7 @@ Future<String?> showChatSourceMenu(
       nativeAttach: nativeAttach,
       initialPage: initialPage,
       questionsOnly: questionsOnly,
+      allowSpaceImport: allowSpaceImport,
     ),
   );
 }
@@ -38,6 +45,7 @@ Future<String?> _showNativeSourceMenu(
   BuildContext context,
   String initialPage,
   bool questionsOnly,
+  bool allowSpaceImport,
 ) async {
   final allowed = <String>{};
   final size =
@@ -67,11 +75,11 @@ Future<String?> _showNativeSourceMenu(
   };
   Map<String, dynamic> page(String key) {
     final rows = <Map<String, dynamic>>[];
-    for (final choice in _SourceMenuState.choices[key]!) {
-      if (questionsOnly &&
-          !['attach', 'library', 'camera', 'file'].contains(choice.$1)) {
-        continue;
-      }
+    for (final choice in _SourceMenuState.pageChoices(
+      key,
+      questionsOnly,
+      allowSpaceImport,
+    )) {
       if (!choice.$4) allowed.add(choice.$1);
       rows.add({
         'id': choice.$1,
@@ -116,9 +124,10 @@ class _SourceMenu extends StatefulWidget {
     required this.nativeAttach,
     required this.initialPage,
     required this.questionsOnly,
+    required this.allowSpaceImport,
   });
   final String initialPage;
-  final bool questionsOnly;
+  final bool questionsOnly, allowSpaceImport;
   final Offset anchor;
   final bool nativeAttach;
   @override
@@ -167,6 +176,22 @@ class _SourceMenuState extends State<_SourceMenu> {
       ('connections', CupertinoIcons.link, 'Connections', false),
     ],
   };
+  static Iterable<(String, IconData, String, bool)> pageChoices(
+    String page,
+    bool questionsOnly,
+    bool allowSpaceImport,
+  ) sync* {
+    for (final entry in choices[page]!) {
+      if (!questionsOnly ||
+          ['attach', 'camera', 'library', 'file'].contains(entry.$1)) {
+        yield entry;
+      }
+    }
+    if (questionsOnly && allowSpaceImport && page == 'attach') {
+      yield ('spreadsheet', CupertinoIcons.table, 'Import spreadsheet', false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -179,17 +204,14 @@ class _SourceMenuState extends State<_SourceMenu> {
             media.padding.bottom -
             12,
       );
-      final filtered = choices[page]!
-          .where(
-            (choice) =>
-                !widget.questionsOnly ||
-                ['attach', 'camera', 'library', 'file'].contains(choice.$1),
-          )
-          .where(
-            (choice) =>
-                choice.$3.toLowerCase().contains(query.trim().toLowerCase()),
-          )
-          .toList();
+      final filtered =
+          pageChoices(page, widget.questionsOnly, widget.allowSpaceImport)
+              .where(
+                (choice) => choice.$3.toLowerCase().contains(
+                  query.trim().toLowerCase(),
+                ),
+              )
+              .toList();
       final rowHeight = 48.0 * media.textScaler.scale(1).clamp(1.0, 2.0);
       final showScanHint =
           !widget.questionsOnly &&

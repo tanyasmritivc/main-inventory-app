@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 import '../../core/account_refresh.dart';
 import 'native_bottom_tabs.dart';
 import 'first_space.dart';
-import 'package:file_picker/file_picker.dart';
 import 'organization_orders.dart';
 import '../inventory/space_labels_page.dart';
 import 'retained_tab_transition.dart';
@@ -133,7 +132,6 @@ class _WorldShellState extends State<WorldShell> {
     _chatFocused = false;
     _history = null;
     _focusFirstChat = null;
-    _importFirstFile = null;
     _search.clear();
     _searchingSpaces = false;
     _loadedNavigation =
@@ -288,29 +286,32 @@ class _WorldShellState extends State<WorldShell> {
   }
 
   Future<void> _capture(String kind) => _guard(() async {
+    if (kind == 'spreadsheet') {
+      final api = _chatApi;
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => ImportSheetPage(api: api, pickOnOpen: true),
+        ),
+      );
+      if (saved == true && mounted) {
+        _revision++;
+        await _load();
+      }
+      return;
+    }
     final destination = await _chooseSpace(writable: true);
     if (destination == null || !mounted) return;
     final api = destination.api, space = destination.space;
     var saved = false;
-    if (kind == 'spreadsheet') {
-      saved =
-          await Navigator.of(context).push<bool>(
-            MaterialPageRoute(
-              builder: (_) =>
-                  ImportSheetPage(api: api, location: space['name'].toString()),
-            ),
-          ) ==
-          true;
-    } else {
-      await runSpaceBarcodeFlow(
-        context: context,
-        api: api,
-        preselectedSpace: space['name'].toString(),
-        onItemsSaved: () async {
-          saved = true;
-        },
-      );
-    }
+    await runSpaceBarcodeFlow(
+      context: context,
+      api: api,
+      preselectedSpace: space['name'].toString(),
+      onItemsSaved: () async {
+        saved = true;
+      },
+    );
     if (saved && mounted) {
       await _openSpace(api, space);
     }
@@ -406,7 +407,6 @@ class _WorldShellState extends State<WorldShell> {
   }
 
   VoidCallback? _focusFirstChat;
-  Future<void> Function(PlatformFile)? _importFirstFile;
 
   bool get _firstSpace =>
       _directory?['has_items'] == false &&
@@ -436,20 +436,7 @@ class _WorldShellState extends State<WorldShell> {
           if (mounted && identical(api, _chatApi)) _focusFirstChat?.call();
         });
       case FirstSpaceAction.spreadsheet:
-        final picked = await FilePicker.platform.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: const ['csv', 'xlsx', 'xls'],
-          withReadStream: true,
-        );
-        if (!mounted ||
-            picked == null ||
-            picked.files.isEmpty ||
-            !identical(api, _chatApi)) {
-          return;
-        }
-        api.assertCurrentContext();
-        setState(() => _tab = 0);
-        await _importFirstFile?.call(picked.files.single);
+        await _capture('spreadsheet');
     }
   });
 
@@ -811,9 +798,8 @@ class _WorldShellState extends State<WorldShell> {
                             onFirstSpaceStart: _firstSpace
                                 ? _startFirstSpace
                                 : null,
-                            registerFirstSpaceActions: (focus, importFile) {
+                            registerFirstSpaceFocus: (focus) {
                               _focusFirstChat = focus;
-                              _importFirstFile = importFile;
                             },
                             onRegisterScan: (callback) => _scan = callback,
                             onRegisterAnnouncementIdle: (callback) =>

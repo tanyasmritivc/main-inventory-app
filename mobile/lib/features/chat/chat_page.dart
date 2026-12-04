@@ -21,7 +21,7 @@ import 'chat_source_menu.dart';
 import 'native_chat_menu_button.dart';
 import 'chat_context_picker.dart';
 import 'assistant_connections_page.dart';
-import '../scan/connector_destination_page.dart';
+import '../scan/import_sheet_page.dart';
 import '../scan/space_barcode_flow.dart';
 import 'chat_viewport.dart';
 import '../notifications/notification_bell.dart';
@@ -68,7 +68,7 @@ class ChatPage extends StatefulWidget {
     this.onRegisterOpenHistory,
     this.onRegisterScan,
     this.onFirstSpaceStart,
-    this.registerFirstSpaceActions,
+    this.registerFirstSpaceFocus,
     this.onRegisterAnnouncementIdle,
     this.onChatStateChanged,
     this.onBack,
@@ -86,8 +86,7 @@ class ChatPage extends StatefulWidget {
   final bool contextual;
   final String? worldHeading;
   final VoidCallback? onFirstSpaceStart;
-  final void Function(VoidCallback, Future<void> Function(PlatformFile))?
-  registerFirstSpaceActions;
+  final ValueChanged<VoidCallback>? registerFirstSpaceFocus;
   final ChatSource? initialSource;
   final VoidCallback? onInitialSourceReady;
   final Future<void> Function(String)? onCaptureAction;
@@ -2485,11 +2484,11 @@ class _ChatPageState extends State<ChatPage>
     unawaited(_prefetchInventorySnapshot());
     widget.onRegisterReset?.call(_resetChat);
     widget.onRegisterOpenHistory?.call(_openHistory);
-    widget.registerFirstSpaceActions?.call(() {
+    widget.registerFirstSpaceFocus?.call(() {
       if (!mounted) return;
       setState(() => _firstChatHint = true);
       _focusNode.requestFocus();
-    }, _importFirstSpreadsheet);
+    });
     widget.onRegisterScan?.call(() {
       if (mounted) {
         unawaited(
@@ -2855,66 +2854,25 @@ class _ChatPageState extends State<ChatPage>
 
   final _attachmentAnchor = GlobalKey();
 
-  Future<void> _importFirstSpreadsheet(PlatformFile file) async {
-    if (_sending || _pickingPhoto) return;
-    final generation = _requestGeneration;
-    bool current() => mounted && generation == _requestGeneration;
-    setState(() => _pickingPhoto = true);
-    try {
-      if (file.size <= 0 ||
-          file.size > 10 * 1024 * 1024 ||
-          file.readStream == null) {
-        throw const FormatException(
-          'Choose a nonempty spreadsheet under 10 MB.',
-        );
-      }
-      final response = await widget.api.createSpreadsheetDraft(
-        dio.MultipartFile.fromStream(
-          () => file.readStream!,
-          file.size,
-          filename: file.name,
-        ),
-        conversationId: _currentConversationId,
-      );
-      if (!current()) return;
-      final loaded = await _loadConversation(
-        response['conversation_id'] as String,
-      );
-      if (loaded && mounted) {
-        setState(() => _pickingPhoto = false);
-        await _submit(
-          'Help me review this extraction and choose where to save it.',
-        );
-      }
-    } catch (error) {
-      if (mounted && current()) {
-        final legacy =
-            file.extension?.toLowerCase() == 'xls' &&
-            error is dio.DioException &&
-            error.response?.statusCode == 422;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              legacy
-                  ? 'This workbook could not be read. Export it as XLSX or CSV and try again.'
-                  : friendlyApiError(error),
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (current()) setState(() => _pickingPhoto = false);
-    }
-  }
-
   Future<void> _captureSource(String kind, {String? detectedBarcode}) async {
     if (_sending || _pickingPhoto) return;
     if (kind != 'barcode') {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ConnectorDestinationPage(api: widget.api),
+      if (widget.onCaptureAction != null) {
+        await widget.onCaptureAction!(kind);
+        return;
+      }
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => ImportSheetPage(
+            api: widget.api,
+            pickOnOpen: true,
+            location: widget.api.chatSpaceName ?? '',
+            spaceId: widget.api.chatSpaceId,
+          ),
         ),
       );
+      if (mounted && saved == true) widget.onInventoryMutated?.call();
       return;
     }
     if (_sending || _pickingPhoto || widget.api.worldKey == null) return;
@@ -3118,6 +3076,7 @@ class _ChatPageState extends State<ChatPage>
       _attachmentAnchor,
       nativeAttach: usesNativeChatMenu,
       questionsOnly: widget.api.chatSpaceId != null,
+      allowSpaceImport: widget.api.chatSpaceId != null && widget.api.canEdit,
       initialPage: widget.api.chatSpaceId != null ? 'attach' : 'root',
     );
     if (!mounted) return;
@@ -3130,7 +3089,13 @@ class _ChatPageState extends State<ChatPage>
     if (!mounted || _sending || _pickingPhoto) return;
     final generation = _requestGeneration;
     if (widget.api.chatSpaceId != null &&
-        !['open', 'camera', 'library', 'file'].contains(selected)) {
+        ![
+          'open',
+          'camera',
+          'library',
+          'file',
+          if (widget.api.canEdit) 'spreadsheet',
+        ].contains(selected)) {
       return;
     }
     if (selected == 'open') {
@@ -3165,8 +3130,6 @@ class _ChatPageState extends State<ChatPage>
         _sources.clear();
         _sources.addAll(result);
       });
-    } else if (selected == 'spreadsheet') {
-      await _captureSource(selected);
     } else {
       await _captureSource(selected);
     }

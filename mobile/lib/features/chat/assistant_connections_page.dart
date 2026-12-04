@@ -5,6 +5,8 @@ import '../../core/api_client.dart';
 import '../../core/ui/app_text.dart';
 import '../../core/ui/utility_page.dart';
 import '../scan/connector_destination_page.dart';
+import '../scan/import_sheet_page.dart';
+import '../workspaces/inventory_context_host.dart';
 
 /// Existing outbound assistant setup. No inferred connection or OAuth status.
 class AssistantConnectionsPage extends StatefulWidget {
@@ -50,7 +52,7 @@ class _AssistantConnectionsPageState extends State<AssistantConnectionsPage> {
           for (final entry in const [
             (
               'CSV & Excel',
-              'Map columns and review inventory',
+              'Import items into a Space',
               'inventory',
               Icons.table_chart_outlined,
             ),
@@ -80,14 +82,41 @@ class _AssistantConnectionsPageState extends State<AssistantConnectionsPage> {
                       CupertinoIcons.chevron_right,
                       size: 16,
                     ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ConnectorDestinationPage(
-                          api: widget.api!,
-                          kind: entry.$3,
+                    onTap: () async {
+                      if (entry.$3 == 'inventory') {
+                        var api = widget.api!;
+                        if (api.worldKey == null &&
+                            api.inventoryContext == null) {
+                          final selected = await Navigator.of(context)
+                              .push<ApiClient>(
+                                MaterialPageRoute(
+                                  builder: (_) => InventoryContextHost(
+                                    api: api,
+                                    pickOnly: true,
+                                  ),
+                                ),
+                              );
+                          if (!context.mounted || selected == null) return;
+                          api = selected;
+                        }
+                        await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            fullscreenDialog: true,
+                            builder: (_) =>
+                                ImportSheetPage(api: api, pickOnOpen: true),
+                          ),
+                        );
+                        return;
+                      }
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ConnectorDestinationPage(
+                            api: widget.api!,
+                            kind: entry.$3,
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
               ),

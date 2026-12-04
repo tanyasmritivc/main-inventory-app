@@ -348,23 +348,6 @@ class ApiClient {
     return result;
   }
 
-  Future<Map<String, dynamic>> createSpreadsheetDraft(
-    dio.MultipartFile file, {
-    String? conversationId,
-  }) async {
-    assertCurrentContext();
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/worlds/${Uri.encodeComponent(worldKey!)}/captures/spreadsheet',
-      data: dio.FormData.fromMap({
-        'file': file,
-        if (conversationId != null) 'conversation_id': conversationId,
-      }),
-      options: _authOptions(),
-    );
-    assertCurrentContext();
-    return response.data ?? {};
-  }
-
   Future<Map<String, dynamic>> uploadOrder({
     required String organizationId,
     required String spaceId,
