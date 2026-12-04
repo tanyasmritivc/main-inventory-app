@@ -1,3 +1,4 @@
+import { DocsSidebar } from "./docs-sidebar";
 import {HeaderMarkup, FooterMarkup} from "@/components/marketing-dark/public-chrome";
 import Link from "next/link";
 import { apiOrigin, apiReference, endpoints, requestExamples, resolveSchema, schemaConstraints, schemaType, type Schema, type Endpoint } from "@/lib/api-reference";
@@ -57,7 +58,7 @@ export function ApiDocs() {
     <a href="#api-docs-content" className={styles.skipLink}>Skip to documentation</a>
     <header className={styles.header}><Link href="/docs/api" className={styles.brand}>API documentation</Link><div><Link href="/docs/api/openapi.json" download="findez-openapi.json">OpenAPI JSON</Link><Link href="/settings/api-keys">Manage API keys ↗</Link><DocsAppearance /></div></header>
     <div className={styles.layout}>
-      <aside className={styles.sidebar}><DocsNavigation /></aside>
+      <DocsSidebar><DocsNavigation /></DocsSidebar>
       <main id="api-docs-content" className={styles.content}>
         <div className={styles.hero}><p className={styles.eyebrow}>Integration API · v1</p><h1>Build with your inventory.</h1><p>Connect FindEZ workspace inventory to reports, scripts, and external tools. Issue a scoped key, verify its access, and connect inventory or organization tools using the complete endpoint reference.</p><div className={styles.baseUrl}><span>Base URL</span><code>{apiOrigin}/api/v1</code></div><p className={styles.muted}>Public documentation · Reviewed November 11, 2026 · Examples use fictional data</p></div>
 

@@ -1,0 +1,154 @@
+/* Phone layout for the shared app shell and public page introductions. */
+@media screen and (max-width: 700px) {
+  :root {
+    --phone-gutter: clamp(14px, 4vw, 22px);
+    --phone-column: 36rem;
+  }
+
+  html[data-app-theme] .app-frame { --app-topbar-height: 56px; }
+  html[data-app-theme] .app-frame .app-topbar {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    gap: 4px;
+  }
+  html[data-app-theme] .app-topbar :is(.app-icon-button, .app-command-trigger) {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  html[data-app-theme] .app-frame:not(.is-ask-workspace) .app-content {
+    width: min(100%, var(--phone-column));
+    margin-inline: auto;
+    padding: 16px max(var(--phone-gutter), env(safe-area-inset-right))
+      max(32px, env(safe-area-inset-bottom)) max(var(--phone-gutter), env(safe-area-inset-left));
+  }
+  html[data-app-theme] .app-content > *,
+  html[data-app-theme] .app-frame :is(.product-page, .settings-content, .context-card-grid) > * {
+    min-inline-size: 0;
+  }
+  html[data-app-theme] .app-frame :is(.product-page, .settings-content) {
+    margin-inline: auto;
+    gap: 16px;
+  }
+  html[data-app-theme] .app-frame .settings-page { padding: 0; }
+  html[data-app-theme] .app-frame .settings-content { width: 100%; }
+  html[data-app-theme] .app-content :is(.product-page-header, .workspace-heading, .inventory-page-header, .theme-page-header) {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 0;
+    text-align: center;
+  }
+  html[data-app-theme] .app-content :is(.product-page-header, .workspace-heading, .inventory-page-header, .theme-page-header) > * {
+    max-width: 100%;
+    min-width: 0;
+  }
+  html[data-app-theme] .app-content :is(.product-page-header, .workspace-heading, .inventory-page-header, .theme-page-header) h1 {
+    font-size: clamp(25px, 6.8vw, 32px);
+    line-height: 1.15;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  html[data-app-theme] .app-content :is(.product-page-header, .workspace-heading, .inventory-page-header, .theme-page-header) > :is(.product-actions, .workspace-actions, div:has(> button)) {
+    flex-wrap: wrap;
+    justify-content: center;
+    align-self: center;
+    gap: 6px;
+  }
+  html[data-app-theme] .app-frame .context-tabs {
+    display: flex;
+    gap: 12px;
+    justify-content: safe center;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  html[data-app-theme] .app-frame .context-tabs a { margin: 0; flex: none; }
+  html[data-app-theme] .app-frame :is(.settings-form-row, .settings-static-row) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 12px 14px;
+  }
+  html[data-app-theme] .app-frame :is(.workspace-table-wrap, .inventory-table-wrap) {
+    min-width: 0;
+    overscroll-behavior-x: contain;
+  }
+  html[data-app-theme] :is(.app-content, .workspace-dialog) :is(input:not([type]), input[type=text], input[type=search], input[type=email], textarea, select) {
+    max-inline-size: 100%;
+    font-size: 16px;
+  }
+  html[data-app-theme] .app-frame.app-frame.is-ask-workspace .ask-workspace:not([data-contextual]) {
+    height: calc(100dvh - var(--app-topbar-height) - var(--app-banner-height) - var(--cookie-notice-height, 0px));
+  }
+  html[data-app-theme] .app-frame.app-frame .ask-workspace:not([data-contextual]) .ask-chat.is-empty {
+    justify-content: safe center;
+    padding-block: 16px;
+  }
+  html[data-app-theme] .app-frame .ask-composer-box textarea.workspace-input { font-size: 16px; }
+
+  /* Center the introduction and its actions without changing the alignment of demo data. */
+  .landing-home .x-hero :is(.x-h1, .x-small),
+  .landing-home .s-hero .s-h1,
+  .cad-public-page .c-hero :is(.c-h1, .x-small),
+  .landing-dark .solution-hero :is(h1, .sh-note),
+  .landing-dark .solution-intro .prob,
+  .landing-home main .x-h2,
+  #partners-home .ph-pt-head,
+  .mobile-app-page .mobile-app-copy,
+  .email-confirm-card > :is(h1, p),
+  .invitation-review > section > :is(a, h1, p),
+  section[aria-label="Invitation"] > :is(h1, p),
+  main > h1,
+  main > section:only-child > h1 {
+    margin-inline: auto;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .landing-home :is(.x-hero, .s-hero) .x-ctas,
+  .cad-public-page .c-hero .x-ctas,
+  .landing-dark .solution-hero .fz-chips,
+  #partners-home .ph-pt-head .ph-x-ctas,
+  .invitation-review .product-actions {
+    justify-content: center;
+    margin-inline: auto;
+  }
+  .landing-home .s-hero .s-h1, .cad-public-page .c-hero .c-h1 {
+    max-width: 22ch;
+    font-size: clamp(30px, 8vw, 42px);
+    line-height: 1.1;
+  }
+  .landing-home .s-hero .s-h1 > span, .cad-public-page .c-hero .c-h1 > span {
+    display: block;
+    margin-top: 10px;
+    font-size: 17px;
+    line-height: 1.4;
+    letter-spacing: -.015em;
+  }
+  .landing-home .s-hero, .cad-public-page .c-hero { padding-top: 84px; }
+  .landing-dark .solution-hero { min-height: auto; }
+  .landing-dark .solution-hero .sh-scene { height: clamp(180px, 32svh, 260px); min-height: 0; }
+  .landing-dark .solution-hero .sh-bottom { padding-block: 18px 32px; }
+  .landing-dark .solution-hero .sh-wrap { gap: 14px; }
+  .landing-dark .solution-intro { padding-block: 32px; }
+  .landing-dark .solution-intro .prob > * { margin-inline: auto; }
+
+  .landing-dark .solutions-founders .fah,
+  .find-research .fr-hero { min-height: 0; padding-block: 82px 28px; }
+  .landing-dark .solutions-founders .fah .wrap,
+  .find-research .fr-hero .wrap { grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .landing-dark .solutions-founders .fah :is(.sub, .sub2, .acts),
+  .find-research .fr-hero :is(.sub, .acts) { margin-inline: auto; justify-content: center; }
+  .landing-dark .solutions-founders .stage3d { order: 0; height: 280px; }
+  .landing-dark .solutions-founders .stage3d .pass { scale: .72; }
+  .find-research .fr-hero h1 { font-size: clamp(54px, 17vw, 88px); }
+  .find-research .fr-hero .fr-cv { order: 0; width: min(100%, 270px); margin-inline: auto; }
+}
+
+@media screen and (max-width: 700px) {
+  .landing-dark .solutions-founders .fap .plan2 { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+  .landing-dark .solutions-founders .fap .plan2 .pr { flex-wrap: wrap; gap: 6px 10px; }
+  .landing-dark .solutions-founders .fap .ptab .r { grid-template-columns: minmax(0, 1fr) 46px 64px; gap: 4px; padding-inline: 8px; overflow-wrap: anywhere; }
+  .landing-dark .solutions-founders .fap .plan2 > * { min-width: 0; }
+  .landing-dark .solutions-founders .fap .ft .btn { max-width: 100%; white-space: normal; text-align: center; }
+  html[data-app-theme] .workspace-dialog:not(.refresh-item-panel) { padding: 18px; }
+  html[data-app-theme] .workspace-dialog .workspace-actions { flex-wrap: wrap; justify-content: center; gap: 8px; }
+}

@@ -41,3 +41,10 @@
 .page dl { display: flex; flex-wrap: wrap; gap: 20px 32px; margin: 20px 0; }
 .page dt { color: var(--text-secondary); font-size: 13px; }
 .page dd { margin: 6px 0 0; font-size: 24px; font-weight: 500; }
+
+@media screen and (max-width: 700px) {
+  .page { width: min(100%, var(--phone-column)); margin-inline: auto; }
+  .page > :is(h1, p) { text-align: center; overflow-wrap: anywhere; }
+  .card { margin: 16px 0; padding: 16px 0; }
+  .page fieldset { min-width: 0; }
+}

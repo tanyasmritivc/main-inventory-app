@@ -90,3 +90,7 @@
 .readError p { margin:4px 0 0; font-size:13px; line-height:1.5; color:var(--app-muted); }
 .readError button { display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:7px 11px; background:var(--app-surface); color:var(--app-text); border:1px solid var(--app-border); border-radius:7px; font:inherit; font-size:13px; cursor:pointer; }
 .readError button:disabled { opacity:.5; cursor:default; }
+
+@media screen and (max-width: 700px) {
+  .page .header { flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 16px; }
+}

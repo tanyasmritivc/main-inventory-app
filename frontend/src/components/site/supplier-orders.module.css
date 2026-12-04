@@ -310,3 +310,7 @@
   .lineState { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 }
 .sourceActions { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+
+@media screen and (max-width: 700px) {
+  .page .heading { flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+}

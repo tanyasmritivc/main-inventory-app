@@ -13,6 +13,7 @@ import "./app-theme.css";
 import "./workspace.css";
 import "./interior-tokens.css";
 import "./web-ui-refresh.css";
+import "./phone-layout.css";
 
 // Apply saved Appearance before paint on product routes and public API docs.
 // Marketing and authentication routes keep their own presentation.

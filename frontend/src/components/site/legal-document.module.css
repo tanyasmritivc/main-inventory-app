@@ -13,3 +13,11 @@
 @media(max-width:480px) { .document {padding:40px 20px;} .contents {margin:28px 0 36px;} }
 @media print { .contents {display:none;} .document {width:100%;padding:0;font-size:11pt;color:#000;} .footer {margin-top:24px;} }
 .page { min-height:100dvh; background:#fff; color:#242424; }
+
+@media screen and (max-width: 700px) {
+  .document { width: min(100%, var(--phone-column)); padding: 24px var(--phone-gutter); overflow-wrap: anywhere; }
+  .intro, .contents, .footer { text-align: center; }
+  .contents, .footer { justify-content: center; gap: 6px 14px; }
+  .contents { margin-block: 16px 24px; }
+  .section { margin-block: 24px; }
+}

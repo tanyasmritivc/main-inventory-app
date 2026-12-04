@@ -21,3 +21,16 @@
  .tableRow img { display:none; }
  .tableRow > div:nth-child(2) span { padding:0 !important; background:transparent !important; border-radius:0 !important; }
 }
+
+/* Put the item name on its own line and keep all three inventory fields visible. */
+@media screen and (max-width: 600px) {
+  .tableHeader { display: none; }
+  .tableRow {
+    grid-template-columns: minmax(0, 1fr) minmax(3ch, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 12px;
+  }
+  .tableRow > :first-child { grid-column: 1 / -1; }
+  .fieldLabel { display: block; color: var(--app-muted); font-size: 11px; font-weight: 400; }
+}
+@media (min-width: 601px), print { .fieldLabel { display: none; } }

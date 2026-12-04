@@ -1,3 +1,4 @@
+import { DocsSidebar } from "./docs-sidebar";
 import { cadWorldPath } from "@/lib/cad-links";
 import Link from 'next/link';
 import { HeaderMarkup, FooterMarkup } from '@/components/marketing-dark/public-chrome';
@@ -18,7 +19,7 @@ export function ConnectionsDocs({ organization }: { organization?: string } = {}
         <div><Link href={manageHref}>Manage connections ↗</Link><DocsAppearance /></div>
       </header>
       <div className={styles.layout}>
-        <aside className={styles.sidebar}><ConnectionsDocsNavigation /></aside>
+        <DocsSidebar><ConnectionsDocsNavigation /></DocsSidebar>
         <main id="connections-docs-content" className={styles.content}>
           <div className={styles.hero}>
             <p className={styles.eyebrow}>Connections documentation</p>

@@ -1,3 +1,7 @@
+## December 3 · Compact mobile web layouts
+
+Phone layouts center page headings and actions, use even side margins, and group inventory details under each item name. Documentation navigation collapses into an “On this page” menu. The production build and all 773 web tests passed. Browser checks covered 320 to 1440 CSS pixels, including signed-in views with isolated inventory data.
+
 ## December 3 · Public homepage and mobile app prompt
 
 The homepage now reads “The Intelligence behind your physical resources.” Solutions links directly to the overview in both menus. The four audience links are on that overview. The partner introduction addresses teams and uses a smaller supporting line. Primary download, signup, and app-prompt buttons use the copper-to-steel gradient edge. The mobile prompt uses the website’s Inter fonts. The production build and 31 focused tests passed. Live browser checks covered 320, 390, 430, and 1440 CSS pixels with phone emulation.

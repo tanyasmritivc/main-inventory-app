@@ -118,3 +118,24 @@
   .codeExample, .codeToolbar, .tableWrap, .tableWrap caption, .tableWrap th { background: #f4f4f4; color: #111; }
   .codeExample pre { white-space: pre-wrap; }
 }
+
+.contentsToggle { display: none; }
+.contentsLinks { display: contents; }
+@media screen and (max-width: 700px) {
+  .header { padding: 12px var(--phone-gutter); gap: 8px; }
+  .header > div { flex-wrap: wrap; justify-content: center; }
+  .sidebar { padding: 0 var(--phone-gutter); }
+  .contentsToggle {
+    display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between;
+    color: var(--docs-text); font: inherit; font-size: 14px; background: transparent; border: 0; cursor: pointer;
+  }
+  .contentsToggle[aria-expanded=true] svg { transform: rotate(180deg); }
+  .contentsLinks[data-open=false] { display: none; }
+  .navigation { padding: 4px 0 12px; }
+  .content { width: min(100%, var(--phone-column)); margin-inline: auto; padding: 22px var(--phone-gutter); }
+  .hero { text-align: center; padding-bottom: 20px; }
+  .hero h1 { margin-block: 8px 12px; font-size: clamp(28px, 8vw, 36px); }
+  .hero > p:not(.eyebrow):not(.muted) { font-size: 16px; }
+  .baseUrl { justify-content: center; overflow-wrap: anywhere; }
+  .content section { padding-block: 24px; }
+}

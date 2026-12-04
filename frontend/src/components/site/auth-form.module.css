@@ -169,3 +169,18 @@
   .shell[data-auth-theme="dark"] button, .shell[data-auth-theme="dark"] input { transition: none !important; }
   .shell[data-auth-theme="dark"] button:active:not(:disabled) { transform: none; }
 }
+
+@media screen and (max-width: 700px) {
+  .shell[data-auth-theme="dark"] .art { display: none; }
+  .shell[data-auth-theme="dark"] .side { padding: 24px var(--phone-gutter); }
+  .shell :is(.heading, .lead) { text-align: center; }
+  .shell .brand { justify-content: center; }
+  .shell[data-auth-theme="light"] { padding: 16px var(--phone-gutter); }
+  .shell[data-auth-theme="light"] .card { padding: 20px 16px; }
+  .shell[data-auth-theme="light"] .brand { margin-bottom: 16px !important; }
+  .shell[data-auth-theme="dark"] .darkBrand { justify-content: center; }
+  .shell[data-auth-theme="dark"] .by { text-align: center !important; }
+  .shell[data-auth-theme="dark"] .heading { margin-top: 20px !important; font-size: 30px !important; }
+  .shell[data-auth-theme="dark"] .oauth { margin-top: 20px !important; }
+  .shell[data-auth-theme="dark"] .divider { margin-block: 16px !important; }
+}

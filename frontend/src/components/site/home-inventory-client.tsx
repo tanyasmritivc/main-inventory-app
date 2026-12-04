@@ -1075,9 +1075,9 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
                   {itemDisplayDescription(item) && <div style={{ marginTop: 3, fontSize: 11, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{itemDisplayDescription(item)}</div>}
                 </div>
               </div>
-              <div><span style={{ fontSize: 11, padding: '2px 8px', background: 'var(--light-raised)', borderRadius: 99, color: 'var(--text-secondary)' }}>{item.category}</span></div>
-              <div style={{ fontSize: 13, fontWeight: 590, color: needsBuying(restock.plan[item.item_id], item.quantity) ? 'var(--warning-ink)' : 'var(--text-primary)' }}>{item.quantity}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{spaceNameForItem(item, spaceIndex)}</div>
+              <div><small className={toolbarStyles.fieldLabel}>Category</small><span style={{ fontSize: 11, padding: '2px 8px', background: 'var(--light-raised)', borderRadius: 99, color: 'var(--text-secondary)' }}>{item.category}</span></div>
+              <div style={{ fontSize: 13, fontWeight: 590, color: needsBuying(restock.plan[item.item_id], item.quantity) ? 'var(--warning-ink)' : 'var(--text-primary)' }}><small className={toolbarStyles.fieldLabel}>Qty</small>{item.quantity}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}><small className={toolbarStyles.fieldLabel}>Space</small>{spaceNameForItem(item, spaceIndex)}</div>
             </div>
           ))}
           {visibleItems.length === 0 ? (

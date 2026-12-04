@@ -1,3 +1,4 @@
+import { DocsSidebar } from "./docs-sidebar";
 import { cadWorldPath } from "@/lib/cad-links";
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -17,7 +18,7 @@ export function CadDocs({ world }: { world?: string } = {}) {
     <a href="#cad-docs-content" className={styles.skipLink}>Skip to documentation</a>
     <header className={styles.header}><Link href={cadWorldPath("/docs/cad", world)} className={styles.brand}>CAD Intelligence</Link><div><a href="#downloads">Downloads</a><Link href={comparisonHref}>Open comparison tool ↗</Link><DocsAppearance /></div></header>
     <div className={styles.layout}>
-      <aside className={styles.sidebar}><CadDocsNavigation /></aside>
+      <DocsSidebar><CadDocsNavigation /></DocsSidebar>
       <main id="cad-docs-content" className={styles.content}>
         <div className={styles.hero}><p className={styles.eyebrow}>CAD documentation</p><h1>Connect your design to your inventory.</h1><p>Your home for everything CAD: install FindEZ, create your first model, search parts, compare inventory, and review saved BOMs. Find downloads, tools, and help here.</p><div className={styles.baseUrl}><span>Fusion workspace</span><code>0.6.0 · Candidate</code><a href="/downloads/findez-fusion-workspace.zip?v=0.6.0" download>Download workspace ZIP ↓</a></div><p className={styles.muted}>Public documentation · Reviewed November 16, 2026 · Examples use fictional data</p></div>
 
