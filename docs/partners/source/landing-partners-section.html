@@ -1,0 +1,326 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+<title>FindEZ Partners Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, a section of the live findez.ai landing page
+   IDEA a small constellation: FindEZ in the middle, partner teams and platforms floating around it, open slots for the next ones
+   PICTURE floating partner tiles linked to the FindEZ mark by lines that carry dots; then a playing demo of one team's real story
+   COLOUR the landing's black, white and greys; amber only for running low
+   TYPE Inter Tight headlines, Inter text, Geist Mono only for the small section label, as on the live page
+   LAYOUT heading row, wide constellation, team story (copy left, demo right), ARES strip, closing ask; phone stacks everything */
+:root{color-scheme:dark;--w:#F5F5F6;--g1:#A1A1A6;--g2:#6E6E73;--g3:#3A3A3D;--ln:#1F1F21;--ln2:#2C2C2E;--amb:#E3B45C;--e:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{background:#000;color:var(--w);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.x-in{max-width:1240px;margin:0 auto;padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(40px,env(safe-area-inset-right,0px))}
+.x-p{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:22px;font:500 15px Inter;text-decoration:none;white-space:nowrap;transition:background .2s,transform .3s var(--e)}
+.x-p.w{background:var(--w);color:#000}.x-p.w:hover{background:#fff;transform:translateY(-1px)}
+.x-p.d{background:#1C1C1E;color:var(--w)}.x-p.d:hover{background:#262628;transform:translateY(-1px)}
+.ctx{padding:110px 0 30px}.ctx h3{font:500 30px/1.22 'Inter Tight',Inter;letter-spacing:-.022em;color:#2A2A2D}
+.hint{margin-top:16px;font-size:13px;color:var(--g2)}
+.pt{padding:140px 0 120px}
+.pt-head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:48px;align-items:end}
+.pt-tag{font-size:12px;letter-spacing:.14em;color:var(--g1);display:inline-flex;align-items:center;gap:10px}
+.pt-tag:before{content:'';width:22px;height:1px;background:var(--g1);transform-origin:left;transform:scaleX(0);transition:transform .9s var(--e) .1s}
+.on .pt-tag:before{transform:scaleX(1)}
+.pt-h{margin-top:22px;font:500 clamp(38px,5vw,56px)/1.04 'Inter Tight',Inter;letter-spacing:-.045em}
+.pt-h .g{color:var(--g2)}
+.wd{display:inline-block;opacity:0;transform:translateY(.4em);transition:opacity .8s var(--e),transform .9s var(--e)}
+.on .wd{opacity:1;transform:none}
+.side p{font-size:17px;color:var(--g1);max-width:420px}
+.side .x-ctas{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .9s var(--e),transform 1s var(--e)}
+.rv.on{opacity:1;transform:none}
+/* constellation */
+.sky{position:relative;margin-top:64px;height:540px;background:radial-gradient(50% 60% at 50% 50%,#121214,rgba(0,0,0,0) 75%);overflow:visible}
+.sky .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.3px);background-size:28px 28px;-webkit-mask-image:radial-gradient(55% 60% at 50% 50%,#000,transparent 80%);mask-image:radial-gradient(55% 60% at 50% 50%,#000,transparent 80%)}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px dashed #232326;transform:translate(-50%,-50%)}
+#lines{position:absolute;inset:0;width:100%;height:100%}
+.fl{position:absolute;transform:translate(-50%,-50%);opacity:0;transition:opacity 1s var(--e)}
+.fl.on{opacity:1}
+.fl .in{display:flex;align-items:center;gap:14px;padding:10px 18px 10px 10px;border-radius:20px;background:rgba(14,14,15,.9);box-shadow:inset 0 0 0 1px var(--ln2),0 24px 50px -24px rgba(0,0,0,.9);animation:bob var(--d,7s) ease-in-out infinite;animation-delay:var(--dl,0s);white-space:nowrap}
+@keyframes bob{0%,100%{transform:translate(0,0)}33%{transform:translate(6px,-9px)}66%{transform:translate(-5px,6px)}}
+.tile{width:52px;height:52px;border-radius:14px;flex:none;display:grid;place-items:center;overflow:hidden}
+.tile img{width:100%;height:100%;display:block}
+.tile.lt{background:#F3F2EC}.tile.lt img{width:46px;height:46px}
+.tile.sj{background:linear-gradient(140deg,#1F1F22,#111113);box-shadow:inset 0 0 0 1px #2C2C2F}
+.tile.sj img{width:82%;height:82%;object-fit:contain}
+.fl .n{font:500 15px Inter;letter-spacing:-.01em}
+.fl .r{font-size:13px;color:var(--g2)}
+.fl.open .in{background:transparent;box-shadow:inset 0 0 0 1px #2A2A2D;border:0;padding:10px 16px 10px 10px}
+.fl.open .tile{border:1px dashed #3A3A3D;color:var(--g2);font:400 24px Inter}
+.fl.open .n{color:var(--g2)}
+.core{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:34px;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#1D1D20,#0B0B0C 70%);box-shadow:0 0 0 1px #2A2A2D,0 0 90px -6px rgba(255,255,255,.14);opacity:0;transform:scale(.92);transition:opacity 1s var(--e),transform 1.1s var(--e)}
+.core.on{opacity:1;transform:none}
+.core svg{width:66px;height:66px;overflow:visible}
+.core-l{position:absolute;left:50%;top:calc(50% + 84px);transform:translateX(-50%);text-align:center;font:500 15px Inter;opacity:0;transition:opacity 1s var(--e) .3s}
+.core.on+.core-l{opacity:1}
+.core-l span{display:block;font:400 13px Inter;color:var(--g2)}
+.feat{margin-top:110px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:48px;align-items:center;padding:40px 44px;border-radius:24px;background:radial-gradient(90% 130% at 0% 0%,#161618,#0A0A0B 60%);box-shadow:inset 0 0 0 1px var(--ln)}
+.feat .pair{display:flex;align-items:center;gap:12px}
+.feat .pair .tile{width:48px;height:48px;border-radius:13px}
+.feat .pair i{font-style:normal;color:var(--g2);font-size:18px}
+.feat .fz{background:radial-gradient(circle at 35% 30%,#1D1D20,#0B0B0C 70%);box-shadow:inset 0 0 0 1px #2A2A2D}
+.feat .fk{display:block;margin-top:20px;font:500 13px Inter;color:var(--g1)}
+.feat h3{margin-top:6px;font:500 clamp(24px,2.6vw,32px)/1.12 'Inter Tight',Inter;letter-spacing:-.03em}
+.feat h3 span{color:var(--g2)}
+.feat p{margin-top:12px;font-size:16px;color:var(--g1);max-width:470px}
+.mini{border-radius:16px;background:#0D0D0E;box-shadow:0 0 0 1px var(--ln2),0 30px 60px -30px rgba(0,0,0,.9);overflow:hidden}
+.mh{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--ln);font:500 15px Inter}
+.mh img{width:24px;height:24px;border-radius:7px}
+.mh .ms{color:var(--g2);font-weight:400}
+.mh .samp{margin-left:auto}
+.mlist{padding:6px}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) auto 56px;gap:14px;align-items:center;padding:11px 12px;border-radius:10px;font-size:14.5px;transition:background .6s var(--e)}
+.mr.hl{background:#18181A}
+.mi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml2{color:var(--g2);font-size:13.5px;white-space:nowrap}
+.mc{font:500 13px 'Geist Mono',monospace;text-align:right;white-space:nowrap}
+.mc.low{color:var(--amb)}
+.mf{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-top:1px solid var(--ln);font-size:12.5px;color:var(--g2)}
+.mf b{font-weight:500;color:var(--w)}
+/* team story */
+.story{margin-top:96px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:64px;align-items:center}
+.who{display:flex;align-items:center;gap:12px;font:500 15px Inter;color:var(--g1)}
+.who .tile{width:36px;height:36px;border-radius:10px;font-size:13px}
+.story h3{margin-top:18px;font:500 clamp(28px,3.2vw,38px)/1.1 'Inter Tight',Inter;letter-spacing:-.035em}
+.story h3 span{color:var(--g2)}
+.story p{margin-top:16px;font-size:17px;color:var(--g1);max-width:470px}
+.qt{margin:18px 0 0;padding-left:18px;border-left:1px solid var(--ln2)}
+.qt p{margin-top:0;font-size:18px;line-height:1.55;color:#DADADD;text-indent:-.42em}
+.qt cite{display:block;margin-top:12px;font:500 14px Inter;font-style:normal;color:var(--g2)}
+.steps{margin-top:28px;display:flex;flex-direction:column;border-top:1px dashed #2E2E31}
+.st{display:flex;gap:16px;align-items:baseline;padding:14px 0;border-bottom:1px dashed #2E2E31;background:none;border-left:0;border-right:0;border-top:0;color:var(--g2);font:400 16px Inter;text-align:left;cursor:pointer;transition:color .4s}
+.st b{font-weight:500;width:18px;color:inherit}
+.st.on{color:var(--w)}
+.demo{position:relative;height:440px;border-radius:18px;background:#0F0F10;box-shadow:0 0 0 1px var(--ln),0 40px 80px -30px rgba(0,0,0,.9);overflow:hidden}
+.bar{height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--ln);font-size:13px;color:var(--g1)}
+.bar i{width:10px;height:10px;border-radius:50%;background:#2A2A2C}
+.bar .ttl{margin-left:10px;color:var(--w)}
+.bar .tag{margin-left:auto;height:24px;padding:0 10px;border-radius:12px;display:flex;align-items:center;font-size:12px;color:var(--g1);box-shadow:inset 0 0 0 1px var(--ln2)}
+.scene{position:absolute;inset:44px 0 0 0;padding:22px;opacity:0;transform:translateY(10px);transition:opacity .7s var(--e),transform .8s var(--e);pointer-events:none}
+.scene.on{opacity:1;transform:none;pointer-events:auto}
+.sheet{border-radius:10px;box-shadow:0 0 0 1px var(--ln2);overflow:hidden;font-size:13.5px}
+.sheet .h,.sheet .rw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.5fr) minmax(0,1.2fr);gap:10px;padding:9px 14px;border-top:1px solid var(--ln)}
+.sheet .h{border-top:0;background:#151517;color:var(--g2);font-size:12px}
+.sheet .rw{opacity:0;transform:translateY(6px);transition:opacity .5s var(--e),transform .6s var(--e)}
+.scene.on .sheet .rw{opacity:1;transform:none}
+.sheet .rw span:nth-child(2){font-variant-numeric:tabular-nums}
+.sheet .more{padding:9px 14px;border-top:1px solid var(--ln);color:var(--g2);font-size:12.5px}
+.imp{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:18px;text-align:center}
+.imp .file{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ln2);font-size:14px}
+.imp .file svg{flex:none}
+.track{width:min(340px,80%);height:4px;border-radius:2px;background:#1E1E21;overflow:hidden}
+.track b{display:block;height:100%;width:0;background:var(--w);transition:width 1.6s cubic-bezier(.45,0,.2,1)}
+.scene.on .track b{width:100%}
+.imp .cnt{font:500 28px 'Inter Tight',Inter;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.imp .sub{font-size:13px;color:var(--g2);margin-top:-12px}
+.chat{display:flex;flex-direction:column;gap:12px;height:100%}
+.mu{align-self:flex-end;max-width:80%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:#1C1C1E;font-size:14.5px}
+.ma{max-width:94%;padding:14px 16px;border-radius:16px 16px 16px 4px;box-shadow:inset 0 0 0 1px var(--ln2);font-size:14.5px}
+.ma .loc{font-weight:500}
+.ma .loc small{display:block;font-weight:400;color:var(--g1);font-size:13.5px;margin-top:2px}
+.ins{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.ins div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:baseline;font-size:13.5px;opacity:0;transform:translateY(6px);transition:opacity .6s var(--e),transform .7s var(--e)}
+.ins div.on{opacity:1;transform:none}
+.ins b{font-weight:500;font-size:12px;color:var(--g2)}
+.ins .low{color:var(--amb)}
+.typed:after{content:'';display:inline-block;width:1px;height:1em;background:var(--w);margin-left:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.note{position:absolute;right:16px;bottom:12px;font-size:12px;color:var(--g2)}
+/* ARES strip */
+.ares{margin-top:96px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:64px;align-items:center}
+.strip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;height:64px;padding:0 22px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--ln)}
+.strip .lab{font:500 15px Inter;display:flex;align-items:center;gap:10px;white-space:nowrap;padding-right:20px;border-right:1px solid var(--ln2);height:28px}
+.strip .lab img{width:24px;height:24px;border-radius:7px}
+.tick{position:relative;height:64px;overflow:hidden}
+.row{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;font-size:15px;transform:translateY(100%);opacity:0;transition:transform .9s var(--e),opacity .7s var(--e)}
+.row.now{transform:none;opacity:1}.row.out{transform:translateY(-100%);opacity:0}
+.row .it{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .lc{display:none}
+.row .ct{font:500 13px 'Geist Mono',monospace;white-space:nowrap;min-width:48px;text-align:right}
+.row .ct.low{color:var(--amb)}
+.samp{height:24px;padding:0 10px;border-radius:12px;display:flex;align-items:center;font-size:12px;color:var(--g2);box-shadow:inset 0 0 0 1px var(--ln2);white-space:nowrap}
+.lnk{display:inline-flex;align-items:center;gap:6px;margin-top:18px;font:500 15px Inter;color:var(--w);text-decoration:none}
+.lnk svg{transition:transform .3s var(--e)}.lnk:hover svg{transform:translate(2px,-2px)}
+.ask{margin-top:110px;border-top:1px solid var(--ln);padding-top:40px;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+.ask p{font:500 22px/1.3 'Inter Tight',Inter;letter-spacing:-.02em}
+.ask p span{color:var(--g2)}
+@media (max-width:900px){
+ .x-in{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+ .pt{padding:100px 0 80px}.pt-head,.story,.ares{grid-template-columns:minmax(0,1fr);gap:28px}
+ .sky{height:640px;margin-top:40px}
+ .sheet{font-size:12.5px}.sheet .h,.sheet .rw{grid-template-columns:minmax(0,1.5fr) 36px minmax(0,1fr);padding:8px 10px}
+ .feat{grid-template-columns:minmax(0,1fr);gap:24px;padding:28px 20px;margin-top:72px}
+ .ml2{display:none}.mr{grid-template-columns:minmax(0,1fr) 56px}
+ .story{margin-top:80px}.ares{margin-top:72px}
+ .demo{height:430px}
+ .strip{grid-template-columns:minmax(0,1fr) auto;height:auto;padding:14px 16px;row-gap:6px}.strip .lab{border-right:0;padding-right:0}
+ .strip .tick{grid-column:1/-1;grid-row:2;height:48px}.row{grid-template-columns:minmax(0,1fr) auto;font-size:14px}.row .lc{display:none}
+ .fl .r{display:none}.fl .in{padding:8px 14px 8px 8px;gap:10px}.tile{width:42px;height:42px;border-radius:12px}.tile.lt img{width:38px;height:38px}
+}
+@media (prefers-reduced-motion:reduce){.wd,.rv,.fl,.core,.scene,.ins div,.sheet .rw,.track b,.pt-tag:before,.row{transition:none!important}.fl .in,.typed:after{animation:none}}
+</style>
+
+<section class="ctx x-in"><h3>Built for people who manage a lot of physical things</h3><p class="hint">The examples section sits above. Scroll down.</p></section>
+
+<section class="pt" id="partners" aria-labelledby="pt-h">
+ <div class="x-in">
+  <div class="pt-head" id="head">
+   <div>
+    <div class="pt-tag mono">OUR PARTNERS</div>
+    <h2 class="pt-h" id="pt-h"><span>Partnering with robotics teams around the world.</span> <span class="g">Teams and platforms that run on FindEZ&nbsp;AI.</span></h2>
+   </div>
+   <div class="side rv">
+    <p>Robotics teams run their parts on FindEZ AI, and platforms like ARES build it into their own products. If your team or tool needs an inventory that answers back, build with us.</p>
+    <div class="x-ctas"><a class="x-p w" href="/partners">See all partners <span aria-hidden="true">&#8594;</span></a><a class="x-p d" href="/book-demo">Become a partner</a></div>
+   </div>
+  </div>
+
+  <div class="sky" id="sky" aria-label="FindEZ AI and its partners">
+   <div class="dots"></div>
+   <div class="ring" id="r1"></div><div class="ring" id="r2"></div>
+   <canvas id="lines" aria-hidden="true"></canvas>
+   <div class="core" id="core"><svg viewBox="0 0 100 100" role="img" aria-label="FindEZ AI"><defs><clipPath id="q1"><rect x="0" y="0" width="50" height="50"/></clipPath><clipPath id="q2"><rect x="50" y="0" width="50" height="50"/></clipPath><clipPath id="q3"><rect x="0" y="50" width="50" height="50"/></clipPath><clipPath id="q4"><rect x="50" y="50" width="50" height="50"/></clipPath><path id="mk" d="M12 24A12 12 0 0 1 24 12L40.5 12A5 5 0 0 1 45.5 17L45.5 38.5A4.5 4.5 0 0 0 50 43A4.5 4.5 0 0 0 54.5 38.5L54.5 17A5 5 0 0 1 59.5 12L76 12A12 12 0 0 1 88 24L88 40.5A5 5 0 0 1 83 45.5L61.5 45.5A4.5 4.5 0 0 0 57 50A4.5 4.5 0 0 0 61.5 54.5L83 54.5A5 5 0 0 1 88 59.5L88 76A12 12 0 0 1 76 88L59.5 88A5 5 0 0 1 54.5 83L54.5 61.5A4.5 4.5 0 0 0 50 57A4.5 4.5 0 0 0 45.5 61.5L45.5 83A5 5 0 0 1 40.5 88L24 88A12 12 0 0 1 12 76L12 59.5A5 5 0 0 1 17 54.5L38.5 54.5A4.5 4.5 0 0 0 43 50A4.5 4.5 0 0 0 38.5 45.5L17 45.5A5 5 0 0 1 12 40.5Z"/></defs><g id="p1" clip-path="url(#q1)"><use href="#mk" fill="#F5F5F6"/></g><g id="p2" clip-path="url(#q2)"><use href="#mk" fill="#F5F5F6"/></g><g id="p3" clip-path="url(#q3)"><use href="#mk" fill="#F5F5F6"/></g><g id="p4" clip-path="url(#q4)"><use href="#mk" fill="#F5F5F6"/></g></svg></div>
+   <div class="core-l">FindEZ AI</div>
+   <div class="fl" id="fS" data-p="22,30" data-m="50,10" style="--d:7.5s"><div class="in"><span class="tile sj"><img src="/landing/partners/superpowered-jalapenos.png" alt="Superpowered Jalapeños logo"></span><span><span class="n" style="display:block">Superpowered Jalapeños</span><span class="r" style="display:block">Robotics team · 23292</span></span></div></div>
+   <div class="fl" id="fC" data-p="21,74" data-m="50,75" style="--d:8.5s;--dl:-2s"><div class="in"><span class="tile lt"><img src="/landing/partners/atlas-cnb.svg" alt="Atlas CNB logo"></span><span><span class="n" style="display:block">Atlas CNB</span><span class="r" style="display:block">Robotics team</span></span></div></div>
+   <div class="fl" id="fA" data-p="79,36" data-m="50,25" style="--d:9s;--dl:-4s"><div class="in"><span class="tile"><img src="/landing/partners/ares.svg" alt="ARES logo"></span><span><span class="n" style="display:block">ARES</span><span class="r" style="display:block">Inventory powered by FindEZ AI</span></span></div></div>
+   <div class="fl open" id="fO1" data-p="80,76" data-m="50,90" style="--d:10s;--dl:-1s"><div class="in"><span class="tile">+</span><span class="n">Your team next</span></div></div>
+   <div class="fl open" id="fO2" data-p="50,12" data-m="hide" style="--d:11s;--dl:-6s"><div class="in"><span class="tile">+</span><span class="n">Your platform</span></div></div>
+  </div>
+
+  <div class="story" id="story">
+   <div class="rv">
+    <div class="who"><span class="tile sj"><img src="/landing/partners/superpowered-jalapenos.png" alt="Superpowered Jalapeños logo"></span>Superpowered Jalapeños</div>
+    <h3>300 fasteners in a spreadsheet. <span>Now they just ask.</span></h3>
+    <blockquote class="qt"><p>&#8220;We kept all 300 of our fasteners in an Excel sheet. We imported it into FindEZ AI, and now we just ask, like where our M4 screws are. It tells us the bin, what&#8217;s running low, what to restock and what we can use instead.&#8221;</p><cite>Hardware lead, Superpowered Jalape&#241;os, 2026</cite></blockquote>
+    <div class="steps" role="tablist" aria-label="Story steps">
+     <button class="st on" data-s="0" role="tab"><b>1</b>The spreadsheet</button>
+     <button class="st" data-s="1" role="tab"><b>2</b>Imported into FindEZ</button>
+     <button class="st" data-s="2" role="tab"><b>3</b>Ask, and get more than a location</button>
+    </div>
+   </div>
+   <div class="demo rv" id="demo">
+    <div class="bar"><i></i><i></i><i></i><span class="ttl" id="dttl">fasteners.xlsx</span><span class="tag">Example data</span></div>
+    <div class="scene on" id="s0"><div class="sheet"><div class="h"><span>Part</span><span>Qty</span><span>Location</span></div><div id="rows"></div><div class="more">+ 292 more rows</div></div></div>
+    <div class="scene" id="s1"><div class="imp"><div class="file"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A1A1A6" stroke-width="1.6" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>fasteners.xlsx<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A1A1A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg width="18" height="18" viewBox="0 0 100 100" aria-hidden="true"><use href="#mk" fill="#F5F5F6"/></svg>FindEZ AI</div><div class="track"><b></b></div><div class="cnt" id="cnt">0 items</div><div class="sub">Imported from the team's spreadsheet</div></div></div>
+    <div class="scene" id="s2"><div class="chat"><div class="mu"><span id="q"></span></div><div class="ma" id="ans" hidden><div class="loc">Hardware wall, Bin A3<small>212 M4 × 20 socket head screws</small></div><div class="ins"><div><b>Running low</b><span class="low">M4 nylock nuts, 18 left</span></div><div><b>Restock</b><span>Order 200 M4 nylock nuts</span></div><div><b>Alternative</b><span>M4 × 16 screws in Bin A2 also fit</span></div></div></div></div></div>
+   </div>
+  </div>
+
+  <div class="feat rv" id="feat">
+   <div>
+    <div class="pair"><span class="tile"><img src="/landing/partners/ares.svg" alt="ARES logo"></span><i aria-hidden="true">&#215;</i><span class="tile fz"><svg viewBox="0 0 100 100" width="26" height="26" aria-label="FindEZ AI" role="img"><use href="#mk" fill="#F5F5F6"/></svg></span></div>
+    <span class="fk">Featured collaboration</span>
+    <h3>ARES runs its inventory on FindEZ&nbsp;AI. <span>Built by Atlas CNB.</span></h3>
+    <p>The Atlas Resource &amp; Equipment System uses FindEZ AI as the inventory section of its platform, so every part and tool in ARES can be found, counted and asked about.</p>
+    <a class="lnk" href="https://aresftc.uvt.ro" target="_blank" rel="noopener">Visit ARES<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#A1A1A6" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+   </div>
+   <div class="mini" aria-label="Example of the ARES inventory section"><div class="mh"><img src="/landing/partners/ares.svg" alt="">ARES<span class="ms">Inventory</span><span class="samp">Example data</span></div><div class="mlist" id="mlist"><div class="mr"><span class="mi">M4 × 20 socket head screws</span><span class="ml2">Parts wall · Bin A3</span><span class="mc ">212</span></div><div class="mr"><span class="mi">Servo hubs</span><span class="ml2">Workbench · Drawer 2</span><span class="mc low">2 left</span></div><div class="mr"><span class="mi">goBILDA 5203 motors</span><span class="ml2">Drive cabinet · Bin C1</span><span class="mc ">6</span></div><div class="mr"><span class="mi">Battery chargers</span><span class="ml2">Electronics shelf</span><span class="mc ">3</span></div><div class="mr"><span class="mi">Torque wrench</span><span class="ml2">Tool wall · Hook 4</span><span class="mc ">1</span></div></div><div class="mf"><svg viewBox="0 0 100 100" width="13" height="13" aria-hidden="true"><use href="#mk" fill="#A1A1A6"/></svg>Inventory powered by <b>FindEZ AI</b></div></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+// headline words
+let k = 0;
+$('pt-h').querySelectorAll('span').forEach(sp => { sp.innerHTML = sp.textContent.split(' ').map(w => `<span class="wd" style="transition-delay:${(k++ * .055).toFixed(2)}s">${w}</span>`).join(' '); });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .3 });
+[$('head'), ...document.querySelectorAll('.rv')].forEach(el => io.observe(el));
+if (RM) { $('head').classList.add('on'); document.querySelectorAll('.rv').forEach(e => e.classList.add('on')); }
+
+// constellation
+const sky = $('sky'), cv = $('lines'), g = cv.getContext('2d'), core = $('core');
+const fls = ['fS', 'fC', 'fA', 'fO1', 'fO2'].map(id => $(id));
+const petals = ['p1', 'p2', 'p3', 'p4'].map(id => $(id)), dirs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+let W = 0, H = 0, P = 0, Ps = 0, vis = false;
+function place() {
+  const d = Math.min(2, devicePixelRatio || 1); W = sky.clientWidth; H = sky.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  const m = W < 700;
+  fls.forEach(f => { const v = f.dataset[m ? 'm' : 'p']; f.hidden = v === 'hide'; if (f.hidden) return; const [x, y] = v.split(',').map(Number); f.style.left = x + '%'; f.style.top = y + '%'; });
+  const R = Math.min(W, H);
+  $('r1').style.width = $('r1').style.height = R * .52 + 'px'; $('r2').style.width = $('r2').style.height = R * .86 + 'px';
+}
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+function prog() { const r = sky.getBoundingClientRect(), vh = innerHeight; return clamp((vh - r.top) / (vh * .55 + r.height * .3)); }
+function frame(now) {
+  const t = now / 1000; Ps += ((RM ? 1 : P) - Ps) * .08;
+  const s = sky.getBoundingClientRect(), cx = W / 2, cy = H / 2;
+  core.classList.toggle('on', Ps > .05);
+  g.clearRect(0, 0, W, H);
+  let all = true;
+  fls.forEach((f, i) => {
+    if (f.hidden) return; const p = clamp((Ps - .12 - i * .1) / .3); f.classList.toggle('on', p > .05); if (p < .98) all = false;
+    if (p < .01) return;
+    const b = f.querySelector('.tile').getBoundingClientRect(), fx = b.left - s.left + b.width / 2, fy = b.top - s.top + b.height / 2;
+    const dx = cx - fx, dy = cy - fy, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const a = { x: fx + ux * (b.width / 2 + 8), y: fy + uy * (b.width / 2 + 8) }, e = { x: cx - ux * 74, y: cy - uy * 74 };
+    const ex = a.x + (e.x - a.x) * p, ey = a.y + (e.y - a.y) * p, open = f.classList.contains('open');
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(ex, ey);
+    g.setLineDash(open ? [3, 5] : []); g.strokeStyle = open ? 'rgba(161,161,166,.22)' : 'rgba(245,245,246,.22)'; g.lineWidth = 1.1; g.stroke(); g.setLineDash([]);
+    if (p > .98 && !open && !RM) for (let j = 0; j < 4; j++) {
+      const u = ((t * (.18 + i * .03)) + j / 4) % 1, q = { x: a.x + (e.x - a.x) * u, y: a.y + (e.y - a.y) * u }, al = Math.sin(u * Math.PI);
+      g.beginPath(); g.arc(q.x, q.y, 2, 0, 7); g.fillStyle = `rgba(245,245,246,${.85 * al})`; g.fill();
+      g.beginPath(); g.arc(q.x, q.y, 6.5, 0, 7); g.fillStyle = `rgba(245,245,246,${.07 * al})`; g.fill();
+    }
+  });
+  const br = RM ? 0 : (all ? (Math.sin(t * 1.4) * .5 + .5) * 3.2 : (1 - clamp(Ps / .2)) * 10);
+  petals.forEach((p, i) => p.setAttribute('transform', `translate(${dirs[i][0] * br} ${dirs[i][1] * br})`));
+  if (vis) requestAnimationFrame(frame);
+}
+addEventListener('scroll', () => { P = prog(); }, { passive: true });
+new ResizeObserver(() => { place(); P = prog(); }).observe(sky);
+new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(frame); }).observe(sky);
+place(); P = prog();
+
+// story demo
+const sheetRows = [['M4 × 20 socket head screw', '212', 'Hardware wall, Bin A3'], ['M4 nylock nut', '18', 'Hardware wall, Bin A4'], ['M4 × 16 socket head screw', '140', 'Hardware wall, Bin A2'], ['M3 × 8 button head screw', '96', 'Hardware wall, Bin B1'], ['M5 washer', '300', 'Hardware wall, Bin C2'], ['M3 standoff, 20 mm', '44', 'Drawer 3'], ['Shaft collar, 8 mm', '12', 'Drawer 5'], ['M4 T-nut', '60', 'Bin D1']];
+$('rows').innerHTML = sheetRows.map((r, i) => `<div class="rw" style="transition-delay:${(i * .07).toFixed(2)}s"><span></span><span></span><span></span></div>`).join('');
+[...$('rows').children].forEach((el, i) => sheetRows[i].forEach((v, j) => el.children[j].textContent = v));
+const scenes = [$('s0'), $('s1'), $('s2')], stBtns = [...document.querySelectorAll('.st')], titles = ['fasteners.xlsx', 'Importing', 'Ask FindEZ'];
+const Q = 'Where are my M4 screws?';
+let step = 0, timer = null, running = false, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function show(i) {
+  timers.forEach(clearTimeout); timers = []; step = i;
+  scenes.forEach((s, j) => s.classList.toggle('on', j === i)); stBtns.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', j === i); });
+  $('dttl').textContent = titles[i];
+  if (i === 1) { const c = $('cnt'); const t0 = performance.now(); const tk = n => { const p = RM ? 1 : clamp((n - t0) / 1600); c.textContent = Math.round(300 * (1 - Math.pow(1 - p, 3))) + ' items'; if (p < 1 && step === 1) requestAnimationFrame(tk); }; requestAnimationFrame(tk); }
+  if (i === 2) {
+    const q = $('q'), ans = $('ans'), ins = [...ans.querySelectorAll('.ins div')];
+    ans.hidden = true; ins.forEach(d => d.classList.remove('on')); q.textContent = ''; q.classList.add('typed');
+    if (RM) { q.textContent = Q; q.classList.remove('typed'); ans.hidden = false; ins.forEach(d => d.classList.add('on')); return; }
+    [...Q].forEach((ch, n) => later(() => { q.textContent += ch; }, 300 + n * 45));
+    const tq = 300 + Q.length * 45 + 400;
+    later(() => { q.classList.remove('typed'); ans.hidden = false; }, tq);
+    ins.forEach((d, n) => later(() => d.classList.add('on'), tq + 600 + n * 450));
+  }
+}
+const dur = [3400, 2600, 7200];
+function loop() { clearTimeout(timer); if (!running || RM) return; timer = setTimeout(() => { show((step + 1) % 3); loop(); }, dur[step]); }
+stBtns.forEach((b, i) => b.addEventListener('click', () => { show(i); loop(); }));
+new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !running) { running = true; show(0); loop(); } else if (!v) { running = false; clearTimeout(timer); } }, { threshold: .4 }).observe($('demo'));
+if (RM) show(2);
+
+// ARES strip
+const rows = [['M4 × 20 socket head screws', 'Parts wall · Bin A3', '212', ''], ['Servo hubs', 'Workbench · Drawer 2', '2 left', 'low'], ['goBILDA 5203 motors', 'Drive cabinet · Bin C1', '6', ''], ['Battery chargers', 'Electronics shelf', '3', '']];
+const tick = $('tick');
+if (tick) {
+tick.innerHTML = rows.map(r => `<div class="row"><span class="it"></span><span class="lc"></span><span class="ct ${r[3]}"></span></div>`).join('');
+const els = [...tick.children]; els.forEach((el, i) => rows[i].slice(0, 3).forEach((v, j) => el.children[j].textContent = v));
+let cur = 0; els[0].classList.add('now');
+if (!RM) setInterval(() => { const a = els[cur]; a.classList.remove('now'); a.classList.add('out'); setTimeout(() => a.classList.remove('out'), 950); cur = (cur + 1) % els.length; els[cur].classList.add('now'); }, 2800);
+}
+
+// ARES mini list: a soft highlight walks down the rows
+const mrs = [...document.querySelectorAll('#mlist .mr')]; let mi = 0;
+if (mrs.length) { mrs[0].classList.add('hl'); if (!RM) setInterval(() => { mrs[mi].classList.remove('hl'); mi = (mi + 1) % mrs.length; mrs[mi].classList.add('hl'); }, 2200); }
+}
+</script>
+
+</body></html>

@@ -1,0 +1,377 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+<title>FindEZ Partners Page</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, the findez.ai /partners page
+   IDEA a directory of the people building on FindEZ: who they are, how they use it, and a place for the next one
+   PICTURE a floating wall of partner tiles, then one story per partner with its own small working visual
+   COLOUR the landing's black, white and greys; amber only for running low
+   TYPE Inter Tight headlines, Inter text, Geist Mono only for small section labels, as on the live site
+   LAYOUT nav, hero with partner wall, filter row, stories, ways to partner, form, footer; phone stacks everything */
+:root{color-scheme:dark;--w:#F5F5F6;--g1:#A1A1A6;--g2:#6E6E73;--g3:#3A3A3D;--ln:#1F1F21;--ln2:#2C2C2E;--amb:#E3B45C;--e:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{background:#000;color:var(--w);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.x-in{max-width:1240px;margin:0 auto;padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(40px,env(safe-area-inset-right,0px))}
+.x-p{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:22px;font:500 15px Inter;text-decoration:none;white-space:nowrap;border:0;cursor:pointer;transition:background .2s,transform .3s var(--e)}
+.x-p.w{background:var(--w);color:#000}.x-p.w:hover{background:#fff;transform:translateY(-1px)}
+.x-p.d{background:#1C1C1E;color:var(--w)}.x-p.d:hover{background:#262628;transform:translateY(-1px)}
+.tag{font-size:12px;letter-spacing:.14em;color:var(--g1);display:inline-flex;align-items:center;gap:10px}
+.tag:before{content:'';width:22px;height:1px;background:var(--g1)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .9s var(--e),transform 1s var(--e)}
+.rv.on{opacity:1;transform:none}
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:60px;background:#000;box-shadow:0 1px 0 var(--ln)}
+.nav .x-in{height:100%;display:flex;align-items:center;gap:30px}
+.logo{display:flex;align-items:center;gap:9px;font:500 16px Inter;color:var(--w);text-decoration:none}
+.links{display:flex;gap:28px;font-size:14px;margin:0 auto}
+.links a{color:var(--g1);text-decoration:none}.links a:hover,.links a.cur{color:var(--w)}
+.nav .x-p{height:34px;padding:0 16px;font-size:14px}
+/* hero */
+.hero{padding:110px 0 40px;text-align:center}
+.hero h1{margin:22px auto 0;max-width:900px;font:500 clamp(40px,6vw,72px)/1.02 'Inter Tight',Inter;letter-spacing:-.045em}
+.hero h1 .g{color:var(--g2)}
+.hero p{margin:22px auto 0;max-width:560px;font-size:18px;color:var(--g1)}
+.hero .ctas{margin-top:30px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.wd{display:inline-block;opacity:0;transform:translateY(.4em);transition:opacity .8s var(--e),transform .9s var(--e)}
+.on .wd{opacity:1;transform:none}
+/* wall */
+.wall{position:relative;margin-top:70px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.wall:before{content:'';position:absolute;inset:-60px -20px;background:radial-gradient(50% 60% at 50% 50%,#141416,transparent 70%);z-index:-1}
+.wt{display:flex;flex-direction:column;align-items:center;gap:12px;width:170px;padding:24px 14px 18px;border-radius:20px;background:#0C0C0D;box-shadow:inset 0 0 0 1px var(--ln2);text-decoration:none;color:inherit;animation:bob var(--d,8s) ease-in-out infinite;animation-delay:var(--dl,0s);transition:box-shadow .3s}
+.wt:hover{box-shadow:inset 0 0 0 1px #4A4A4E}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.wt .n{font:500 14.5px/1.3 Inter;text-align:center}
+.wt .k{font-size:12.5px;color:var(--g2)}
+.wt.open{background:transparent;box-shadow:none;border:1px dashed #2E2E31}
+.wt.open .tile{border:1px dashed #3A3A3D;color:var(--g2);font:300 26px Inter}
+.wt.open .n{color:var(--g2)}
+.tile{width:64px;height:64px;border-radius:17px;flex:none;display:grid;place-items:center;overflow:hidden}
+.tile img{width:100%;height:100%;display:block}
+.tile.lt{background:#F3F2EC}.tile.lt img{width:56px;height:56px}
+.tile.sj,.tile.fz{background:linear-gradient(140deg,#1F1F22,#111113);box-shadow:inset 0 0 0 1px #2C2C2F}
+.tile.sj img{width:82%;height:82%;object-fit:contain}
+/* filters */
+.sec{padding:120px 0 0}
+.sh{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between}
+.sh h2{margin-top:16px;font:500 clamp(30px,3.6vw,44px)/1.06 'Inter Tight',Inter;letter-spacing:-.04em}
+.sh h2 > span:not(.wd){color:var(--g2)}
+.filters{display:flex;gap:6px;padding:4px;border-radius:24px;box-shadow:inset 0 0 0 1px var(--ln2);position:relative}
+.filters button{position:relative;z-index:1;height:36px;padding:0 16px;border:0;border-radius:18px;background:transparent;color:var(--g1);font:500 14px Inter;cursor:pointer;transition:color .3s}
+.filters button.on{color:#000}
+.pill{position:absolute;top:4px;height:36px;border-radius:18px;background:var(--w);transition:left .5s var(--e),width .5s var(--e)}
+/* stories */
+.list{margin-top:36px;display:flex;flex-direction:column;gap:16px}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:40px 44px;border-radius:24px;background:radial-gradient(90% 130% at 0% 0%,#161618,#0A0A0B 60%);box-shadow:inset 0 0 0 1px var(--ln);transition:opacity .5s var(--e),transform .6s var(--e)}
+.st.hide{display:none}
+.st.fade{opacity:0;transform:translateY(10px)}
+.who{display:flex;align-items:center;gap:12px;font:500 15px Inter}
+.who .tile{width:44px;height:44px;border-radius:12px}
+.chip{height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font-size:12px;color:var(--g1);box-shadow:inset 0 0 0 1px var(--ln2);white-space:nowrap}
+.st h3{margin-top:18px;font:500 clamp(24px,2.6vw,32px)/1.12 'Inter Tight',Inter;letter-spacing:-.03em}
+.st h3 span{color:var(--g2)}
+.st p{margin-top:12px;font-size:16px;color:var(--g1);max-width:480px}
+.qt{margin:18px 0 0;padding-left:18px;border-left:1px solid var(--ln2);max-width:480px}
+.qt p{margin:0;font-size:17px;color:#DADADD;text-indent:-.42em}
+.qt cite{display:block;margin-top:10px;font:500 14px Inter;font-style:normal;color:var(--g2)}
+.lnk{display:inline-flex;align-items:center;gap:6px;margin-top:18px;font:500 15px Inter;color:var(--w);text-decoration:none}
+.lnk svg{transition:transform .3s var(--e)}.lnk:hover svg{transform:translate(2px,-2px)}
+.mini{border-radius:16px;background:#0D0D0E;box-shadow:0 0 0 1px var(--ln2),0 30px 60px -30px rgba(0,0,0,.9);overflow:hidden}
+.mh{height:50px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--ln);font:500 15px Inter}
+.mh img{width:24px;height:24px;border-radius:7px}
+.mh .ms{color:var(--g2);font-weight:400}
+.mh .chip{margin-left:auto}
+.mlist{padding:6px}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) auto 56px;gap:14px;align-items:center;padding:11px 12px;border-radius:10px;font-size:14.5px;transition:background .6s var(--e)}
+.mr.hl{background:#18181A}
+.mi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml2{color:var(--g2);font-size:13.5px;white-space:nowrap}
+.mc{font:500 13px 'Geist Mono',monospace;text-align:right;white-space:nowrap}
+.mc.low,.low{color:var(--amb)}
+.mf{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-top:1px solid var(--ln);font-size:12.5px;color:var(--g2)}
+.mf b{font-weight:500;color:var(--w)}
+.chat{padding:18px;display:flex;flex-direction:column;gap:12px}
+.mu{align-self:flex-end;padding:10px 14px;border-radius:16px 16px 4px 16px;background:#1C1C1E;font-size:14.5px}
+.ma{padding:14px 16px;border-radius:16px 16px 16px 4px;box-shadow:inset 0 0 0 1px var(--ln2);font-size:14.5px}
+.ma small{display:block;color:var(--g1);font-size:13.5px;margin-top:2px}
+.ins{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+.ins div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;font-size:13.5px}
+.ins b{font-weight:500;font-size:12px;color:var(--g2)}
+.empty{display:none;padding:56px 24px;border-radius:24px;border:1px dashed #2E2E31;text-align:center}
+.empty.show{display:block}
+.empty h3{font:500 26px/1.2 'Inter Tight',Inter;letter-spacing:-.03em}
+.empty p{margin:10px auto 22px;max-width:460px;color:var(--g1)}
+/* ways */
+.ways{margin-top:36px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.way{border:1px dashed #2E2E31;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:12px;transition:border-color .3s,background .3s}
+.way:hover{border-color:#4A4A4E;background:#0A0A0B}
+.way .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#141416;box-shadow:inset 0 0 0 1px var(--ln2)}
+.way h3{font:500 21px/1.25 'Inter Tight',Inter;letter-spacing:-.02em}
+.way p{font-size:15px;color:var(--g1)}
+.way ul{list-style:none;padding:0;margin-top:4px;display:flex;flex-direction:column;gap:8px}
+.way li{display:flex;gap:10px;align-items:baseline;font-size:14.5px;color:#DADADD}
+.way li:before{content:'';flex:none;width:5px;height:5px;border-radius:50%;background:var(--g1);transform:translateY(-2px)}
+.way .for{margin-top:auto;padding-top:14px;font-size:13px;color:var(--g2)}
+/* form */
+.join{margin:110px auto 0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;padding:56px;border-radius:28px;background:radial-gradient(70% 90% at 78% 40%,#1E1E21 0%,#0E0E0F 55%,#070708 100%);box-shadow:inset 0 0 0 1px #2A2A2D}
+.join h2{margin-top:18px;font:500 clamp(32px,4vw,48px)/1.04 'Inter Tight',Inter;letter-spacing:-.045em}
+.join h2 > span:not(.wd){display:block;margin-top:12px;font:400 18px/1.45 Inter;letter-spacing:-.01em;color:var(--g1)}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--g1)}
+label.full{grid-column:1/-1}
+input,select,textarea{font:16px Inter;color:var(--w);background:#0B0B0C;border:1px solid var(--ln2);border-radius:12px;padding:12px 14px;outline:none;transition:border-color .2s}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:#6E6E73}
+.fe{grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.fe small{font-size:12.5px;color:var(--g2)}
+.ok{grid-column:1/-1;display:none;padding:18px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--ln2);font-size:15px}
+.ok.show{display:block}
+footer{margin-top:120px;border-top:1px solid var(--ln);padding:40px 0 56px;font-size:13px;color:var(--g2)}
+footer .x-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:var(--g1);text-decoration:none}
+
+/* motion layer */
+html.smooth{scroll-behavior:auto}
+.hero{position:relative}
+.bgm{position:absolute;left:50%;top:40px;width:min(620px,90vw);height:min(620px,90vw);transform:translateX(-50%);z-index:-1;pointer-events:none;opacity:.07}
+.bgm g{transition:none}
+.wt{translate:var(--mx,0px) var(--my,0px);transition:box-shadow .3s,translate .5s var(--e)}
+.wall.rv .wt{opacity:0;scale:.9;transition:box-shadow .3s,translate .5s var(--e),opacity .8s var(--e),scale .9s var(--e)}
+.wall.rv.on .wt{opacity:1;scale:1}
+.tk{margin-top:120px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.tkr{display:flex;gap:44px;width:max-content;align-items:center;font:500 clamp(44px,7vw,96px)/1.15 'Inter Tight',Inter;letter-spacing:-.045em;white-space:nowrap;will-change:transform}
+.tkr span{color:#1E1E21}
+.tkr span.lit{color:var(--w)}
+.tkr svg{flex:none;width:.42em;height:.42em}
+.tkr+.tkr{margin-top:6px}
+.st{position:relative;overflow:hidden}
+.st:before{content:'';position:absolute;inset:0;background:radial-gradient(420px circle at var(--sx,50%) var(--sy,50%),rgba(255,255,255,.06),transparent 60%);opacity:0;transition:opacity .4s;pointer-events:none}
+.st:hover:before{opacity:1}
+.st .mini{will-change:transform}
+.sh h2 .wd,.join h2 .wd{display:inline-block}
+.stream .mu,.stream .ma,.stream .ins div,.stream .dots3{opacity:0;transform:translateY(8px);transition:opacity .6s var(--e),transform .7s var(--e)}
+.stream .mu.in,.stream .ma.in,.stream .ins div.in,.stream .dots3.in{opacity:1;transform:none}
+.dots3{display:flex;gap:4px;padding:12px 14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--ln2);width:max-content}
+.dots3 i{width:6px;height:6px;border-radius:50%;background:var(--g1);animation:dt 1s ease-in-out infinite}
+.dots3 i:nth-child(2){animation-delay:.15s}.dots3 i:nth-child(3){animation-delay:.3s}
+@keyframes dt{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.stream .dots3.gone{display:none}
+.way .ic path{stroke-dasharray:80;stroke-dashoffset:80;transition:stroke-dashoffset 1.4s var(--e) .2s}
+.way.on .ic path{stroke-dashoffset:0}
+.join{position:relative;overflow:hidden}
+#jdots{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.join>*{position:relative}
+.prog{position:fixed;left:0;top:0;height:2px;width:100%;transform-origin:left;transform:scaleX(0);background:var(--w);z-index:30;opacity:.8}
+@media (prefers-reduced-motion:reduce){.stream .mu,.stream .ma,.stream .ins div{opacity:1!important;transform:none!important}.way .ic path{stroke-dashoffset:0}.dots3{display:none}}
+@media (max-width:900px){
+ .x-in{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+ .links{display:none}.nav .x-in{justify-content:space-between}
+ .hero{padding-top:72px}.wt{width:calc(50% - 8px)}
+ .st,.join{grid-template-columns:minmax(0,1fr);gap:28px;padding:28px 20px}
+ .ways{grid-template-columns:minmax(0,1fr)}
+ form{grid-template-columns:minmax(0,1fr)}
+ .filters{overflow-x:auto;max-width:100%}
+ .ml2{display:none}.mr{grid-template-columns:minmax(0,1fr) 56px}
+}
+@media (prefers-reduced-motion:reduce){.wd,.rv,.st,.pill,.mr{transition:none!important}.wt{animation:none}}
+</style>
+
+<nav class="nav" aria-label="Main"><div class="x-in">
+ <a class="logo" href="/"><svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true"><use href="#mk" fill="#F5F5F6"/></svg>FindEZ AI</a>
+ <div class="links"><a href="/solutions">Solutions</a><a href="/cad-intelligence">CAD Intelligence</a><a class="cur" href="/partners">Partners</a><a href="/founders">Founders Access</a><a href="/docs/api">Developers</a></div>
+ <a class="x-p w" href="#join">Become a partner</a>
+</div></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="mk" d="M12 24A12 12 0 0 1 24 12L40.5 12A5 5 0 0 1 45.5 17L45.5 38.5A4.5 4.5 0 0 0 50 43A4.5 4.5 0 0 0 54.5 38.5L54.5 17A5 5 0 0 1 59.5 12L76 12A12 12 0 0 1 88 24L88 40.5A5 5 0 0 1 83 45.5L61.5 45.5A4.5 4.5 0 0 0 57 50A4.5 4.5 0 0 0 61.5 54.5L83 54.5A5 5 0 0 1 88 59.5L88 76A12 12 0 0 1 76 88L59.5 88A5 5 0 0 1 54.5 83L54.5 61.5A4.5 4.5 0 0 0 50 57A4.5 4.5 0 0 0 45.5 61.5L45.5 83A5 5 0 0 1 40.5 88L24 88A12 12 0 0 1 12 76L12 59.5A5 5 0 0 1 17 54.5L38.5 54.5A4.5 4.5 0 0 0 43 50A4.5 4.5 0 0 0 38.5 45.5L17 45.5A5 5 0 0 1 12 40.5Z"/></defs></svg>
+
+<div class="prog" id="prog"></div>
+<header class="hero x-in" id="hero">
+ <svg class="bgm" id="bgm" viewBox="-20 -20 140 140" aria-hidden="true"><defs><clipPath id="b1"><rect x="-20" y="-20" width="70" height="70"/></clipPath><clipPath id="b2"><rect x="50" y="-20" width="70" height="70"/></clipPath><clipPath id="b3"><rect x="-20" y="50" width="70" height="70"/></clipPath><clipPath id="b4"><rect x="50" y="50" width="70" height="70"/></clipPath></defs><g id="bp1" clip-path="url(#b1)"><use href="#mk" fill="#fff"/></g><g id="bp2" clip-path="url(#b2)"><use href="#mk" fill="#fff"/></g><g id="bp3" clip-path="url(#b3)"><use href="#mk" fill="#fff"/></g><g id="bp4" clip-path="url(#b4)"><use href="#mk" fill="#fff"/></g></svg>
+ <div class="tag mono">OUR PARTNERS</div>
+ <h1 id="h1"><span class="w1">Teams and companies that run on FindEZ&nbsp;AI.</span></h1>
+ <p class="rv">Robotics teams keep their parts on it. Platforms build it into their own products. Here&#8217;s who&#8217;s building with us, and how.</p>
+ <div class="ctas rv"><a class="x-p w" href="#join">Become a partner</a><a class="x-p d" href="#stories">Read their stories</a></div>
+ <div class="wall rv" id="wall">
+  <a class="wt" href="#spj" style="--d:7.5s"><span class="tile sj"><img src="/landing/partners/superpowered-jalapenos.png" alt="Superpowered Jalapeños logo"></span><span class="n">Superpowered Jalapeños</span><span class="k">Robotics team</span></a>
+  <a class="wt" href="#ares" style="--d:8.5s;--dl:-2s"><span class="tile"><img src="/landing/partners/ares.svg" alt="ARES logo"></span><span class="n">ARES</span><span class="k">Platform</span></a>
+  <a class="wt" href="#atlas" style="--d:9s;--dl:-4s"><span class="tile lt"><img src="/landing/partners/atlas-cnb.svg" alt="Atlas CNB logo"></span><span class="n">Atlas CNB</span><span class="k">Robotics team</span></a>
+  <a class="wt open" href="#join" style="--d:10s;--dl:-1s"><span class="tile">+</span><span class="n">Your team</span><span class="k">Join us</span></a>
+  <a class="wt open" href="#join" style="--d:11s;--dl:-6s"><span class="tile">+</span><span class="n">Your company</span><span class="k">Join us</span></a>
+ </div>
+</header>
+
+<section class="sec x-in" id="stories">
+ <div class="sh rv">
+  <div><div class="tag mono">STORIES</div><h2>How partners use FindEZ. <span>Each one differently.</span></h2></div>
+  <div class="filters" role="tablist" aria-label="Filter partners" id="filters"><span class="pill" id="pill"></span><button role="tab" class="on" data-f="all">All</button><button role="tab" data-f="team">Robotics teams</button><button role="tab" data-f="platform">Platforms</button><button role="tab" data-f="company">Companies</button></div>
+ </div>
+ <div class="list" id="list">
+  <article class="st rv" id="spj" data-t="team">
+   <div>
+    <div class="who"><span class="tile sj"><img src="/landing/partners/superpowered-jalapenos.png" alt=""></span>Superpowered Jalapeños<span class="chip">Robotics team</span></div>
+    <h3>300 fasteners in a spreadsheet. <span>Now they just ask.</span></h3>
+    <blockquote class="qt"><p>&#8220;We kept all 300 of our fasteners in an Excel sheet. We imported it into FindEZ AI, and now we just ask, like where our M4 screws are. It tells us the bin, what&#8217;s running low, what to restock and what we can use instead.&#8221;</p><cite>Hardware lead, Superpowered Jalape&#241;os, 2026</cite></blockquote>
+   </div>
+   <div class="mini"><div class="mh"><svg viewBox="0 0 100 100" width="20" height="20" aria-hidden="true"><use href="#mk" fill="#F5F5F6"/></svg>Ask FindEZ<span class="chip">Example data</span></div>
+    <div class="chat stream" id="stream"><div class="mu">Where are my M4 screws?</div><div class="dots3"><i></i><i></i><i></i></div><div class="ma">Hardware wall, Bin A3<small>212 M4 × 20 socket head screws</small><div class="ins"><div><b>Running low</b><span class="low">M4 nylock nuts, 18 left</span></div><div><b>Restock</b><span>Order 200 M4 nylock nuts</span></div><div><b>Alternative</b><span>M4 × 16 screws in Bin A2 also fit</span></div></div></div></div></div>
+  </article>
+  <article class="st rv" id="ares" data-t="platform">
+   <div>
+    <div class="who"><span class="tile"><img src="/landing/partners/ares.svg" alt=""></span>ARES<span class="chip">Platform</span></div>
+    <h3>An inventory section, <span>powered by FindEZ AI.</span></h3>
+    <p>ARES, the Atlas Resource &amp; Equipment System, uses FindEZ AI as the inventory section of its platform, so every part and tool in ARES can be found, counted and asked about.</p>
+    <a class="lnk" href="https://aresftc.uvt.ro" target="_blank" rel="noopener">Visit ARES<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#A1A1A6" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+   </div>
+   <div class="mini"><div class="mh"><img src="/landing/partners/ares.svg" alt="">ARES<span class="ms">Inventory</span><span class="chip">Example data</span></div>
+    <div class="mlist" id="mlist"><div class="mr"><span class="mi">M4 × 20 socket head screws</span><span class="ml2">Parts wall · Bin A3</span><span class="mc">212</span></div><div class="mr"><span class="mi">Servo hubs</span><span class="ml2">Workbench · Drawer 2</span><span class="mc low">2 left</span></div><div class="mr"><span class="mi">goBILDA 5203 motors</span><span class="ml2">Drive cabinet · Bin C1</span><span class="mc">6</span></div><div class="mr"><span class="mi">Battery chargers</span><span class="ml2">Electronics shelf</span><span class="mc">3</span></div></div>
+    <div class="mf"><svg viewBox="0 0 100 100" width="13" height="13" aria-hidden="true"><use href="#mk" fill="#A1A1A6"/></svg>Inventory powered by <b>FindEZ AI</b></div></div>
+  </article>
+  <article class="st rv" id="atlas" data-t="team">
+   <div>
+    <div class="who"><span class="tile lt"><img src="/landing/partners/atlas-cnb.svg" alt=""></span>Atlas CNB<span class="chip">Robotics team</span></div>
+    <h3>The team behind ARES. <span>Their own parts, on FindEZ.</span></h3>
+    <p>Atlas CNB built ARES and run their own parts and equipment through it, with FindEZ AI handling the inventory underneath.</p>
+   </div>
+   <div class="mini"><div class="mh"><img src="/landing/partners/ares.svg" alt="">ARES<span class="ms">Ask</span><span class="chip">Example data</span></div>
+    <div class="chat"><div class="mu">Do we have enough servo hubs for the new arm?</div><div class="ma">Not yet. 2 in Workbench, Drawer 2, and the arm needs 4.<div class="ins"><div><b>Restock</b><span>Order 2 servo hubs</span></div></div></div></div></div>
+  </article>
+  <div class="empty" id="empty"><h3>No companies listed yet.</h3><p>We&#8217;re starting to work with companies that keep physical stock. Yours could be the first one here.</p><a class="x-p w" href="#join">Become a partner</a></div>
+ </div>
+</section>
+
+<section class="sec x-in">
+ <div class="sh rv"><div><div class="tag mono">WAYS TO PARTNER</div><h2>Three ways to work with us.</h2></div></div>
+ <div class="ways">
+  <div class="way rv"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5F5F6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4zM8 7V4h8v3M4 12h16"/></svg></span><h3>Use FindEZ</h3><p>Put your parts, tools and equipment on FindEZ and let your whole team ask it anything.</p><ul><li>Import your spreadsheet or snap your shelves</li><li>Help setting up your first spaces</li><li>Your story on this page</li></ul><span class="for">For robotics teams, labs and makerspaces</span></div>
+  <div class="way rv"><span class="ic"><svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true"><use href="#mk" fill="#F5F5F6"/></svg></span><h3>Build it in</h3><p>Run the inventory part of your product on FindEZ AI, the way ARES does.</p><ul><li>FindEZ behind your inventory screens</li><li>A &#8220;Powered by FindEZ AI&#8221; badge</li><li>Working directly with our team</li></ul><span class="for">For platforms and software tools</span></div>
+  <div class="way rv"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5F5F6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l6-4v4l6-4v4l6-4v16zM7 21v-4h4v4"/></svg></span><h3>Roll it out</h3><p>Bring FindEZ to a company that keeps physical stock, from materials and packaging to finished goods.</p><ul><li>Set up across sites and teams</li><li>Import from your current sheets</li><li>A plan built around your stock</li></ul><span class="for">For workshops, manufacturers and brands</span></div>
+ </div>
+</section>
+
+<section class="x-in" id="join">
+ <div class="join rv" id="join-card"><canvas id="jdots" aria-hidden="true"></canvas>
+  <div><div class="tag mono">BECOME A PARTNER</div><h2>Build with FindEZ&nbsp;AI.<span>Tell us about your team or company and how you keep track of things today. We&#8217;ll get back to you.</span></h2></div>
+  <form id="form" novalidate>
+   <label>Name<input id="f-name" name="name" autocomplete="name" required></label>
+   <label>Email<input id="f-email" name="email" type="email" autocomplete="email" required></label>
+   <label>Team or company<input id="f-org" name="org" autocomplete="organization"></label>
+   <label>I&#8217;m with a<select id="f-type" name="type"><option>Robotics team</option><option>Platform or software tool</option><option>Company</option><option>Lab or makerspace</option><option>Something else</option></select></label>
+   <label class="full">What do you keep track of today?<textarea id="f-msg" name="msg" placeholder="Parts, tools, materials, a spreadsheet, nothing yet..."></textarea></label>
+   <div class="fe"><button class="x-p w" type="submit">Send</button><small>Prototype: this form doesn&#8217;t send anything yet.</small></div>
+   <div class="ok" id="ok" role="status">Thanks. In the live site this goes to the FindEZ team, and we reply by email.</div>
+  </form>
+ </div>
+</section>
+
+<footer><div class="x-in"><span>&copy; 2026 AI Robots Inc.</span><span><a href="/">Home</a> &#183; <a href="/founders">Founders Access</a> &#183; info@findez.ai</span></div></footer>
+
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = id => document.getElementById(id);
+let k = 0;
+document.querySelectorAll('#h1 span').forEach(sp => { sp.innerHTML = sp.innerHTML.split(' ').map(w => `<span class="wd" style="transition-delay:${(k++ * .05).toFixed(2)}s">${w}</span>`).join(' '); });
+requestAnimationFrame(() => $('hero').classList.add('on'));
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.rv').forEach((el, i) => { if (el.classList.contains('way')) el.style.transitionDelay = (i % 3 * .1) + 's'; io.observe(el); });
+if (RM) document.querySelectorAll('.rv').forEach(e => e.classList.add('on'));
+
+// filters with a sliding pill
+const fb = [...document.querySelectorAll('#filters button')], pill = $('pill'), cards = [...document.querySelectorAll('.st')], empty = $('empty');
+function movePill(b) { pill.style.left = b.offsetLeft + 'px'; pill.style.width = b.offsetWidth + 'px'; }
+function filter(f) {
+  cards.forEach(c => c.classList.add('fade'));
+  setTimeout(() => {
+    let n = 0;
+    cards.forEach(c => { const show = f === 'all' || c.dataset.t === f; c.classList.toggle('hide', !show); if (show) { n++; c.classList.add('on'); } });
+    empty.classList.toggle('show', n === 0);
+    requestAnimationFrame(() => requestAnimationFrame(() => cards.forEach(c => c.classList.remove('fade'))));
+  }, RM ? 0 : 260);
+}
+fb.forEach(b => b.addEventListener('click', () => { fb.forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); movePill(b); filter(b.dataset.f); }));
+movePill(fb[0]); addEventListener('resize', () => movePill(fb.find(b => b.classList.contains('on'))));
+
+// ARES list highlight
+const mrs = [...document.querySelectorAll('#mlist .mr')]; let mi = 0;
+mrs[0].classList.add('hl'); if (!RM) setInterval(() => { mrs[mi].classList.remove('hl'); mi = (mi + 1) % mrs.length; mrs[mi].classList.add('hl'); }, 2200);
+
+// form, prototype only
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('f-name'), email = $('f-email');
+  [name, email].forEach(x => x.style.borderColor = '');
+  if (!name.value.trim()) { name.style.borderColor = '#E3B45C'; name.focus(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) { email.style.borderColor = '#E3B45C'; email.focus(); return; }
+  $('ok').classList.add('show');
+});
+
+// ===== motion layer =====
+const fine = matchMedia('(pointer: fine)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+// section headings reveal word by word
+document.querySelectorAll('.sh h2, .join h2').forEach(h => {
+  let n = 0; const walk = el => [...el.childNodes].forEach(c => {
+    if (c.nodeType === 3 && c.textContent.trim()) { const f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) { f.appendChild(document.createTextNode(w)); return; } const sp = document.createElement('span'); sp.className = 'wd'; sp.style.transitionDelay = (n++ * .045).toFixed(2) + 's'; sp.textContent = w; f.appendChild(sp); }); c.replaceWith(f); }
+    else if (c.nodeType === 1) walk(c);
+  }); walk(h);
+  const host = h.closest('.rv') || h; io.observe(host);
+});
+// smooth, momentum scrolling on desktop: keeps gliding after the wheel stops
+let cur = scrollY, target = scrollY, glide = 0;
+const maxY = () => document.documentElement.scrollHeight - innerHeight;
+function step() { cur += (target - cur) * .075; if (Math.abs(target - cur) < .4) { cur = target; glide = 0; } scrollTo(0, cur); if (glide) glide = requestAnimationFrame(step); }
+function go(y) { target = clamp(y, 0, maxY()); if (!glide) { cur = scrollY; glide = requestAnimationFrame(step); } }
+if (fine && !RM) {
+  addEventListener('wheel', e => { if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; if (e.target.closest('textarea, select')) return; e.preventDefault(); go((glide ? target : scrollY) + e.deltaY * (e.deltaMode === 1 ? 40 : 1)); }, { passive: false });
+  addEventListener('keydown', e => { if (e.target.closest('input, textarea, select')) return; const m = { ArrowDown: 80, ArrowUp: -80, PageDown: innerHeight * .9, PageUp: -innerHeight * .9, ' ': innerHeight * .9 }[e.key]; if (m) { e.preventDefault(); go((glide ? target : scrollY) + (e.shiftKey && e.key === ' ' ? -m : m)); } if (e.key === 'Home') { e.preventDefault(); go(0); } if (e.key === 'End') { e.preventDefault(); go(maxY()); } });
+  addEventListener('scroll', () => { if (!glide) { cur = target = scrollY; } }, { passive: true });
+}
+document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const el = document.querySelector(a.getAttribute('href')); if (!el) return; e.preventDefault(); const y = el.getBoundingClientRect().top + scrollY - 70; if (fine && !RM) go(y); else scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' }); }));
+// magnetic partner tiles
+const wall = $('wall'), wts = [...wall.querySelectorAll('.wt')];
+if (fine && !RM) {
+  wall.addEventListener('pointermove', e => wts.forEach(t => { const r = t.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), f = Math.max(0, 1 - d / 260); t.style.setProperty('--mx', (dx * .14 * f).toFixed(1) + 'px'); t.style.setProperty('--my', (dy * .14 * f).toFixed(1) + 'px'); }));
+  wall.addEventListener('pointerleave', () => wts.forEach(t => { t.style.setProperty('--mx', '0px'); t.style.setProperty('--my', '0px'); }));
+}
+wts.forEach((t, i) => t.style.transitionDelay = `0s, 0s, ${(.3 + i * .08).toFixed(2)}s, ${(.3 + i * .08).toFixed(2)}s`);
+// spotlight on story cards
+document.querySelectorAll('.st').forEach(c => c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c.style.setProperty('--sx', (e.clientX - r.left) + 'px'); c.style.setProperty('--sy', (e.clientY - r.top) + 'px'); }));
+// SPJ chat plays each time it comes into view
+const sm = $('stream'), parts = sm ? [sm.querySelector('.mu'), sm.querySelector('.dots3'), sm.querySelector('.ma'), ...sm.querySelectorAll('.ins div')] : [];
+let sto = [];
+function play() { sto.forEach(clearTimeout); sto = []; parts.forEach(p => p.classList.remove('in', 'gone'));
+  const at = (ms, fn) => sto.push(setTimeout(fn, ms));
+  at(200, () => parts[0].classList.add('in')); at(700, () => parts[1].classList.add('in')); at(1700, () => { parts[1].classList.add('gone'); parts[2].classList.add('in'); });
+  parts.slice(3).forEach((p, i) => at(2200 + i * 420, () => p.classList.add('in'))); }
+if (sm) { if (RM) parts.forEach(p => p.classList.add('in')); else new IntersectionObserver(es => { if (es[0].isIntersecting) play(); }, { threshold: .5 }).observe(sm); }
+// rippling dots behind the form
+const jc = $('jdots'), jg = jc.getContext('2d'); let JW = 0, JH = 0, jv = false;
+function jsize() { const d = Math.min(1.5, devicePixelRatio || 1); JW = jc.clientWidth; JH = jc.clientHeight; jc.width = JW * d; jc.height = JH * d; jg.setTransform(d, 0, 0, d, 0, 0); }
+new ResizeObserver(jsize).observe(jc);
+new IntersectionObserver(es => { jv = es[0].isIntersecting; if (jv) requestAnimationFrame(jd); }).observe($('join-card'));
+const j0 = performance.now();
+function jd(now) { if (!jv) return; const t = RM ? 0 : (now - j0) / 1000; jg.clearRect(0, 0, JW, JH); const cx = JW * (JW < 700 ? .5 : .78), cy = JH * .45, gap = 22;
+  for (let y = gap / 2; y < JH; y += gap) for (let x = gap / 2; x < JW; x += gap) { const d = Math.hypot(x - cx, (y - cy) * 1.2), w = Math.sin(d * .035 - t * 1.6), a = Math.max(0, 1 - d / (JW * .55)) * (.06 + .12 * (w * .5 + .5)); if (a < .01) continue; jg.fillStyle = `rgba(255,255,255,${a})`; const s = 1 + .6 * (w * .5 + .5); jg.fillRect(x - s / 2, y - s / 2, s, s); }
+  if (!RM) requestAnimationFrame(jd); }
+// scroll-driven pieces: progress bar, background mark, ticker, story parallax
+const bp = ['bp1', 'bp2', 'bp3', 'bp4'].map(id => $(id)), bd = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+const tk1 = $('tk1'), tk2 = $('tk2'), minis = [...document.querySelectorAll('.st .mini')], prog = $('prog');
+let lastY = -1, vel = 0, sk = 0;
+function scene() {
+  const y = scrollY, dy = y - (lastY < 0 ? y : lastY); vel += (dy - vel) * .2; lastY = y;
+  prog.style.transform = `scaleX(${(y / Math.max(1, maxY())).toFixed(4)})`;
+  const hp = clamp(y / (innerHeight * .9)), sp = RM ? 0 : hp * 14;
+  bp.forEach((p, i) => p.setAttribute('transform', `translate(${bd[i][0] * sp} ${bd[i][1] * sp})`));
+  $('bgm').style.opacity = (.07 * (1 - hp * .6)).toFixed(3);
+  if (!RM) {
+    sk += (clamp(vel * .06, -8, 8) - sk) * .15;
+    if (tk1) tk1.style.transform = `translateX(${(-y * .35) % (tk1.scrollWidth / 3)}px) skewX(${(-sk).toFixed(2)}deg)`;
+    if (tk2) tk2.style.transform = `translateX(${-(tk2.scrollWidth / 3) + ((y * .35) % (tk2.scrollWidth / 3))}px) skewX(${(-sk).toFixed(2)}deg)`;
+    minis.forEach(m => { const r = m.getBoundingClientRect(), c = (r.top + r.height / 2 - innerHeight / 2) / innerHeight; m.style.transform = `translateY(${(c * -28).toFixed(1)}px)`; });
+  }
+  requestAnimationFrame(scene);
+}
+requestAnimationFrame(scene);
+}
+</script>
+
+</body></html>
