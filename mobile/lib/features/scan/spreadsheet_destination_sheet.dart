@@ -3,6 +3,7 @@ import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/inventory_context.dart';
 import '../../core/place_session.dart';
+import '../../core/spreadsheet_file.dart';
 
 typedef ImportDestination = ({ApiClient api, String name, String? id});
 
@@ -24,11 +25,30 @@ class SpreadsheetDestinationSheet extends StatefulWidget {
 }
 
 class _DestinationState extends State<SpreadsheetDestinationSheet> {
-  late final name = TextEditingController(
-    text: widget.filename
+  static const maxNameLength = 100;
+  late final filename = spreadsheetDisplayName(widget.filename);
+  late final name = TextEditingController(text: _suggestName(filename));
+
+  // The API counts Unicode code points. Keep composed characters intact when shortening the suggestion.
+  String _suggestName(String file) {
+    final stem = file
         .replaceFirst(RegExp(r'\.[^.]+$'), '')
-        .replaceAll(RegExp(r'[_-]+'), ' '),
-  );
+        .replaceAll(RegExp(r'[_-]+'), ' ')
+        .trim();
+    final result = StringBuffer();
+    var length = 0;
+    for (final character in stem.characters) {
+      length += character.runes.length;
+      if (length > maxNameLength) break;
+      result.write(character);
+    }
+    return result.toString().trim().isEmpty
+        ? 'Spreadsheet'
+        : result.toString().trim();
+  }
+
+  bool get nameTooLong => name.text.trim().runes.length > maxNameLength;
+  bool get validName => name.text.trim().isNotEmpty && !nameTooLong;
   final choices = <Map<String, dynamic>>[];
   Map<String, dynamic>? choice;
   bool creating = false, canCreate = false, loading = true, saving = false;
@@ -108,7 +128,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
   }
 
   Future<void> _save() async {
-    if (saving) return;
+    if (saving || (creating && !validName)) return;
     setState(() {
       saving = true;
       error = null;
@@ -119,7 +139,6 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
       var space = choice;
       if (creating) {
         final value = name.text.trim();
-        if (value.isEmpty) return;
         space = world == null
             ? await api.createSpace(name: value)
             : Map<String, dynamic>.from(
@@ -189,95 +208,133 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !saving,
-    child: SafeArea(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return PopScope(
+      canPop: !saving,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          MediaQuery.viewInsetsOf(context).bottom + 16,
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Save spreadsheet to a Space',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text(widget.filename, maxLines: 2, overflow: TextOverflow.ellipsis),
-            if (loading) const LinearProgressIndicator(),
-            if (!loading)
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
+                  padding: const EdgeInsets.only(top: 20),
                   children: [
-                    if (canCreate)
-                      ListTile(
-                        leading: const Icon(Icons.add),
-                        title: const Text('Create new Space'),
-                        selected: creating,
-                        onTap: saving
-                            ? null
-                            : () => setState(() => creating = true),
+                    Text('Save to Space', style: theme.textTheme.titleLarge),
+                    const SizedBox(height: 4),
+                    Text(
+                      filename,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
-                    if (creating)
-                      TextField(
-                        controller: name,
-                        maxLength: 100,
-                        enabled: !saving,
-                        onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(
-                          labelText: 'Space name',
+                    ),
+                    const SizedBox(height: 16),
+                    if (loading) const LinearProgressIndicator(),
+                    if (!loading) ...[
+                      if (canCreate && choices.isNotEmpty)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.add),
+                          title: const Text('Create new Space'),
+                          trailing: creating ? const Icon(Icons.check) : null,
+                          onTap: saving
+                              ? null
+                              : () => setState(() => creating = true),
                         ),
-                      ),
-                    for (final row in choices)
-                      ListTile(
-                        title: Text(row['name'] as String),
-                        trailing: !creating && identical(row, choice)
-                            ? const Icon(Icons.check)
-                            : null,
-                        onTap: saving
-                            ? null
-                            : () => setState(() {
-                                creating = false;
-                                choice = row;
-                              }),
-                      ),
-                    if (choices.isEmpty && !canCreate && error == null)
-                      const Text(
-                        'You need edit access to a Space to import this file.',
-                      ),
-                    if (error != null)
-                      Text(
-                        error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                      if (creating)
+                        TextField(
+                          controller: name,
+                          enabled: !saving,
+                          textInputAction: TextInputAction.done,
+                          onChanged: (_) => setState(() => error = null),
+                          decoration: InputDecoration(
+                            labelText: 'New Space name',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                            errorText: nameTooLong
+                                ? 'Use 100 characters or fewer.'
+                                : null,
+                          ),
                         ),
-                      ),
-                    if (error != null && choices.isEmpty && !canCreate)
-                      TextButton(onPressed: _load, child: const Text('Retry')),
+                      for (final row in choices)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.folder_outlined),
+                          title: Text(row['name'] as String),
+                          trailing: !creating && identical(row, choice)
+                              ? const Icon(Icons.check)
+                              : null,
+                          onTap: saving
+                              ? null
+                              : () => setState(() {
+                                  creating = false;
+                                  choice = row;
+                                  error = null;
+                                }),
+                        ),
+                      if (choices.isEmpty && !canCreate && error == null)
+                        const Text(
+                          'You need edit access to a Space to import this file.',
+                        ),
+                      if (error != null)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            error!,
+                            style: TextStyle(color: colors.error),
+                          ),
+                        ),
+                      if (error != null && choices.isEmpty && !canCreate)
+                        TextButton(
+                          onPressed: _load,
+                          child: const Text('Retry'),
+                        ),
+                    ],
                   ],
                 ),
               ),
-            FilledButton(
-              onPressed:
-                  loading ||
-                      saving ||
-                      (creating ? name.text.trim().isEmpty : choice == null)
-                  ? null
-                  : _save,
-              child: Text(saving ? 'Preparing…' : 'Save'),
-            ),
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: saving ? null : () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: colors.onSurface,
+                        foregroundColor: colors.surface,
+                      ),
+                      onPressed:
+                          loading ||
+                              saving ||
+                              (creating ? !validName : choice == null)
+                          ? null
+                          : _save,
+                      child: Text(saving ? 'Preparing…' : 'Save'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

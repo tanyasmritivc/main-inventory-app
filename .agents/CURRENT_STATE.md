@@ -1,3 +1,7 @@
+## December 3 · Spreadsheet destination sheet, iOS 1.1.6 (270)
+
+The import sheet strips generated transfer IDs from displayed filenames, suggests a Space name within the API’s 100-code-point limit and checks user edits before submission. The compact layout hides the redundant creation row for a first Space and keeps Save and Cancel above the keyboard. The matching Fastener workbook mapped all 295 rows locally. Analysis and 34 focused tests passed. The isolated release copy launched on the paired iPhone.
+
 ## December 3 · Direct mobile spreadsheet imports, iOS 1.1.6 (269)
 
 First Space onboarding, inventory tools in Ask, Space imports, spreadsheet connections and iOS shared files use the direct import flow. After choosing a file, the user selects an editable Space or names a new one and taps Save once. A failed commit can resume the same import session. Save waits for the connector to confirm completion.

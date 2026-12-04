@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/api_client.dart';
 import 'package:mobile/core/inventory_context.dart';
 import 'package:mobile/core/app_theme.dart';
+import 'package:mobile/core/spreadsheet_file.dart';
 import 'package:mobile/features/scan/import_sheet_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:mobile/core/place_session.dart';
@@ -36,6 +37,25 @@ void main() {
   final fixture = HierarchyFixture();
   setUpAll(fixture.initialize);
   tearDownAll(() => Supabase.instance.dispose());
+  test(
+    'display filenames preserve ordinary names and remove only leading transfer IDs',
+    () {
+      expect(
+        spreadsheetDisplayName('M3-0.5_hardware.v2.xlsx'),
+        'M3-0.5_hardware.v2.xlsx',
+      );
+      expect(
+        spreadsheetDisplayName(
+          'ABCDEF12-3456-789A-BCDE-F0123456789A_Stock.csv',
+        ),
+        'Stock.csv',
+      );
+      expect(
+        spreadsheetDisplayName('792fcd8033164703a11bd33892656ee5.xlsx'),
+        'Spreadsheet.xlsx',
+      );
+    },
+  );
   testWidgets(
     'direct import fixes Space, bypasses review and resumes the same session after failure',
     (tester) async {
@@ -120,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Choose file'));
       await tester.pumpAndSettle();
-      expect(find.text('Save spreadsheet to a Space'), findsOneWidget);
+      expect(find.text('Save to Space'), findsOneWidget);
       expect(attempts, 0);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -143,6 +163,9 @@ void main() {
   testWidgets(
     'first Space spreadsheet returns to Spaces on cancel without posting to Ask',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
       FilePicker.platform = _Picker()
         ..result = FilePickerResult([
           PlatformFile(
@@ -184,8 +207,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Spreadsheet'));
       await tester.pumpAndSettle();
-      expect(find.text('Save spreadsheet to a Space'), findsOneWidget);
+      expect(find.text('Save to Space'), findsOneWidget);
       expect(find.text('Bolts'), findsOneWidget);
+      expect(tester.getSize(find.byType(BottomSheet)).height, lessThan(300));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 302);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(find.text('Save')).dy, lessThan(844 - 302));
+      expect(tester.takeException(), isNull);
+
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Search Spaces').hitTestable(), findsOneWidget);
@@ -207,7 +236,9 @@ void main() {
       fixture.status = 200;
       final partRows = List.generate(295, (i) => 'Screw $i,1').join('\n');
       final file = PlatformFile(
-        name: 'Hardware.csv',
+        name: mode == 'cancel'
+            ? '${'a' * 99}👩‍🔧 Inventory.csv'
+            : '792fcd8033164703a11bd33892656ee5_47ff0b189ecd46838d82594dd4802075_Fastener and Mechanical Parts Database.csv',
         size: partRows.length + 14,
         bytes: Uint8List.fromList(utf8.encode('name,quantity\n$partRows')),
       );
@@ -246,11 +277,11 @@ void main() {
               ],
             };
           case ('POST', '/worlds/org-a/spaces'):
-            expect(r.data['name'], 'Hardware');
+            expect(r.data['name'], 'Fastener and Mechanical Parts Database');
             created++;
             return {
               'space': {
-                'name': 'Hardware',
+                'name': 'Fastener and Mechanical Parts Database',
                 'id': 'new',
                 'inventory_id': 'inventory-a',
                 'organization_id': 'org-a',
@@ -312,7 +343,44 @@ void main() {
       await tester.tap(find.text('Start import'));
       await tester.pumpAndSettle();
       expect(find.text('Read only'), findsNothing);
-      expect(find.text('Save spreadsheet to a Space'), findsOneWidget);
+      expect(find.text('Save to Space'), findsOneWidget);
+      if (mode == 'cancel') {
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          'a' * 99,
+        );
+      } else {
+        expect(
+          find.text('Fastener and Mechanical Parts Database.csv'),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('Choose file'), findsNothing);
+      if (mode == 'create') {
+        final field = find.byType(TextField);
+        final proposed = tester.widget<TextField>(field).controller!.text;
+        expect(proposed, 'Fastener and Mechanical Parts Database');
+        expect(find.text('Create new Space'), findsNothing);
+        await tester.enterText(field, '👩‍🔧' * 34);
+        await tester.pumpAndSettle();
+        expect(find.text('Use 100 characters or fewer.'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+              .onPressed,
+          isNull,
+        );
+        await tester.enterText(field, '   ');
+        await tester.pump();
+        expect(
+          tester
+              .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+              .onPressed,
+          isNull,
+        );
+        await tester.enterText(field, proposed);
+        await tester.pump();
+      }
       if (mode == 'existing') {
         await tester.tap(find.text('Garage'));
         await tester.pumpAndSettle();

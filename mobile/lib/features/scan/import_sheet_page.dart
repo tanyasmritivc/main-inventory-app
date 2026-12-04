@@ -13,7 +13,7 @@ import 'connector_review_page.dart';
 import '../../core/api_error.dart';
 import 'package:mobile/core/ui/app_text.dart';
 
-enum _ImportState { ready, uploading }
+enum _ImportState { ready, choosingDestination, uploading }
 
 class ImportSheetPage extends StatefulWidget {
   const ImportSheetPage({
@@ -161,6 +161,7 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
 
     if (widget.kind == 'inventory' && _destination == null) {
       _choosing = true;
+      setState(() => _state = _ImportState.choosingDestination);
       try {
         final destination = await showModalBottomSheet<ImportDestination>(
           context: context,
@@ -168,7 +169,7 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
           useSafeArea: true,
           isDismissible: false,
           enableDrag: false,
-          showDragHandle: true,
+          showDragHandle: false,
           builder: (_) => SpreadsheetDestinationSheet(
             api: widget.api,
             filename: file.name,
@@ -189,7 +190,9 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
     }
     setState(() {
       _file = file;
-      _filename = file.name;
+      _filename = widget.kind == 'inventory'
+          ? spreadsheetDisplayName(file.name)
+          : file.name;
       _errorMessage = null;
       _state = _ImportState.uploading;
     });
@@ -318,6 +321,7 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: switch (_state) {
+              _ImportState.choosingDestination => const SizedBox.shrink(),
               _ImportState.ready => _ReadyView(
                 key: const ValueKey('ready'),
                 location: _destination?.name ?? widget.location,
