@@ -99,6 +99,7 @@ def test_resolved_pile_is_not_counted_again_alongside_its_contents():
 def test_dense_scene_uses_original_sections_with_bounded_parallelism():
     active = peak = 0
     lock = threading.Lock()
+    workers_ready = threading.Barrier(g.GROUNDING_WORKERS, timeout=10)
     image = Image.new('RGB', (2400, 2400), 'red')
     updates = []
     def model(prompt, images, schema):
@@ -112,7 +113,7 @@ def test_dense_scene_uses_original_sections_with_bounded_parallelism():
             with Image.open(io.BytesIO(images[0])) as tile:
                 assert tile.size == (1280, 1280)
                 assert not tile.getexif()
-            time.sleep(.02)
+            workers_ready.wait()
             return g.Grounding(items=[box('part', [250, 250, 500, 500])], partial=False)
         finally:
             with lock: active -= 1
