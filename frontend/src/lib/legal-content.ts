@@ -1,8 +1,8 @@
 import type { LegalSection } from "@/components/site/legal-document";
 
-export const LEGAL_VERSION = "2026-11-11";
-export const LEGAL_EFFECTIVE_DATE = "November 11, 2026";
-export const PRIVACY_EFFECTIVE_DATE = "November 11, 2026";
+export const LEGAL_VERSION = "2026-12-05";
+export const LEGAL_EFFECTIVE_DATE = "December 5, 2026";
+export const PRIVACY_EFFECTIVE_DATE = "December 5, 2026";
 export const COOKIE_NOTICE_TEXT = "FindEZ uses cookies for sign-in and saves preferences and drafts on this device. No analytics or advertising cookies are enabled.";
 
 export const privacySections: LegalSection[] = [
@@ -21,13 +21,14 @@ export const privacySections: LegalSection[] = [
     ],
     "bullets": [
       "Account and profile information: email, account identifiers, sign-in method, name, optional profile fields, team role, and account eligibility and Terms acknowledgments.",
-      "Optional setup answers: your intended use, inventory types, main goal, and whether you work alone or with others. Completed answers are linked to your account after sign-in, are not shared with Team members, and can be updated in Profile.",
-      "Onboarding drafts: lists and location names you enter can remain on your device before sign-in. Real lists are saved to your account after sign-in; the labeled sample demonstration does not create inventory records.",
+      "During setup you can tell us what you are organizing, who will use it, what you need help with and how you want to start. We use those choices to suggest a Space and a first action. When you finish web setup, FindEZ stores your use case, who will use it, your main need, the completion time and, if provided, how you heard about FindEZ with your account.",
+      "Before sign-in, setup choices and drafts can be held in browser or device storage. After sign-in, FindEZ can create a Space for you. Choosing a sample Space adds example inventory to your account.",
       "Account personalization: confirmed preferences and aliases, along with limited signals from inventory searches, successful actions, and response feedback, help tailor answers and retrieval. Personalization is enabled by default unless you have disabled it. Settings > Memory lets you review, edit, export, forget, or disable personalization. Disabling it does not delete inventory or conversation history. Inferred interests are separate from confirmed preferences and current inventory facts.",
       "Workspace content: inventory names, quantities, physical locations you enter, barcodes, part numbers, Spaces, notes, documents, project kits, team tasks, and sharing permissions.",
       "Submitted content: the photos, spreadsheets, prompts, corrections, and other files you choose to upload. Files can include metadata, including location information embedded by the device that created them.",
       "Amazon order-history imports: when you choose a CSV or ZIP to preview or save, FindEZ processes the uploaded file. Saved purchase fields include order and product identifiers, product names, quantities, dates, statuses, and import metadata. The importer discards address and payment fields rather than saving them as purchase records. The uploaded export is not retained as a stored file. This is a user-initiated import, not access to your Amazon account or mailbox; you can import a newer export later.",
-      "CAD comparisons: the Fusion add-in saves component and assembly metadata to a local JSON file. Uploading a BOM sends that metadata, including names, identifiers, quantities, hierarchy and revision details, to FindEZ for comparison with your selected inventory. Spreadsheet preview also uploads the selected CSV or Excel file to read its columns and sample rows. The current comparison does not persist a CAD project, BOM, or comparison result in the application database, and does not upload assembly geometry. Files and results you download remain on your device until you remove them.",
+      "CAD Intelligence processes component names, identifiers, quantities and assembly structure when you submit a bill of materials (BOM) for comparison with an inventory. If you choose to save a BOM version or a matching correction, FindEZ stores it for later use in the selected inventory. A spreadsheet preview also sends the file you select so FindEZ can read its columns and sample rows.",
+      "If you request a generated CAD model, FindEZ sends the design prompt, part name, units and any follow-up answers to the RexCAD generation service. FindEZ records the job against your account and selected inventory so you can check its status and retrieve the STEP file.",
       "Connected merchant services, when enabled and authorized: provider account identifiers, granted scopes, encrypted authorization tokens, connection and synchronization status, and imported product, order, or stock records. The information received depends on the provider and permissions you authorize.",
       "Service information: IP addresses, request and error logs, timestamps, account activity, and device tokens used for phone notifications.",
       "Notification and announcement records: notification preferences, quiet hours, timezone, selected stock thresholds, device delivery tokens, and delivery, read or dismissal status. In-app announcements can record when a notice is shown, dismissed, acknowledged, or its link is selected, linked to your account, to manage delivery and avoid repeated notices.",
@@ -49,7 +50,8 @@ export const privacySections: LegalSection[] = [
     "id": "ai",
     "heading": "4. Photos, AI, and voice",
     "body": [
-      "FindEZ's FIND vision pipeline and language model inference run on infrastructure operated for FindEZ. In-app AI requests are not sent to OpenAI for hosted inference. The service processes the image, question, and relevant account records needed for the requested answer.",
+      "When you ask FindEZ to analyze a photo or answer an inventory question, FindEZ processes the image, prompt and relevant inventory information for that request. Auto extract sends the photo to the AI service hosted at agent.ftctools.com. The service can receive the same photo again if the first read is interrupted. It can also process a text description of the visible items to prepare the results.",
+      "FindEZ can store the submitted photo, cropped item images and proposed names and counts with an editable scan draft before you add anything to inventory. After you save a review, FindEZ may use your corrections as private examples for later recognition in the same inventory.",
       "If you connect an external assistant through an API key or connector, it receives the information returned by the permissions you grant. This can include inventory details and notes, organization and workspace names, member display names and roles, and invitation recipient email addresses. Management permissions can also allow it to change resources or access. Its provider controls its own processing and retention. Revoking the key in Settings stops future authorized API access; it does not erase copies already received by that provider.",
       "On current iOS versions, optional voice input sends your recording through FindEZ to the FTCTools-hosted Whisper transcription service. After a speech pause, the app transcribes the recording and shows a two-second countdown before sending the text as a chat request. Tap the transcript to edit and stop automatic sending, tap Send to send sooner, or cancel the draft. Cancellation cannot recall audio already sent for transcription or undo a request already processed. FindEZ does not save the recording as an inventory file. Earlier versions may require you to send the draft explicitly or use Apple's speech-recognition services, which may process audio. Typed input remains available.",
       "AI identifications, quantities, measurements, and inventory matches can be wrong. Review an answer and its source records before saving or acting on it.",
@@ -82,7 +84,7 @@ export const privacySections: LegalSection[] = [
     "id": "permissions",
     "heading": "7. Permissions and choices",
     "body": [
-      "Camera and photo access support the captures and uploads you choose. Microphone access supports optional voice input; earlier iOS builds also request Apple speech-recognition permission. Phone notification permission allows alerts. Where supported, Settings lets you control push and in-app notifications, quiet hours and timezone, pauses, inventory alerts, capture reminders, and whether notification previews include details. Device notification permission and these account settings work together; turning off push does not itself turn off the in-app feed. Notification previews may be visible on a locked device according to your device settings. FindEZ does not need your device's precise location: inventory locations are names you enter.",
+      "On iPhone, you can take a photo with the system camera or choose an existing image. The flash illuminates the scene when you enable it on a supported camera. You can change camera access in iOS Settings. Microphone access supports optional voice input; earlier iOS builds also request Apple speech-recognition permission. Phone notification permission allows alerts. Where supported, Settings lets you control push and in-app notifications, quiet hours and timezone, pauses, inventory alerts, capture reminders, and whether notification previews include details. Device notification permission and these account settings work together; turning off push does not itself turn off the in-app feed. Notification previews may be visible on a locked device according to your device settings. FindEZ does not need your device's precise location: inventory locations are names you enter.",
       "You can refuse a permission, revoke it in device settings, use typed input instead of voice, revoke API keys, leave a Team or shared Space, or stop sharing a Space. Refusing one optional permission does not prevent unrelated features."
     ]
   },
@@ -145,13 +147,14 @@ export const termsSections: LegalSection[] = [
     "heading": "2. What FindEZ provides",
     "body": [
       "FindEZ helps record, identify, find, organize, and share inventory. It also provides organization and workspace collaboration, documents, project and reminder tools, optional account memory, voice input, and scoped API integrations. Notifications and reminders depend on your settings, permissions, connectivity, and device or delivery services; delivery and timing are not guaranteed. Features can change or be experimental. The service is an aid to record keeping and human decisions; it does not guarantee that an item is present, available, compatible, or safe.",
-      "CAD Intelligence compares an uploaded parts list with recorded inventory and reports coverage, shortages, and matches that need review. Coverage is not an engineering approval or a guarantee that an assembly can be built. The current comparison does not reserve or consume stock, purchase parts, or change your CAD design.",
+      "CAD Intelligence compares an uploaded parts list with recorded inventory and reports coverage, shortages, and matches that need review. Coverage is not an engineering approval or a guarantee that an assembly can be built. A comparison does not reserve stock or place an order. If you generate a STEP file, verify its dimensions, units, fit and material requirements before using the model to fabricate a part.",
       "Purchase history records what an export or provider reports, not what you currently own. Returns, cancellations, gifts, consumption, pack sizes, incomplete exports, and uncertain matches can affect results. Importing purchase history or running a purchase check does not add or update physical stock or complete a purchase. Verify identity, current quantity, condition, and location before relying on a match or adding an item to inventory."
     ]
   },
   {
     "heading": "3. AI and equipment safety",
     "body": [
+      "Auto extract proposes inventory entries from what is visible in your photo. A crowded bin may produce a partial list or an estimated count. Review the item names, counts and destination before saving. If the number matters for a build or order, count the parts in the bin.",
       "AI, voice transcriptions, OCR, barcode, quantity, measurement, and compatibility results can be incomplete or incorrect. Review results and source records before saving, purchasing, assembling, or handling equipment. Follow manufacturer instructions and applicable safety procedures. Do not rely on FindEZ alone for medical, legal, financial, accounting, or safety-critical decisions."
     ]
   },
