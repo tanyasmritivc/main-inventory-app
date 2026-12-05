@@ -1,3 +1,7 @@
+## December 4 · Native iPhone photo camera, build 277
+
+FindEZ opens the system photo camera for inventory capture and Ask attachments. Apple’s shutter and Retake controls handle still photos. On cameras with flash, the system picker starts in Auto. The camera overlay provides Photos and Scan barcode. The live barcode view keeps its photo shutter and offers the flash modes supported by the active camera. Confirm physical flash firing and return from both capture modes on an iPhone.
+
 ## December 4 · Ask item save receipts, iOS 1.1.6 (276)
 
 Creating a destination from the item-save flow now binds the selected draft to the returned Space and submits the items. Ask keeps the draft visible until the server confirms the item write. A completed save shows the destination and item details. An unconfirmed save offers retry on the same draft. Capture-only chat messages can render their draft or receipt without an assistant text reply.

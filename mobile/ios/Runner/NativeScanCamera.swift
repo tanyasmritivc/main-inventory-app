@@ -26,7 +26,7 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
         guard self.result == nil else { reply(nil); return }
         self.result = reply; self.token = "preview"; self.barcodes = true
         if let bytes = data["image"] as? FlutterStandardTypedData { self.previewImage = UIImage(data: bytes.data) }
-        self.showCamera()
+        self.showBarcodeCamera()
       #endif
       case "present":
         guard self.result == nil else { reply(FlutterError(code: "busy", message: "Camera is already open.", details: nil)); return }
@@ -64,50 +64,61 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
   }
   private func showCamera() {
     guard result != nil else { return }
-    if barcodes {
-      let camera = PhotoBarcodeCameraController()
-      #if targetEnvironment(simulator)
-      camera.previewImage = previewImage
-      previewImage = nil
-      #endif
-      let active = token
-      camera.onPhoto = { [weak self] image in
-        guard let self = self, self.token == active else { return }; self.encode(image)
-      }
-      camera.onBarcode = { [weak self] code in
-        guard let self = self, self.token == active else { return }; self.finish(["barcode": code])
-      }
-      camera.onCancel = { [weak self] in
-        guard let self = self, self.token == active else { return }; self.finish(nil)
-      }
-      camera.onLibrary = { [weak self, weak camera] in
-        guard self?.token == active else { return }
-        camera?.dismiss(animated: !UIAccessibility.isReduceMotionEnabled) {
-          guard self?.token == active else { return }
-          self?.controller = nil; self?.showLibrary()
-        }
-      }
-      camera.onFailure = { [weak self] in
-        guard let self = self, self.token == active else { return }
-        self.finish(FlutterError(code: "camera", message: "Could not start the camera. Try again or choose a photo.", details: nil))
-      }
-      present(camera)
-      return
-    }
     let camera = UIImagePickerController()
     camera.sourceType = .camera; camera.cameraCaptureMode = .photo; camera.delegate = self
     camera.allowsEditing = false
     camera.accessibilityViewIsModal = true
-    let overlay = ScanCameraOverlay(frame: camera.view.bounds)
+    camera.showsCameraControls = true
+    if UIImagePickerController.isFlashAvailable(for: camera.cameraDevice) {
+      camera.cameraFlashMode = .auto
+    }
+    let overlay = ScanCameraOverlay(frame: camera.view.bounds, showsBarcode: barcodes)
     overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    overlay.photos.addAction(UIAction { [weak self, weak camera, weak overlay] _ in
-      guard let self = self else { return }
-      overlay?.photos.isEnabled = false
-      camera?.dismiss(animated: !UIAccessibility.isReduceMotionEnabled) {
-        self.controller = nil; self.showLibrary()
-      }
+    overlay.photos.addAction(UIAction { [weak self, weak camera] _ in
+      self?.switchFrom(camera) { self?.showLibrary() }
+    }, for: .touchUpInside)
+    overlay.barcode.addAction(UIAction { [weak self, weak camera] _ in
+      self?.switchFrom(camera) { self?.showBarcodeCamera() }
     }, for: .touchUpInside)
     camera.cameraOverlayView = overlay
+    present(camera)
+  }
+  private func switchFrom(_ current: UIViewController?, then next: @escaping () -> Void) {
+    guard let current = current, current === controller, result != nil, !current.isBeingDismissed else { return }
+    let active = token
+    current.view.isUserInteractionEnabled = false
+    current.dismiss(animated: !UIAccessibility.isReduceMotionEnabled) { [weak self] in
+      guard let self = self, self.result != nil, self.token == active, self.controller === current else { return }
+      self.controller = nil
+      next()
+    }
+  }
+  private func showBarcodeCamera() {
+    guard result != nil else { return }
+    let camera = PhotoBarcodeCameraController()
+    #if targetEnvironment(simulator)
+    camera.previewImage = previewImage
+    previewImage = nil
+    #endif
+    let active = token
+    camera.onPhoto = { [weak self] image in
+      guard let self = self, self.token == active else { return }; self.encode(image)
+    }
+    camera.onBarcode = { [weak self] code in
+      guard let self = self, self.token == active else { return }; self.finish(["barcode": code])
+    }
+    camera.onCancel = { [weak self] in
+      guard let self = self, self.token == active else { return }
+      self.switchFrom(self.controller) { self.start() }
+    }
+    camera.onLibrary = { [weak self, weak camera] in
+      guard let self = self, self.token == active else { return }
+      self.switchFrom(camera) { self.showLibrary() }
+    }
+    camera.onFailure = { [weak self] in
+      guard let self = self, self.token == active else { return }
+      self.finish(FlutterError(code: "camera", message: "Could not start the camera. Try again or choose a photo.", details: nil))
+    }
     present(camera)
   }
   private func showLibrary() {
@@ -131,16 +142,19 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
     alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in self?.finish(nil) })
     present(alert)
   }
-  func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { finish(nil) }
+  func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+    if controller === picker { finish(nil) }
+  }
   func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
     guard controller === picker, result != nil else { return }
     guard let image = info[.originalImage] as? UIImage else { finish(FlutterError(code: "photo", message: "Could not read this photo.", details: nil)); return }
     encode(image)
   }
   func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    guard controller === picker, result != nil else { return }
     guard let provider = results.first?.itemProvider else {
       if UIImagePickerController.isSourceTypeAvailable(.camera) && AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
-        picker.dismiss(animated: !UIAccessibility.isReduceMotionEnabled) { [weak self] in self?.controller = nil; self?.showCamera() }
+        switchFrom(picker) { [weak self] in self?.showCamera() }
       } else { finish(nil) }
       return
     }
@@ -180,30 +194,30 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
 
 private final class ScanCameraOverlay: UIView {
   let photos = UIButton(type: .system)
+  let barcode = UIButton(type: .system)
   private let panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterialDark))
-  override init(frame: CGRect) {
+  init(frame: CGRect, showsBarcode: Bool) {
     super.init(frame: frame)
-    let label = UILabel(); label.text = "Take a photo to add items"
-    label.textColor = .white; label.font = .preferredFont(forTextStyle: .subheadline)
-    label.adjustsFontForContentSizeCategory = true; label.numberOfLines = 0
     var style = UIButton.Configuration.plain()
     style.title = "Photos"; style.image = UIImage(systemName: "photo.on.rectangle"); style.imagePadding = 6
     style.baseForegroundColor = .white
     photos.configuration = style; photos.accessibilityLabel = "Choose from Photos"
     photos.accessibilityIdentifier = "scan.camera.photos"
-    photos.setContentCompressionResistancePriority(.required, for: .horizontal)
-    let row = UIStackView(arrangedSubviews: [label, photos]); row.spacing = 12; row.alignment = .center
+    style.title = "Scan barcode"; style.image = UIImage(systemName: "barcode.viewfinder")
+    barcode.configuration = style; barcode.accessibilityIdentifier = "scan.camera.scanBarcode"
+    let row = UIStackView(arrangedSubviews: showsBarcode ? [photos, barcode] : [photos])
+    row.spacing = 4; row.alignment = .fill
     panel.layer.cornerRadius = 18; panel.clipsToBounds = true
     addSubview(panel); panel.contentView.addSubview(row)
     panel.translatesAutoresizingMaskIntoConstraints = false; row.translatesAutoresizingMaskIntoConstraints = false
     NSLayoutConstraint.activate([
       panel.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 16),
-      panel.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -16),
+      panel.trailingAnchor.constraint(lessThanOrEqualTo: safeAreaLayoutGuide.trailingAnchor, constant: -16),
       panel.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 70),
-      row.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor, constant: 16),
-      row.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor, constant: -10),
-      row.topAnchor.constraint(equalTo: panel.contentView.topAnchor, constant: 8),
-      row.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor, constant: -8),
+      row.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor, constant: 4),
+      row.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor, constant: -4),
+      row.topAnchor.constraint(equalTo: panel.contentView.topAnchor),
+      row.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor),
       photos.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
     ])
   }
@@ -231,6 +245,8 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
   private let photoOutput = AVCapturePhotoOutput()
   private var preview: AVCaptureVideoPreviewLayer!
   private let shutter = UIButton(type: .system)
+  private let flash = UIButton(type: .system)
+  private var flashMode: AVCaptureDevice.FlashMode = .auto
   private let codeButton = UIButton(type: .system)
   private let controlShade = CAGradientLayer()
   private var code: String?
@@ -251,8 +267,8 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
     controlShade.locations = [0, 1]
     view.layer.addSublayer(controlShade)
     let cancel = UIButton(type: .system)
-    cancel.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)), for: .normal)
-    cancel.accessibilityLabel = "Cancel camera"
+    cancel.setImage(UIImage(systemName: "chevron.backward", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)), for: .normal)
+    cancel.accessibilityLabel = "Back to photo camera"
     cancel.backgroundColor = UIColor.black.withAlphaComponent(0.35)
     cancel.layer.cornerRadius = 22
     cancel.addAction(UIAction { [weak self] _ in self?.finish { self?.onCancel?() } }, for: .touchUpInside)
@@ -263,6 +279,12 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
     photos.backgroundColor = UIColor.black.withAlphaComponent(0.25)
     photos.layer.cornerRadius = 24
     photos.addAction(UIAction { [weak self] _ in self?.finish { self?.onLibrary?() } }, for: .touchUpInside)
+    flash.isHidden = true
+    flash.accessibilityLabel = "Flash"
+    flash.accessibilityIdentifier = "scan.camera.flash"
+    flash.showsMenuAsPrimaryAction = true
+    flash.backgroundColor = UIColor.black.withAlphaComponent(0.35)
+    flash.layer.cornerRadius = 22
     shutter.setImage(UIImage(systemName: "circle.inset.filled", withConfiguration: UIImage.SymbolConfiguration(pointSize: 62)), for: .normal)
     shutter.accessibilityLabel = "Take photo"
     shutter.accessibilityIdentifier = "scan.camera.shutter"
@@ -286,11 +308,11 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
     }, for: .touchUpInside)
     let hintStack = UIStackView(arrangedSubviews: [codeButton, hint])
     hintStack.axis = .vertical; hintStack.spacing = 10; hintStack.alignment = .center
-    for button in [cancel, shutter, photos, codeButton] {
+    for button in [cancel, shutter, photos, codeButton, flash] {
       button.tintColor = .white
       button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
     }
-    for element in [cancel, photos, shutter, hintStack] {
+    for element in [cancel, photos, shutter, hintStack, flash] {
       element.translatesAutoresizingMaskIntoConstraints = false
       view.addSubview(element)
     }
@@ -298,6 +320,9 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
       cancel.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
       cancel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
       cancel.widthAnchor.constraint(equalToConstant: 44), cancel.heightAnchor.constraint(equalToConstant: 44),
+      flash.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+      flash.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
+      flash.widthAnchor.constraint(equalToConstant: 44),
       shutter.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
       shutter.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
       shutter.widthAnchor.constraint(equalToConstant: 70), shutter.heightAnchor.constraint(equalToConstant: 70),
@@ -373,6 +398,8 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
     session.commitConfiguration()
     DispatchQueue.main.async { [weak self] in
       guard let self = self, !self.finished else { return }
+      self.flash.isHidden = !device.hasFlash
+      if device.hasFlash { self.updateFlashMenu() }
       self.ready = true; self.updateOrientation(); self.shutter.isEnabled = true; self.foreground()
     }
   }
@@ -388,11 +415,30 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
     expiry?.invalidate()
     expiry = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in self?.code = nil; self?.codeButton.isHidden = true }
   }
+  private func updateFlashMenu() {
+    let modes: [(AVCaptureDevice.FlashMode, String, String)] = [
+      (.auto, "Auto", "bolt.badge.a"), (.on, "On", "bolt.fill"), (.off, "Off", "bolt.slash")
+    ]
+    let available = modes.filter { photoOutput.supportedFlashModes.contains($0.0) }
+    guard available.count > 1 else { flash.isHidden = true; return }
+    let selected = available.first { $0.0 == flashMode } ?? available[0]
+    flashMode = selected.0
+    flash.accessibilityValue = selected.1
+    flash.setImage(UIImage(systemName: selected.2), for: .normal)
+    flash.menu = UIMenu(title: "Flash", children: available.map { mode, title, symbol in
+      UIAction(title: title, image: UIImage(systemName: symbol), state: mode == flashMode ? .on : .off) { [weak self] _ in
+        self?.flashMode = mode
+        self?.updateFlashMenu()
+      }
+    })
+  }
   private func takePhoto() {
     guard ready, !finished, shutter.isEnabled else { return }
     shutter.isEnabled = false; codeButton.isHidden = true
     updateOrientation()
-    photoOutput.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+    let settings = AVCapturePhotoSettings()
+    if photoOutput.supportedFlashModes.contains(flashMode) { settings.flashMode = flashMode }
+    photoOutput.capturePhoto(with: settings, delegate: self)
   }
   func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
     DispatchQueue.main.async { [weak self] in
