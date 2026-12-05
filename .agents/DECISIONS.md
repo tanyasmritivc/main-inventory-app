@@ -1363,11 +1363,3 @@ The web app identifies sample inventory from the installed Space receipt
 returned by the API. It displays the sample label on ordinary navigation,
 offers removal through the permission-checked Space dialog, and uses the
 current Space ID for Ask even after a rename.
-
-## Primary web headings
-
-Use the desktop download headline as the reference for page titles. Its
-rendered face is Inter at weight 600 with tracking around -0.048em. The
-homepage and download mastheads share a responsive size and line height.
-Workspace and account page titles retain their own sizing. Keep supporting
-copy subordinate and preserve semantic monospace for code.
