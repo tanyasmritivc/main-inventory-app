@@ -81,7 +81,19 @@ def list_spaces(*, user_id: str) -> list[dict]:
             page=supabase.raw.table('app_inventory_space_summaries').select('id,name,created_at,item_count').eq('inventory_id',scope.inventory_id).order('name').order('id').range(len(rows),len(rows)+499).execute().data or []
             rows.extend(page)
             if len(page)<500:
-                return rows
+                break
+        # A receipt belongs to the original Space ID even after a rename.
+        # Look up only currently visible IDs to ignore deleted installations.
+        for start in range(0, len(rows), 100):
+            batch = rows[start:start + 100]
+            receipts = (supabase.raw.table('app_access_audit').select('target_id,changes')
+                        .eq('inventory_id', scope.inventory_id).eq('action', 'demo_pack_installed')
+                        .in_('target_id', [space['id'] for space in batch]).execute().data or [])
+            packs = {r['target_id']: r['changes']['pack'] for r in receipts}
+            for space in batch:
+                if space['id'] in packs:
+                    space['demo_pack'] = packs[space['id']]
+        return rows
     spaces_resp = _execute_with_retry(
         lambda: supabase.table("spaces")
         .select("id, name, created_at")

@@ -1429,3 +1429,10 @@ run backend/scripts/sync_demo_pilot.sh on the API host to mirror the existing
 pilot allowance. Before ending the pilot, run it with --disable, then disable
 PILOT_MODE on the API. The migration and standard installations default to
 normal plan limits. Only the database owner can enable the pilot allowance.
+
+The demo installer records its Space ID and pack in the existing access audit.
+Reopening the link reuses that Space if it exists. After removal the installer
+creates a fresh Space and respects any personal Space using the same name.
+Sample items participate in search, enrichment and Space Ask. Their source
+marker excludes them from automatic stock alerts, daily focus and reorder
+requests. User-added items retain their ordinary stock behavior.

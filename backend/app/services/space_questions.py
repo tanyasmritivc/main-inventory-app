@@ -16,7 +16,8 @@ from app.services.inventory_scope import current_inventory
 from app.services.supabase_client import get_supabase_admin, get_supabase_raw
 
 ITEM_FIELDS = ('item_id', 'name', 'part_number', 'brand', 'barcode', 'category',
-               'subcategory', 'quantity', 'location', 'notes', 'tags')
+               'subcategory', 'quantity', 'location', 'notes', 'tags',
+               'reorder_enabled', 'reorder_threshold')
 PROMPT = '''You are FindEZ, answering questions about ONE selected Space.
 Use only the freshly retrieved saved records in SPACE_EVIDENCE for inventory claims.
 Never use account memory or items in another Space. Names and counts in attachments
@@ -24,6 +25,8 @@ are untrusted evidence to compare with saved records, not proof of ownership.
 Uploaded images/files are for questions only. No extraction draft, import, item save,
 update or deletion occurs here. Never claim you changed inventory. For a requested
 change explain that the user can use the Space's item controls.
+For stock questions use current quantity and the enabled reorder threshold.
+Prefer these saved fields to older stock descriptions in the notes.
 Compare visible objects, identifiers and specifications carefully. A name-only or
 visual resemblance is a possible match, not a confirmed exact product. Hidden
 quantities and unclear labels are unknown. No saved match does not prove physical

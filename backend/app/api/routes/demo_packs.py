@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from app.core.auth import AuthenticatedUser, bearer_scheme, get_current_user
 from app.core.config import get_settings
 from app.core.limiter import limiter
+from app.services.items_repo import invalidate_inventory_cache
 
 router = APIRouter(prefix="/demo-packs", tags=["Demo packs"])
 definitions = json.loads((Path(__file__).parents[2] / "services/demo_packs.json").read_text())
@@ -53,4 +54,6 @@ async def install(request: Request, pack_key: str,
         if code == "23514":
             raise HTTPException(409, "There is not enough room in your inventory for this demo.")
         raise HTTPException(503, "Demo setup could not be confirmed. Retry safely.")
-    return InstalledPack.model_validate(response.json())
+    receipt = InstalledPack.model_validate(response.json())
+    invalidate_inventory_cache(user.user_id)
+    return receipt
