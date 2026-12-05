@@ -37,7 +37,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     recorder.soundLevel.value = 0;
     await t.pump(const Duration(milliseconds: 1200));
-    await t.pump();
+    for (
+      var tick = 0;
+      tick < 20 && session.phase != VoiceComposerPhase.counting;
+      tick++
+    ) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(session.phase, VoiceComposerPhase.counting);
   }
 
   testWidgets(

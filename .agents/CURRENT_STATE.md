@@ -2,6 +2,8 @@
 
 Apple's Photos picker can attach after the native presentation call returns. Build 277 could report a cancellation before the picker appeared, leaving it over FindEZ. Build 278 waits for presentation and dismissal before completing the request or accepting a new one. An iPad simulator reproduced the issue on 277 and verified immediate cancellation and reopening on 278. The spreadsheet picker test fixture now uses synchronous assertions inside its asynchronous callback.
 
+App Store Connect processed 278 and marked it Ready for Review. It is in both internal TestFlight groups. Public submission and physical acceptance are pending. See the [release audit](../docs/plans/mobile278-release-audit.md).
+
 Run the hardware checks in [the build 278 TestFlight checklist](../docs/plans/mobile278-testflight.md). The simulator cannot verify optical capture or physical flash.
 
 ## December 4 · Native iPhone photo camera, build 277
