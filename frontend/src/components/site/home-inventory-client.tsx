@@ -3,7 +3,7 @@ import { InventoryEnrichmentLink, InventoryReadError } from "./inventory-enrichm
 import { intelligenceEnabled } from "@/lib/inventory-intelligence";
 import { PhotoScanHint } from "./photo-scan-hint";
 import { DemoAsk } from "@/components/demo/demo-ask";
-import { demoPacks, type PackKey } from "@/lib/demo-packs";
+import { isPack } from "@/lib/demo-packs";
 import { SpaceExtraction } from "./space-extraction";
 import { SpaceInfoLine } from "./web-refresh-ui";
 import { ResourceArt } from "./app-theme-ui";
@@ -240,7 +240,7 @@ function InventoryStats({
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
-export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spaces'; locationFilter?: string; itemFilter?: string; demo?: PackKey; demoSpace?: string }) {
+export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spaces'; locationFilter?: string; itemFilter?: string }) {
   const router = useInventoryRouter();
   const { confirmAction, promptValue } = useAppDialog();
   const { accountId } = useApiSession();
@@ -1288,9 +1288,9 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
 
       ) : selectedSpace ? (
         <div>
-          {props.demo && props.demoSpace && accountId && selectedSpace.toLowerCase() === demoPacks[props.demo].title.toLowerCase()
-            && serverSpaces.some(space => space.id === props.demoSpace && space.name === selectedSpace) &&
-              <DemoAsk key={accountId + props.demoSpace} pack={props.demo} spaceId={props.demoSpace} accountId={accountId} />}
+          {orderSpace && isPack(orderSpace.demo_pack) && accountId &&
+            <DemoAsk key={accountId + orderSpace.id} pack={orderSpace.demo_pack} spaceId={orderSpace.id}
+              accountId={accountId} onRemove={canDeleteSpace() ? () => void onDeleteSpace(orderSpace) : undefined} />}
 
 
           {/* Toolbar */}
@@ -1494,6 +1494,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
                 <span className="space-card-icon"><Boxes size={17} /></span>
                 <div className="space-card-copy">
                   <strong>{space}</strong>
+                  {spaceObj?.demo_pack && <small>Sample inventory</small>}
                   <SpaceInfoLine units={itemsInSpace.reduce((sum, item) => sum + item.quantity, 0)} low={lowStock} addedAt={itemsInSpace.map(item => item.created_at).filter(Boolean).sort()[0]} createdAt={spaceObj?.created_at} />
                 </div>
                 <div className="space-card-actions">

@@ -19,8 +19,6 @@ export function DemoInstaller({ accountId, pack, campaign }: { accountId: string
         const query = new URLSearchParams(campaign);
         query.set("inventory", receipt.inventory_id);
         query.set("space", receipt.space);
-        query.set("demo", pack);
-        query.set("demoSpace", receipt.space_id);
         window.location.replace("/inventory?" + query);
       }).catch(reason => {
         if (controller.signal.aborted) return;

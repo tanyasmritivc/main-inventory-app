@@ -706,6 +706,7 @@ export async function createTeam({
 // ── Spaces ────────────────────────────────────────────────────────────────────
 
 export type Space = {
+  demo_pack?: import("./demo-packs").PackKey;
   id: string;
   name: string;
   created_at: string | null;

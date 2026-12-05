@@ -8,7 +8,7 @@ import { activeInventory, assertInventory } from "@/lib/inventory-selection";
 import { demoPacks, type PackKey } from "@/lib/demo-packs";
 import styles from "./demo.module.css";
 
-export function DemoAsk({ pack, spaceId, accountId }: { pack: PackKey; spaceId: string; accountId: string }) {
+export function DemoAsk({ pack, spaceId, accountId, onRemove }: { pack: PackKey; spaceId: string; accountId: string; onRemove?: () => void }) {
   const questions = demoPacks[pack].questions;
   const [question, setQuestion] = useState<string>(questions[0]);
   const [answer, setAnswer] = useState("");
@@ -42,6 +42,10 @@ export function DemoAsk({ pack, spaceId, accountId }: { pack: PackKey; spaceId: 
     } finally { pending.current = null; if (!controller.signal.aborted) setBusy(false); }
   }
   return <section className={styles.ask}>
+    <div className={styles.demoHeader}>
+      <div><strong>Sample inventory</strong><p>The sample items have stock alerts turned off.</p></div>
+      {onRemove && <button type="button" className="workspace-button" onClick={onRemove}>Remove demo</button>}
+    </div>
     <form onSubmit={ask}><label htmlFor="demo-question">Ask this Space</label>
       <textarea id="demo-question" rows={2} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} />
       <div className={styles.chips}>{questions.map(text => <button key={text} type="button" onClick={() => setQuestion(text)}>{text}</button>)}</div>

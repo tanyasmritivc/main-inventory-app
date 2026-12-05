@@ -1358,3 +1358,8 @@ Demo links under /demo open a normal personal Space after the standard sign-in
 or confirmation. Only the two named pack routes request installation. Their
 Ask suggestions follow the returned inventory and Space IDs. Ordinary account
 entry and app navigation keep their existing destinations.
+
+The web app identifies sample inventory from the installed Space receipt
+returned by the API. It displays the sample label on ordinary navigation,
+offers removal through the permission-checked Space dialog, and uses the
+current Space ID for Ask even after a rename.
