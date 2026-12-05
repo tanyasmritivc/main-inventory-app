@@ -277,3 +277,76 @@ def test_reordered_rows_crop_different_objects_from_the_oriented_source():
         with Image.open(io.BytesIO(uploads[item["image_url"]])) as thumb:
             assert thumb.width < upright.width and thumb.height < upright.height
             assert thumb.getpixel((thumb.width // 2, thumb.height // 2))[channel] > 224
+
+
+def broken_stream(text, mode):
+    yield NS(choices=[NS(delta=NS(content=text), finish_reason=None)])
+    if mode == "timeout":
+        raise direct.httpx.ReadTimeout("timed out")
+    if mode == "disconnect":
+        raise direct.httpx.RemoteProtocolError("connection closed")
+    if mode == "gateway_eof":
+        raise RuntimeError("The model stream ended without completion")
+    if mode:
+        yield NS(choices=[NS(delta=NS(content=None), finish_reason=mode)])
+
+
+@pytest.mark.parametrize("mode", ["length", "timeout", "disconnect", "gateway_eof", None])
+def test_interrupted_vision_keeps_only_complete_observations(mode):
+    output = ("ITEM: Gears | unknown | Overlapping pile | [100,200,300,500]\n"
+              "ITEM: Washers | about 12 | Loose on bench | unknown\n"
+              "ITEM: Bolts | 1 | Partial cou")
+    with patch.object(direct, "gateway_completion", return_value=broken_stream(output, mode)) as calls:
+        result = direct.extract(photo(), None, "source")
+    calls.assert_called_once()
+    assert result["summary"]["partial"]
+    gears, washers = result["items"]
+    assert [gears["name"], washers["name"]] == ["Gears", "Washers"]
+    assert gears["scan_evidence"]["quantity_basis"] == "unknown"
+    assert washers["quantity"] == 12 and washers["scan_evidence"]["quantity_basis"] == "estimated_visible"
+    assert any("Partial" in reason for reason in gears["scan_evidence"]["review_reasons"])
+
+
+def test_zero_usable_lines_gets_one_bounded_compact_read():
+    with patch.object(direct, "gateway_completion", side_effect=[
+        broken_stream("ITEM: Screws | 1", "length"),
+        stream("ITEM: Washers | unknown | In bin | unknown"),
+    ]) as calls:
+        rows, partial = direct._read_photo(b"image")
+    assert partial and [r.name for r in rows] == ["Washers"]
+    assert [call.kwargs["request_timeout_seconds"] for call in calls.call_args_list] == [110, 35]
+
+
+def test_twice_interrupted_without_a_complete_item_fails():
+    with patch.object(direct, "gateway_completion", side_effect=[
+        broken_stream("", "length"), broken_stream("NO ITEMS\n", "timeout"),
+    ]) as calls, pytest.raises(ValueError):
+        direct._read_photo(b"image")
+    assert calls.call_count == 2
+
+
+def test_interrupted_formatter_uses_only_the_original_visual_evidence():
+    with patch.object(direct, "gateway_completion", side_effect=[
+        stream("ITEM: Bolts | unknown | Overlapping in tray | unknown"),
+        broken_stream('{"items":[{"name":"invented', "length"),
+    ]) as calls:
+        rows, partial = direct._read_photo(b"image")
+    assert partial and [r.name for r in rows] == ["Bolts"]
+    assert rows[0].quantity is None and calls.call_count == 2
+
+
+@pytest.mark.parametrize("finish", ["content_filter", "tool_calls"])
+def test_filtered_or_unexpected_action_stream_never_salvaged(finish):
+    with patch.object(direct, "gateway_completion", return_value=broken_stream(
+        "ITEM: Bolts | 2 | In tray | unknown\n", finish)) as calls, pytest.raises(ValueError):
+        direct._read_photo(b"image")
+    calls.assert_called_once()
+
+
+@pytest.mark.parametrize("names", [["Gears"], ["Gears", "Bolts"]])
+def test_ordinary_photo_uses_only_original_vision_and_formatter(names):
+    payload = {"items": [row(name=name) for name in names], "partial": False}
+    with patch.object(direct, "gateway_completion", side_effect=responses(payload)) as calls:
+        rows, partial = direct._read_photo(b"image")
+    assert not partial and [r.name for r in rows] == names
+    assert [c.kwargs["request_timeout_seconds"] for c in calls.call_args_list] == [110, 60]
