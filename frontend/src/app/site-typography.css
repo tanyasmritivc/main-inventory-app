@@ -1,0 +1,17 @@
+/* Use the homepage headline treatment at each component's existing type size.
+   The document boundary also covers dialogs rendered in portals. */
+@layer findez-typography {
+  @media screen {
+    body:not(:has([data-findez-documentation])) {
+      & :where(*):not(:where(svg, svg *, code, code *, pre, pre *, kbd, kbd *, samp, samp *)) {
+        font-weight: 600 !important;
+        letter-spacing: -0.06em !important;
+      }
+
+      & :where(code, pre, kbd, samp) {
+        font-weight: 400;
+        letter-spacing: normal;
+      }
+    }
+  }
+}
