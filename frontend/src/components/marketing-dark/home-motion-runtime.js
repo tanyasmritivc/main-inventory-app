@@ -99,11 +99,16 @@ const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=(j*NX+i)*4,cr=d[k],cg=d[k+1],cb=d[k+2],l=Math.round(.3*cr+.59*cg+.11*cb),u=(i+.5)/NX*100,v=(j+.5)/NY*100;let b=-1;
   BOX.forEach((B,bi)=>{if(b<0&&u>=B[2]&&u<=B[4]&&v>=B[3]&&v<=B[5])b=bi});PTS.push({u,v,l,cr,cg,cb,b,r:Math.random()})}
  ready=true;dirty=true};img.src='/landing/bins-md.jpg';
-function psize(){const d=Math.min(1.5,devicePixelRatio||1);PW=pc.clientWidth;PH=pc.clientHeight;pc.width=PW*d;pc.height=PH*d;pg.setTransform(d,0,0,d,0,0)}life.on(window,'resize',psize);psize();
-function drawPm(p,t){pg.clearRect(0,0,PW,PH);if(!ready)return;const mob=PW<700;
- let ph=mob?Math.min(PH*.56,(PW-32)*AR):Math.min(PH*.8,780),pw=ph/AR;const px=mob?(PW-pw)/2:PW-pw-Math.max(40,(PW-1160)/2)-40,py=mob?PH-ph-28:(PH-ph)/2;
+function psize(){const d=Math.min(1.5,devicePixelRatio||1);PW=pc.clientWidth;PH=pc.clientHeight;pc.width=PW*d;pc.height=PH*d;pg.setTransform(d,0,0,d,0,0)}
+const observer = new ResizeObserver(() => { psize(); dirty = true; });
+observer.observe(pc);
+life.dispose(() => observer.disconnect());
+psize();
+function drawPm(p,t){pg.clearRect(0,0,PW,PH);if(!ready)return;
+ const ph=Math.max(1,Math.min(PH*.92,(PW-16)*AR,780)),pw=ph/AR;
+ const px=(PW-pw)/2,py=(PH-ph)/2;
  const cs=pw/NX,sep=ss(.18,.42,p),lst=ss(.45,.78,p),txt=ss(.72,.92,p),scan=ss(.02,.2,p);
- const LW=mob?pw:Math.max(pw,420),rowH=Math.min(ph/6.4,62),th=rowH*.78,lx=mob?px:px+pw-LW,ly=py+(ph-rowH*6)/2;
+ const LW=Math.min(PW-8,Math.max(pw,420)),rowH=Math.min(ph/6.4,62),th=rowH*.78,lx=(PW-LW)/2,ly=py+(ph-rowH*6)/2;
  for(const q of PTS){let x=px+q.u/100*pw,y=py+q.v/100*ph,a=1,s=cs*.82,l=q.l;
   if(q.b<0){a=1-sep*.88-lst*.12;y+=sep*(10+q.r*30);x+=(q.r-.5)*sep*20;if(a<=.01)continue}
   else{const B=BOX[q.b],k=eo(cl((lst-q.r*.25)/.75));if(k>0){const nu=(q.u-B[2])/(B[4]-B[2]),nv=(q.v-B[3])/(B[5]-B[3]);const tx=lx+nu*th,ty=ly+q.b*rowH+(rowH-th)/2+nv*th;x=L(x,tx,k);y=L(y,ty,k);s=L(cs*.82,th/Math.max(8,Math.sqrt(PTS.length/60)),k)}
