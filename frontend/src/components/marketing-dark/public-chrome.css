@@ -17,6 +17,7 @@
 .findez-public-chrome.findez-public-chrome .x-act .si{font-size:13px;color:var(--g1);text-decoration:none}.findez-public-chrome.findez-public-chrome .x-act .si:hover{color:var(--w)}
 .findez-public-chrome.findez-public-chrome .x-p{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 16px;border-radius:17px;font:500 14px var(--font-app-inter);text-decoration:none;white-space:nowrap;transition:background .2s}
 .findez-public-chrome.findez-public-chrome .x-p.w{background:var(--w);color:#000}.findez-public-chrome.findez-public-chrome .x-p.w:hover{background:#fff}
+.findez-public-chrome.findez-public-chrome .x-p.x-download{background:#fff;color:#000;border:1px solid var(--ln)}
 .findez-public-chrome.findez-public-chrome .x-p.d{background:#161618;border:1px solid #2c2c2e;color:var(--w)}.findez-public-chrome.findez-public-chrome .x-p.d:hover{background:#262628}
 .findez-public-chrome.findez-public-chrome .x-p.lg{height:44px;padding:0 20px;border-radius:22px;font-size:15px}
 
