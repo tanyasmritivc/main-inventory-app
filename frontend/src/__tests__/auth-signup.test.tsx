@@ -376,3 +376,19 @@ test("password sign-in uses browser-autofilled fields without requiring React ch
   expect(signInWithPassword).toHaveBeenCalledWith({ email: "ada@example.com", password: "autofilled-password" });
   expect(screen.getByRole("button", { name: "Signing in…" }).hasAttribute("disabled")).toBe(true);
 });
+
+test.each([true, false])("demo sign-up retains its destination with confirmation required = %s", async (confirm) => {
+  mockRedirect = "/demo/bearings?ref=reel&utm_source=instagram";
+  const user = { id: "demo-user" };
+  signUp.mockResolvedValue({ data: { user, session: confirm ? null : { user } }, error: null });
+  upsert.mockResolvedValue({ error: null });
+  await submitSignup();
+  const callback = new URL(signUp.mock.calls[0][0].options.emailRedirectTo);
+  expect(callback.searchParams.get("next")).toBe(mockRedirect);
+  if (confirm) {
+    expect((await screen.findByRole("status")).textContent).toMatch(/check your email/i);
+    expect(push).not.toHaveBeenCalled();
+  } else {
+    await waitFor(() => expect(push).toHaveBeenCalledWith(mockRedirect));
+  }
+});

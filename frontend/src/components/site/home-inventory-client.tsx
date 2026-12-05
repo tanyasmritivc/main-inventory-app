@@ -2,6 +2,8 @@
 import { InventoryEnrichmentLink, InventoryReadError } from "./inventory-enrichment-link";
 import { intelligenceEnabled } from "@/lib/inventory-intelligence";
 import { PhotoScanHint } from "./photo-scan-hint";
+import { DemoAsk } from "@/components/demo/demo-ask";
+import { demoPacks, type PackKey } from "@/lib/demo-packs";
 import { SpaceExtraction } from "./space-extraction";
 import { SpaceInfoLine } from "./web-refresh-ui";
 import { ResourceArt } from "./app-theme-ui";
@@ -238,7 +240,7 @@ function InventoryStats({
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
-export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spaces'; locationFilter?: string; itemFilter?: string }) {
+export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spaces'; locationFilter?: string; itemFilter?: string; demo?: PackKey; demoSpace?: string }) {
   const router = useInventoryRouter();
   const { confirmAction, promptValue } = useAppDialog();
   const { accountId } = useApiSession();
@@ -1286,6 +1288,9 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
 
       ) : selectedSpace ? (
         <div>
+          {props.demo && props.demoSpace && accountId && selectedSpace.toLowerCase() === demoPacks[props.demo].title.toLowerCase()
+            && serverSpaces.some(space => space.id === props.demoSpace && space.name === selectedSpace) &&
+              <DemoAsk key={accountId + props.demoSpace} pack={props.demo} spaceId={props.demoSpace} accountId={accountId} />}
 
 
           {/* Toolbar */}

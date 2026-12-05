@@ -1353,3 +1353,8 @@ limitations together here when updating releases.
 ## 2026-11-24 · Organization supplier orders
 
 Supplier order lines belong to the organization. Uploads, supplier delivery status, historical purchases and CAD candidate matches contribute no stock. Only an explicit receipt into an authorized matching item changes its recorded Space quantity. Already-counted reconciliation links the receipt without a stock adjustment. Preserve the original attachment, positional column mapping and source cells. A repeated or ambiguous heading requires review. Never infer the origin of pre-existing stock from a SKU or name match.
+
+Demo links under /demo open a normal personal Space after the standard sign-in
+or confirmation. Only the two named pack routes request installation. Their
+Ask suggestions follow the returned inventory and Space IDs. Ordinary account
+entry and app navigation keep their existing destinations.

@@ -1,0 +1,13 @@
+.entry { min-height: 100svh; display: grid; place-items: center; padding: 20px; background: var(--bg); color: var(--ink); text-align: center; }
+.entry section, .ask { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 20px; }
+.entry section { width: min(100%, 360px); }
+.entry h1 { font-size: 1.45rem; }
+.entry a, .ask a { display: inline-block; padding: 10px 0; color: var(--text-secondary); }
+.entry button { display: block; margin: 12px auto 0; }
+.ask { margin: 16px 0; max-width: 640px; }
+.ask form { display: grid; gap: 10px; }
+.ask label { font-weight: 600; }
+.ask textarea { font: inherit; color: inherit; background: var(--surf2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 100%; resize: vertical; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { background: var(--surf2); color: var(--text-secondary); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: .82rem; cursor: pointer; }
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; }

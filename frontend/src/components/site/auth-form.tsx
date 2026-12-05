@@ -18,6 +18,7 @@ import { previewPrompt, previewAuthDestination } from "@/lib/landing-preview";
 import previewStyles from "./preview-handoff.module.css";
 import styles from "./auth-form.module.css";
 import { AuthSplitBrand, AuthSplitLayout } from "./auth-split-layout";
+import { demoPacks, packFromDestination } from "@/lib/demo-packs";
 import { signupDestination } from "@/lib/web-onboarding";
 
 type Mode = "signin" | "signup";
@@ -61,7 +62,10 @@ export function AuthForm({
 }: AuthFormProps) {
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect") || "/worlds";
-  const prompt = previewPrompt(searchParams.get("prompt"));
+  const demo = packFromDestination(redirect);
+  const [embedded, setEmbedded] = useState(false);
+  useEffect(() => { setEmbedded(/Instagram|FBAN|FBAV/i.test(navigator.userAgent)); }, []);
+  const prompt = demo ? "" : previewPrompt(searchParams.get("prompt"));
   const normalizedRedirect = previewAuthDestination(
     normalizeAuthNext(redirect),
     prompt,
@@ -69,7 +73,7 @@ export function AuthForm({
   );
   const successRedirect = previewAuthDestination(
     mode === "signup"
-      ? signupDestination(normalizeAuthNext(redirect))
+      ? (demo ? normalizedRedirect : signupDestination(normalizeAuthNext(redirect)))
       : normalizedRedirect,
     prompt,
     mode === "signup",
@@ -466,7 +470,7 @@ export function AuthForm({
             marginBottom: "20px",
           }}
         >
-          <button
+          {!embedded && <button
             type="button"
             disabled={loading || resetSending || resendingConfirmation}
             aria-busy={loading && provider === "google"}
@@ -506,7 +510,7 @@ export function AuthForm({
               />
             </svg>
             {provider === "google" && loading ? "Opening Google…" : "Continue with Google"}
-          </button>
+          </button>}
 
           <button
             type="button"
@@ -560,6 +564,7 @@ export function AuthForm({
           />
         </div>
 
+        {demo && mode === "signup" && <p>{demoPacks[demo].signup}</p>}
         <form className={styles.form} data-mode={mode} onSubmit={onSubmit} style={{ display: "grid", gap: 18 }}>
           <style>{`.auth-card input:-webkit-autofill, .auth-card textarea:-webkit-autofill {
         -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
@@ -850,6 +855,7 @@ export function AuthForm({
             </button>
           )}
         </form>
+        {embedded && <p className={styles.legal}>Using Instagram? Sign up with email here, or tap ••• and Open in browser to use Google.</p>}
         {mode === "signin" && (
           <p className={styles.legal}
             style={{

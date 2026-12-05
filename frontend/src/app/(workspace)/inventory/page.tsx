@@ -1,3 +1,4 @@
+import { isPack } from "@/lib/demo-packs";
 import { HomeInventoryClient } from "@/components/site/home-inventory-client";
 import { requireUser } from "@/lib/auth-guard";
 
@@ -17,6 +18,6 @@ export default async function InventoryPage(props: { searchParams?: Promise<Reco
   await requireUser(destination.pathname + destination.search);
 
   return (
-      <HomeInventoryClient mode="inventory" locationFilter={initialSpace} itemFilter={initialItem} />
+      <HomeInventoryClient mode="inventory" locationFilter={initialSpace} itemFilter={initialItem} demo={isPack(searchParams.demo) ? searchParams.demo : undefined} demoSpace={typeof searchParams.demoSpace === "string" ? searchParams.demoSpace : undefined} />
   );
 }
