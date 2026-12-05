@@ -40,7 +40,7 @@ def test_one_full_photo_stream_has_chat_vision_settings_and_preserves_estimates(
     args = call.call_args.kwargs
     assert args["model"] == "configured-vision" and args["stream"] is True
     assert args["tools"] == [] and args["options"] == {"enabled_tools": [], "max_steps": 1}
-    assert args["max_tokens"] == 8192 and args["request_timeout_seconds"] == 55
+    assert args["max_tokens"] == 8192 and args["request_timeout_seconds"] == 35
     content = args["messages"][0]["content"]
     assert len(content) == 2
     encoded = content[1]["image_url"]["url"].split(",", 1)[1]
@@ -59,7 +59,7 @@ def test_one_full_photo_stream_has_chat_vision_settings_and_preserves_estimates(
 def test_incomplete_stream_never_becomes_a_successful_draft(finish):
     with patch.object(direct, "gateway_completion", return_value=stream("Incomplete line", finish)), \
          pytest.raises(ValueError):
-        direct._read_photo(b"jpeg")
+        direct._read_photo(photo())
 
 
 def test_tools_rejected_and_stream_closed():
@@ -70,7 +70,7 @@ def test_tools_rejected_and_stream_closed():
         finally:
             closed.append(True)
     with patch.object(direct, "gateway_completion", return_value=generated()), pytest.raises(ValueError):
-        direct._read_photo(b"jpeg")
+        direct._read_photo(photo())
     assert closed == [True]
 
 
@@ -284,16 +284,43 @@ def test_zero_usable_lines_gets_one_bounded_compact_read():
         broken_stream("ITEM: Screws | 1", "length"),
         stream("ITEM: Washers | unknown | In bin | unknown"),
     ]) as calls:
-        rows, partial = direct._read_photo(b"image")
+        rows, partial = direct._read_photo(photo())
     assert partial and [r.name for r in rows] == ["Washers"]
-    assert [call.kwargs["request_timeout_seconds"] for call in calls.call_args_list] == [55, 25]
+    assert [call.kwargs["request_timeout_seconds"] for call in calls.call_args_list] == [35, 25]
+
+
+def test_unprefixed_grouped_rows_from_parts_photo_are_reviewable():
+    lines = ("SCREWS/BOLTS: unknown | loose pile in bin\n"
+             "- **BEARINGS**: 5 | lower tray\n"
+             "| Name | Quantity | Location |\n"
+             "| Wheel | 1 | upper part of image |\n"
+             "CONTEXT: shelf | 1 | background")
+    with patch.object(direct, "_stream_text", return_value=lines) as model:
+        rows, partial = direct._read_photo(photo())
+    model.assert_called_once()
+    assert partial
+    assert [(row.name, row.quantity) for row in rows] == [
+        ("SCREWS/BOLTS", None), ("BEARINGS", 5), ("Wheel", 1)]
+
+
+def test_finished_unreadable_output_gets_one_smaller_overview():
+    image = io.BytesIO()
+    Image.new("RGB", (1200, 900)).save(image, format="JPEG")
+    with patch.object(direct, "_stream_text", side_effect=[
+        "I can see several groups.", "Bearing: 1 | in tray",
+    ]) as calls:
+        rows, partial = direct._read_photo(image.getvalue())
+    assert partial and [row.name for row in rows] == ["Bearing"]
+    overview = calls.call_args.args[0][0]["content"][1]["image_url"]["url"]
+    with Image.open(io.BytesIO(base64.b64decode(overview.split(",", 1)[1]))) as decoded:
+        assert decoded.size == (640, 480)
 
 
 def test_twice_interrupted_without_a_complete_item_fails():
     with patch.object(direct, "gateway_completion", side_effect=[
         broken_stream("", "length"), broken_stream("NO ITEMS\n", "timeout"),
     ]) as calls, pytest.raises(ValueError):
-        direct._read_photo(b"image")
+        direct._read_photo(photo())
     assert calls.call_count == 2
 
 
@@ -320,4 +347,4 @@ def test_ordinary_photo_uses_one_vision_call(names):
     with patch.object(direct, "gateway_completion", return_value=stream(description)) as calls:
         rows, partial = direct._read_photo(b"image")
     assert not partial and [r.name for r in rows] == names
-    assert [c.kwargs["request_timeout_seconds"] for c in calls.call_args_list] == [55]
+    assert [c.kwargs["request_timeout_seconds"] for c in calls.call_args_list] == [35]

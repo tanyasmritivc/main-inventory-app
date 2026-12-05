@@ -1,3 +1,7 @@
+## December 5 — Crowded photo recovery
+
+A bench-photo replay returned recognizable groups in name: count | location format. The scanner accepts structured variations with explicit counts, and uses one smaller overview when a completed or interrupted read yields no usable rows.
+
 ## December 5 — Auto extract scan latency
 
 Auto extract builds editable inventory rows from the first vision response. Complete rows survive a stream interruption and carry a partial-review warning. A short second read is reserved for interrupted photos with no usable rows.
