@@ -11,7 +11,7 @@
 .findez-public-chrome.findez-public-chrome.x-nav.sc{background:#000;box-shadow:0 1px 0 var(--ln)}
 .findez-public-chrome.findez-public-chrome.x-nav .x-in{max-width:none;height:100%;display:flex;align-items:center;padding:0 24px}
 .findez-public-chrome.findez-public-chrome .x-logo{display:flex;align-items:center;gap:7px;font:500 15px var(--font-app-inter);letter-spacing:-.01em;color:var(--w);text-decoration:none}
-.findez-public-chrome.findez-public-chrome .x-links{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:22px;font-size:13px}
+.findez-public-chrome.findez-public-chrome .x-links{position:static;transform:none;display:flex;gap:22px;font-size:13px}
 .findez-public-chrome.findez-public-chrome .x-links a{color:var(--g1);text-decoration:none}.findez-public-chrome.findez-public-chrome .x-links a:hover{color:var(--w)}
 .findez-public-chrome.findez-public-chrome .x-act{margin-left:auto;display:flex;align-items:center;gap:14px}
 .findez-public-chrome.findez-public-chrome .x-act .si{font-size:13px;color:var(--g1);text-decoration:none}.findez-public-chrome.findez-public-chrome .x-act .si:hover{color:var(--w)}
@@ -56,9 +56,16 @@
 .findez-public-chrome.findez-public-chrome .x-tag { margin-top:12px; }
 .findez-public-chrome.findez-public-chrome .x-fg h4 { margin-bottom:12px; }
 
+@media (min-width:981px) {
+ .findez-public-chrome.findez-public-chrome.x-nav .x-in {
+   display:grid;
+   grid-template-columns:minmax(max-content,1fr) max-content minmax(max-content,1fr);
+   column-gap:16px;
+ }
+ .findez-public-chrome.findez-public-chrome.x-nav .x-logo { justify-self:start; }
+}
 @media(max-width:1150px) and (min-width:981px) {
- .findez-public-chrome.findez-public-chrome .x-links { position:static; transform:none; margin:auto; gap:14px; }
- .findez-public-chrome.findez-public-chrome .x-act { margin-left:0; }
+ .findez-public-chrome.findez-public-chrome .x-links { gap:14px; }
 }
 @media(max-width:400px) {
  .findez-public-chrome.findez-public-chrome .x-act { gap:5px; }
