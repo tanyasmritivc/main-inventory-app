@@ -1,3 +1,7 @@
+## December 5 — Photo item names
+
+Auto extract uses everyday names for ordinary inventory and evidence-backed details for engineering parts in the same photo. Both the normal read and compact recovery use this rule. The response contract, model calls and deadlines are unchanged.
+
 ## December 5 — Auto extract interrupted photo recovery
 
 The backend candidate retains complete visual observations for partial review when recognition or categorization times out. Only an interrupted image read with no usable observations can start one compact recovery read. Successful small scans use the existing requests and deadlines.
