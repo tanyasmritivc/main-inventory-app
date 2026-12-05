@@ -56,18 +56,28 @@ export function ProofStrip() {
     if (!paper) return;
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
     let frame = 0;
-    let previous = '';
+    let previousEntry = '';
+    let previousExit = '';
+
+    function smoothstep(fraction: number) {
+      const t = Math.max(0, Math.min(1, fraction));
+      return (t * t * (3 - 2 * t)).toFixed(4);
+    }
 
     function update() {
       frame = 0;
       if (!paper || !motion.matches) return;
       const height = Math.max(1, window.innerHeight);
-      const fraction = (paper.getBoundingClientRect().top / height - 0.5) * 2;
-      const t = Math.max(0, Math.min(1, fraction));
-      const remaining = (t * t * (3 - 2 * t)).toFixed(4);
-      if (remaining !== previous) {
+      const bounds = paper.getBoundingClientRect();
+      const remaining = smoothstep((bounds.top / height - 0.5) * 2);
+      if (remaining !== previousEntry) {
         paper.style.setProperty('--entry-remaining', remaining);
-        previous = remaining;
+        previousEntry = remaining;
+      }
+      const reveal = smoothstep((1 - bounds.bottom / height) / 0.75);
+      if (reveal !== previousExit) {
+        paper.style.setProperty('--cad-reveal', reveal);
+        previousExit = reveal;
       }
     }
 

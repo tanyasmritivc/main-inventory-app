@@ -27,8 +27,22 @@
   padding-block: clamp(56px,7vw,96px) 40px;
 }
 
+/* Blend the last few pixels of paper into the grain of the CAD panel. */
+.proof::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 12px;
+  pointer-events: none;
+  background: radial-gradient(ellipse 90% 105% at 50% 100%, #151516 64%, transparent 91%);
+}
+
 /* The paper opens from a shallow rounded edge as it enters the viewport. */
 @media (prefers-reduced-motion: no-preference) {
+  .proof::after {
+    height: calc(4px + clamp(20px, 2.5vw, 34px) * var(--cad-reveal, 0));
+  }
+
   .proof {
     --edge-inset: calc(clamp(10px, 2vw, 28px) * var(--entry-remaining, 0));
     --edge-radius: calc(36px * var(--entry-remaining, 0));
