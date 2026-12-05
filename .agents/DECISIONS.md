@@ -1421,3 +1421,11 @@ then reach the verified private GLM model as pixels; they consume no scan credit
 and create no extraction draft. Retain owned images for follow-ups and failed
 response retries. GLM box/crop extraction remains opt-in until comparative QA
 shows reliable results. Do not infer model identity from the older gateway alias.
+
+Demo packs install only on explicit authenticated requests. The database derives
+the actor from the caller's JWT, verifies a reviewed catalog digest and creates
+the personal Space and items in one transaction. When deploying the function,
+run backend/scripts/sync_demo_pilot.sh on the API host to mirror the existing
+pilot allowance. Before ending the pilot, run it with --disable, then disable
+PILOT_MODE on the API. The migration and standard installations default to
+normal plan limits. Only the database owner can enable the pilot allowance.

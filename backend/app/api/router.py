@@ -96,3 +96,6 @@ api_router.include_router(personalization_router)
 
 from app.api.routes.world_game import router as world_game_router
 api_router.include_router(world_game_router)
+
+from app.api.routes.demo_packs import router as demo_packs_router
+api_router.include_router(demo_packs_router)

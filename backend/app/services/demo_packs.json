@@ -1,0 +1,93 @@
+{
+  "bearings": [
+    {
+      "name": "Ball bearing 6202",
+      "quantity": 8,
+      "notes": "Deep groove ball bearing, 15 x 35 x 11 mm. Balls touch the ring at one tiny point, so it's fast with very little friction. Best for light to medium loads."
+    },
+    {
+      "name": "Ball bearing 608-2RS",
+      "quantity": 16,
+      "notes": "The skateboard bearing, 8 x 22 x 7 mm. 2RS means rubber seals on both sides."
+    },
+    {
+      "name": "Cylindrical roller bearing NU205",
+      "quantity": 2,
+      "notes": "25 x 52 x 15 mm. Rollers touch along a whole line, so it carries much heavier loads than a ball bearing. Used in heavy machines."
+    },
+    {
+      "name": "Tapered roller bearing 30205",
+      "quantity": 4,
+      "notes": "25 x 52 x 16.25 mm. Angled rollers take the weight and the sideways push at the same time. Used in gearboxes and wheel hubs."
+    },
+    {
+      "name": "Thrust bearing 51104",
+      "quantity": 1,
+      "notes": "20 x 35 x 10 mm. Takes push along the shaft only, like the sideways push from helical gears. Running low: keep at least 2.",
+      "minimum": 2
+    },
+    {
+      "name": "Bronze bushing, 15 mm bore",
+      "quantity": 6,
+      "notes": "A plain bearing: no balls, the shaft slides in a hole. Cheap and quiet, but sliding wastes energy as heat."
+    },
+    {
+      "name": "Bearing grease, 400 g",
+      "quantity": 1,
+      "notes": "Lithium grease for repacking bearings. Running low: keep at least 2.",
+      "minimum": 2
+    }
+  ],
+  "gears": [
+    {
+      "name": "Spur gear 20T module 1",
+      "quantity": 6,
+      "notes": "Straight-cut teeth. Each tooth hits across its whole width at once, which is why straight gears whine."
+    },
+    {
+      "name": "Reverse idler gear 18T straight-cut",
+      "quantity": 1,
+      "notes": "Used for reverse in many manual gearboxes. This is the gear that makes the reverse whine."
+    },
+    {
+      "name": "Helical gear 16T module 1, 28 degree helix",
+      "quantity": 4,
+      "notes": "Slanted teeth roll into mesh, so 2 to 3 teeth share the load. Quieter and stronger. Pushes sideways, needs a thrust bearing."
+    },
+    {
+      "name": "Helical gear 30T module 1, 28 degree helix",
+      "quantity": 3,
+      "notes": "Pairs with the 16T helical."
+    },
+    {
+      "name": "Herringbone gear 24T",
+      "quantity": 2,
+      "notes": "Two opposite helices in a V. The sideways pushes cancel out."
+    },
+    {
+      "name": "Ball bearing 6202",
+      "quantity": 8,
+      "notes": "Supports the gear shafts."
+    },
+    {
+      "name": "Thrust bearing 51104",
+      "quantity": 1,
+      "notes": "Takes the sideways push from helical gears. Running low: keep at least 2.",
+      "minimum": 2
+    },
+    {
+      "name": "Gear oil 75W-90 1 L",
+      "quantity": 1,
+      "notes": "Running low: keep at least 2.",
+      "minimum": 2
+    },
+    {
+      "name": "Snap ring 20 mm",
+      "quantity": 12
+    },
+    {
+      "name": "Shaft 20 mm x 150 mm",
+      "quantity": 2
+    }
+  ]
+}
