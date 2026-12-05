@@ -1607,17 +1607,30 @@ input::placeholder,textarea::placeholder { color: #5f5a51; }
 /* One website typeface, including portals and route-specific legacy styles.
    Keep this policy in a named layer: important layer rules outrank unlayered
    legacy/inline font declarations regardless of route CSS loading order.
-   Only family changes; sizes, weights, spacing and responsive layouts remain
-   owned by their components. Code samples retain semantic monospace. */
+   Primary titles share the desktop download masthead’s weight and tracking.
+   Body copy, supporting lines and code retain their own hierarchy. */
 @layer findez-typography {
   :root {
     --font-ui: var(--font-app-inter, var(--font-inter, Arial)), Arial, sans-serif;
+    --hero-title-size: clamp(48px, 7vw, 84px);
+    --hero-title-leading: 1.04;
+    --page-title-weight: 600;
+    --page-title-tracking: -.04762em;
     --font-ui-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 
   body,
   body * {
     font-family: var(--font-ui) !important;
+  }
+
+  h1:not(:where(.ask-markdown *, [contenteditable="true"] *)) {
+    font-weight: var(--page-title-weight) !important;
+    letter-spacing: var(--page-title-tracking) !important;
+  }
+
+  @media (max-width: 700px) {
+    :root { --hero-title-size: clamp(36px, 10vw, 48px); }
   }
 
   body :is(code, pre, kbd, samp),
