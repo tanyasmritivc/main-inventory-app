@@ -27,6 +27,15 @@
   padding-block: clamp(56px,7vw,96px) 40px;
 }
 
+/* The paper opens from a shallow rounded edge as it enters the viewport. */
+@media (prefers-reduced-motion: no-preference) {
+  .proof {
+    --edge-inset: calc(clamp(10px, 2vw, 28px) * var(--entry-remaining, 0));
+    --edge-radius: calc(36px * var(--entry-remaining, 0));
+    clip-path: inset(0 var(--edge-inset) 0 round var(--edge-radius) var(--edge-radius) 0 0);
+  }
+}
+
 .proof .heading {
   display: flex;
   justify-content: space-between;

@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import {useLayoutEffect, useRef} from 'react';
+import {useEffect, useLayoutEffect, useRef} from 'react';
 import styles from './ProofStrip.module.css';
 
 const cadRows = [
@@ -42,6 +42,7 @@ function samplePatterns() {
 const {cells, squares} = samplePatterns();
 
 export function ProofStrip() {
+  const section = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = rail.current;
@@ -50,8 +51,44 @@ export function ProofStrip() {
     }
   }, []);
 
+  useEffect(() => {
+    const paper = section.current;
+    if (!paper) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+    let frame = 0;
+    let previous = '';
+
+    function update() {
+      frame = 0;
+      if (!paper || !motion.matches) return;
+      const height = Math.max(1, window.innerHeight);
+      const fraction = (paper.getBoundingClientRect().top / height - 0.5) * 2;
+      const t = Math.max(0, Math.min(1, fraction));
+      const remaining = (t * t * (3 - 2 * t)).toFixed(4);
+      if (remaining !== previous) {
+        paper.style.setProperty('--entry-remaining', remaining);
+        previous = remaining;
+      }
+    }
+
+    function schedule() {
+      if (motion.matches && !frame) frame = window.requestAnimationFrame(update);
+    }
+
+    update();
+    window.addEventListener('scroll', schedule, {passive: true});
+    window.addEventListener('resize', schedule);
+    motion.addEventListener('change', schedule);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      motion.removeEventListener('change', schedule);
+    };
+  }, []);
+
   return (
-    <section className={`${styles.paper} ${styles.proof}`} aria-label="What FindEZ makes">
+    <section ref={section} className={`${styles.paper} ${styles.proof}`} aria-label="What FindEZ makes">
       <div className={`${styles.heading} ${styles.padded}`}>
         <h2>One shelf in. <span>Everything out.</span></h2>
         <p>Labels, counts, CAD checks and answers. These are real things FindEZ makes from a single photo of a shelf.</p>
