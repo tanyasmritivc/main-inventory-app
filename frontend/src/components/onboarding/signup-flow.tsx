@@ -22,20 +22,26 @@ function SignupFlow({referral}: {referral:string}) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-    let stamp = Date.now();
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(draftKey) || "null");
-      if (saved && saved.stamp > stamp - 86400000 && readAnswers(new URLSearchParams({...defaults,...saved.answers}))) {
-        setAnswers(saved.answers); setStep(Math.max(0,Math.min(4,Number(saved.step)||0)));
-        setSource(referral || saved.source || ""); stamp = saved.stamp;
-      }
-    } catch {}
-    setStarted(stamp);
+      let stamp = Date.now();
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(draftKey) || "null");
+        if (saved && Number.isInteger(saved.step) && saved.step >= 0 && saved.step < questions.length &&
+          saved.stamp > stamp - 86400000 && readAnswers(new URLSearchParams({...defaults,...saved.answers}))) {
+          setAnswers(saved.answers);
+          setStep(saved.step);
+          setSource(referral || saved.source || "");
+          stamp = saved.stamp;
+        }
+      } catch {}
+      setStarted(stamp);
     });
     return () => {cancelAnimationFrame(frame);clearTimeout(timer.current);};
   }, [referral]);
   useEffect(() => {
-    if (started) sessionStorage.setItem(draftKey,JSON.stringify({answers,step,source,stamp:started}));
+    if (!started) return;
+    // The auth callback carries submitted answers. Only unfinished questions resume here.
+    if (step === questions.length) sessionStorage.removeItem(draftKey);
+    else sessionStorage.setItem(draftKey,JSON.stringify({answers,step,source,stamp:started}));
   }, [answers,step,started,source]);
   const question = questions[step];
   const options = question?.options.filter(o => o.key !== "sample" || answers.category === "robotics") || [];
