@@ -2,12 +2,20 @@ export const demoPacks = {
   bearings: {
     title: "Bearings demo", loading: "Setting up your bearings...",
     signup: "Sign up to open the bearings from the video.",
-    questions: ["Which bearing takes weight and a sideways push?", "What's running low?", "Which bearing is the fastest?"],
+    questions: [
+      { label: "Combined loads", question: "Which bearing takes weight and a sideways push?" },
+      { label: "Low stock", question: "What's running low?" },
+      { label: "Fastest bearing", question: "Which bearing is the fastest?" },
+    ],
   },
   gears: {
     title: "Gears demo", loading: "Setting up your gearbox...",
     signup: "Sign up to open the gearbox from the video.",
-    questions: ["Which gear makes the whine?", "What's running low?", "What do helical gears need?"],
+    questions: [
+      { label: "Gear noise", question: "Which gear makes the whine?" },
+      { label: "Low stock", question: "What's running low?" },
+      { label: "Helical gears", question: "What do helical gears need?" },
+    ],
   },
 } as const;
 export type PackKey = keyof typeof demoPacks;

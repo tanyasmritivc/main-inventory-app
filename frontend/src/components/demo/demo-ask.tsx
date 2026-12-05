@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { AskMarkdown } from "@/components/site/ask-markdown";
 import { apiBase } from "@/lib/api";
 import { accountToken } from "@/lib/account-request";
 import { readAskEvents } from "@/lib/ask-stream";
@@ -10,7 +12,7 @@ import styles from "./demo.module.css";
 
 export function DemoAsk({ pack, spaceId, accountId, onRemove }: { pack: PackKey; spaceId: string; accountId: string; onRemove?: () => void }) {
   const questions = demoPacks[pack].questions;
-  const [question, setQuestion] = useState<string>(questions[0]);
+  const [question, setQuestion] = useState<string>(questions[0].question);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -41,17 +43,30 @@ export function DemoAsk({ pack, spaceId, accountId, onRemove }: { pack: PackKey;
       if (!controller.signal.aborted) setError("Your question could not be answered. Try again.");
     } finally { pending.current = null; if (!controller.signal.aborted) setBusy(false); }
   }
-  return <section className={styles.ask}>
-    <div className={styles.demoHeader}>
-      <div><strong>Sample inventory</strong><p>The sample items have stock alerts turned off.</p></div>
-      {onRemove && <button type="button" className="workspace-button" onClick={onRemove}>Remove demo</button>}
-    </div>
-    <form onSubmit={ask}><label htmlFor="demo-question">Ask this Space</label>
-      <textarea id="demo-question" rows={2} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} />
-      <div className={styles.chips}>{questions.map(text => <button key={text} type="button" onClick={() => setQuestion(text)}>{text}</button>)}</div>
-      <button className="workspace-button primary" disabled={busy || !question.trim()}>{busy ? "Asking..." : "Ask"}</button>
+  return <section className={styles.ask} aria-labelledby="demo-title">
+    <header className={styles.demoHeader}>
+      <div>
+        <h2 id="demo-title">Ask this Space</h2>
+        <p>Sample inventory · Stock alerts off</p>
+      </div>
+      {onRemove && <button type="button" className={styles.textAction} onClick={onRemove}>Remove demo</button>}
+    </header>
+    <form onSubmit={ask}>
+      <div className={styles.composer}>
+        <textarea aria-labelledby="demo-title" rows={1} maxLength={2000} value={question}
+          onChange={event => setQuestion(event.target.value)} />
+        <button className="workspace-button primary" disabled={busy || !question.trim()}>{busy ? "Asking…" : "Ask"}</button>
+      </div>
+      <div className={styles.shortcuts}>
+        <div className={styles.chips} role="group" aria-label="Suggested questions">
+          {questions.map(suggestion => <button key={suggestion.question} type="button"
+            title={suggestion.question} aria-pressed={question === suggestion.question}
+            onClick={() => setQuestion(suggestion.question)}>{suggestion.label}</button>)}
+        </div>
+        <Link className={styles.textAction} href="/worlds/personal">My organization <ArrowUpRight size={13} aria-hidden /></Link>
+      </div>
     </form>
-    {error && <p role="alert">{error}</p>}{answer && <p className={styles.answer} role="status">{answer}</p>}
-    <Link href="/worlds/personal">Open my organization</Link>
+    {error && <p role="alert">{error}</p>}
+    {answer && <div className={styles.answer} role="status"><AskMarkdown>{answer}</AskMarkdown></div>}
   </section>;
 }

@@ -2829,3 +2829,9 @@ The live API and website associate new Space imports with a supplier document an
 The live Orders page opens a focused import dialog. Its picker and the Space spreadsheet picker share the Excel (.xlsx), CSV and JSON file policy and 10 MB upload limit. The API validates the uploaded contents on preview and confirmation. Orders retain their 500-line limit. Complete files with a supplier import directly. Ambiguous order fields remain editable before saving. Order imports preserve purchase history and update recorded stock only through a separate receipt.
 
 Verified the three supported formats, rejected PNG and ZIP uploads, and checked the live website bundle. The release used the existing database schema.
+
+The demo Space groups the question, Ask button and three short suggestions
+in one responsive panel. The removal dialog groups its move and delete
+choices, shows content counts beside the resource name, and keeps the
+destination picker and exact-name confirmation. The layout was checked at
+320, 390, 768 and 1440 CSS pixels.

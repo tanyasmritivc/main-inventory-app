@@ -1,0 +1,40 @@
+.dialog:global(.workspace-dialog) {
+  display: grid;
+  gap: 14px;
+  width: min(420px, calc(100vw - 24px));
+  padding: 20px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  translate: none;
+  transform: translate(-50%, -50%);
+}
+.header { padding-right: 28px; overflow-wrap: anywhere; }
+.header p { margin: 3px 0 0; color: var(--text2); }
+.form { min-width: 0; display: grid; gap: 12px; }
+.choices { margin: 0; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 0; }
+.dialog label.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  min-height: 42px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.choice:first-of-type { border-radius: 9px 9px 0 0; }
+.choice:last-of-type { border-radius: 0 0 9px 9px; }
+.choice:only-of-type { border-radius: 9px; }
+.choice + .choice { border-top: 1px solid var(--line); }
+.choice:has(:checked), .choice:hover { background: var(--surf2); }
+.choice input { flex: none; margin: 0; width: 16px; height: 16px; }
+.dialog label.field { display: grid; gap: 5px; margin: 0; overflow-wrap: anywhere; }
+.field :is(input, select) { width: 100%; min-width: 0; }
+.note { margin: 0; line-height: 1.45; font-size: .8125rem; color: var(--text2); }
+.actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) {
+  .dialog:global(.workspace-dialog) { padding: 16px; }
+  .dialog label.choice, .dialog .actions button:global(.product-button) { min-height: 44px; }
+  .field :is(input, select) { font-size: 16px; }
+}
