@@ -117,7 +117,6 @@ export function ProofStrip() {
           </div>
         </div>
       </div>
-      <p className={`${styles.sample} ${styles.padded}`}>Sample data</p>
     </section>
   );
 }

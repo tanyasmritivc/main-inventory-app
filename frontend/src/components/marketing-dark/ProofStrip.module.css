@@ -337,12 +337,6 @@
   background: #111;
 }
 
-.proof .sample {
-  font-size: 13px;
-  color: #8E8E93;
-  text-align: center;
-}
-
 .proof * {
   min-width: 0;
 }
