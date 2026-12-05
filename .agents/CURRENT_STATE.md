@@ -1,3 +1,7 @@
+## December 5 — Auto extract scan latency
+
+Auto extract builds editable inventory rows from the first vision response. Complete rows survive a stream interruption and carry a partial-review warning. A short second read is reserved for interrupted photos with no usable rows.
+
 ## December 5 — Photo item names
 
 Auto extract uses everyday names for ordinary inventory and evidence-backed details for engineering parts in the same photo. Both the normal read and compact recovery use this rule. The response contract, model calls and deadlines are unchanged.
