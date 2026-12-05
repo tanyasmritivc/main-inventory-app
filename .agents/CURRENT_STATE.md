@@ -1,3 +1,7 @@
+## December 4 · Mobile website app prompt
+
+The eligible homepage prompt waits three seconds and cancels when the visitor navigates away. On iOS it is titled “FindEZ iPhone app” and uses a solid Open FindEZ app button. Verified the deployed prompt at 320 and 390 CSS pixels, including dismissal across reload.
+
 ## December 3 · Founders Access button finish
 
 Primary download, signup and app-prompt buttons share the sidebar Founders Access charcoal and muted rose gradient, with its matching light-theme finish.

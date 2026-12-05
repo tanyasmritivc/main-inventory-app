@@ -28,6 +28,7 @@
   border-radius: 999px; font: inherit; font-size: .9375rem; font-weight: 550; text-align: center;
   cursor: pointer; text-decoration: none;
 }
+.actions .primary { background: var(--ink); color: var(--panel); }
 .actions .secondary { border: 1px solid var(--line); color: var(--ink); background: var(--secondary); }
 .actions .stay { background: transparent; color: var(--muted); font-weight: 500; }
 .actions :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
