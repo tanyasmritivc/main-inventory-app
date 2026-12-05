@@ -1,4 +1,5 @@
 import 'extraction_details_sheet.dart';
+import '../inventory/space_directory.dart';
 import '../../core/ui/content_card.dart';
 import 'extraction_progress_panel.dart' show scanMotion;
 import 'package:dio/dio.dart';
@@ -121,70 +122,123 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     _accept(await widget.api.collaboration(_path));
   });
   Future<void> _destination() => _run(() async {
-    final response = await widget.api.collaboration(
-      '/worlds/${widget.api.worldKey}/spaces',
-    );
-    widget.api.assertCurrentContext();
-    if (!mounted) return;
-    final groups = (response['inventories'] as List? ?? [])
-        .whereType<Map>()
-        .where((r) => r['can_edit'] == true)
-        .toList();
+    final api = widget.api;
+    final world = api.worldKey!;
+    final draftId = _draft['id'];
+    final base = '/worlds/${Uri.encodeComponent(world)}';
+    final results = await Future.wait([
+      api.collaboration('$base/spaces'),
+      api.collaboration('$base/directory'),
+    ]);
+    api.assertCurrentContext();
+    if (!mounted || _draft['id'] != draftId) return;
+    final canCreate = results[1]['can_create_space'] == true;
+    final choices = <Map<String, dynamic>>[
+      for (final group
+          in (results[0]['inventories'] as List? ?? []).whereType<Map>())
+        if (group['can_edit'] == true && group['inventory_id'] != null)
+          for (final space in (group['spaces'] as List? ?? []).whereType<Map>())
+            if ((space['id'] ?? space['space_id']) != null)
+              {
+                'inventory_id': group['inventory_id'],
+                'space_id': space['id'] ?? space['space_id'],
+                'name': space['name'],
+                'group': group['name'],
+              },
+    ];
     setState(() => _choosing = true);
-    final selected = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * .65,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              const Text(
-                'Save to a Space',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Choose a destination. Your items stay in the draft until you save.',
-              ),
-              for (final group in groups) ...[
-                for (final space in group['spaces'] as List? ?? [])
+    try {
+      final choice = await showModalBottomSheet<int>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (ctx) => SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * .7,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              children: [
+                Text(
+                  'Save to a Space',
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  choices.isEmpty
+                      ? canCreate
+                            ? 'Create your first Space for these items.'
+                            : 'You need edit access to a Space to save these items.'
+                      : 'Choose where to save your items.',
+                ),
+                const SizedBox(height: 12),
+                if (canCreate)
                   ListTile(
-                    title: Text(space['name'] as String),
+                    leading: const Icon(Icons.add_circle_outline),
+                    title: const Text('Create new Space'),
+                    onTap: () => Navigator.pop(ctx, -1),
+                  ),
+                for (var i = 0; i < choices.length; i++)
+                  ListTile(
                     leading: const Icon(Icons.inventory_2_outlined),
-                    onTap: () => Navigator.pop(context, {
-                      'inventory_id': group['inventory_id'],
-                      'space_id': space['id'],
-                    }),
+                    title: Text(choices[i]['name'] as String),
+                    subtitle:
+                        choices
+                                    .where(
+                                      (c) => c['name'] == choices[i]['name'],
+                                    )
+                                    .length >
+                                1 &&
+                            choices[i]['group'] is String
+                        ? Text(choices[i]['group'] as String)
+                        : null,
+                    onTap: () => Navigator.pop(ctx, i),
+                  ),
+                if (choices.isEmpty && !canCreate)
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Close'),
                   ),
               ],
-              if (groups.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 20),
-                  child: Text(
-                    'No writable Spaces. Create a Space, or request edit access.',
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
-    if (mounted) setState(() => _choosing = false);
-    if (selected == null || !mounted) return;
-    _accept(
-      await widget.api.collaboration(
-        _path,
-        method: 'PATCH',
-        data: {'revision': _draft['revision'], 'changes': selected},
-      ),
-    );
+      );
+      if (!mounted || choice == null || _draft['id'] != draftId) return;
+      api.assertCurrentContext();
+      final target = choice == -1
+          ? await createOrganizationSpace(context, api, world)
+          : choices[choice];
+      if (!mounted || target == null || _draft['id'] != draftId) return;
+      api.assertCurrentContext();
+      final selected = {
+        'inventory_id': target['inventory_id'],
+        'space_id': target['space_id'] ?? target['id'],
+      };
+      if (selected.values.any((value) => value == null)) {
+        throw const FormatException(
+          'Reopen the Space picker to select the created Space.',
+        );
+      }
+      if (choice == -1) widget.onSaved?.call();
+      _accept(
+        await widget.api.collaboration(
+          _path,
+          method: 'PATCH',
+          data: {'revision': _draft['revision'], 'changes': selected},
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _choosing = false);
+    }
   });
   Future<void> _edit(Map<String, dynamic> row) async {
     final item = Map<String, dynamic>.from(row['item'] as Map);
-    final controllers = {
+    final values = {
       for (final key in [
         'name',
         'category',
@@ -193,95 +247,123 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
         'part_number',
         'notes',
       ])
-        key: TextEditingController(
-          text: key == 'quantity' && _quantityMissing(row)
-              ? ''
-              : '${item[key] ?? ''}',
-        ),
+        key: key == 'quantity' && _quantityMissing(row)
+            ? ''
+            : '${item[key] ?? ''}',
     };
     final form = GlobalKey<FormState>();
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       showDragHandle: true,
+      useSafeArea: true,
       isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            MediaQuery.viewInsetsOf(ctx).bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Form(
-              key: form,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Edit item',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
-                  ),
-                  for (final field in [
-                    ('name', 'Name'),
-                    ('category', 'Category'),
-                    ('quantity', 'Quantity'),
-                    ('brand', 'Brand'),
-                    ('part_number', 'Part number'),
-                    ('notes', 'Notes'),
-                  ])
-                    TextFormField(
-                      controller: controllers[field.$1],
-                      decoration: InputDecoration(labelText: field.$2),
-                      keyboardType: field.$1 == 'quantity'
-                          ? TextInputType.number
-                          : TextInputType.text,
-                      validator: (value) {
-                        if (field.$1 == 'quantity') {
-                          if ((value ?? '').trim().isEmpty &&
-                              _quantityMissing(row)) {
-                            return null;
-                          }
-                          final n = int.tryParse(value ?? '');
-                          return n == null || n < 0 || n > 100000
-                              ? 'Enter a quantity from 0 to 100000'
-                              : null;
-                        }
-                        if (['name', 'category'].contains(field.$1) &&
-                            (value ?? '').trim().isEmpty) {
-                          return 'Required';
-                        }
-                        return null;
-                      },
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Edit item',
+                        style: Theme.of(ctx).textTheme.titleLarge,
+                      ),
                     ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () {
-                      if (!form.currentState!.validate()) return;
-                      Navigator.pop(ctx, {
-                        'index': row['index'],
-                        for (final e in controllers.entries)
-                          if (e.key != 'quantity' ||
-                              e.value.text.trim().isNotEmpty)
-                            e.key: e.key == 'quantity'
-                                ? int.parse(e.value.text)
-                                : e.value.text.trim(),
-                      });
-                    },
-                    child: const Text('Update draft'),
+                    IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Form(
+                      key: form,
+                      child: Column(
+                        children: [
+                          for (final field in [
+                            ('name', 'Name'),
+                            ('category', 'Category'),
+                            ('quantity', 'Quantity'),
+                            ('brand', 'Brand'),
+                            ('part_number', 'Part number'),
+                            ('notes', 'Notes'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: TextFormField(
+                                initialValue: values[field.$1],
+                                onChanged: (text) => values[field.$1] = text,
+                                decoration: InputDecoration(
+                                  labelText: field.$2,
+                                  isDense: true,
+                                  floatingLabelBehavior:
+                                      FloatingLabelBehavior.always,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                keyboardType: field.$1 == 'quantity'
+                                    ? TextInputType.number
+                                    : field.$1 == 'notes'
+                                    ? TextInputType.multiline
+                                    : TextInputType.text,
+                                textInputAction: field.$1 == 'notes'
+                                    ? TextInputAction.newline
+                                    : TextInputAction.next,
+                                maxLines: field.$1 == 'notes' ? 3 : 1,
+                                validator: (value) {
+                                  if (field.$1 == 'quantity') {
+                                    if ((value ?? '').trim().isEmpty &&
+                                        _quantityMissing(row)) {
+                                      return null;
+                                    }
+                                    final n = int.tryParse(value ?? '');
+                                    return n == null || n < 0 || n > 100000
+                                        ? 'Enter a quantity from 0 to 100000'
+                                        : null;
+                                  }
+                                  if (['name', 'category'].contains(field.$1) &&
+                                      (value ?? '').trim().isEmpty) {
+                                    return 'Required';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: () {
+                    if (!form.currentState!.validate()) return;
+                    Navigator.pop(ctx, {
+                      'index': row['index'],
+                      for (final e in values.entries)
+                        if (e.key != 'quantity' || e.value.trim().isNotEmpty)
+                          e.key: e.key == 'quantity'
+                              ? int.parse(e.value)
+                              : e.value.trim(),
+                    });
+                  },
+                  child: const Text('Update draft'),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
-    // The sheet route may still be animating out while its fields are mounted.
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    for (final controller in controllers.values) {
-      controller.dispose();
-    }
     if (!mounted || result == null) return;
     await _patch({
       'items': [result],

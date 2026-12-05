@@ -1,3 +1,9 @@
+## December 4 · Photo drafts and the Add menu, iOS 1.1.6 (275)
+
+The center Add button and Start now open the same Auto extract, Spreadsheet and Chat menu. The photo draft editor has spaced fields, multiline notes and a keyboard-accessible update button. The draft destination sheet offers Create new Space to authorized members even when an organization has inventories but zero Spaces. It uses the returned Space and inventory IDs for saving.
+
+Flutter analysis passed. The full suite passed 1,472 tests with one skip. The additional iPhone simulator run ran out of disk space during compilation. The paired physical device was offline.
+
 ## December 3 · Mobile onboarding and iOS spreadsheet destination, 1.1.6 (273)
 
 Skip on any of the four onboarding questions opens account creation. Previous answers are retained and the remaining answers are cleared. Back returns to the question where Skip was tapped.

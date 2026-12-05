@@ -121,14 +121,14 @@ Future<bool> createDirectorySpace(BuildContext context, ApiClient api) async {
   return true;
 }
 
-Future<bool> createOrganizationSpace(
+Future<Map<String, dynamic>?> createOrganizationSpace(
   BuildContext context,
   ApiClient api,
   String world,
 ) async {
   api.assertCurrentContext();
   final name = await _askSpaceName(context);
-  if (!context.mounted || name == null) return false;
+  if (!context.mounted || name == null) return null;
   api.assertCurrentContext();
   final saved = await api.collaboration(
     '/worlds/${Uri.encodeComponent(world)}/spaces',
@@ -136,13 +136,14 @@ Future<bool> createOrganizationSpace(
     data: {'name': name},
   );
   api.assertCurrentContext();
-  if (saved['space']?['id'] == null) {
+  final space = saved['space'];
+  if (space is! Map || space['id'] == null) {
     throw const FormatException(
       'Saving could not be confirmed. Refresh Spaces before retrying.',
     );
   }
   InventoryCache.clear();
-  return true;
+  return Map<String, dynamic>.from(space);
 }
 
 /// Both organization and inventory directories use the same scoped Space actions.

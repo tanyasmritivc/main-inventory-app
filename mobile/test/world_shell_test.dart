@@ -92,6 +92,50 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'center Add opens the shared item menu from a populated Spaces tab',
+    (tester) async {
+      final original = fixture.respond;
+      fixture.respond = (r) {
+        if (r.path.endsWith('/spaces')) {
+          return {
+            'inventories': [
+              {
+                'name': 'Workshop',
+                'spaces': [
+                  {'id': 'space-a', 'name': 'Tools'},
+                ],
+              },
+            ],
+          };
+        }
+        return original(r);
+      };
+      await mount(tester);
+      await tester.tap(find.byTooltip('Spaces'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      for (final text in [
+        'Add your first items',
+        'Auto extract',
+        'Spreadsheet',
+        'Chat',
+      ]) {
+        expect(find.text(text).hitTestable(), findsOneWidget);
+      }
+      await tester.tap(find.text('Chat').hitTestable());
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText).hitTestable())
+            .focusNode
+            .hasPrimaryFocus,
+        isTrue,
+      );
+    },
+  );
+
   testWidgets('camera lookup opens the full saved item directly', (
     tester,
   ) async {

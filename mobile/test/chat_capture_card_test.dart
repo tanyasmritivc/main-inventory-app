@@ -149,6 +149,59 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  for (final allowed in [true, false]) {
+    testWidgets('empty organization can create a draft destination: $allowed', (
+      t,
+    ) async {
+      api = ApiClient.forWorld(f.api, 'org-a', isCurrent: () => true);
+      final original = f.respond;
+      f.respond = (r) {
+        if (r.path.endsWith('/directory')) return {'can_create_space': allowed};
+        if (r.path.endsWith('/spaces')) {
+          if (r.method == 'POST') {
+            return {
+              'space': {'inventory_id': inv, 'id': space, 'name': 'Workshop'},
+            };
+          }
+          return {
+            'inventories': [
+              {'can_edit': true, 'inventory_id': inv, 'spaces': []},
+            ],
+          };
+        }
+        return original(r);
+      };
+      await mount(t);
+      final choose = find.widgetWithText(FilledButton, 'Choose a Space');
+      await t.ensureVisible(choose);
+      await t.tap(choose);
+      await t.pumpAndSettle();
+      final create = find.text('Create new Space');
+      if (!allowed) {
+        expect(create, findsNothing);
+        expect(find.textContaining('need edit access'), findsOneWidget);
+        expect(f.requests.where((r) => r.method != 'GET'), isEmpty);
+        return;
+      }
+      await t.tap(create);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'Workshop');
+      await t.pump();
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      final post = f.requests.singleWhere((r) => r.method == 'POST');
+      expect(post.path, '/worlds/org-a/spaces');
+      expect(post.data, {'name': 'Workshop'});
+      final patch = f.requests.singleWhere((r) => r.method == 'PATCH');
+      expect(patch.data['changes'], {'inventory_id': inv, 'space_id': space});
+      expect(f.requests.where((r) => r.path.endsWith('/save')), isEmpty);
+      await t.ensureVisible(find.text('Save items'));
+      await t.tap(find.text('Save items'));
+      await t.pumpAndSettle();
+      expect(find.text('Extraction saved'), findsOneWidget);
+    });
+  }
+
   testWidgets('review photo scrolls away with extracted items', (t) async {
     value['source_kind'] = 'photo';
     value['items'] = List.generate(

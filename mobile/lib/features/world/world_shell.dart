@@ -288,9 +288,9 @@ class _WorldShellState extends State<WorldShell> {
   Future<void> _capture(String kind) => _guard(() async {
     if (kind == 'spreadsheet') {
       final api = _chatApi;
-      final saved = await Navigator.of(context).push<bool>(
-        ImportSheetPage(api: api, pickOnOpen: true).route(),
-      );
+      final saved = await Navigator.of(
+        context,
+      ).push<bool>(ImportSheetPage(api: api, pickOnOpen: true).route());
       if (saved == true && mounted) {
         _revision++;
         await _load();
@@ -394,7 +394,7 @@ class _WorldShellState extends State<WorldShell> {
     try {
       await _guard(() async {
         if (_directory?['can_create_space'] != true) return;
-        if (await createOrganizationSpace(context, _chatApi, _world)) {
+        if (await createOrganizationSpace(context, _chatApi, _world) != null) {
           await _load();
         }
       });
@@ -414,13 +414,10 @@ class _WorldShellState extends State<WorldShell> {
         (group) => group['spaces'] is List && (group['spaces'] as List).isEmpty,
       );
 
-  Future<void> _startFirstSpace() => _guard(() async {
+  Future<void> _showAddItems() => _guard(() async {
     final api = _chatApi;
     final action = await showFirstSpaceSheet(context);
-    if (!mounted ||
-        action == null ||
-        !identical(api, _chatApi) ||
-        !_firstSpace) {
+    if (!mounted || action == null || !identical(api, _chatApi)) {
       return;
     }
     api.assertCurrentContext();
@@ -544,7 +541,7 @@ class _WorldShellState extends State<WorldShell> {
         padding: EdgeInsets.fromLTRB(20, 82, 20, first ? 18 : 100),
         children: [
           ...entries,
-          if (first) FirstSpaceDirectory(onStart: _startFirstSpace),
+          if (first) FirstSpaceDirectory(onStart: _showAddItems),
         ],
       ),
     );
@@ -793,7 +790,7 @@ class _WorldShellState extends State<WorldShell> {
                               if (mounted) setState(() => _chatFocused = value);
                             },
                             onFirstSpaceStart: _firstSpace
-                                ? _startFirstSpace
+                                ? _showAddItems
                                 : null,
                             registerFirstSpaceFocus: (focus) {
                               _focusFirstChat = focus;
@@ -878,7 +875,7 @@ class _WorldShellState extends State<WorldShell> {
                         ? NativeBottomTabs(
                             key: ValueKey('world-tabs-$_world'),
                             selected: _tab,
-                            onScan: _openScan,
+                            onScan: _showAddItems,
                             onSelected: (index) => setState(() => _tab = index),
                           )
                         : LiquidSurface(
@@ -975,7 +972,7 @@ class _WorldShellState extends State<WorldShell> {
                                                 child: IconButton(
                                                   tooltip: null,
                                                   onPressed: entry.$1 == -1
-                                                      ? _openScan
+                                                      ? _showAddItems
                                                       : () => setState(
                                                           () => _tab = entry.$1,
                                                         ),
