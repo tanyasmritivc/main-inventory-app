@@ -1,3 +1,7 @@
+## December 5 — Auto extract interrupted photo recovery
+
+The backend candidate retains complete visual observations for partial review when recognition or categorization times out. Only an interrupted image read with no usable observations can start one compact recovery read. Successful small scans use the existing requests and deadlines.
+
 ## November 11 - Crop-first Auto Extract deployed
 
 Runtime 9807c471 deployed 08:27:34 UTC. One-file image-only follow-up adds regional
