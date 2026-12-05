@@ -18,7 +18,7 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/inventory",
   "/labels",
   "/notifications",
-  "/onboarding",
+  "/onboarding/finish",
   "/project-kits",
   "/review",
   "/scan",

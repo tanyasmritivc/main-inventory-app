@@ -1,4 +1,5 @@
 "use client";
+import { suggestions } from "@/lib/onboarding-answers";
 import { WorldSpreadsheetImport } from "./world-spreadsheet-import";
 import { QuickStart, useHomePlaceholder } from "./web-refresh-ui";
 import { MessageActions, type ResponseRating } from "./message-actions";
@@ -146,6 +147,8 @@ function AssistClientWorkspace({
     [opening, setOpening] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
+  const [firstChips,setFirstChips] = useState<string[]>([]);
+  useEffect(() => {setFirstChips(accountId ? suggestions(localStorage.getItem("findez.first-ask."+accountId)) : []);},[accountId]);
   const homeEmpty = Boolean(worldId && !contextual && !messages.length && !opening);
   const { placeholder, stopPlaceholder } = useHomePlaceholder(homeEmpty, input);
   const [progressStartedAt, setProgressStartedAt] = useState(0);
@@ -1262,6 +1265,7 @@ function AssistClientWorkspace({
             Check AI answers before making changes.
           </p>
         </form>
+        {homeEmpty && firstChips.length > 0 && <div className="flex flex-wrap justify-center gap-2">{firstChips.map(chip=><button className="workspace-button" key={chip} onClick={()=>{stopPlaceholder();draft(chip);composer.current?.focus();}}>{chip}</button>)}</div>}
         {homeEmpty && <QuickStart disabled={unavailable || !accountId}
           onPhoto={() => chooseSource("auto_extract")}
           onImport={() => chooseSource("spreadsheet")}

@@ -1,4 +1,5 @@
 "use client";
+import { onboardingPhoto, setOnboardingPhoto, type FirstAction } from "@/lib/onboarding-answers";
 import { InventoryEnrichmentLink, InventoryReadError } from "./inventory-enrichment-link";
 import { intelligenceEnabled } from "@/lib/inventory-intelligence";
 import { PhotoScanHint } from "./photo-scan-hint";
@@ -563,6 +564,32 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
     setSpaceCapture({file, inventoryId: inventory.inventory_id,
       worldId: inventory.workspace.organization_id || 'personal', spaceId: space.id, spaceName: space.name});
   }
+
+  // Wait for the inventory boundary and server-reported Space before opening a tool.
+  const [inviteAfterAction, setInviteAfterAction] = useState<string>();
+  useEffect(() => {
+    const first = new URLSearchParams(window.location.search).get("first");
+    const inventory = activeInventory();
+    if (!first || !accountId || !token || !inventory?.can_edit || inventory.accountId !== accountId) return;
+    const key = "findez.first-action." + accountId;
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return;
+    const action: FirstAction = JSON.parse(raw);
+    const space = serverSpaces.find(s => s.id === first);
+    if (!space || action.account !== accountId || action.space_id !== first || action.inventory_id !== inventory.inventory_id) return;
+    sessionStorage.removeItem(key);
+    setSelectedSpace(space.name);
+    if (action.start === "sheet") {setSpreadsheetSpace(space.name); setSpreadsheetOpen(true);}
+    if (action.start === "snap" && onboardingPhoto?.account === accountId && onboardingPhoto.spaceId === first) {
+      setSpaceCapture({file:onboardingPhoto.file, inventoryId:inventory.inventory_id, worldId:inventory.workspace.organization_id || "personal", spaceId:first, spaceName:space.name});
+      setOnboardingPhoto();
+    }
+    if (action.invite) setInviteAfterAction(space.name);
+  }, [accountId, token, serverSpaces]);
+  useEffect(() => {
+    if (!inviteAfterAction || spreadsheetOpen || spaceCapture) return;
+    setShareSpace(inviteAfterAction); setShareOpen(true); setInviteAfterAction(undefined);
+  }, [inviteAfterAction, spreadsheetOpen, spaceCapture]);
 
   // ── Barcode ────────────────────────────────────────────────────────────────
   async function onBarcode(barcode: string) {

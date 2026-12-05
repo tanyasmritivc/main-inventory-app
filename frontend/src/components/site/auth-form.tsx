@@ -25,6 +25,8 @@ type Mode = "signin" | "signup";
 
 interface AuthFormProps {
   mode?: Mode;
+  onboardingReturn?: string;
+  onboardingReview?: React.ReactNode;
   onToggleMode?: (mode: Mode) => void;
   onSuccess?: () => void;
 }
@@ -57,6 +59,8 @@ function blurField(e: React.FocusEvent<HTMLInputElement>) {
 
 export function AuthForm({
   mode = "signin",
+  onboardingReturn,
+  onboardingReview,
   onToggleMode,
   onSuccess,
 }: AuthFormProps) {
@@ -71,7 +75,7 @@ export function AuthForm({
     prompt,
     false,
   );
-  const successRedirect = previewAuthDestination(
+  const successRedirect = onboardingReturn || previewAuthDestination(
     mode === "signup"
       ? (demo ? normalizedRedirect : signupDestination(normalizeAuthNext(redirect)))
       : normalizedRedirect,
@@ -462,6 +466,7 @@ export function AuthForm({
             : "Sign in to manage your FindEZ account."}
         </p>
 
+        {onboardingReview}
         <div className={styles.oauth}
           style={{
             display: "flex",

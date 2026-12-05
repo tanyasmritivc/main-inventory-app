@@ -1,0 +1,79 @@
+.ob {--ob-ink:#0b0b0c;--ob-line:#e9e9ec;--bg:#f7f7f8;--g1:#6e6e73;--g2:#717177;--card:#fff;--soft:#f2f2f4;--e:cubic-bezier(.32,.72,0,1);color-scheme:light;min-height:100svh;color:var(--ob-ink);background:radial-gradient(70vw 60vh at 0% 0%,#E3E3E6,transparent 70%),radial-gradient(60vw 70vh at 100% 20%,#E6E6E9,transparent 70%),radial-gradient(80vw 60vh at 50% 110%,#fff,transparent 70%),var(--bg);font:16px/1.5 var(--font-app-inter, Inter),system-ui,sans-serif;padding:28px max(5vw,16px) 32px}
+.ob *, .ob *::before {box-sizing:border-box}
+.ob :is(h1,p) {margin:0}
+
+.ob .bar {display:flex;align-items:center;gap:16px;margin-top:34px;max-width:560px}
+.ob .back {width:46px;height:46px;border-radius:50%;border:0;box-shadow:0 2px 10px rgba(0,0,0,.06);background:#fff;color:var(--ob-ink);display:grid;place-items:center;cursor:pointer;transition:opacity .3s,transform .2s var(--e)}
+.ob .back:active {transform:scale(.94)}
+.ob .back[disabled] {opacity:0;pointer-events:none}
+.ob .track {flex:1;height:3px;border-radius:3px;background:rgba(11,11,12,.07);overflow:hidden}
+.ob .fill {height:100%;width:0;background:var(--ob-ink);border-radius:4px;transition:width .7s var(--e)}
+.ob .skip {background:none;border:0;color:var(--g2);font:500 15px Inter,sans-serif;cursor:pointer;padding:8px 2px;transition:color .2s,opacity .3s}
+.ob .skip:hover {color:var(--ob-ink)}
+.ob .skip[hidden] {display:block;visibility:hidden}
+.ob .stage {position:relative;flex:1;max-width:560px;margin-top:clamp(28px,6vh,64px)}
+.ob .q {width:100%}
+.ob .q.leaving {position:absolute;inset:0 0 auto 0;pointer-events:none}
+.ob h1 {font-weight:600;font-size:clamp(32px,3.4vw,44px);line-height:1.05;letter-spacing:-.04em}
+.ob .sub {margin-top:12px;color:var(--g1);font-size:17px}
+.ob .opts {display:grid;gap:12px;margin-top:30px}
+.ob .opt {display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:16px 18px;border-radius:22px;border:1px solid var(--ob-line);background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.02);color:var(--ob-ink);cursor:pointer;font:inherit;transition:border-color .25s,background .25s,transform .25s var(--e),box-shadow .25s}
+.ob .opt:hover {border-color:color-mix(in srgb,var(--ob-ink) 28%,transparent)}
+.ob .opt:active {transform:scale(.985)}
+.ob .opt:focus-visible {outline:2px solid var(--ob-ink);outline-offset:2px}
+.ob .opt.on {border-color:var(--ob-ink);background:#fff;box-shadow:0 0 0 1px var(--ob-ink),0 8px 24px rgba(0,0,0,.06)}
+.ob .ic {width:46px;height:46px;border-radius:15px;background:var(--soft);display:grid;place-items:center;flex:none}
+.ob .ic svg {width:21px;height:21px}
+.ob .tx {flex:1}
+.ob .tx b {display:block;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.ob .tx span {display:block;color:var(--g1);font-size:14.5px;margin-top:1px}
+.ob .tx b .tag {display:inline-block;margin-top:0}
+.ob .tag {font-size:12px;font-weight:500;padding:3px 8px;border-radius:7px;background:var(--ob-ink);color:var(--bg);margin-left:8px;vertical-align:2px}
+.ob .rd {width:24px;height:24px;border-radius:50%;border:1.5px solid #D1D1D6;flex:none;display:grid;place-items:center;transition:background .25s,border-color .25s}
+.ob .rd svg {width:13px;height:13px;transform:scale(0);transition:transform .35s var(--e)}
+.ob .opt.on .rd {background:var(--ob-ink);border-color:var(--ob-ink)}
+.ob .opt.on .rd svg {transform:scale(1)}
+.ob .btn {height:54px;border-radius:999px;border:1px solid var(--ob-line);background:#fff;color:var(--ob-ink);font:500 16px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:transform .2s var(--e),background .2s}
+.ob .btn:active {transform:scale(.98)}
+.ob .btn svg {width:19px;height:19px}
+.ob .btn.pri {background:var(--ob-ink);color:var(--bg);border-color:var(--ob-ink)}
+.ob .steps {margin-top:30px;display:grid;gap:16px}
+.ob .st {display:flex;align-items:center;gap:14px;font-size:17px;color:var(--g2);transition:color .4s}
+.ob .st i {width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ob-line);display:grid;place-items:center;flex:none;transition:background .4s,border-color .4s}
+.ob .st i svg {width:13px;height:13px;opacity:0;transform:scale(.4);transition:all .4s var(--e)}
+.ob .st.done {color:var(--ob-ink)}
+.ob .st.done i {background:var(--ob-ink);border-color:var(--ob-ink)}
+.ob .st.done i svg {opacity:1;transform:scale(1)}
+.ob .cta {margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}
+.ob .cta .btn {padding:0 24px}
+.ob .g-copper {background:radial-gradient(90% 70% at 12% 8%,#E2AE93,transparent 62%),radial-gradient(100% 90% at 92% 96%,#7C6A62,transparent 60%),linear-gradient(150deg,#C98063,#A55A41 55%,#8A6B60)}
+.ob .g-slate {background:radial-gradient(90% 70% at 12% 8%,#B4C0D0,transparent 62%),radial-gradient(100% 90% at 92% 96%,#2E3442,transparent 60%),linear-gradient(150deg,#8F9DB2,#5D6A80 55%,#3B4253)}
+.ob .g-sage {background:radial-gradient(90% 70% at 12% 8%,#C3D0BE,transparent 62%),radial-gradient(100% 90% at 92% 96%,#4C5C49,transparent 60%),linear-gradient(150deg,#A2B49C,#7A8E74 55%,#5B6B57)}
+.ob .g-maroon {background:radial-gradient(90% 70% at 12% 8%,#B98184,transparent 62%),radial-gradient(100% 90% at 92% 96%,#3E2530,transparent 60%),linear-gradient(150deg,#9E5E62,#7A4149 55%,#4F2F38)}
+.ob .g-dusk {background:radial-gradient(90% 70% at 12% 8%,#D9A48A,transparent 62%),radial-gradient(100% 90% at 92% 96%,#3B4253,transparent 60%),linear-gradient(150deg,#B9795F,#7E6C78 55%,#4B5266)}
+.ob .ic.tint {color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+
+.ob .stage,.ob .bar{margin-inline:auto;width:100%;max-width:560px}
+.ob h1,.ob .sub{text-align:center}
+.ob .steps{max-width:360px;margin-inline:auto}
+.ob .cta{justify-content:center}
+.ob .bar{transition:opacity .4s var(--e)}
+.ob .bar.final{opacity:0;pointer-events:none}
+.ob .btn{font-family:inherit}
+.ob .tx .tag{color:#fff}
+.ob [role=alert]{color:#9a302c}
+.ob .q{--enter:16px;--exit:-12px}
+.ob .q.reverse{--enter:-16px;--exit:12px}
+.ob .q [data-enter]{animation:ob-enter .52s var(--e) both;animation-delay:var(--delay,0ms)}
+.ob .q.leaving{position:relative;animation:ob-exit .26s var(--e) both}
+@keyframes ob-enter{from{opacity:0;transform:translateY(var(--enter))}to{opacity:1;transform:none}}
+@keyframes ob-exit{to{opacity:0;transform:translateY(var(--exit))}}
+@media(prefers-reduced-motion:reduce){.ob *,.ob *::before{animation:none!important;transition:none!important}}
+
+.ob h1:focus {outline:none}
+.ob-review {margin:0 0 18px;color:inherit;font-size:13px}
+.ob-review summary,.ob-review button {cursor:pointer}
+.ob-review dl {margin:8px 0}
+.ob-review dl div {display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.ob-review dd {text-align:right}
+.ob-review button {text-decoration:underline}
