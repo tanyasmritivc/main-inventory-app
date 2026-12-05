@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'ui/app_text.dart';
 
-const legalTermsVersion = '2026-10-18';
+const legalTermsVersion = '2026-12-05';
 
 enum LegalDocumentKind { privacy, terms }
 
