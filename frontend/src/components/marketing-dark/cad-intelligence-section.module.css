@@ -9,7 +9,7 @@
   color: var(--white);
   font: 400 16px/1.5 var(--font-app-inter), sans-serif;
   -webkit-font-smoothing: antialiased;
-  padding-block: clamp(56px, 8vw, 120px);
+  padding-block: clamp(24px, 3vw, 44px);
   padding-inline: max(4vw, 16px, env(safe-area-inset-left, 0px)) max(4vw, 16px, env(safe-area-inset-right, 0px));
 }
 .band::after {
@@ -24,11 +24,11 @@
 }
 .band * { min-width: 0; }
 .band .wrap {
-  max-width: 1340px;
+  max-width: 1040px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-  gap: clamp(28px, 4vw, 64px);
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: clamp(20px, 3vw, 40px);
   align-items: center;
 }
 /* Match the editorial type scale within the site's shared typography layer. */
@@ -42,39 +42,39 @@
   --cad-weight: 600;
   --cad-tracking: -.065em;
   font-family: var(--font-app-inter), sans-serif;
-  font-size: clamp(52px, 7vw, 112px);
+  font-size: clamp(36px, 4.4vw, 62px);
   line-height: .9;
 }
 .band h2 span { color: #4a4a4f; }
 .band .question {
   --cad-weight: 500;
   --cad-tracking: -.025em;
-  margin-top: 28px;
-  font-size: clamp(20px, 2vw, 28px);
+  margin-top: 16px;
+  font-size: clamp(18px, 1.55vw, 22px);
   max-width: 22ch;
 }
-.band .copy { margin-top: 14px; color: #a1a1a6; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.6; max-width: 42ch; }
+.band .copy { margin-top: 10px; color: #a1a1a6; font-size: 16px; line-height: 1.5; max-width: 42ch; }
 .band .cta {
   --cad-weight: 500;
-  margin-top: 28px;
+  margin-top: 16px;
   display: inline-flex;
   align-items: center;
   gap: 12px;
   background: #fff;
   color: #000;
   border-radius: 999px;
-  padding: 16px 26px;
-  font-size: 17px;
+  padding: 12px 20px;
+  font-size: 15px;
   line-height: normal;
   text-decoration: none;
 }
-.band .availability { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.band .availability { margin-top: 10px; font-size: 14px; color: var(--muted); }
 .band b { --cad-weight: 500; }
 .band .availability b, .band .caption b { color: var(--white); }
 .sheet {
   position: relative;
   border: 1px solid #2a2a2e;
-  aspect-ratio: 1.18 / 1;
+  aspect-ratio: 1.32 / 1;
   background: radial-gradient(70% 70% at 50% 45%, #111113, var(--sheet-bg) 75%);
 }
 .sheet::before { content: ""; position: absolute; inset: 12px; border: 1px solid #1c1c1f; pointer-events: none; }
@@ -91,7 +91,7 @@
   align-items: center;
   gap: 8px;
   color: var(--white);
-  font-size: 19px;
+  font-size: 20px;
   line-height: normal;
   white-space: nowrap;
 }
@@ -105,27 +105,37 @@
   position: absolute;
   right: 12px;
   bottom: 12px;
-  width: min(320px, 52%);
+  width: min(252px, 52%);
   border-top: 1px solid #2a2a2e;
   border-left: 1px solid #2a2a2e;
   background: #0b0b0c;
   font-size: 12.5px;
+  line-height: 1.2;
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-.titleBlock div { padding: 8px 12px; border-right: 1px solid #1c1c1f; border-bottom: 1px solid #1c1c1f; }
+.titleBlock div { padding: 3px 8px; border-right: 1px solid #1c1c1f; border-bottom: 1px solid #1c1c1f; }
 .titleBlock div:nth-child(2n) { border-right: 0; }
 .titleBlock small { display: block; color: var(--muted); font-size: 11px; }
 .assembly { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; }
+.assembly > span:first-child { display: flex; align-items: baseline; gap: 6px; }
 .assembly b { font-size: 15px; }
 .missing { color: var(--amber); }
 .list { display: none; }
 
 @media (max-width: 900px) {
-  .band .wrap { grid-template-columns: 1fr; }
-  .sheet { aspect-ratio: 1 / 1.05; }
+  .band .wrap { grid-template-columns: 1fr; max-width: 570px; }
+  .sheet { aspect-ratio: 1.6 / 1; }
+  .drawing { transform: translateY(26px); }
   .callout, .shortCallout, .titleBlock, .caption span { display: none; }
   .summary { top: 44px; left: 24px; right: auto; }
-  .band .list { display: block; padding: 0; margin-top: 16px; list-style: none; border-top: 1px solid #222; }
-  .list li { display: flex; justify-content: space-between; align-items: center; padding: 12px 2px; border-bottom: 1px solid #1c1c1f; font-size: 15px; }
+  .band .list { display: block; padding: 0; margin-top: 8px; list-style: none; border-top: 1px solid #222; }
+  .list li { display: flex; justify-content: space-between; align-items: center; padding: 7px 2px; border-bottom: 1px solid #1c1c1f; font-size: 15px; }
+}
+
+@media (max-width: 600px) {
+  .band { padding-block: 20px; }
+  .band .wrap h2 { font-size: 34px; }
+  .band .question { max-width: none; margin-top: 12px; }
+  .list li { padding-block: 6px; }
 }
