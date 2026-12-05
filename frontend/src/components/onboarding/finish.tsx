@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, Check, Layers, Table2 } from "lucide-react";
 import { accountRequest } from "@/lib/account-request";
@@ -105,6 +106,6 @@ export function FinishOnboarding({account,answers,referral,attempt}:Props) {
     {receipt?<div className="cta" data-enter><input hidden type="file" accept="image/*" capture="environment" ref={picker} onChange={e=>{const file=e.target.files?.[0];if(file)enter(file);}}/>
       <button className="btn pri" onClick={()=>start==="snap"?picker.current?.click():enter()}><Icon/>{start==="snap"?"Snap your first shelf":start==="sheet"?"Choose a spreadsheet":"Open "+name}</button></div>
     :<div className="steps" aria-live="polite">{["Creating the "+name+" space",people==="solo"?"Making it private to you":"Getting sharing ready","Picking your first questions",start==="snap"?"Getting the camera ready":start==="sheet"?"Preparing the import":"Adding sample items"].map((line,i)=><div key={i} className={"st"+(i<count?" done":"")}><i><Check color="white"/></i>{line}</div>)}</div>}
-    {error && <div role="alert">{error}<button className="btn" onClick={()=>{setError("");setRetry(v=>v+1);}}>Try again</button></div>}
+    {error && <div role="alert">{error}<button className="btn" onClick={()=>{setError("");setRetry(v=>v+1);}}>Try again</button><Link className="btn" href="/worlds">Continue to my workspace</Link></div>}
   </section></div></main>;
 }

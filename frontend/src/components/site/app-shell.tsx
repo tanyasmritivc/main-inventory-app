@@ -1,4 +1,5 @@
 "use client";
+import { signupProfileKey } from "@/lib/signup-profile";
 import { useInventoryRouter } from "@/components/site/inventory-link";
 import { accountRequest } from "@/lib/account-request";
 import { subscribeNotifications } from "@/lib/notification-state";
@@ -54,7 +55,7 @@ import { FoundingAccessProvider, FoundingBanner } from "@/components/founding-ac
 import { SessionLocation } from "./session-location";
 import { WorldInvitation } from "@/components/world/world-invitation";
 
-const PENDING_SIGNUP_PROFILE_KEY = "findez_pending_signup_profile";
+
 
 export function AppShell({
   children,
@@ -175,10 +176,11 @@ export function AppShell({
       }
       if (!current()) return;
       // Legacy signup completion must not delay the current account's identity.
-      const pendingValue = window.localStorage.getItem(
-        PENDING_SIGNUP_PROFILE_KEY,
-      );
-      if (user && pendingValue && !signupAttempts.has(user.id)) {
+      if (!user || signupAttempts.has(user.id)) return;
+      const key = signupProfileKey(user.id);
+      let pendingValue;
+      try { pendingValue = window.localStorage.getItem(key); } catch { return; }
+      if (pendingValue) {
         // updateUser emits USER_UPDATED. Do not reenter an unfinished attempt.
         signupAttempts.add(user.id);
         try {
@@ -224,10 +226,10 @@ export function AppShell({
                 organization,
               }) : {error: null};
             if (!metadataError && !profileError)
-              window.localStorage.removeItem(PENDING_SIGNUP_PROFILE_KEY);
+              window.localStorage.removeItem(key);
           }
         } catch {
-          window.localStorage.removeItem(PENDING_SIGNUP_PROFILE_KEY);
+          window.localStorage.removeItem(key);
         }
       }
     }

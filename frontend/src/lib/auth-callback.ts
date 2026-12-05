@@ -19,11 +19,11 @@ export function navigateAfterAuth(destination: string) {
 type CallbackAuth = {
   exchangeCodeForSession: (
     code: string,
-  ) => Promise<{ data: { session: unknown }; error: { code?: string } | null }>;
+  ) => Promise<{ data: { session: { user: { id: string } } | null }; error: { code?: string } | null }>;
 };
 export type CallbackResult =
-  | { destination: string; error?: never }
-  | { error: string; destination?: never };
+  | { destination: string; account: string; error?: never }
+  | { error: string; destination?: never; account?: never };
 export async function resolveAuthCallback(
   auth: CallbackAuth,
   code: string | null,
@@ -46,12 +46,12 @@ export async function resolveAuthCallback(
     // The callback removes the URL code before client initialization, so this
     // is the only exchange. An existing session cannot validate a new code.
     const { data, error } = await auth.exchangeCodeForSession(code);
-    if (error || !data.session)
+    if (error || !data.session?.user?.id)
       return {
         error:
           "This link could not establish a session. Open the latest email in the same browser where you requested it. If your email is already confirmed, sign in with your password.",
       };
-    return { destination: normalizeAuthNext(next) };
+    return { destination: normalizeAuthNext(next), account: data.session.user.id };
   } catch {
     return {
       error:

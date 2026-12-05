@@ -19,6 +19,7 @@ import previewStyles from "./preview-handoff.module.css";
 import styles from "./auth-form.module.css";
 import { AuthSplitBrand, AuthSplitLayout } from "./auth-split-layout";
 import { demoPacks, packFromDestination } from "@/lib/demo-packs";
+import { rememberSignupProfile, providerSignupDestination } from "@/lib/signup-profile";
 import { signupDestination } from "@/lib/web-onboarding";
 
 type Mode = "signin" | "signup";
@@ -46,7 +47,7 @@ const fieldStyle: React.CSSProperties = {
   letterSpacing: "-0.008em",
 };
 
-const PENDING_SIGNUP_PROFILE_KEY = "findez_pending_signup_profile";
+
 
 function focusField(e: React.FocusEvent<HTMLInputElement>) {
   e.currentTarget.style.borderColor = "var(--brand-accent-border)";
@@ -87,14 +88,9 @@ export function AuthForm({
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const { showNotice } = useAppDialog();
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [profileRole, setProfileRole] = useState("");
-  const [organization, setOrganization] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [provider, setProvider] = useState<"google" | "apple" | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const pending = useRef(false);
   const attempt = useRef(0);
 
@@ -122,20 +118,20 @@ export function AuthForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [continueHref, setContinueHref] = useState<string | null>(null);
 
-  function signupProfileValues(useProviderName = false) {
+  function signupProfileValues(fields: FormData, useProviderName = false) {
     if (!legalAccepted) {
       setError(
         "Confirm your eligibility and accept the Terms of Service to create an account.",
       );
       return null;
     }
-    const cleanFirstName = useProviderName ? "" : firstName.trim();
-    const cleanLastName = useProviderName ? "" : lastName.trim();
+    const cleanFirstName = useProviderName ? "" : String(fields.get("first_name") ?? "").trim();
+    const cleanLastName = useProviderName ? "" : String(fields.get("last_name") ?? "").trim();
     const displayName = [cleanFirstName, cleanLastName]
       .filter(Boolean)
       .join(" ");
-    const cleanProfileRole = profileRole.trim();
-    const cleanOrganization = organization.trim();
+    const cleanProfileRole = String(fields.get("profile_role") ?? "").trim();
+    const cleanOrganization = String(fields.get("organization") ?? "").trim();
     if (!useProviderName && (!cleanFirstName || !cleanLastName)) {
       setError("Enter your first and last name to create an account.");
       return null;
@@ -165,20 +161,9 @@ export function AuthForm({
     };
   }
 
-  function rememberOAuthSignupProfile() {
-    if (mode !== "signup") return true;
-    const profile = signupProfileValues(true);
-    if (!profile) return false;
-    window.localStorage.setItem(
-      PENDING_SIGNUP_PROFILE_KEY,
-      JSON.stringify(profile),
-    );
-    return true;
-  }
-
-  function authCallbackUrl() {
+  function authCallbackUrl(next = successRedirect) {
     const callback = new URL("/auth/callback", window.location.origin);
-    callback.searchParams.set("next", successRedirect);
+    callback.searchParams.set("next", next);
     return callback.toString();
   }
 
@@ -189,15 +174,26 @@ export function AuthForm({
     setError(null);
     setNotice(null);
     try {
-      if (!rememberOAuthSignupProfile()) {
-        pending.current = false;
-        return;
+      let next = successRedirect;
+      if (mode === "signup") {
+        const profile = signupProfileValues(new FormData(formRef.current!), true);
+        if (!profile) {
+          pending.current = false;
+          return;
+        }
+        try {
+          next = providerSignupDestination(next, profile);
+        } catch {
+          setError("To continue with this provider, open FindEZ in your regular browser or sign up with email here.");
+          pending.current = false;
+          return;
+        }
       }
       setProvider(selected);
       setLoading(true);
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: selected,
-        options: { redirectTo: authCallbackUrl() },
+        options: { redirectTo: authCallbackUrl(next) },
       });
       if (oauthError) throw oauthError;
       // Keep the button busy while the browser leaves for the provider.
@@ -214,7 +210,7 @@ export function AuthForm({
 
   async function resendConfirmation() {
     if (loading || resetSending || resendingConfirmation) return;
-    const cleanEmail = email.trim();
+    const cleanEmail = String(new FormData(formRef.current!).get("email") ?? "").trim();
     if (!cleanEmail || !cleanEmail.includes("@")) {
       setError("Enter your email address first.");
       return;
@@ -246,7 +242,7 @@ export function AuthForm({
 
   async function sendPasswordReset() {
     if (loading || resetSending || resendingConfirmation) return;
-    const cleanEmail = email.trim();
+    const cleanEmail = String(new FormData(formRef.current!).get("email") ?? "").trim();
     if (!cleanEmail || !cleanEmail.includes("@")) {
       setError("Enter your email address first.");
       return;
@@ -295,7 +291,7 @@ export function AuthForm({
     setLoading(true);
     try {
       if (mode === "signup") {
-        const profile = signupProfileValues();
+        const profile = signupProfileValues(fields);
         if (!profile) return;
         const {
           cleanFirstName,
@@ -336,10 +332,7 @@ export function AuthForm({
           // Email confirmation is required. The profile fields travel in auth
           // metadata; keep them locally so AppShell can finish the profile after
           // the user confirms their email.
-          window.localStorage.setItem(
-            PENDING_SIGNUP_PROFILE_KEY,
-            JSON.stringify(profile),
-          );
+          if (data.user?.id) rememberSignupProfile(data.user.id, profile);
           setNotice(
             `Check your email. We sent a confirmation link to ${cleanEmail}. Open it to finish creating your account.`,
           );
@@ -570,7 +563,7 @@ export function AuthForm({
         </div>
 
         {demo && mode === "signup" && <p>{demoPacks[demo].signup}</p>}
-        <form className={styles.form} data-mode={mode} onSubmit={onSubmit} style={{ display: "grid", gap: 18 }}>
+        <form ref={formRef} className={styles.form} data-mode={mode} onSubmit={onSubmit} style={{ display: "grid", gap: 18 }}>
           <style>{`.auth-card input:-webkit-autofill, .auth-card textarea:-webkit-autofill {
         -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
         -webkit-text-fill-color: #000000 !important;
@@ -604,8 +597,6 @@ export function AuthForm({
                     maxLength={50}
                     placeholder="First name"
                     style={fieldStyle}
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
                     onFocus={focusField}
                     onBlur={blurField}
                   />
@@ -623,8 +614,6 @@ export function AuthForm({
                     maxLength={50}
                     placeholder="Last name"
                     style={fieldStyle}
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
                     onFocus={focusField}
                     onBlur={blurField}
                   />
@@ -649,8 +638,6 @@ export function AuthForm({
                     maxLength={120}
                     placeholder="Role (optional)"
                     style={fieldStyle}
-                    value={profileRole}
-                    onChange={(e) => setProfileRole(e.target.value)}
                     onFocus={focusField}
                     onBlur={blurField}
                   />
@@ -667,8 +654,6 @@ export function AuthForm({
                     maxLength={120}
                     placeholder="Organization"
                     style={fieldStyle}
-                    value={organization}
-                    onChange={(e) => setOrganization(e.target.value)}
                     onFocus={focusField}
                     onBlur={blurField}
                   />
@@ -689,8 +674,6 @@ export function AuthForm({
               required
               placeholder="Email"
               style={fieldStyle}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
               onFocus={focusField}
               onBlur={blurField}
             />
@@ -728,15 +711,13 @@ export function AuthForm({
                 mode === "signup" ? "new-password" : "current-password"
               }
               required
-              minLength={8}
+              minLength={mode === "signup" ? 8 : undefined}
               placeholder={
                 mode === "signup"
                   ? "Password (at least 8 characters)"
                   : "Password"
               }
               style={fieldStyle}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               onFocus={focusField}
               onBlur={blurField}
             />

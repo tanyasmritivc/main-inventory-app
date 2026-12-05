@@ -30,3 +30,16 @@ test("reloading an abandoned signup starts fresh while an auth callback keeps it
   expect(screen.getByRole("heading").textContent).toBe("What are you organizing?");
   expect(screen.getByRole("button",{name:/Robotics or hardware/}).getAttribute("aria-pressed")).toBe("false");
 });
+
+test("a browser that blocks draft storage can still reach signup", async () => {
+  const write = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {throw new Error("Storage unavailable");});
+  const clear = jest.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {throw new Error("Storage unavailable");});
+  try {
+    render(<SignupEntry/>);
+    await waitFor(()=>expect(write).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button",{name:"Skip"}));
+    expect(await screen.findByRole("link",{name:"Account form"})).toBeTruthy();
+  } finally {
+    write.mockRestore(); clear.mockRestore();
+  }
+});

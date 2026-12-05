@@ -171,7 +171,7 @@ test("shows the current profile while legacy signup completion is still pending"
         }),
   );
   localStorage.setItem(
-    "findez_pending_signup_profile",
+    "findez_pending_signup_profile.a",
     JSON.stringify({ displayName: "Pending tester" }),
   );
   render(
@@ -268,4 +268,13 @@ test("settings categories use distinct page routes and keep their labels visible
  expect(within(screen.getByLabelText("Primary navigation")).getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/settings/account");
  expect(view.container.querySelector(".app-frame")?.classList.contains("sidebar-pinned")).toBe(true);
  expect(screen.queryByRole("button", { name: "Unpin navigation" })).toBeNull();
+});
+
+test("another account's or an unbound legacy signup cannot change this profile", async () => {
+  for (const key of ["findez_pending_signup_profile","findez_pending_signup_profile.b"]) {
+    localStorage.setItem(key, JSON.stringify({displayName:"Different member"}));
+  }
+  render(<AppShell><p>Workspace</p></AppShell>);
+  await screen.findByRole("link",{name:/Local tester.*Profile and settings/});
+  expect(client.auth.updateUser).not.toHaveBeenCalled();
 });

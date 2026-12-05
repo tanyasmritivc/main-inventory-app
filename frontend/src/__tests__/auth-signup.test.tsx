@@ -39,7 +39,7 @@ jest.mock("@/components/site/app-dialog-provider", () => ({
   useAppDialog: () => ({ showNotice: jest.fn() }),
 }));
 
-const PENDING_KEY = "findez_pending_signup_profile";
+const PENDING_KEY = "findez_pending_signup_profile.u1";
 
 async function submitSignup() {
   render(<AuthForm mode="signup" />);
@@ -391,4 +391,27 @@ test.each([true, false])("demo sign-up retains its destination with confirmation
   } else {
     await waitFor(() => expect(push).toHaveBeenCalledWith(mockRedirect));
   }
+});
+
+test("signup reads autofilled profile fields from the submitted form", async () => {
+  signUp.mockResolvedValue({data:{user:{id:"u1"},session:null},error:null});
+  render(<AuthForm mode="signup" />);
+  await userEvent.click(screen.getByRole("checkbox"));
+  const fields = {first_name:"Ada",last_name:"Lovelace",organization:"FTC",email:"ada@example.com",password:"test-password"};
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  for (const [name, value] of Object.entries(fields)) setter.call(document.querySelector('[name="'+name+'"]'),value);
+  fireEvent.submit(document.querySelector("form")!);
+  await screen.findByRole("status");
+  expect(signUp.mock.calls[0][0].options.data).toMatchObject({display_name:"Ada Lovelace",organization:"FTC"});
+});
+
+test("reset and resend use the email displayed by the password manager", async () => {
+  resetPasswordForEmail.mockResolvedValue({error:null});
+  resend.mockResolvedValue({error:null});
+  render(<AuthForm />);
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(screen.getByLabelText("Email"),"ada@example.com");
+  await userEvent.click(screen.getByRole("button",{name:"Forgot password?"}));
+  await userEvent.click(screen.getByRole("button",{name:"Resend confirmation email"}));
+  expect(resetPasswordForEmail.mock.calls[0][0]).toBe("ada@example.com");
+  expect(resend.mock.calls[0][0].email).toBe("ada@example.com");
 });

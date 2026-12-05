@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { finishProviderSignup } from "@/lib/signup-profile";
 import { normalizeAuthNext, resolveAuthCallback } from "@/lib/auth-callback";
 
 export function AuthCallbackClient({ code, next, errorCode }: { code: string | null; next: string; errorCode?: string | null }) {
@@ -27,10 +28,10 @@ export function AuthCallbackClient({ code, next, errorCode }: { code: string | n
         setMessage(result.error);
         return;
       }
-      window.location.replace(result.destination!);
+      window.location.replace(normalizeAuthNext(finishProviderSignup(result.destination!, result.account!)));
     }
 
-    void completeSignIn();
+    void completeSignIn().catch(() => setMessage("FindEZ could not finish sign-in in this browser. Open FindEZ in your regular browser and try again."));
   }, [code, next, errorCode]);
 
   return (

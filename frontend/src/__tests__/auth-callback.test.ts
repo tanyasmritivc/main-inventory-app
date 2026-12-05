@@ -17,8 +17,8 @@ describe("OAuth callback", () => {
 describe("email link completion",()=>{
  it("accepts only a confirmed session and normalizes the destination",async()=>{
   const auth={exchangeCodeForSession:jest.fn().mockResolvedValue({data:{session:{user:{id:"synthetic"}}},error:null})};
-  expect(await resolveAuthCallback(auth,"synthetic-code","/reset-password")).toEqual({destination:"/reset-password"});
-  expect(await resolveAuthCallback(auth,"synthetic-code","https://attacker.example")).toEqual({destination:"/worlds"});
+  expect(await resolveAuthCallback(auth,"synthetic-code","/reset-password")).toEqual({account:"synthetic",destination:"/reset-password"});
+  expect(await resolveAuthCallback(auth,"synthetic-code","https://attacker.example")).toEqual({account:"synthetic",destination:"/worlds"});
  });
  it("explains a rejected or consumed token without using another existing session",async()=>{
   const auth={exchangeCodeForSession:jest.fn()};

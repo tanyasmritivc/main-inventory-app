@@ -40,8 +40,10 @@ function SignupFlow({referral}: {referral:string}) {
   useEffect(() => {
     if (!started) return;
     // The auth callback carries submitted answers. Only unfinished questions resume here.
-    if (step === questions.length) sessionStorage.removeItem(draftKey);
-    else sessionStorage.setItem(draftKey,JSON.stringify({answers,step,source,stamp:started}));
+    try {
+      if (step === questions.length) sessionStorage.removeItem(draftKey);
+      else sessionStorage.setItem(draftKey,JSON.stringify({answers,step,source,stamp:started}));
+    } catch { /* Answers remain available in memory for this signup. */ }
   }, [answers,step,started,source]);
   const question = questions[step];
   const options = question?.options.filter(o => o.key !== "sample" || answers.category === "robotics") || [];
