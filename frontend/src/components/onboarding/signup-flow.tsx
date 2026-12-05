@@ -80,7 +80,7 @@ function SignupFlow({referral}: {referral:string}) {
       <button type="button" onClick={back}>Edit answers</button>
     </details>
   }/>;
-  return <main className="ob"><div className="bar">
+  return <main className="ob ob-questions"><div className="bar">
     <button type="button" className="back" aria-label="Back" disabled={!step} onClick={back}><ChevronLeft size={16}/></button>
     <div className="track" role="progressbar" aria-label="Signup progress" aria-valuemin={0} aria-valuemax={4} aria-valuenow={step}><div className="fill" style={{width:step*25+"%"}}/></div>
     <button className="skip" hidden={!question} onClick={()=>{if(!lock.current && started){setAnswers(values);change(4);}}}>Skip</button>
