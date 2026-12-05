@@ -1,3 +1,9 @@
+## December 5 · iOS camera dismissal, build 278
+
+Apple's Photos picker can attach after the native presentation call returns. Build 277 could report a cancellation before the picker appeared, leaving it over FindEZ. Build 278 waits for presentation and dismissal before completing the request or accepting a new one. An iPad simulator reproduced the issue on 277 and verified immediate cancellation and reopening on 278. The spreadsheet picker test fixture now uses synchronous assertions inside its asynchronous callback.
+
+Run the hardware checks in [the build 278 TestFlight checklist](../docs/plans/mobile278-testflight.md). The simulator cannot verify optical capture or physical flash.
+
 ## December 4 · Native iPhone photo camera, build 277
 
 FindEZ opens the system photo camera for inventory capture and Ask attachments. Apple’s shutter and Retake controls handle still photos. On cameras with flash, the system picker starts in Auto. The camera overlay provides Photos and Scan barcode. The live barcode view keeps its photo shutter and offers the flash modes supported by the active camera. Confirm physical flash firing and return from both capture modes on an iPhone.

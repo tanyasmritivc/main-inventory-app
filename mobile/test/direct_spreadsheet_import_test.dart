@@ -33,8 +33,8 @@ class TestSpreadsheetPicker extends FilePicker {
     bool readSequential = false,
   }) async {
     calls++;
-    expect(type, FileType.custom);
-    expect(allowedExtensions, spreadsheetExtensions);
+    expectSync(type, FileType.custom);
+    expectSync(allowedExtensions, spreadsheetExtensions);
     return result;
   }
 }

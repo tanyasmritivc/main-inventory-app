@@ -1,3 +1,7 @@
+## Native photo picker cancellation (278)
+
+From `mobile/`, run `flutter test integration_test/native_camera_lifecycle_test.dart -d <iOS-simulator-id> --dart-define=FINDEZ_SIMULATOR_CAMERA_TEST=true`. This exercises the real Photos fallback, cancels before UIKit finishes presenting, and reopens and dismisses the picker from inventory capture. The opt-in keeps this simulator-only check out of physical-device runs. For flash, permissions, barcode switching, and photo-to-Space acceptance, use the [TestFlight checklist](docs/plans/mobile278-testflight.md).
+
 ## Organization Space chat and answer formatting (227)
 
 Run `flutter test test/space_chat_api_test.dart test/inventory_chat_test.dart

@@ -9,6 +9,9 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
   private var result: FlutterResult?
   private var token: String?
   private var controller: UIViewController?
+  private var presenting = false
+  private var finishing = false
+  private var deferredDismissal: (() -> Void)?
   private var dark = true
   private var barcodes = false
   #if targetEnvironment(simulator)
@@ -22,6 +25,10 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
       let data = call.arguments as? [String: Any] ?? [:]
       switch call.method {
       #if targetEnvironment(simulator)
+      case "isSystemPickerVisible":
+        let top = findezTopPresenter()
+        reply(top is PHPickerViewController || top is UIImagePickerController)
+        return
       case "preview":
         guard self.result == nil else { reply(nil); return }
         self.result = reply; self.token = "preview"; self.barcodes = true
@@ -60,7 +67,14 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
     controller = view
     view.overrideUserInterfaceStyle = dark ? .dark : .light
     if !(view is UIAlertController) { view.modalPresentationStyle = .fullScreen }
-    parent.present(view, animated: !UIAccessibility.isReduceMotionEnabled)
+    presenting = true
+    parent.present(view, animated: !UIAccessibility.isReduceMotionEnabled) { [weak self] in
+      guard let self else { return }
+      self.presenting = false
+      let dismiss = self.deferredDismissal
+      self.deferredDismissal = nil
+      dismiss?()
+    }
   }
   private func showCamera() {
     guard result != nil else { return }
@@ -84,7 +98,7 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
     present(camera)
   }
   private func switchFrom(_ current: UIViewController?, then next: @escaping () -> Void) {
-    guard let current = current, current === controller, result != nil, !current.isBeingDismissed else { return }
+    guard let current = current, current === controller, result != nil, !finishing, !current.isBeingDismissed else { return }
     let active = token
     current.view.isUserInteractionEnabled = false
     current.dismiss(animated: !UIAccessibility.isReduceMotionEnabled) { [weak self] in
@@ -184,11 +198,30 @@ final class NativeScanCamera: NSObject, UIImagePickerControllerDelegate, UINavig
     }
   }
   private func finish(_ value: Any?) {
-    let reply = result; result = nil; token = nil
-    let view = controller; controller = nil
-    if let view = view, view.presentingViewController != nil {
-      view.dismiss(animated: !UIAccessibility.isReduceMotionEnabled) { reply?(value) }
-    } else { reply?(value) }
+    guard let reply = result, !finishing else { return }
+    finishing = true
+    token = nil
+    let dismiss = { [weak self] in
+      guard let self else { reply(value); return }
+      let complete = {
+        self.controller = nil
+        self.result = nil
+        self.finishing = false
+        reply(value)
+      }
+      if let view = self.controller, view.presentingViewController != nil {
+        view.dismiss(animated: !UIAccessibility.isReduceMotionEnabled, completion: complete)
+      } else {
+        complete()
+      }
+    }
+    // Photos can attach its remote view after present() returns. Dismissing
+    // before that transition finishes leaves the picker above the next screen.
+    if presenting {
+      deferredDismissal = dismiss
+    } else {
+      dismiss()
+    }
   }
 }
 
