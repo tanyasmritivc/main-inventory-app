@@ -19,6 +19,7 @@ class ChatCaptureCard extends StatefulWidget {
     required this.draft,
     required this.onChanged,
     this.onSaved,
+    this.onSpaceCreated,
     this.onOpenResource,
     this.disabled = false,
     this.embedded = false,
@@ -32,7 +33,7 @@ class ChatCaptureCard extends StatefulWidget {
   final String conversationId;
   final Map<String, dynamic> draft;
   final ValueChanged<Map<String, dynamic>> onChanged;
-  final VoidCallback? onSaved;
+  final VoidCallback? onSaved, onSpaceCreated;
   final ValueChanged<AskResourceLink>? onOpenResource;
   final bool disabled, embedded;
   final ImageProvider? photo;
@@ -47,8 +48,9 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _arrival;
   late Map<String, dynamic> _draft;
-  bool _busy = false, _expanded = false, _choosing = false;
+  bool _busy = false, _expanded = false, _choosing = false, _retrySave = false;
   String? _error;
+  final _errorKey = GlobalKey();
   Object? _highlightedRow;
   int _visibleRows = 40;
   @override
@@ -73,6 +75,8 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     if (oldWidget.draft != widget.draft) {
       if (oldWidget.draft['id'] != widget.draft['id']) {
         _highlightedRow = null;
+        _retrySave = false;
+        _error = null;
         _arrival.forward(from: 0);
       }
       _draft = widget.draft;
@@ -103,7 +107,13 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     try {
       await action();
     } catch (error) {
-      if (mounted) setState(() => _error = friendlyApiError(error));
+      if (mounted) {
+        setState(() => _error = friendlyApiError(error));
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final ctx = _errorKey.currentContext;
+          if (ctx != null) Scrollable.ensureVisible(ctx);
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -121,7 +131,10 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
   Future<void> _refresh() => _run(() async {
     _accept(await widget.api.collaboration(_path));
   });
-  Future<void> _destination() => _run(() async {
+  Future<void> _destination({
+    bool saveOnCreate = false,
+    bool saveOnSelect = false,
+  }) => _run(() async {
     final api = widget.api;
     final world = api.worldKey!;
     final draftId = _draft['id'];
@@ -180,6 +193,9 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                   ListTile(
                     leading: const Icon(Icons.add_circle_outline),
                     title: const Text('Create new Space'),
+                    subtitle: saveOnCreate
+                        ? const Text('Save selected items there')
+                        : null,
                     onTap: () => Navigator.pop(ctx, -1),
                   ),
                 for (var i = 0; i < choices.length; i++)
@@ -224,14 +240,31 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           'Reopen the Space picker to select the created Space.',
         );
       }
-      if (choice == -1) widget.onSaved?.call();
-      _accept(
-        await widget.api.collaboration(
+      if (choice == -1) widget.onSpaceCreated?.call();
+      try {
+        final response = await api.collaboration(
           _path,
           method: 'PATCH',
           data: {'revision': _draft['revision'], 'changes': selected},
-        ),
-      );
+        );
+        final bound = response['capture'];
+        if (bound is! Map ||
+            bound['id'] != draftId ||
+            bound['space_id'] != selected['space_id'] ||
+            bound['inventory_id'] != selected['inventory_id']) {
+          throw const FormatException('Choose the destination again.');
+        }
+        _accept(response);
+      } catch (error) {
+        if (choice != -1) rethrow;
+        throw FormatException(
+          'Space created. Choose it again to save your draft. ${friendlyApiError(error)}',
+        );
+      }
+      if (mounted && (choice == -1 ? saveOnCreate : saveOnSelect)) {
+        setState(() => _choosing = false);
+        await _saveItems();
+      }
     } finally {
       if (mounted) setState(() => _choosing = false);
     }
@@ -507,10 +540,14 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
   }
 
   Future<void> saveFromChat() async {
-    if (!_editable) return;
+    if (_busy ||
+        widget.disabled ||
+        !['draft', 'saving'].contains(_draft['status'])) {
+      return;
+    }
     if (_draft['space_id'] == null) {
-      await _destination();
-      if (!mounted || !_editable || _draft['space_id'] == null) return;
+      await _destination(saveOnCreate: true, saveOnSelect: true);
+      return;
     }
     await _run(_saveItems);
   }
@@ -550,8 +587,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       );
     }
     action.addAll(Map<String, dynamic>.from(confirmed));
-    widget.onSaved
-        ?.call(); // Refresh the directory even if item saving needs retry.
+    widget.onSpaceCreated?.call();
     if (response['capture'] is! Map) {
       throw FormatException(
         response['capture_warning'] is String
@@ -559,18 +595,53 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
             : 'Space created. Refresh the draft and choose it to continue.',
       );
     }
-    _accept(response);
-    if (_draft['status'] != 'saved') await _saveItems();
+    if ((response['capture'] as Map)['status'] == 'saved') {
+      _acceptSave(response, checkDestination: false);
+      widget.onSaved?.call();
+    } else {
+      _accept(response);
+      await _saveItems();
+    }
   });
 
   Future<void> _save() async {
     if (_creation != null) {
       await _createAndSave();
     } else if (_draft['space_id'] == null) {
-      await _destination();
+      await _destination(saveOnCreate: true);
     } else {
       await _run(_saveItems);
     }
+  }
+
+  void _acceptSave(
+    Map<String, dynamic> response, {
+    bool checkDestination = true,
+  }) {
+    final returned = response['capture'];
+    if (returned is! Map ||
+        returned['id'] != _draft['id'] ||
+        returned['space_id'] == null ||
+        returned['inventory_id'] == null ||
+        (checkDestination &&
+            (returned['space_id'] != _draft['space_id'] ||
+                returned['inventory_id'] != _draft['inventory_id'])) ||
+        !['saving', 'saved'].contains(returned['status'])) {
+      throw const FormatException('Refresh this draft to check its status.');
+    }
+    final receipt = returned['receipt'];
+    if (returned['status'] == 'saved' &&
+        (receipt is! Map ||
+            receipt['saved_count'] is! int ||
+            receipt['review_count'] is! int ||
+            (receipt['saved_count'] as int) < 0 ||
+            (receipt['review_count'] as int) < 0 ||
+            (receipt['saved_count'] as int) + (receipt['review_count'] as int) <
+                1 ||
+            (receipt['failures'] as List? ?? []).isNotEmpty)) {
+      throw const FormatException('Refresh this draft to check its status.');
+    }
+    _accept(response);
   }
 
   Future<void> _saveItems() async {
@@ -591,29 +662,53 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
             'confirm_items': true,
           },
         );
-    Map<String, dynamic> response;
     try {
-      response = await send(false);
-    } on DioException catch (error) {
-      final body = error.response?.data;
-      final detail = body is Map ? body['detail'] : null;
-      if (detail is! Map || detail['code'] != 'capture_duplicates') rethrow;
-      if (!mounted || !await _duplicates(detail)) return;
-      response = await send(true);
+      Map<String, dynamic> response;
+      try {
+        response = await send(false);
+      } on DioException catch (error) {
+        final body = error.response?.data;
+        final detail = body is Map ? body['detail'] : null;
+        if (detail is! Map || detail['code'] != 'capture_duplicates') rethrow;
+        if (!mounted || !await _duplicates(detail)) return;
+        response = await send(true);
+      }
+      _acceptSave(response);
+      // Large imports checkpoint each batch on the server. Retry only the frozen
+      // draft; partial failures remain visible and never count as a full save.
+      while (mounted &&
+          _draft['source_kind'] == 'spreadsheet' &&
+          _draft['processed_count'] is int &&
+          _draft['status'] == 'saving' &&
+          ((_draft['receipt'] as Map?)?['failures'] as List? ?? []).isEmpty) {
+        final previousCount = _draft['processed_count'] as int;
+        response = await send(false);
+        _acceptSave(response);
+        if (_draft['status'] == 'saving' &&
+            _draft['processed_count'] == previousCount) {
+          break;
+        }
+      }
+      if (mounted && _draft['status'] == 'saved') widget.onSaved?.call();
+    } catch (error) {
+      _retrySave = true;
+      throw FormatException('Save unconfirmed. ${friendlyApiError(error)}');
     }
-    _accept(response);
-    // Large imports checkpoint each batch on the server. Retry only the frozen
-    // draft; partial failures remain visible and never count as a full save.
-    while (mounted &&
-        _draft['source_kind'] == 'spreadsheet' &&
-        _draft['processed_count'] is int &&
-        _draft['status'] == 'saving' &&
-        ((_draft['receipt'] as Map?)?['failures'] as List? ?? []).isEmpty) {
-      response = await send(false);
-      _accept(response);
-    }
-    if (_draft['status'] == 'saved') widget.onSaved?.call();
   }
+
+  Widget _errorNotice(BuildContext context) => Semantics(
+    key: _errorKey,
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Text(
+        _error!,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.error,
+        ),
+      ),
+    ),
+  );
 
   void _showSavedItems() {
     showExtractionDetails(
@@ -701,7 +796,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                       child ?? const SizedBox.shrink(),
                 ),
             child: Text(
-              saving
+              saving || _retrySave
                   ? 'Retry save safely'
                   : _draft['space_id'] == null
                   ? (_creation != null
@@ -711,14 +806,15 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
             ),
           ),
           if (_busy && !_choosing) const LinearProgressIndicator(),
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          if (_error != null) _errorNotice(context),
           if (receipt != null) ...[
+            if (saving) Text("${receipt['saved_count'] ?? 0} saved so far"),
             for (final failure in receipt['failures'] as List? ?? [])
-              Text('${failure['reason']}'),
+              Text(
+                friendlyApiError(
+                  FormatException('${failure['reason'] ?? 'Retry this item.'}'),
+                ),
+              ),
             for (final link
                 in (receipt['resource_links'] as List? ?? [])
                     .map(AskResourceLink.parse)
@@ -1192,20 +1288,36 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
               'findez://space/${_draft['inventory_id']}/${_draft['space_id']}',
         }) ??
         links.where((link) => link.kind == 'space').firstOrNull;
+    final savedCount = receipt?['saved_count'] ?? 0;
+    final reviewCount = receipt?['review_count'] ?? 0;
+    final singleItem = saved && savedCount == 1 && selected == 1
+        ? rows.firstWhere((r) => r['selected'] == true)['item'] as Map
+        : null;
+    final receiptDetail = [
+      if (singleItem != null)
+        "${singleItem['name']} · Qty ${singleItem['quantity']}"
+      else if (savedCount != 0)
+        "$savedCount ${savedCount == 1 ? 'item' : 'items'} saved",
+      if (reviewCount != 0) '$reviewCount in Review',
+    ].join(' · ');
     final review = <Widget>[
       Row(
         children: [
-          if (!widget.embedded)
-            const Icon(Icons.auto_awesome_outlined, size: 20),
+          if (saved || !widget.embedded)
+            Icon(
+              saved ? Icons.check_circle_outline : Icons.auto_awesome_outlined,
+              size: 20,
+            ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              widget.embedded
+              saved
+                  ? (receipt?['saved_count'] == 0 &&
+                            receipt?['review_count'] != 0
+                        ? 'Sent to Review'
+                        : "Saved to ${_draft['location'] ?? 'your Space'}")
+                  : widget.embedded
                   ? '$selected of ${rows.length} selected · Not saved yet'
-                  : saved
-                  ? (_draft['source_kind'] == 'text'
-                        ? 'Items saved'
-                        : 'Extraction saved')
                   : _draft['source_kind'] == 'text'
                   ? 'Inventory draft'
                   : 'Auto Extract',
@@ -1216,17 +1328,18 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Refresh extraction',
-            onPressed: _busy || widget.disabled ? null : _refresh,
-            icon: const Icon(Icons.refresh, size: 20),
-          ),
+          if (!saved)
+            IconButton(
+              tooltip: 'Refresh extraction',
+              onPressed: _busy || widget.disabled ? null : _refresh,
+              icon: const Icon(Icons.refresh, size: 20),
+            ),
         ],
       ),
-      if (!widget.embedded)
+      if (saved || !widget.embedded)
         Text(
           saved
-              ? '${receipt?['saved_count'] ?? 0} saved · ${receipt?['review_count'] ?? 0} in Review'
+              ? receiptDetail
               : '$selected of ${rows.length} selected · Not saved yet',
           style: TextStyle(
             color: AppTheme.textSecondary(context),
@@ -1381,7 +1494,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
         FilledButton(
           onPressed: _busy || widget.disabled || selected == 0 ? null : _save,
           child: Text(
-            saving
+            saving || _retrySave
                 ? 'Retry save safely'
                 : _draft['space_id'] == null
                 ? (_creation != null
@@ -1395,27 +1508,35 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
+          child: _errorNotice(context),
         ),
       if (receipt != null) ...[
         for (final failure in receipt['failures'] as List? ?? [])
-          Text(failure['reason'] as String),
-        if (destination != null)
-          TextButton.icon(
-            onPressed: widget.onOpenResource == null
-                ? null
-                : () => widget.onOpenResource!(destination),
-            icon: const Icon(Icons.folder_outlined, size: 18),
-            label: Text('Open ${destination.label}'),
+          Text(
+            friendlyApiError(
+              FormatException('${failure['reason'] ?? 'Retry this item.'}'),
+            ),
           ),
-        if (saved && selected > 0)
-          TextButton(
-            onPressed: _showSavedItems,
-            child: Text('View $selected extracted items'),
-          ),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (destination != null && widget.onOpenResource != null)
+              TextButton.icon(
+                onPressed: () => widget.onOpenResource!(destination),
+                icon: const Icon(Icons.folder_outlined, size: 17),
+                label: Text('Open ${destination.label}'),
+              ),
+            if (saved && selected > 0)
+              TextButton(
+                onPressed: _showSavedItems,
+                child: Text(
+                  selected == 1
+                      ? 'Item details'
+                      : 'View $selected extracted items',
+                ),
+              ),
+          ],
+        ),
       ],
     ];
     final content = Column(

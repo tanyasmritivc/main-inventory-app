@@ -1,3 +1,9 @@
+## December 4 · Ask item save receipts, iOS 1.1.6 (276)
+
+Creating a destination from the item-save flow now binds the selected draft to the returned Space and submits the items. Ask keeps the draft visible until the server confirms the item write. A completed save shows the destination and item details. An unconfirmed save offers retry on the same draft. Capture-only chat messages can render their draft or receipt without an assistant text reply.
+
+The Ask regression test covers creating a Space, failing the item write, retrying without creating another Space, and displaying the final receipt. Isolated API checks verified that a saved item could be read back in the newly created Space and that replaying the save produced one item. The paired iPhone was offline for this run.
+
 ## December 4 · Photo drafts and the Add menu, iOS 1.1.6 (275)
 
 The center Add button and Start now open the same Auto extract, Spreadsheet and Chat menu. The photo draft editor has spaced fields, multiline notes and a keyboard-accessible update button. The draft destination sheet offers Create new Space to authorized members even when an organization has inventories but zero Spaces. It uses the returned Space and inventory IDs for saving.

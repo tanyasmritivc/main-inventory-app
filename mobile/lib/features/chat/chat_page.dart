@@ -2129,8 +2129,8 @@ class _ChatPageState extends State<ChatPage>
       if (card == null) {
         for (final message in _session.messages.reversed) {
           final draft = message.answerContext?.chatCapture;
-          if (draft?['status'] == 'draft') {
-            card = _captureKeys[draft!['id']]?.currentState;
+          if (draft != null && ['draft', 'saving'].contains(draft['status'])) {
+            card = _captureKeys[draft['id']]?.currentState;
             break;
           }
         }
@@ -3263,9 +3263,7 @@ class _ChatPageState extends State<ChatPage>
       _session.messages.add(
         _ChatMessage(
           role: 'assistant',
-          content: draft['status'] == 'saved'
-              ? 'Saved to ${draft['location'] ?? 'your Space'}.'
-              : '',
+          content: '',
           timestamp: _nowTs(),
           answerContext: AskAnswerContext(chatCapture: draft),
         ),
@@ -3274,6 +3272,7 @@ class _ChatPageState extends State<ChatPage>
       _previewPhoto = null;
     });
     widget.onChatStateChanged?.call(true);
+    _scrollToBottom();
   }
 
   Future<void> _extractPreview() async {
@@ -3478,7 +3477,9 @@ class _ChatPageState extends State<ChatPage>
                                 ),
                           disabled: _scanningPreview,
                           onChanged: _onCaptureChanged,
+                          onSpaceCreated: widget.onInventoryMutated,
                           onSaved: () {
+                            if (_previewDraft?['status'] != 'saved') return;
                             _controller.clear();
                             _publishPreview();
                             widget.onInventoryMutated?.call();
@@ -3661,7 +3662,6 @@ class _ChatPageState extends State<ChatPage>
           ),
         ),
       if (!isTyping &&
-          message.content.trim().isNotEmpty &&
           message.answerContext?.chatCapture != null &&
           _currentConversationId != null &&
           identical(
@@ -3680,6 +3680,7 @@ class _ChatPageState extends State<ChatPage>
           api: widget.api,
           conversationId: _currentConversationId!,
           draft: message.answerContext!.chatCapture!,
+          onSpaceCreated: widget.onInventoryMutated,
           creationAction: _creationForCapture(
             message.answerContext!.chatCapture!,
           ),

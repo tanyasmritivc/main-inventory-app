@@ -189,16 +189,17 @@ void main() {
       await t.pump();
       await t.tap(find.text('Save'));
       await t.pumpAndSettle();
-      final post = f.requests.singleWhere((r) => r.method == 'POST');
+      final post = f.requests.singleWhere(
+        (r) => r.method == 'POST' && r.path.endsWith('/spaces'),
+      );
       expect(post.path, '/worlds/org-a/spaces');
       expect(post.data, {'name': 'Workshop'});
       final patch = f.requests.singleWhere((r) => r.method == 'PATCH');
       expect(patch.data['changes'], {'inventory_id': inv, 'space_id': space});
-      expect(f.requests.where((r) => r.path.endsWith('/save')), isEmpty);
-      await t.ensureVisible(find.text('Save items'));
-      await t.tap(find.text('Save items'));
-      await t.pumpAndSettle();
-      expect(find.text('Extraction saved'), findsOneWidget);
+      final save = f.requests.singleWhere((r) => r.path.endsWith('/save'));
+      expect(save.data['confirm_items'], isTrue);
+      expect(save.data['revision'], 2);
+      expect(find.text('Saved to Garage'), findsOneWidget);
     });
   }
 
@@ -354,9 +355,10 @@ void main() {
       await t.pumpAndSettle();
       expect(value['space_id'], space);
       expect(value['status'], 'draft');
+      expect(find.textContaining('Save unconfirmed'), findsOneWidget);
       failSave = false;
-      await t.ensureVisible(find.text('Save items'));
-      await t.tap(find.text('Save items'));
+      await t.ensureVisible(find.text('Retry save safely'));
+      await t.tap(find.text('Retry save safely'));
       await t.pumpAndSettle();
       expect(value['status'], 'saved');
       expect(
@@ -381,7 +383,7 @@ void main() {
       await t.pumpAndSettle();
       await saving;
       expect(value['status'], 'saved');
-      expect(find.text('Extraction saved'), findsOneWidget);
+      expect(find.text('Saved to Garage'), findsOneWidget);
       expect(f.requests.where((r) => r.path.endsWith('/save')).length, 1);
       await t
           .state<ChatCaptureCardState>(find.byType(ChatCaptureCard))
@@ -407,8 +409,32 @@ void main() {
       await t.pumpAndSettle();
       await saving;
       expect(value['status'], 'draft');
-      expect(find.text('Extraction saved'), findsNothing);
+      expect(find.text('Saved to Garage'), findsNothing);
       expect(f.requests.where((r) => r.path.endsWith('/save')).length, 1);
+    },
+  );
+
+  testWidgets(
+    'an empty receipt cannot dismiss the draft or report an item saved',
+    (t) async {
+      value.addAll({
+        'inventory_id': inv,
+        'space_id': space,
+        'location': 'Garage',
+      });
+      f.respond = (_) => {
+        'capture': {
+          ...value,
+          'status': 'saved',
+          'receipt': {'saved_count': 0, 'review_count': 0, 'failures': []},
+        },
+      };
+      await mount(t);
+      await t.tap(find.text('Save items'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Save unconfirmed'), findsOneWidget);
+      expect(find.text('Retry save safely'), findsOneWidget);
+      expect(find.text('Saved to Garage'), findsNothing);
     },
   );
 
@@ -484,8 +510,8 @@ void main() {
       expect(f.requests.where((r) => r.path.endsWith('/save')), isEmpty);
       await t.tap(find.text('Save items'));
       await t.pumpAndSettle();
-      expect(find.text('Extraction saved'), findsOneWidget);
-      expect(find.text('1 saved · 1 in Review'), findsOneWidget);
+      expect(find.text('Saved to Garage'), findsOneWidget);
+      expect(find.text('Drill · Qty 1 · 1 in Review'), findsOneWidget);
       await captureAuditCapture?.call('saved-${brightness.name}');
       expect(f.requests.where((r) => r.path.endsWith('/save')).length, 1);
       expect(t.takeException(), isNull);
@@ -529,7 +555,7 @@ void main() {
         });
         AskResourceLink? opened;
         await mount(t, brightness: brightness, onOpen: (link) => opened = link);
-        expect(find.text('1000 saved · 0 in Review'), findsOneWidget);
+        expect(find.text('1000 items saved'), findsOneWidget);
         expect(find.text('Part 0'), findsNothing);
         expect(find.text('Open Part 0'), findsNothing);
         expect(find.text('Open Part 999'), findsNothing);

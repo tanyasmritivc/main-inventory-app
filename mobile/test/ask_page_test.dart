@@ -20,6 +20,7 @@ import 'package:mobile/core/chat_source.dart';
 import 'package:mobile/core/ask_answer.dart';
 import 'package:mobile/features/chat/ask_answer_view.dart';
 import 'package:mobile/features/chat/chat_page.dart';
+import 'package:mobile/features/chat/chat_capture_card.dart';
 import 'package:mobile/features/shell/home_navigation.dart';
 
 Future<void> Function(String, List<int>)? previewAuditCapture;
@@ -214,6 +215,70 @@ class _AskApi extends ApiClient {
       answerContext: _context,
       conversationId: 'conversation-1',
     );
+  }
+}
+
+class _CreateAndSaveApi extends _AskApi {
+  _CreateAndSaveApi() : super(world: true);
+  late Map<String, dynamic> draft;
+  final itemsInSpace = <String>[];
+  int spacesCreated = 0;
+  int saveAttempts = 0;
+  final inventory = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  final space = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+  @override
+  Future<Map<String, dynamic>> collaboration(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? query,
+  }) async {
+    if (path.endsWith('/directory')) return {'can_create_space': true};
+    if (path.endsWith('/spaces')) {
+      if (method == 'GET') return {'inventories': []};
+      spacesCreated++;
+      expect(data?['name'], 'Workbench');
+      return {
+        'space': {'id': space, 'inventory_id': inventory, 'name': 'Workbench'},
+      };
+    }
+    if (method == 'PATCH') {
+      expect(data?['changes'], {'space_id': space, 'inventory_id': inventory});
+      draft = {
+        ...draft,
+        'revision': 2,
+        'location': 'Workbench',
+        'inventory_id': inventory,
+        'space_id': space,
+      };
+      return {'capture': draft};
+    }
+    expect(
+      path,
+      '/worlds/personal/conversations/photo-conversation/captures/${draft['id']}/save',
+    );
+    expect(method, 'POST');
+    expect(data?['revision'], 2);
+    expect(data?['confirm_items'], true);
+    saveAttempts++;
+    if (saveAttempts == 1) {
+      throw const AskRequestException('Check your connection and try again.');
+    }
+    for (final row in draft['items']) {
+      if (row['selected'] == true) itemsInSpace.add(row['item']['name']);
+    }
+    return {
+      'capture': {
+        ...draft,
+        'status': 'saved',
+        'receipt': {
+          'saved_count': itemsInSpace.length,
+          'review_count': 0,
+          'failures': [],
+        },
+      },
+    };
   }
 }
 
@@ -1566,6 +1631,52 @@ void main() {
       expect(api.conversationIds.single, 'photo-conversation');
       expect(api.commands.single, 'Increase the blue pen quantity to 2');
       expect(find.byKey(const Key('ask-photo-preview')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'Ask keeps the first Space and draft on failure, then shows the item receipt',
+    (tester) async {
+      final api = _CreateAndSaveApi();
+      await tester.pumpWidget(
+        _page(api, photoPicker: (_) async => AskPhoto(bytes: png)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Capture or attach'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Auto Extract'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photo'));
+      await tester.pumpAndSettle();
+      api.draft = tester
+          .widget<ChatCaptureCard>(find.byType(ChatCaptureCard))
+          .draft;
+      final choose = find.widgetWithText(FilledButton, 'Choose a Space');
+      await tester.ensureVisible(choose);
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create new Space'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Workbench');
+      await tester.pump();
+      await tester.tap(find.text('Save').last);
+      await tester.pumpAndSettle();
+      expect(api.spacesCreated, 1);
+      expect(api.saveAttempts, 1);
+      expect(api.itemsInSpace, isEmpty);
+      expect(find.text('Saved to Workbench'), findsNothing);
+      expect(find.textContaining('Save unconfirmed'), findsOneWidget);
+      expect(find.byTooltip('Keep draft in chat'), findsOneWidget);
+      final retry = find.text('Retry save safely');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(api.itemsInSpace, ['Blue pen']);
+      expect(api.saveAttempts, 2);
+      expect(api.spacesCreated, 1);
+      expect(find.byTooltip('Keep draft in chat'), findsNothing);
+      expect(find.text('Saved to Workbench').hitTestable(), findsOneWidget);
+      expect(find.text('Blue pen · Qty 1'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
