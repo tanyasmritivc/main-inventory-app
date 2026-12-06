@@ -14,6 +14,8 @@ class NewItem(Model):
     location: str = Field(min_length=1, max_length=100)
     category: str = Field(default='Other', min_length=1, max_length=100)
     notes: str = Field(default='', max_length=2000)
+    low_stock_below: int | None = Field(default=None, ge=1, le=1000001,
+        description='Optional personal stock alert when quantity drops strictly below this number. Only when explicitly requested.')
 
 
 class MoveItem(Model):
@@ -35,9 +37,14 @@ class Task(Model):
     inventories: list[Destination] = Field(min_length=1, max_length=10)
 
 
+class SpaceItem(NewItem):
+    location: str | None = Field(default=None, min_length=1, max_length=100,
+        description='Defaults to the enclosing Space.')
+
+
 class SpaceDestination(Model):
     name: str = Field(min_length=1, max_length=100)
-    items: list[NewItem] = Field(default_factory=list, max_length=100)
+    items: list[SpaceItem] = Field(default_factory=list, max_length=100)
     moves: list[MoveItem] = Field(default_factory=list, max_length=100)
 
 
@@ -65,7 +72,10 @@ def propose(actor, world, args):
     from app.services.supabase_client import get_supabase_raw
     if 'spaces' in args:
         requested = OrganizationTask.model_validate(args, strict=True)
-        args = {'inventories': [{**space.model_dump(), 'spaces': [space.name]} for space in requested.spaces]}
+        args = {'inventories': [
+            {**space.model_dump(), 'spaces': [space.name],
+             'items': [{**item.model_dump(), 'location': item.location or space.name} for item in space.items]}
+            for space in requested.spaces]}
     task = Task.model_validate(args, strict=True)
     if sum(len(i.items) + len(i.moves) for i in task.inventories) > 100:
         raise ValueError('Keep a creation request to at most 100 item changes.')
@@ -79,7 +89,7 @@ def propose(actor, world, args):
         for item in original.items:
             if not item.name.strip() or not item.category.strip() or item.location.strip().casefold() not in spaces:
                 raise ValueError('Include the exact destination Space in the creation plan.')
-            target['items'].append({**item.model_dump(), 'name': item.name.strip(),
+            target['items'].append({**item.model_dump(exclude_none=True), 'name': item.name.strip(),
                 'category': item.category.strip(), 'location': spaces[item.location.strip().casefold()]})
         for move in original.moves:
             identity = (str(UUID(move.inventory_id)), str(UUID(move.item_id)))
