@@ -1,3 +1,7 @@
+## December 5 — Ask Space plans and personal stock flags
+
+Organization Space proposals validate against the advertised schema. Legacy inventory-shaped proposals retain their own validator. A reviewed new item can carry an explicitly requested exclusive low-stock boundary. Confirmation saves the personal rule on that new item in the same transaction and keeps reorders separate.
+
 ## November 28 — Printed item QR lookup
 
 The production API recognizes printed FindEZ inventory links before validating product barcode length. The home camera and Space lookup use the existing scoped item lookup. The pictured 116-character code passed both live request models. Focused route, authorization and barcode tests passed. Physical rescanning on the user’s phone remains unverified.
