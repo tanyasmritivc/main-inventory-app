@@ -23,7 +23,12 @@
 .hv-inner{max-width:1180px;margin:0 auto;position:relative;z-index:2}
 .hv-mk{position:absolute;right:-12vw;top:30px;width:min(980px,70vw);aspect-ratio:1;z-index:0;pointer-events:none;will-change:transform}
 .hv-mk use{fill:#0E0E10;stroke:#1C1C1F;stroke-width:.25}
-h1{font-weight:600;font-size:clamp(32px,3.9vw,56px);line-height:1.06;letter-spacing:-.05em;max-width:24ch}
+h1{font-weight:600;font-size:34px;line-height:1.2;letter-spacing:-.06em}
+@media(max-width:980px){h1{font-size:28px}}
+@media(max-width:640px){
+  h1{font-size:32px;line-height:1.06;max-width:19ch;text-wrap:balance}
+  h1 .hv-g{margin-top:14px;font-size:17px;line-height:1.45;text-wrap:pretty}
+}
 h1 .hv-g{display:block;color:#5A5A5F}
 h1 .hv-g span{transition:color .6s var(--e)}
 h1 .hv-g span.hv-on{color:#F5F5F6}
@@ -169,7 +174,7 @@ h1 .hv-g span.hv-on{color:#F5F5F6}
   }
   body:not(:has([data-findez-documentation])) .landing-home .hero-story {font-weight:400!important;letter-spacing:normal!important}
   body:not(:has([data-findez-documentation])) .landing-home .hero-story :is(h1,h2,h4,b,.hv-brand,.hv-lab b) {font-weight:600!important}
-  body:not(:has([data-findez-documentation])) .landing-home .hero-story h1 {letter-spacing:-.05em!important}
+  body:not(:has([data-findez-documentation])) .landing-home .hero-story h1 {letter-spacing:-.06em!important}
   body:not(:has([data-findez-documentation])) .landing-home .hero-story h2 {letter-spacing:-.06em!important}
   body:not(:has([data-findez-documentation])) .landing-home .hero-story :is(.hv-btn,.hv-cats button,.hv-tb b,.hv-org,.hv-fa2,.hv-chip) {font-weight:500!important}
 }
