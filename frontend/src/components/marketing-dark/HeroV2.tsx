@@ -153,7 +153,7 @@ return <section ref={hero} className="hv-hero hv-pad" data-paused={paused || !vi
   <p className="hv-fa">Free through Founders Access</p>
  </div>
  <div className="hv-tourw" id="hv-tourw">
-  <div className="hv-tour" aria-label="FindEZ web app, sample data">
+  <div className="hv-tour" id="x-stage" aria-label="FindEZ web app, sample data">
    <div className="hv-sb"><div className="hv-sbh"><div className="hv-brand"><svg viewBox="0 0 100 100"><use href="#hv-mkp" fill="currentColor"/></svg>FindEZ</div><i></i></div>
     <div className="hv-org"><i id="hv-orgI">{scene.org[0]}</i><span id="hv-orgN">{scene.org}</span><em>⌄</em></div>
     <div className="hv-sl">Organization</div><div className="hv-ni hv-on">New chat</div><div className="hv-ni">Spaces</div><div className="hv-ni">Tools</div><div className="hv-ni">CAD Intelligence</div><div className="hv-ni">Connections</div>

@@ -36,6 +36,13 @@ h1 .hv-g span.hv-on{color:#F5F5F6}
 .hv-fa{margin-top:16px;color:var(--g2);font-size:15px}
 /* window */
 .hv-tourw{position:relative;z-index:2;max-width:1180px;margin:clamp(44px,5vw,64px) auto 0}
+@media (min-width:641px) and (prefers-reduced-motion:no-preference) {
+  .hv-tourw { perspective:2000px; }
+  .hv-tour { transform-origin:50% 0; transform:rotateX(16deg) scale(.93) translateY(-12px); }
+}
+@media (max-width:640px), (prefers-reduced-motion:reduce) {
+  .hv-tour { transform:none !important; }
+}
 .hv-tour{background:#0B0B0C;border:1px solid var(--ln);border-radius:22px;overflow:hidden;display:grid;grid-template-columns:240px minmax(0,1fr);height:clamp(520px,44vw,620px);font-size:14.5px;box-shadow:0 40px 80px -50px rgba(0,0,0,.5)}
 .hv-sb{border-right:1px solid var(--ln);padding:16px 14px;display:flex;flex-direction:column}
 .hv-sbh{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 14px}.hv-sbh .hv-brand{font-size:18px}.hv-sbh i{width:28px;height:28px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--ln2)}
