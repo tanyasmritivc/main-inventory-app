@@ -167,9 +167,9 @@ h1 .hv-g span.hv-on{color:#F5F5F6}
   body:not(:has([data-findez-documentation])) .landing-home .hero-story :where(*) {
     font-weight:inherit!important;letter-spacing:inherit!important;
   }
-  body .landing-home .hero-story {font-weight:400!important;letter-spacing:normal!important}
-  body .landing-home .hero-story :is(h1,h2,h4,b,.hv-brand,.hv-lab b) {font-weight:600!important}
-  body .landing-home .hero-story h1 {letter-spacing:-.05em!important}
-  body .landing-home .hero-story h2 {letter-spacing:-.06em!important}
-  body .landing-home .hero-story :is(.hv-btn,.hv-cats button,.hv-tb b,.hv-org,.hv-fa2,.hv-chip) {font-weight:500!important}
+  body:not(:has([data-findez-documentation])) .landing-home .hero-story {font-weight:400!important;letter-spacing:normal!important}
+  body:not(:has([data-findez-documentation])) .landing-home .hero-story :is(h1,h2,h4,b,.hv-brand,.hv-lab b) {font-weight:600!important}
+  body:not(:has([data-findez-documentation])) .landing-home .hero-story h1 {letter-spacing:-.05em!important}
+  body:not(:has([data-findez-documentation])) .landing-home .hero-story h2 {letter-spacing:-.06em!important}
+  body:not(:has([data-findez-documentation])) .landing-home .hero-story :is(.hv-btn,.hv-cats button,.hv-tb b,.hv-org,.hv-fa2,.hv-chip) {font-weight:500!important}
 }
