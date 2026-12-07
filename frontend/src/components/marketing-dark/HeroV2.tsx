@@ -4,12 +4,12 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 
 type Scene={cat:string;word:string;org:string;space:string;q:string;a:string;rows?:string[][];photo?:boolean};
 const scenes:Scene[]=[
- {cat:'Shop stock',word:'stock',org:'Corner Market',space:'Stockroom',q:'What should I reorder before the weekend?',
-  a:'At this week\'s pace, 3 items run out before Saturday.',
-  rows:[['Oat milk, 1L','6 cases left','Order 18','a'],['12oz hot cups','140 left','Order 500','a'],['Cold brew filters','1 box left','Order 3','a'],['Receipt paper','24 rolls','Fine','fine']]},
  {cat:'Warehouse',word:'warehouse',org:'Northline Goods',space:'Warehouse',q:'Which products sell out before the next delivery?',
   a:'3 products run out before Thursday\'s delivery at the current sales pace.',
   rows:[['Canvas tote, natural','SKU TT-NAT · 22 left','Out Tue','a'],['Linen napkins, set of 4','SKU LN-4 · 15 left','Out Tue','a'],['Ceramic mug, 12oz','SKU MG-12 · 40 left','Out Wed','a'],['Cedar candle','SKU CD-01 · 180 left','Fine','fine']]},
+ {cat:'Shop stock',word:'stock',org:'Corner Market',space:'Stockroom',q:'What should I reorder before the weekend?',
+  a:'At this week\'s pace, 3 items run out before Saturday.',
+  rows:[['Oat milk, 1L','6 cases left','Order 18','a'],['12oz hot cups','140 left','Order 500','a'],['Cold brew filters','1 box left','Order 3','a'],['Receipt paper','24 rolls','Fine','fine']]},
  {cat:'Machines',word:'machines',org:'Ridgeline Fabrication',space:'Equipment',q:'Which machines are due for service?',
   a:'2 machines are due this month.',
   rows:[['CNC mill 2','1,940 run hours','Due Dec 12','a'],['Horizontal band saw','Blade at 80% wear','Due Dec 20','a'],['Lathe 1','Serviced Nov 30','Fine','fine']]},
