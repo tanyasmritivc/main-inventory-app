@@ -32,10 +32,6 @@ import 'package:mobile/core/ui/app_text.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations(const [
-    DeviceOrientation.portraitUp,
-  ]);
-
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
   };
@@ -57,6 +53,45 @@ Future<void> main() async {
     return;
   }
 
+  final ready = Completer<void>();
+  void markReady() {
+    if (!ready.isCompleted) ready.complete();
+  }
+
+  final startup = _initializeApp(launchMode, markReady);
+  runApp(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: SplashPage(
+        ready: ready.future,
+        child: FutureBuilder<Widget>(
+          future: startup,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => markReady());
+              return const MaterialApp(
+                home: Scaffold(
+                  body: Center(
+                    child: Text(
+                      'FindEZ could not start. Please reopen the app.',
+                    ),
+                  ),
+                ),
+              );
+            }
+            return snapshot.data ?? const SizedBox.expand();
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+Future<Widget> _initializeApp(int launchMode, VoidCallback markReady) async {
+  await SystemChrome.setPreferredOrientations(const [
+    DeviceOrientation.portraitUp,
+  ]);
+
   AppConfig.validate();
   await LowStockNotifications.initialize();
 
@@ -76,25 +111,24 @@ Future<void> main() async {
   }
 
   if (launchMode == 1) {
-    runApp(
-      const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(body: Center(child: AppText('SAFE MODE (Supabase OK)'))),
-      ),
+    markReady();
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(body: Center(child: AppText('SAFE MODE (Supabase OK)'))),
     );
-    return;
   }
 
   await NativeMotionPreferences.instance.initialize();
   final appearance = AppearanceController();
   await appearance.load();
-  runApp(MyApp(appearance: appearance));
+  return MyApp(appearance: appearance, onLaunchReady: markReady);
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key, this.appearance});
+  const MyApp({super.key, this.appearance, this.onLaunchReady});
 
   final AppearanceController? appearance;
+  final VoidCallback? onLaunchReady;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -272,42 +306,16 @@ class _MyAppState extends State<MyApp> {
           themeMode: _appearance.themeMode,
           theme: AppTheme.create(Brightness.light),
           darkTheme: AppTheme.create(Brightness.dark),
-          home: _SplashGate(
+          home: LaunchAuthGate(
             api: _api,
             onReady: () {
-              if (mounted) setState(() => _invitationReady = true);
+              if (!mounted) return;
+              setState(() => _invitationReady = true);
+              widget.onLaunchReady?.call();
             },
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SplashGate extends StatefulWidget {
-  const _SplashGate({required this.api, required this.onReady});
-
-  final ApiClient api;
-  final VoidCallback onReady;
-
-  @override
-  State<_SplashGate> createState() => _SplashGateState();
-}
-
-class _SplashGateState extends State<_SplashGate> {
-  bool _done = false;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_done) {
-      return LaunchAuthGate(api: widget.api);
-    }
-    return SplashPage(
-      onFinished: () {
-        if (!mounted) return;
-        setState(() => _done = true);
-        widget.onReady();
-      },
     );
   }
 }
@@ -422,7 +430,9 @@ class _AuthGateLoadingState extends State<_AuthGateLoading>
 /// Fresh, signed-out installs see onboarding before authentication. Cached
 /// sessions and completed introductions keep the existing returning-user flow.
 class LaunchAuthGate extends StatefulWidget {
-  const LaunchAuthGate({super.key, required this.api});
+  const LaunchAuthGate({super.key, required this.api, this.onReady});
+
+  final VoidCallback? onReady;
 
   final ApiClient api;
 
@@ -437,6 +447,18 @@ class _AuthGateState extends State<LaunchAuthGate> {
   bool _welcomeAfterSignIn = false;
   final _onboardingStore = OnboardingV5Store();
   String? _retriedAnswersFor;
+
+  bool _reportedReady = false;
+
+  Widget _destination(Widget screen) {
+    if (!_reportedReady) {
+      _reportedReady = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onReady?.call();
+      });
+    }
+    return screen;
+  }
 
   Widget _onboarding() => OnboardingV5Page(
     store: _onboardingStore,
@@ -490,7 +512,9 @@ class _AuthGateState extends State<LaunchAuthGate> {
     return StreamBuilder<AuthState>(
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
-        if (_previewOnboarding || _onboardingActive) return _onboarding();
+        if (_previewOnboarding || _onboardingActive) {
+          return _destination(_onboarding());
+        }
         final session = Supabase.instance.client.auth.currentSession;
         if (snapshot.connectionState == ConnectionState.waiting &&
             session == null) {
@@ -499,28 +523,30 @@ class _AuthGateState extends State<LaunchAuthGate> {
         if (session != null && !session.user.isAnonymous) {
           if (session.isExpired &&
               (snapshot.hasError || _sessionRetryFailed || _retryingSession)) {
-            return Scaffold(
-              body: SafeArea(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const AppText('Reconnect to continue'),
-                        const SizedBox(height: 12),
-                        const AppText(
-                          'Your sign-in is saved. Check your connection and try again.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: _retryingSession ? null : _retrySession,
-                          child: AppText(
-                            _retryingSession ? 'Connecting...' : 'Retry',
+            return _destination(
+              Scaffold(
+                body: SafeArea(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const AppText('Reconnect to continue'),
+                          const SizedBox(height: 12),
+                          const AppText(
+                            'Your sign-in is saved. Check your connection and try again.',
+                            textAlign: TextAlign.center,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _retryingSession ? null : _retrySession,
+                            child: AppText(
+                              _retryingSession ? 'Connecting...' : 'Retry',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -544,25 +570,27 @@ class _AuthGateState extends State<LaunchAuthGate> {
             _retriedAnswersFor = session.user.id;
             unawaited(_retryAnswers(session.user));
           }
-          return ColoredBox(
-            color: AppTheme.adaptive(context, const Color(0xFF09090B)),
-            child: LaunchNotificationPermission(
-              key: ValueKey(session.user.id),
-              api: widget.api,
-              child: AnnouncementHost(
-                welcomeAfterSignIn:
-                    _welcomeAfterSignIn ||
-                    snapshot.data?.event == AuthChangeEvent.signedIn,
-                user: session.user,
+          return _destination(
+            ColoredBox(
+              color: AppTheme.adaptive(context, const Color(0xFF09090B)),
+              child: LaunchNotificationPermission(
+                key: ValueKey(session.user.id),
                 api: widget.api,
-                child: ChatOnboardingGate(api: widget.api),
+                child: AnnouncementHost(
+                  welcomeAfterSignIn:
+                      _welcomeAfterSignIn ||
+                      snapshot.data?.event == AuthChangeEvent.signedIn,
+                  user: session.user,
+                  api: widget.api,
+                  child: ChatOnboardingGate(api: widget.api),
+                ),
               ),
             ),
           );
         }
 
         _onboardingActive = true;
-        return _onboarding();
+        return _destination(_onboarding());
       },
     );
   }
