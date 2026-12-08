@@ -148,6 +148,7 @@ function render(){
   const progress=cl(-r.top/Math.max(1,r.height-stage.clientHeight));
   const split=.42,t=cl(progress/split),s=cl((progress-split)/(1-split));
   const frame=photoFrame();
+  morph.surface(r.top,t,motion.matches);
   morph.render(t,motion.matches,frame);
   // Once every cell has settled, use precisely the existing photo frame.
   if(t>=.93 || motion.matches){
@@ -164,7 +165,10 @@ function render(){
 life.observer(([entry])=>{
   visible=entry.isIntersecting;
   if(visible)requestFrame();
-  else if(entry.boundingClientRect.top>=innerHeight){
+  else {
+    const top=entry.boundingClientRect.top;
+    morph.surface(top,top>=innerHeight?0:1,motion.matches);
+    if(top<innerHeight)return;
     morph.reset();
     morph.render(0,motion.matches,photoFrame());
   }

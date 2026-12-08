@@ -111,15 +111,24 @@ export function createShelfMorph(section, canvas) {
       }
     });
   }
-  function render(t,reduced,frame) {
-    // The hero nav also listens to scroll, so keep its existing theme
-    // attributes in sync even after the flight has finished.
-    if(t===1 && lastT===1){nav.dataset.heroNav='dark';nav.dataset.theme='dark';return}
-    const entering=section.getBoundingClientRect().top;
-    // Match the first screen's paper/grain as this stage comes into view.
-    const entry=smooth(0,1,(innerHeight*.95-entering)/(innerHeight*.55));
+  const homepage=section.closest('.landing-home');
+  let lastColor='';
+  function surface(top,t,reduced) {
+    const entry=smooth(0,1,(innerHeight*.95-top)/(innerHeight*.55));
     const fade=reduced?smooth(.44,.56,t):smooth(.14,.60,t);
-    paper.style.setProperty('--surface',String(entry*(1-fade)));
+    const light=entry*(1-fade);
+    const color='rgb('+[242,242,240].map(channel=>Math.round(light*channel)).join(',')+')';
+    if(color!==lastColor){
+      homepage.style.setProperty('--story-color',color);
+      homepage.style.setProperty('--story-grain',String(.6*light));
+      nav.dataset.theme=light>=.5?'light':'dark';
+      nav.dataset.heroNav=light>=.5?'paper':'dark';
+      lastColor=color;
+    }
+  }
+  function render(t,reduced,frame) {
+    if(t===1 && lastT===1)return;
+    const fade=reduced?smooth(.44,.56,t):smooth(.14,.60,t);
     const head=reduced?0:smooth(0,.26,t);
     proof.style.setProperty('--lift',head);
     proof.style.setProperty('--captions',reduced?1:1-smooth(0,.10,t));
@@ -129,10 +138,6 @@ export function createShelfMorph(section, canvas) {
       if(!measured)build(frame);
       flight(t);
     } else if(measured)reset();
-    if(t>0){
-      nav.dataset.heroNav=fade>.5?'dark':'paper';
-      nav.dataset.theme=fade>.5?'dark':'light';
-    }
     copy.forEach((el,i)=>{
       const k=reduced?fade:1-(1-clamp((t-.60-.05*i)/.22))**3;
       el.style.opacity=k;
@@ -142,5 +147,5 @@ export function createShelfMorph(section, canvas) {
     photoCopy.inert=t<.6;
     lastT=t;
   }
-  return {reset,render,pixels};
+  return {reset,surface,render,pixels};
 }

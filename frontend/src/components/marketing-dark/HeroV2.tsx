@@ -97,28 +97,20 @@ export function HeroV2(){
   },[scene.cat]);
   useEffect(()=>{
     const section=hero.current;
-    const wrapper=section?.parentElement;
     const proof=document.getElementById('hv-proof');
-    const nav=document.getElementById('x-nav');
-    if(!section || !wrapper || !proof || !nav) return;
+    if(!section || !proof) return;
     const copy=section.querySelector<HTMLElement>('#hv-copy');
     const mark=section.querySelector<SVGElement>('#hv-mk');
     function update(){
-      if(!proof || !wrapper || !nav)return;
+      if(!proof)return;
       const rect=proof.getBoundingClientRect();
       const fraction=Math.min(1,Math.max(0,(innerHeight*.95-rect.top)/(innerHeight*.55)));
       const blend=fraction*fraction*(3-2*fraction);
-      const light=rect.bottom>52 && blend>=.5;
-      wrapper.style.setProperty('--hero-paper','rgb('+[242,242,240].map(c=>Math.round(c*blend)).join(',')+')');
-      wrapper.style.setProperty('--hero-grain',String(.6*blend));
       if(copy)copy.style.opacity=String(1-Math.min(1,scrollY/(innerHeight*.55))*.85);
       if(mark){mark.style.transform=reduced?'none':'translateY('+scrollY*.18+'px)';mark.style.opacity=String(Math.max(0,1-blend*3));}
-      nav.dataset.theme=light?'light':'dark';
-      if(rect.bottom>52)nav.dataset.heroNav=light?'paper':'dark';
-      else delete nav.dataset.heroNav;
     }
     update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
-    return ()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update);delete nav.dataset.heroNav;nav.dataset.theme='dark';};
+    return ()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update);};
   },[reduced]);
   useLayoutEffect(()=>{
     const el=column.current;
