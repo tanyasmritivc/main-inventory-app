@@ -64,6 +64,6 @@ export function PartnerForm() {
     <label className="full">What do you keep track of today?<textarea id="f-msg" name="msg" maxLength={4000} placeholder="Parts, tools, materials, a spreadsheet, nothing yet..." /></label>
     <div className="fe"><button type="submit" className="x-p w" disabled={status !== 'ready'} aria-busy={status === 'sending'}>Send</button></div>
     {error && <div role="alert" className="ok show">{error}</div>}
-    {status === 'received' && <div role="status" className="ok show">Thanks. In the live site this goes to the FindEZ team, and we reply by email.</div>}
+    {status === 'received' && <div role="status" className="ok show">Thanks for reaching out. We’ve received your message and will reply by email.</div>}
   </form>;
 }
