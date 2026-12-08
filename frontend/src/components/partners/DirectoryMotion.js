@@ -18,7 +18,7 @@ export function DirectoryReveals() {
 
 export function Filters() {
   useEffect(() => {
-    const group = $('filters'), pill = $('pill'), empty = $('empty');
+    const group = $('filters'), pill = $('pill');
     const cards = [...root().querySelectorAll('article[data-t]')];
     const buttons = [...group.querySelectorAll('button')];
     const events = new AbortController();
@@ -28,13 +28,11 @@ export function Filters() {
       pill.style.width = active.offsetWidth + 'px';
     }
     function apply(filter) {
-      let count = 0;
       for (const card of cards) {
         const show = filter === 'all' || card.dataset.t === filter;
         card.classList.toggle('hide', !show);
-        if (show) { count++; card.classList.add('on'); }
+        if (show) card.classList.add('on');
       }
-      empty.classList.toggle('show', count === 0);
     }
     function select(button, animate) {
       clearTimeout(timer);

@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     title: shareTitle,
     description: shareDescription,
     url: PUBLIC_SITE_URL,
-    siteName: "FindEZ",
+    siteName: "FindEZ AI",
     type: "website",
     images: [{ url: "/brand/findez-petals-512.png", width: 512, height: 512, alt: "FindEZ" }],
   },

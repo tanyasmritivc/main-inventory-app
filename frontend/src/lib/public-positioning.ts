@@ -1,9 +1,10 @@
 // Keep public search, social previews and app identity consistent with the product.
 export const PUBLIC_SITE_URL = "https://findez.ai";
-export const PUBLIC_SITE_TITLE = "FindEZ | AI for the physical world";
+export const STOCK_MESSAGE = "The AI that knows your stock.";
+export const PUBLIC_SITE_TITLE = `FindEZ AI | ${STOCK_MESSAGE}`;
 export const PUBLIC_SITE_DESCRIPTION =
-  "AI for the physical world. Scan photos and barcodes, organize items in Spaces, and ask FindEZ what you have and where it is.";
-export const PUBLIC_SITE_UPDATED_AT = "2026-11-01";
+  `${STOCK_MESSAGE} Scan a shelf, record quantities and ask FindEZ AI what you have and where to find it.`;
+export const PUBLIC_SITE_UPDATED_AT = "2026-12-07";
 
 // Public product facts only. Never include account, inventory or conversation data.
 export const PUBLIC_SITE_STRUCTURED_DATA = {

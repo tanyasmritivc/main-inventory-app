@@ -25,7 +25,7 @@ export function PartnerDirectory() {
 <section className="sec x-in" id="stories">
  <div className="sh rv">
   <div><h2><span className="wd" style={{"transitionDelay": "0.000s"} as CSSProperties}>How</span> <span className="wd" style={{"transitionDelay": "0.045s"} as CSSProperties}>partners</span> <span className="wd" style={{"transitionDelay": "0.090s"} as CSSProperties}>use</span> <span className="wd" style={{"transitionDelay": "0.135s"} as CSSProperties}>FindEZ.</span> <span><span className="wd" style={{"transitionDelay": "0.180s"} as CSSProperties}>Each</span> <span className="wd" style={{"transitionDelay": "0.225s"} as CSSProperties}>one</span> <span className="wd" style={{"transitionDelay": "0.270s"} as CSSProperties}>differently.</span></span></h2></div>
-  <div className="filters" role="tablist" aria-label="Filter partners" id="filters"><span className="pill" id="pill"></span><button role="tab" className="on" data-f="all">All</button><button role="tab" data-f="team">Robotics teams</button><button role="tab" data-f="platform">Platforms</button><button role="tab" data-f="company">Companies</button></div>
+  <div className="filters" role="tablist" aria-label="Filter partners" id="filters"><span className="pill" id="pill"></span><button role="tab" className="on" data-f="all">All</button><button role="tab" data-f="team">Robotics teams</button><button role="tab" data-f="platform">Platforms</button></div>
  </div>
  <div className="list" id="list">
   <article className="st rv" id="spj" data-t="team">
@@ -57,7 +57,6 @@ export function PartnerDirectory() {
    <div className="mini"><div className="mh"><img src="/landing/partners/ares.svg" alt="" />ARES<span className="ms">Ask</span><span className="chip">Example data</span></div>
     <div className="chat"><div className="mu">Do we have enough servo hubs for the new arm?</div><div className="ma">Not yet. 2 in Workbench, Drawer 2, and the arm needs 4.<div className="ins"><div><b>Restock</b><span>Order 2 servo hubs</span></div></div></div></div></div>
   </article>
-  <div className="empty" id="empty"><h3>No companies listed yet.</h3><p>We&#8217;re starting to work with companies that keep physical stock. Yours could be the first one here.</p><a className="x-p w" href="#join">Become a partner</a></div>
  </div>
 </section>
 

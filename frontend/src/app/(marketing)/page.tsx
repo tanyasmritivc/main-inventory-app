@@ -5,6 +5,6 @@ export const metadata: Metadata = {
  title: {absolute:shareTitle},
  description:shareDescription,
  alternates:{canonical:'/'},
- ...socialText(shareTitle, shareDescription, '/', false)
+ ...socialText(shareTitle, shareDescription, '/')
 };
 export default function Page(){return <HomePage/>;}

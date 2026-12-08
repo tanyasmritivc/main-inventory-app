@@ -91,3 +91,6 @@
 .solutions-page .s-audience-card{padding:24px}
 .solutions-page .s-audience-card h3{font-size:24px}
 }
+
+.solutions-page .s-niche { display:flex; flex-wrap:wrap; gap:12px 24px; margin-top:24px; }
+.solutions-page .s-niche a { color:var(--g1); text-decoration:underline; text-underline-offset:4px; }

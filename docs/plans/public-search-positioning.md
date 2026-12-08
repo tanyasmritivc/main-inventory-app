@@ -1,4 +1,18 @@
-# Public search positioning (October 18, 2026)
+# Public website positioning
+
+## December 7, 2026
+
+Use **FindEZ AI** for public page titles. The homepage headline is **The AI that knows your stock.** Use that sentence in public marketing titles and descriptions, alongside the page topic. Each social preview should identify its destination. The footer reads **Know what you have. Find what you need.**
+
+Lead with shops and stockrooms, product brands and online stores, then workshops and machine shops. Engineering and robotics have dedicated destinations. Makerspace and engineering lab pages remain available for people searching for those workflows.
+
+Describe stock by quantity and location. For brands, describe finished goods, materials and packaging as separate inventory records. Shopify integration is coming soon. Publish customer stories only after the customer is live and consents. Use clearly identified sample records for illustrations.
+
+The public Research page describes FIND as experimental. On December 7 the production photo extraction provider was GLM. Recheck the deployed provider before changing that claim.
+
+## Historical search and App Store notes
+
+### October 18, 2026
 
 The supplied Google AI Overview calls FindEZ a workshop inventory assistant and
 cites Apple. Direct App Store Connect and Apple's public US lookup now report

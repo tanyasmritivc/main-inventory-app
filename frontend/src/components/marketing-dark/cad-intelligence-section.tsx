@@ -15,6 +15,7 @@ export function CadIntelligenceSection() {
     <div className={styles.wrap}>
       <div className={styles.top}>
         <div>
+          <p className={styles.avail}>For engineering teams</p>
           <h2 id="cad-h">Design it.<br />Find it.<br />Build it.</h2>
           <p className={styles.q}>Can you build it with what you already own?</p>
           <p className={styles.body}>Bring your Autodesk Fusion assembly into FindEZ. Compare its parts with your inventory, see what’s available, and find what’s missing.</p>

@@ -1,15 +1,8 @@
-import {socialText} from '@/lib/marketing-social';
-import type { Metadata } from "next";
+import {marketingMetadata} from '@/lib/marketing-social';
 import {HeaderMarkup, FooterMarkup} from "@/components/marketing-dark/public-chrome";
 import styles from "./desktop.module.css";
 
-export const metadata: Metadata = {
-  ...socialText("Download FindEZ for Mac | FindEZ", "Your inventory, Ask and CAD Intelligence in the FindEZ desktop app.", "/desktop"),
-  alternates: {canonical: "/desktop"},
-
-  title: "Download FindEZ for Mac",
-  description: "Your inventory, Ask and CAD Intelligence in the FindEZ desktop app.",
-};
+export const metadata = marketingMetadata("Download for Mac", "Access your inventory, Ask and CAD Intelligence in the FindEZ AI desktop app.", "/desktop");
 
 const downloads = [
   { title: "Mac · Apple silicon", detail: "For Macs with an M-series chip", file: "FindEZ-0.1.2-mac-arm64.dmg" },

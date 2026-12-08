@@ -8,7 +8,7 @@ import './hero-v2.css';
 import {ProofStrip} from './ProofStrip';
 export function HomePage(){return <div className="landing-home" id="top">
   <BackgroundMarkup/><HeaderMarkup/>
-  <main id="main"><div className="hero-story"><HeroV2/><ProofStrip/></div><CadIntelligenceSection/><PinnedMarkup/><PartnersSection/></main>
+  <main id="main"><div className="hero-story"><HeroV2/><ProofStrip/></div><PinnedMarkup/><PartnersSection/><CadIntelligenceSection/></main>
   <FooterMarkup/>
   <HeaderMotion/><ScrollMotion/><BackgroundMotion/><PinnedMotion/>
 </div>;}

@@ -1,8 +1,8 @@
+import {audiences as AUD} from './solution-audiences';
 import {homeLife} from './home-life';
 const $=id=>document.getElementById(id),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),L=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},eo=t=>1-Math.pow(1-t,3);
 const fonts=()=>{const css=getComputedStyle(document.documentElement);return {sans:css.getPropertyValue('--font-app-inter')||'sans-serif',mono:css.getPropertyValue('--font-geist-mono')||'monospace'}};
 export function mountInventoryMap(){const life=homeLife(),RM=matchMedia("(prefers-reduced-motion: reduce)").matches,F=fonts();
-const AUD=[{"tab":"Robotics teams","href":"/solutions/robotics","short":"robotics","q":"Where are the 24 tooth HTD pulleys?","names":["Robotics Lab","Parts wall","Bin PN-F260","5mm HTD pulley ×18"],"path":[0,1,4,9],"a":"<b>18</b>, in bin <b>PN-F260</b> on the Parts wall."},{"tab":"Hardware & engineering teams","href":"/solutions/makerspaces","short":"hardware","q":"What's missing for the rev C build?","names":["Hardware lab","Rev C build","Short parts","M3 standoffs · USB-C breakout"],"path":[2,7,22,44],"a":"<b>2 of 14 parts</b> are short: 6 M3 standoffs and 1 USB-C breakout board."},{"tab":"Research labs","href":"/solutions/engineering-labs","short":"lab","q":"Where are the strain gauges?","names":["Lab B","Cabinet B","Drawer 3","Strain gauges"],"path":[2,8,25,51],"a":"<b>Cabinet B</b>, drawer 3."},{"tab":"Workshops & manufacturing","href":"/solutions/workshops","short":"workshop","q":"Do we have spare drive belts for the CNC?","names":["Shop floor","Maintenance cabinet","Shelf 3","Spare drive belts ×2"],"path":[1,4,13,27],"a":"<b>2 spare drive belts</b> are recorded in the <b>Maintenance cabinet</b>, Shelf 3."}];
 const gc=$('s-graph'),g2=gc.getContext('2d');let GW=0,GH=0,ai=0,qt=0,phase=0,ptime=0,insVis=false,tmo=[];
 function gsize(){const d=Math.min(2,devicePixelRatio||1);GW=gc.clientWidth;GH=gc.clientHeight;gc.width=GW*d;gc.height=GH*d;g2.setTransform(d,0,0,d,0,0)}life.on(window,'resize',()=>{gsize();if(RM)life.raf(drawGraph)});gsize();
 const LV=[3,9,27,54];
@@ -29,9 +29,9 @@ let pausedAt=0,started=false;
 function pause(){if(pausedAt)return;pausedAt=performance.now();tmo.forEach(j=>{life.clear(j.id);j.remaining=Math.max(0,j.remaining-(pausedAt-j.start))})}
 function resume(){if(pausedAt){ptime+=performance.now()-pausedAt;pausedAt=0;tmo.forEach(schedule)}if(!started){started=true;play(0,true)}life.raf(drawGraph)}
 
-function play(i,auto){clr();ai=i;phase=0;const A=AUD[i];tabs.forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',String(k===i))});aEl.classList.remove('on');pn.forEach((p,k)=>{p.classList.remove('on');$('p'+k).textContent=A.names[k]});$('s-stat').textContent='inventory map · '+A.short;const mo=$('s-more');mo.href=A.href;mo.firstChild.textContent=A.tab;
- if(RM){qEl.textContent=A.q;phase=1;ptime=0;pn.forEach(p=>p.classList.add('on'));aEl.innerHTML=A.a;aEl.classList.add('on');life.raf(drawGraph);return}
- let n=0;(function ty(){n++;qEl.innerHTML=A.q.slice(0,n)+'<i></i>';if(n<A.q.length)at(38,ty);else{qEl.textContent=A.q;at(250,()=>{phase=1;ptime=performance.now();pn.forEach((p,k)=>at(k*450,()=>p.classList.add('on')));at(1700,()=>{aEl.innerHTML=A.a;aEl.classList.add('on')});if(auto)at(6200,()=>play((i+1)%AUD.length,true))})}})()}
+function play(i,auto){clr();ai=i;phase=0;const A=AUD[i];tabs.forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',String(k===i))});aEl.classList.remove('on');pn.forEach((p,k)=>{p.classList.remove('on');$('p'+k).textContent=A.names[k]});$('s-stat').textContent='inventory map · '+A.name;const mo=$('s-more');mo.href=A.href;mo.firstChild.textContent=A.name;
+ if(RM){qEl.textContent=A.q;phase=1;ptime=0;pn.forEach(p=>p.classList.add('on'));aEl.textContent=A.answer;aEl.classList.add('on');life.raf(drawGraph);return}
+ let n=0;(function ty(){n++;qEl.innerHTML=A.q.slice(0,n)+'<i></i>';if(n<A.q.length)at(38,ty);else{qEl.textContent=A.q;at(250,()=>{phase=1;ptime=performance.now();pn.forEach((p,k)=>at(k*450,()=>p.classList.add('on')));at(1700,()=>{aEl.textContent=A.answer;aEl.classList.add('on')});if(auto)at(6200,()=>play((i+1)%AUD.length,true))})}})()}
 tabs.forEach((b,k)=>life.on(b,'click',()=>play(k,true)));
 
 life.observer(es=>{const visible=es[0].isIntersecting&&es[0].intersectionRatio>=.2;if(visible===insVis)return;insVis=visible;if(active())resume();else pause()},{threshold:[0,.2]}).observe($('s-ins'));
@@ -39,7 +39,7 @@ life.on(document,'visibilitychange',()=>{if(active())resume();else pause()});
 if(RM){started=true;play(0,false)}
 life.dispose(()=>{clr();gc.width=gc.height=0});
 return ()=>life.close();}
-export function mountInventoryMorph(){const life=homeLife(),RM=matchMedia("(prefers-reduced-motion: reduce)").matches,F=fonts();const ROWS=[["5mm HTD pulley, 24 tooth", 18, "PN-F260"], ["M3x16 screw", 140, "PN-F84"], ["Gear 30T M0.8", 6, "PN-F66"], ["Extension springs", 22, "Box 3"], ["GT2 pinion pulley, 20T", 6, "Pulley box"], ["M4 nylock nut", 60, "PN-F90"], ["Servo hub", 1, "Tote E"], ["Hex shaft 5mm, 96mm", 8, "PN-F21"], ["Bearing, 8mm bore", 24, "PN-F30"], ["Zip ties", 200, "Bench 1"], ["Super glue", 4, "Bench 1"], ["Mecanum wheel", 4, "Drive shelf"]];
+export function mountInventoryMorph(){const life=homeLife(),RM=matchMedia("(prefers-reduced-motion: reduce)").matches,F=fonts();const ROWS=[["Natural canvas totes", 18, "B2"], ["Linen napkins", 15, "B3"], ["Ceramic mugs", 40, "A1"], ["Cedar candles", 32, "A2"], ["Amber bottles", 48, "A3"], ["Flat cartons", 80, "C2"], ["Tissue packs", 12, "C3"], ["Gift bags", 24, "C4"], ["Cotton pouches", 16, "B4"], ["Kraft labels", 120, "D1"], ["Packing tape", 8, "D2"], ["Mailer boxes", 36, "D3"]];
 const smS=$('sm'),sc=$('smc'),sg=sc.getContext('2d'),sr=[...document.querySelectorAll('.sm-r')];let SW=0,SH=0;
 function ssize(){const d=Math.min(1.5,devicePixelRatio||1);SW=sc.clientWidth;SH=sc.clientHeight;sc.width=SW*d;sc.height=SH*d;sg.setTransform(d,0,0,d,0,0)}life.on(window,'resize',ssize);ssize();
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -65,10 +65,10 @@ function drawSm(p){sg.clearRect(0,0,SW,SH);const mob=SW<700;
    sg.font=`500 12px ${F.mono},monospace`;sg.fillStyle=sub;sg.fillText('× '+r[1],x+12,y+h-11)}
   sg.globalAlpha=1});
  // query
- if(q>0){const qs='Where are the 24 tooth HTD pulleys?',nc=Math.round(qs.length*cl(q/.45));sg.globalAlpha=cl(q*4);rr(sg,ax,ay+18,aw,44,22);sg.fillStyle='#111113';sg.fill();sg.strokeStyle='rgba(255,255,255,.14)';sg.stroke();
+ if(q>0){const qs='Where are the natural canvas totes?',nc=Math.round(qs.length*cl(q/.45));sg.globalAlpha=cl(q*4);rr(sg,ax,ay+18,aw,44,22);sg.fillStyle='#111113';sg.fill();sg.strokeStyle='rgba(255,255,255,.14)';sg.stroke();
   sg.font=`400 14px ${F.sans},sans-serif`;sg.fillStyle='#F5F5F6';sg.fillText(qs.slice(0,nc)+(nc<qs.length?'|':''),ax+18,ay+45);
   const lp=cl((q-.45)/.35);if(lp>0){const d=0,c=d%cols,ro=Math.floor(d/cols),bx=ax+c*(dw+gap)+dw/2,by=gy+ro*(dh+gap);const sx=mob?ax+aw-30:ax+40,sy=ay+62;sg.strokeStyle='#fff';sg.lineWidth=1.5;sg.beginPath();sg.moveTo(sx,sy);sg.lineTo(sx,L(sy,by-8,lp));if(lp>.99){sg.lineTo(bx,by-8)}sg.stroke();sg.fillStyle='#fff';sg.fillRect(sx-3,sy-3,6,6)}
-  const ap=cl((q-.82)/.18);if(ap>0){const t='18 in bin PN-F260',w=sg.measureText(t).width+28;sg.globalAlpha=ap;const px2=mob?ax:ax+aw-w,py2=mob?ay+72:ay+18;rr(sg,px2,py2,w,44,22);sg.fillStyle='#F2F2F3';sg.fill();sg.fillStyle='#0B0B0C';sg.font=`500 13.5px ${F.sans},sans-serif`;sg.fillText(t,px2+14,py2+27)}
+  const ap=cl((q-.82)/.18);if(ap>0){const t='18 totes in bin B2',w=sg.measureText(t).width+28;sg.globalAlpha=ap;const px2=mob?ax:ax+aw-w,py2=mob?ay+72:ay+18;rr(sg,px2,py2,w,44,22);sg.fillStyle='#F2F2F3';sg.fill();sg.fillStyle='#0B0B0C';sg.font=`500 13.5px ${F.sans},sans-serif`;sg.fillText(t,px2+14,py2+27)}
   sg.globalAlpha=1}
  const ph=p<.3?0:p<.6?1:2;sr.forEach((r,i)=>r.classList.toggle('on',i===ph))}
 

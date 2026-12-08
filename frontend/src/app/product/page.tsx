@@ -1,16 +1,11 @@
-import {socialText} from '@/lib/marketing-social';
-import type { Metadata } from "next";
+import {marketingMetadata} from '@/lib/marketing-social';
 import Image from "next/image";
 import Link from "next/link";
 import { PagesShell } from "@/components/pages-ui/PagesShell";
 import { BlurText, HeroBackdrop, GradientCard, SpotlightCard, TypedQuestion } from "@/components/pages-ui/cards";
 import { MapPin, Wrench, History } from "lucide-react";
 
-export const metadata: Metadata = {
- twitter: socialText("Product | FindEZ","See how FindEZ turns photos and lists into an organized inventory you can search, update and share.","/product").twitter,
- title: "Product", description: "See how FindEZ turns photos and lists into an organized inventory you can search, update and share.",
- alternates: { canonical: "/product" }, openGraph: { title: "Product | FindEZ", description: "Capture, organize, ask and share your physical inventory.", url: "https://findez.ai/product" },
-};
+export const metadata = marketingMetadata("Product", "See how photos and spreadsheets become stock records your team can search, update and share.", "/product");
 export default function ProductPage() {
  return <PagesShell page="product"><main className="public-content">
   <header className="public-intro"><HeroBackdrop/><h1><BlurText>A place for your things.<br/>An easier way to find them.</BlurText></h1><p>FindEZ connects photos, item records and locations, so you can ask about what you own instead of searching through shelves and spreadsheets.</p><div className="public-actions"><Link className="public-primary" href="/signup">Get started free</Link><a className="public-secondary" href="https://apps.apple.com/us/app/findez-ai/id6760401697">Get the iOS app ↗</a></div></header>
