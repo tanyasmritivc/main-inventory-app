@@ -2,7 +2,7 @@
 
 ## December 7, 2026
 
-Use **FindEZ AI** for public page titles. The homepage headline is **The AI that knows your stock.** Use that sentence in public marketing titles and descriptions, alongside the page topic. Each social preview should identify its destination. The footer reads **Know what you have. Find what you need.**
+Use **FindEZ AI** for public page titles. The visible homepage headline is **The Intelligence behind your physical resources.** Public marketing titles and descriptions use **The AI that knows your stock.** alongside the page topic. Each social preview should identify its destination. The footer reads **Know what you have. Find what you need.**
 
 Lead with shops and stockrooms, product brands and online stores, then workshops and machine shops. Engineering and robotics have dedicated destinations. Makerspace and engineering lab pages remain available for people searching for those workflows.
 
