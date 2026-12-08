@@ -6,6 +6,7 @@ import "../site/brand-edge.css";
 import { NavigationLinks } from "./navigation-links";
 import { PhoneMenu } from "./phone-menu";
 import "./public-chrome.css";
+import "./public-theme.css";
 
 type ChromeTheme = "dark" | "light";
 

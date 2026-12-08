@@ -36,7 +36,7 @@ for(const sx of [-1,1])for(const sz of [-1,1]){const cx=sx*1.2;ring('wh',cx-.09,
 box('sv',-.2,.2,-.12,.12,-.16,.16);box('sv',-.06,.06,-.2,-.12,-.05,.05);
 const PARTS=[{k:'wh',n:'96mm mecanum wheel',q:'× 4',st:'Short 2',c:'sh',side:-1,row:0},{k:'sh',n:'5mm hex shaft',q:'× 4',st:'Covered',c:'ok',side:1,row:0},
  {k:'ch',n:'U-channel, 288mm',q:'× 2',st:'Needs review',c:'rv',side:-1,row:1},{k:'sv',n:'Servo, 25T spline',q:'× 1',st:'Missing',c:'ms',side:1,row:1}];
-const AMB='227,180,92';let W=0,H=0,dpr=1;
+const AMB='154,91,16';let W=0,H=0,dpr=1;
 function size(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0)}
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
 const T=10;
@@ -51,7 +51,7 @@ function draw(t){g.clearRect(0,0,W,H);const u=RM?7.6:t%T,sc=W/580;
  const cen={};
  for(let i=0;i<nShow;i++){const [k,a,b]=SEG[i];const A=pj(a),B=pj(b);const d=cl(.5-(A[2]+B[2])/4);const ac=act[k];const on=ac?ac.a:0,stv=ac?ac.st:0;
   const warm=ac&&(ac.p.c==='sh'||ac.p.c==='ms')&&stv>0;
-  const base=.12+.38*d;g.strokeStyle=warm?`rgba(${AMB},${(base+.35*on)*fade})`:`rgba(245,245,246,${(base+.4*on)*fade})`;g.lineWidth=on>.5?1.3:1;
+  const base=.12+.38*d;g.strokeStyle=warm?`rgba(${AMB},${(base+.35*on)*fade})`:`rgba(30,32,38,${(base+.4*on)*fade})`;g.lineWidth=on>.5?1.3:1;
   g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke();
   (cen[k]=cen[k]||[0,0,0,-9]);cen[k][0]+=A[0];cen[k][1]+=A[1];cen[k][2]++;}
  // labels
@@ -60,8 +60,8 @@ function draw(t){g.clearRect(0,0,W,H);const u=RM?7.6:t%T,sc=W/580;
   const lx=p.side<0?0:W-cw,ly=p.row===0?H*.04:H*.66,ex=p.side<0?lx+cw:lx;
   // anchor: the projected point of that part nearest the label
   let best=null,bd=1e9;for(const [k,A] of SEG){if(k!==p.k)continue;const P=pj(A);const d=Math.hypot(P[0]-ex,P[1]-(ly+chh/2));if(d<bd){bd=d;best=P}}
-  const lp=eo(ss(0,.6,a));g.strokeStyle=`rgba(245,245,246,${.45*a})`;g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();g.moveTo(ex,ly+chh/2);g.lineTo(ex+(best[0]-ex)*lp,ly+chh/2+(best[1]-ly-chh/2)*lp);g.stroke();g.setLineDash([]);
-  g.fillStyle=`rgba(245,245,246,${a})`;g.beginPath();g.arc(best[0],best[1],2.4,0,7);g.fill();
+  const lp=eo(ss(0,.6,a));g.strokeStyle=`rgba(30,32,38,${.45*a})`;g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();g.moveTo(ex,ly+chh/2);g.lineTo(ex+(best[0]-ex)*lp,ly+chh/2+(best[1]-ly-chh/2)*lp);g.stroke();g.setLineDash([]);
+  g.fillStyle=`rgba(30,32,38,${a})`;g.beginPath();g.arc(best[0],best[1],2.4,0,7);g.fill();
   g.globalAlpha=a;rr(lx,ly,cw,chh,12);g.fillStyle='#0B0B0C';g.fill();g.strokeStyle='#2C2C2E';g.lineWidth=1;g.stroke();
   const fs=Math.max(11.5,13*Math.min(1,sc));g.font=`400 ${fs}px ${F.sans}`;g.fillStyle='#F5F5F6';g.fillText(p.n,lx+14,ly+chh*.4);
   g.font=`500 ${fs-1}px ${F.mono}`;g.fillStyle='#8E8E93';g.fillText(p.q,lx+14,ly+chh*.8);

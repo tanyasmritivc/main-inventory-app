@@ -6,7 +6,7 @@ type StockExample = { item: string; quantity: number; location: string };
 type Props = { audience: string; headline: string; intro: string; examples: StockExample[]; shopify?: boolean };
 
 export function BusinessSolution({audience, headline, intro, examples, shopify}: Props) {
-  return <><HeaderMarkup currentPage="solutions" reserveSpace/>
+  return <><HeaderMarkup theme="light" currentPage="solutions" reserveSpace/>
     <main className={styles.page}><div className={styles.inner}>
       <nav aria-label="Breadcrumb"><Link href="/solutions">Solutions</Link> / {audience}</nav>
       <h1>{headline}</h1><p className={styles.intro}>{intro}</p>
@@ -17,5 +17,5 @@ export function BusinessSolution({audience, headline, intro, examples, shopify}:
       </section>
       {shopify && <p>Shopify integration is coming soon. Today, you can import a spreadsheet or add stock from a photo.</p>}
       <Link className={styles.cta} href="/signup">Get free Founders Access</Link>
-    </div></main><FooterMarkup/></>;
+    </div></main><FooterMarkup theme="light"/></>;
 }

@@ -6,8 +6,8 @@ export const metadata = marketingMetadata("Partners", "See how teams and platfor
 
 export default function PartnersPage() {
   return <>
-    <HeaderMarkup currentPage="partners" reserveSpace />
+    <HeaderMarkup theme="light" currentPage="partners" reserveSpace />
     <PartnerDirectory />
-    <FooterMarkup />
+    <FooterMarkup theme="light" />
   </>;
 }

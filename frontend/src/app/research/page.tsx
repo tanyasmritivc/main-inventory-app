@@ -11,8 +11,8 @@ export const metadata = marketingMetadata("FIND Research", "Explore FIND, our re
 
 export default function ResearchPage() {
  return <div className={`research-shell ${publicFonts}`}>
-  <HeaderMarkup/>
+  <HeaderMarkup theme="light"/>
   <ResearchMotion><ResearchContent /></ResearchMotion>
-  <FooterMarkup/>
+  <FooterMarkup theme="light"/>
  </div>;
 }

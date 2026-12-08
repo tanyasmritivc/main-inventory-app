@@ -19,5 +19,5 @@ export function LegalDocument({ title, effective, intro, sections, footer }: {
       </section>)}
     </article>
     <nav className={styles.footer} aria-label="Related legal links">{footer}</nav>
-  </main><FooterMarkup/></>;
+  </main><FooterMarkup theme="light"/></>;
 }

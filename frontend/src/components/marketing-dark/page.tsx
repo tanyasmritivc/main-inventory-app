@@ -21,7 +21,7 @@ export function pageMetadata(page: PageKey): Metadata {
 }
 export function LandingPage({page}: {page:PageKey}) {
   const content=pageContent(page);
-  return <><HeaderMarkup currentPage={page}/><Motion key={page} page={page}>
+  return <><HeaderMarkup theme="light" currentPage={page}/><Motion key={page} page={page}>
     <main id="main" className={page==='solutions'||page==='founders'?'solutions-founders':undefined}><Markup html={content.html} audience={(content.k||'robotics') as Audience}/></main>
-  </Motion><FooterMarkup/></>;
+  </Motion><FooterMarkup theme="light"/></>;
 }

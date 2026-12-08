@@ -1,13 +1,13 @@
 /* Explicit palettes cover the full docs surface, including native controls. */
 .page {
-  --docs-page: #ffffff;
-  --docs-panel: #fafafa;
-  --docs-raised: #f0f0f2;
-  --docs-text: #18181b;
-  --docs-muted: #52525b;
+  --docs-page: var(--public-paper);
+  --docs-panel: var(--public-card);
+  --docs-raised: var(--public-soft);
+  --docs-text: var(--public-ink);
+  --docs-muted: var(--public-muted);
   --docs-link: #30303a;
-  --docs-focus: #52525b;
-  --docs-line: #e4e4e7;
+  --docs-focus: var(--public-muted);
+  --docs-line: var(--public-rule);
   --docs-line-strong: #c4c4cc;
   color-scheme: light;
 }
@@ -29,7 +29,7 @@
 .page :is(a, button, summary, pre, input, select):focus-visible { outline: 2px solid var(--docs-focus); outline-offset: 4px; }
 .page code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86em; overflow-wrap: anywhere; color: var(--docs-link); }
 .siteHeader :global(.findez-public-header-space) { display: none; }
-.siteHeader :global(.findez-public-chrome.findez-public-chrome.x-nav) { position: static; background: #000; }
+.siteHeader :global(.findez-public-chrome.findez-public-chrome.x-nav) { position: static; }
 .header { position: relative; top: 0; z-index: 10; background: var(--docs-page); color: var(--docs-text); border-bottom: 1px solid var(--docs-line); height: 72px; padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .header .brand { font-size: 20px; font-weight: 650; letter-spacing: -.04em; color: var(--docs-text); text-decoration: none; }
 .brand span { color: var(--docs-muted); font-size: 14px; font-weight: 400; letter-spacing: 0; margin-left: 12px; }

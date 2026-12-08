@@ -1,5 +1,5 @@
 import { DocsSidebar } from "./docs-sidebar";
-import {HeaderMarkup, FooterMarkup} from "@/components/marketing-dark/public-chrome";
+import { DocumentationHeader, DocumentationFooter } from "./documentation-chrome";
 import Link from "next/link";
 import { apiOrigin, apiReference, endpoints, requestExamples, resolveSchema, schemaConstraints, schemaType, type Schema, type Endpoint } from "@/lib/api-reference";
 import { CodeExample, DocsNavigation, DocsAppearance } from "./api-docs-controls";
@@ -54,7 +54,7 @@ const permissionRows = [
 export function ApiDocs() {
   const limits = apiReference["x-limits"];
   const queryEndpoint = endpoints.find((entry) => entry.path === "/api/v1/query")!;
-  return <AppThemeProvider><div className={styles.siteHeader}><HeaderMarkup reserveSpace manageScroll={false} /></div><div className={styles.page}>
+  return <AppThemeProvider><div className={styles.siteHeader}><DocumentationHeader /></div><div className={styles.page}>
     <a href="#api-docs-content" className={styles.skipLink}>Skip to documentation</a>
     <header className={styles.header}><Link href="/docs/api" className={styles.brand}>API documentation</Link><div><Link href="/docs/api/openapi.json" download="findez-openapi.json">OpenAPI JSON</Link><Link href="/settings/api-keys">Manage API keys ↗</Link><DocsAppearance /></div></header>
     <div className={styles.layout}>
@@ -170,5 +170,5 @@ export function ApiDocs() {
         <div className={styles.footerLinks}><Link href="/settings/api-keys">Manage API keys ↗</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><Link href="/docs/api/openapi.json" download="findez-openapi.json">Download OpenAPI JSON ↓</Link><a href="#quickstart">Back to start ↑</a></div></section>
       </main>
     </div>
-  </div><FooterMarkup/></AppThemeProvider>;
+  </div><DocumentationFooter /></AppThemeProvider>;
 }

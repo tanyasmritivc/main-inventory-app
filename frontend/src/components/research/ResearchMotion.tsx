@@ -37,7 +37,7 @@ export function ResearchMotion({ children }: { children: ReactNode }) {
     const x = (p.sx + (p.x - p.sx) * ease) * width;
     const y = (p.sy + (p.y - p.sy) * ease) * height;
     const near = progress >= 0 && progress <= 1 ? Math.exp(-(((y - scanY) / 26) ** 2)) : 0;
-    context.fillStyle = near > .05 ? `rgba(${Math.round(245 - near * 90)},${Math.round(245 - near * 60)},255,${.55 + near * .45})` : `rgba(245,245,246,${.25 + ease * .45})`;
+    context.fillStyle = near > .05 ? `rgba(${Math.round(42 + near * 24)},${Math.round(44 + near * 43)},145,${.55 + near * .45})` : `rgba(32,34,40,${.35 + ease * .45})`;
     context.fillRect(x - .9 - near, y - .9 - near, 1.8 + near * 2, 1.8 + near * 2);
    }
    if (progress >= 0 && progress <= 1) {
@@ -45,7 +45,7 @@ export function ResearchMotion({ children }: { children: ReactNode }) {
     gradient.addColorStop(0, "rgba(157,182,230,0)");
     gradient.addColorStop(1, "rgba(157,182,230,.28)");
     context.fillStyle = gradient; context.fillRect(0, scanY - 40, width, 42);
-    context.fillStyle = "rgba(255,255,255,.8)"; context.fillRect(0, scanY, width, 1.5);
+    context.fillStyle = "rgba(66,87,201,.8)"; context.fillRect(0, scanY, width, 1.5);
    }
    labels.forEach((label, i) => label.classList.toggle("on", finished || t > 2.2 + i * .35));
   };

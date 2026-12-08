@@ -1,0 +1,37 @@
+/* Shared surfaces for the public site. Product artwork keeps its own palette. */
+:root {
+  --public-paper: #efefec;
+  --public-card: #f6f6f4;
+  --public-raised: #fff;
+  --public-soft: #e6e6e3;
+  --public-rule: #dadad6;
+  --public-edge: #acada7;
+  --public-ink: #0b0b0c;
+  --public-muted: #55565b;
+  --public-accent: #4257c9;
+  --public-amber: #90540d;
+}
+body:has(.findez-public-chrome[data-theme="light"]):not(:has(.talk-page)) {
+  background: var(--public-paper);
+  color-scheme: light;
+}
+body:not(:has(.talk-page)) .findez-public-chrome[data-theme="light"].x-foot,
+body:not(:has(.talk-page)) .findez-public-header-space[data-theme="light"],
+body:not(:has(.talk-page)) #x-nav[data-theme="light"] {
+  background: var(--public-paper);
+}
+body:not(:has(.talk-page)) #x-nav.sc[data-theme="light"] { background: rgb(239 239 236 / 94%); }
+body:not(:has(.talk-page)) #x-nav[data-theme="light"] .x-download { background: var(--public-ink); color: white; border-color: var(--public-ink); }
+body:not(:has(.talk-page)) #x-nav[data-theme="light"] .x-p.d { background: var(--public-card); color: var(--public-ink); border-color: var(--public-rule); }
+body:has(.findez-public-chrome[data-theme="light"]):not(:has(.talk-page)) main :is(h1,h2,h3) {
+  font-family: var(--font-app-tight), var(--font-app-inter), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+body:has(.findez-public-chrome[data-theme="light"]):not(:has(.talk-page)) main :is(a,button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--public-accent);
+  outline-offset: 3px;
+}
+
+.mobile-app-page.public-mobile-download {background:var(--public-paper);color:var(--public-ink);font-family:var(--font-app-inter),system-ui,sans-serif}
+.mobile-app-page.public-mobile-download .mobile-app-copy > a {background:var(--public-ink);color:white;border-radius:999px}

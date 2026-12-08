@@ -16,7 +16,7 @@ const APP_STORE_URL = "https://apps.apple.com/us/app/findez-ai/id6760401697";
 
 export default function MobileAppPage() {
   return (
-    <><HeaderMarkup reserveSpace/><main className="mobile-app-page">
+    <><HeaderMarkup theme="light" reserveSpace/><main className="mobile-app-page public-mobile-download">
       <section className="mobile-app-content">
         <div className="mobile-app-copy">
           <span className="landing-kicker">FindEZ for iPhone</span>
@@ -38,6 +38,6 @@ export default function MobileAppPage() {
           </div>
         </div>
       </section>
-    </main><FooterMarkup/></>
+    </main><FooterMarkup theme="light"/></>
   );
 }

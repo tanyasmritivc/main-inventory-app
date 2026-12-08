@@ -1,7 +1,7 @@
 import {HeaderMarkup as SharedHeader} from "./public-chrome";
 export {FooterMarkup} from "./public-chrome";
 // Homepage and Solutions already mount the same scroll behavior via HeaderMotion.
-export function HeaderMarkup(props: {cadHref?:string;currentPage?:string} = {}) {
+export function HeaderMarkup(props: {theme?:"light"|"dark";cadHref?:string;currentPage?:string} = {}) {
   return <SharedHeader {...props} manageScroll={false}/>;
 }
 // Literal server-rendered copy and sample data from the supplied landing design.

@@ -2,7 +2,7 @@ import { DocsSidebar } from "./docs-sidebar";
 import { cadWorldPath } from "@/lib/cad-links";
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { HeaderMarkup, FooterMarkup } from '@/components/marketing-dark/public-chrome';
+import { DocumentationHeader, DocumentationFooter } from "./documentation-chrome";
 import { AppThemeProvider } from './use-app-theme';
 import { CodeExample, DocsAppearance } from './api-docs-controls';
 import { CadDocsNavigation } from './cad-docs-navigation';
@@ -14,7 +14,7 @@ function ReferenceTable({ caption, headings, rows }: { caption: string; headings
 
 export function CadDocs({ world }: { world?: string } = {}) {
   const comparisonHref = world ? `/cad?world=${encodeURIComponent(world)}` : '/cad';
-  return <AppThemeProvider><div className={styles.siteHeader}><HeaderMarkup reserveSpace manageScroll={false} /></div><div className={styles.page}>
+  return <AppThemeProvider><div className={styles.siteHeader}><DocumentationHeader /></div><div className={styles.page}>
     <a href="#cad-docs-content" className={styles.skipLink}>Skip to documentation</a>
     <header className={styles.header}><Link href={cadWorldPath("/docs/cad", world)} className={styles.brand}>CAD Intelligence</Link><div><a href="#downloads">Downloads</a><Link href={comparisonHref}>Open comparison tool ↗</Link><DocsAppearance /></div></header>
     <div className={styles.layout}>
@@ -249,5 +249,5 @@ export function CadDocs({ world }: { world?: string } = {}) {
         <section id="support"><h2>Support & documentation coverage</h2><p>This guide covers the public CAD downloads, Fusion workspace candidate, export-only workflow, web comparison, Onshape CSV, and current limitations. The <Link href="/cad-intelligence">public CAD Intelligence page</Link> introduces the feature; the <Link href={comparisonHref}>comparison tool</Link> uses your signed-in inventory.</p><p>Contact <a href="mailto:info@findez.ai?subject=FindEZ%20CAD%20setup%20help">info@findez.ai</a> with your operating system, Fusion version, FindEZ add-in version, the step you reached, and the exact error or a redacted screenshot. Never include passwords, access tokens, pairing codes, or private design files.</p><div className={styles.footerLinks}><a href="#downloads">Downloads ↓</a><Link href={cadWorldPath("/cad/fusion/connect", world)}>Manage Fusion connections ↗</Link><Link href={comparisonHref}>Open comparison tool ↗</Link><Link href="/docs/api">API documentation</Link><a href="#quickstart">Back to start ↑</a></div></section>
       </main>
     </div>
-  </div><FooterMarkup /></AppThemeProvider>;
+  </div><DocumentationFooter /></AppThemeProvider>;
 }

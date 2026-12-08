@@ -37,3 +37,6 @@
 .pages-ui .pages-rotate span{display:none!important}
 .pages-ui .pages-rotate span:first-child{display:inline!important;position:relative!important;left:0!important;opacity:1!important;transform:none!important}
 }
+
+.pages-ui[data-page="product"] {--page:var(--public-paper);--ink:var(--public-ink);--ink-2:var(--public-muted);--line:var(--public-rule);--f:var(--font-app-inter),system-ui,sans-serif}
+.pages-ui[data-page="product"] .public-intro {background:var(--public-paper)}

@@ -1,7 +1,7 @@
 import { DocsSidebar } from "./docs-sidebar";
 import { cadWorldPath } from "@/lib/cad-links";
 import Link from 'next/link';
-import { HeaderMarkup, FooterMarkup } from '@/components/marketing-dark/public-chrome';
+import { DocumentationHeader, DocumentationFooter } from "./documentation-chrome";
 import { connectionsPath } from '@/lib/commerce';
 import { AppThemeProvider } from './use-app-theme';
 import { DocsAppearance } from './api-docs-controls';
@@ -11,7 +11,7 @@ import styles from './api-docs.module.css';
 export function ConnectionsDocs({ organization }: { organization?: string } = {}) {
   const manageHref = connectionsPath(organization);
   return <AppThemeProvider>
-    <div className={styles.siteHeader}><HeaderMarkup reserveSpace manageScroll={false} /></div>
+    <div className={styles.siteHeader}><DocumentationHeader /></div>
     <div className={styles.page}>
       <a href="#connections-docs-content" className={styles.skipLink}>Skip to documentation</a>
       <header className={styles.header}>
@@ -121,6 +121,6 @@ export function ConnectionsDocs({ organization }: { organization?: string } = {}
         </main>
       </div>
     </div>
-    <FooterMarkup />
+    <DocumentationFooter />
   </AppThemeProvider>;
 }

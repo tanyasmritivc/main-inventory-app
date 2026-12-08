@@ -10,7 +10,7 @@ const downloads = [
 ];
 
 export default function DesktopPage() {
-  return <><HeaderMarkup reserveSpace/><main className={styles.page}>
+  return <><HeaderMarkup theme="light" reserveSpace/><main className={styles.page}>
     <section className={styles.hero}>
       <span className={styles.eyebrow}>FINDEZ FOR DESKTOP · PREVIEW 0.1.2</span>
       <h1>Your inventory.<br />One app away.</h1>
@@ -27,5 +27,5 @@ export default function DesktopPage() {
       <div><h2>Install and sign in</h2><p>On Mac, open the DMG and drag FindEZ into Applications. Internet access is required. Google and Apple sign-in open in your browser and return to the app.</p></div>
       <div className={styles.notice}><h2>Early desktop preview</h2><p>The Mac apps are Developer ID signed and notarized by Apple. Mac requires macOS 13 or later.</p><p>Web features update through FindEZ; desktop installer updates are manual through this page.</p><a href="/downloads/desktop/SHA256SUMS.txt">Download checksums</a></div>
     </section>
-  </main><FooterMarkup/></>;
+  </main><FooterMarkup theme="light"/></>;
 }
