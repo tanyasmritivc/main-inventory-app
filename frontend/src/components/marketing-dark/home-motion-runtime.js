@@ -1,3 +1,4 @@
+import {createShelfMorph} from './ShelfToPhoto';
 import {homeLife} from './home-life';
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),L=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},eo=t=>1-Math.pow(1-t,3);
 const $=id=>document.getElementById(id);
@@ -90,20 +91,29 @@ let last=-1,dirty=true;life.on(window,'resize',()=>{dirty=true});
 function frame(){const y=scrollY;if(y!==last||dirty){last=y;dirty=false;const max=document.documentElement.scrollHeight-innerHeight;const hidden=occluders.some(([id,top,bottom])=>{const el=$(id);if(!el)return false;const r=el.getBoundingClientRect();return r.top<innerHeight*top&&r.bottom>innerHeight*bottom});bg.style.opacity=hidden?'0':'1';if(!hidden)drawBg(max>0?y/max:0,0)}if(!document.hidden)life.raf(frame)}
 life.on(document,'visibilitychange',()=>{if(!document.hidden){dirty=true;life.raf(frame)}});life.raf(frame);life.dispose(()=>{bg.width=bg.height=0});
 return ()=>life.close();}
-export function mountPinned(){const life=homeLife(),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;// ---- pinned section: photo -> particles -> parts list ----
+export function mountPinned(){const life=homeLife(), motion=matchMedia('(prefers-reduced-motion: reduce)');// ---- pinned section: photo -> particles -> parts list ----
 const pmS=$('pm'),pc=$('pmc'),pg=pc.getContext('2d'),rows=[...document.querySelectorAll('.pm-r')];
-let PW=0,PH=0,PTS=[],ready=false,dirty=true;
+const morph=createShelfMorph(pmS,pc);
+let PW=0,PH=0,PTS=[],ready=false;
 const BOX=[['Extension springs',14,12,24,57,37],['Timing pulleys',11,14,44,62,59],['Socket head screws',120,58,57,96,96],['Compression springs',36,0,2,22,30],['Sprocket',1,70,33,82,45],['Pinion gears',3,40,62,52,86]];
 const NX=60,NY=80,AR=4/3;
 const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=NX;c.height=NY;const x=c.getContext('2d');x.drawImage(img,0,0,NX,NY);const d=x.getImageData(0,0,NX,NY).data;
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=(j*NX+i)*4,cr=d[k],cg=d[k+1],cb=d[k+2],l=Math.round(.3*cr+.59*cg+.11*cb),u=(i+.5)/NX*100,v=(j+.5)/NY*100;let b=-1;
   BOX.forEach((B,bi)=>{if(b<0&&u>=B[2]&&u<=B[4]&&v>=B[3]&&v<=B[5])b=bi});PTS.push({u,v,l,cr,cg,cb,b,r:Math.random()})}
- ready=true;dirty=true};img.src='/landing/bins-md.jpg';
-function psize(){const d=Math.min(1.5,devicePixelRatio||1);PW=pc.clientWidth;PH=pc.clientHeight;pc.width=PW*d;pc.height=PH*d;pg.setTransform(d,0,0,d,0,0)}life.on(window,'resize',psize);psize();
-function drawPm(p,t){pg.clearRect(0,0,PW,PH);if(!ready)return;const mob=PW<700;
- let ph=mob?Math.min(PH*.56,(PW-32)*AR):Math.min(PH*.8,780),pw=ph/AR;const px=mob?(PW-pw)/2:PW-pw-Math.max(40,(PW-1160)/2)-40,py=mob?PH-ph-28:(PH-ph)/2;
+ ready=true;requestFrame()};img.src='/landing/bins-md.jpg';
+function psize(){const d=Math.min(1.5,devicePixelRatio||1);PW=pc.clientWidth;PH=pc.clientHeight;pc.width=PW*d;pc.height=PH*d;pg.setTransform(d,0,0,d,0,0)}
+const observer = new ResizeObserver(() => { psize(); morph.reset(); requestFrame(); });
+observer.observe(pc);
+life.dispose(() => observer.disconnect());
+psize();
+function photoFrame(){
+ const ph=Math.max(1,Math.min(PH*.92,(PW-16)*AR,780)),pw=ph/AR;
+ return {px:(PW-pw)/2,py:(PH-ph)/2,pw,ph};
+}
+function drawPm(p,frame){pg.clearRect(0,0,PW,PH);if(!ready)return;
+ const {px,py,pw,ph}=frame;
  const cs=pw/NX,sep=ss(.18,.42,p),lst=ss(.45,.78,p),txt=ss(.72,.92,p),scan=ss(.02,.2,p);
- const LW=mob?pw:Math.max(pw,420),rowH=Math.min(ph/6.4,62),th=rowH*.78,lx=mob?px:px+pw-LW,ly=py+(ph-rowH*6)/2;
+ const LW=Math.min(PW-8,Math.max(pw,420)),rowH=Math.min(ph/6.4,62),th=rowH*.78,lx=(PW-LW)/2,ly=py+(ph-rowH*6)/2;
  for(const q of PTS){let x=px+q.u/100*pw,y=py+q.v/100*ph,a=1,s=cs*.82,l=q.l;
   if(q.b<0){a=1-sep*.88-lst*.12;y+=sep*(10+q.r*30);x+=(q.r-.5)*sep*20;if(a<=.01)continue}
   else{const B=BOX[q.b],k=eo(cl((lst-q.r*.25)/.75));if(k>0){const nu=(q.u-B[2])/(B[4]-B[2]),nv=(q.v-B[3])/(B[5]-B[3]);const tx=lx+nu*th,ty=ly+q.b*rowH+(rowH-th)/2+nv*th;x=L(x,tx,k);y=L(y,ty,k);s=L(cs*.82,th/Math.max(8,Math.sqrt(PTS.length/60)),k)}
@@ -112,7 +122,7 @@ function drawPm(p,t){pg.clearRect(0,0,PW,PH);if(!ready)return;const mob=PW<700;
  // scan line
  if(scan>0&&scan<1){const sy=py+scan*ph;const gr=pg.createLinearGradient(0,sy-50,0,sy);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,.35)');pg.fillStyle=gr;pg.fillRect(px,sy-50,pw,50);pg.fillStyle='rgba(255,255,255,.9)';pg.fillRect(px,sy,pw,1.2)}
  // frame corners
- const fa=1-lst;if(fa>0){pg.strokeStyle=`rgba(255,255,255,${.5*fa})`;pg.lineWidth=1.5;const c=18;[[px,py,1,1],[px+pw,py,-1,1],[px,py+ph,1,-1],[px+pw,py+ph,-1,-1]].forEach(([x,y,dx,dy])=>{pg.beginPath();pg.moveTo(x+dx*c,y);pg.lineTo(x,y);pg.lineTo(x,y+dy*c);pg.stroke()})}
+ const fa=1-lst;drawCorners(frame,fa);
  // boxes + labels while separating
  pg.font=`500 11px ${getComputedStyle(pc).getPropertyValue('--font-geist-mono')},monospace`;
  const ba=sep*(1-lst);if(ba>.01)BOX.forEach((B,i)=>{const x=px+B[2]/100*pw,y=py+B[3]/100*ph,w=(B[4]-B[2])/100*pw,h=(B[5]-B[3])/100*ph;pg.strokeStyle=`rgba(255,255,255,${.85*ba})`;pg.lineWidth=1.2;pg.strokeRect(x,y,w,h);
@@ -124,8 +134,44 @@ function drawPm(p,t){pg.clearRect(0,0,PW,PH);if(!ready)return;const mob=PW<700;
  // copy state
  const ph2=p<.36?0:p<.7?1:2;rows.forEach((r,i)=>{r.classList.toggle('on',i===ph2);r.querySelector('i').style.width=(i<ph2?100:i===ph2?(ph2===0?cl(p/.36):ph2===1?cl((p-.36)/.34):cl((p-.7)/.3))*100:0)+'%'});}
 
-let last=-1;life.on(window,'resize',()=>{dirty=true});
-function frame(){const y=scrollY;if(y!==last||dirty){last=y;const r=pmS.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0){drawPm(RM?1:cl(-r.top/(r.height-innerHeight)),0);dirty=false}}
- if(!document.hidden)life.raf(frame)}life.on(document,'visibilitychange',()=>{if(!document.hidden){dirty=true;life.raf(frame)}});life.raf(frame);
-life.dispose(()=>{img.onload=null;img.src='';PTS=[];pc.width=pc.height=0});
+function drawCorners({px,py,pw,ph},fa){if(fa<=0)return;pg.strokeStyle=`rgba(255,255,255,${.5*fa})`;pg.lineWidth=1.5;const c=18;[[px,py,1,1],[px+pw,py,-1,1],[px,py+ph,1,-1],[px+pw,py+ph,-1,-1]].forEach(([x,y,dx,dy])=>{pg.beginPath();pg.moveTo(x+dx*c,y);pg.lineTo(x,y);pg.lineTo(x,y+dy*c);pg.stroke()})}
+
+let pending=0, visible=false;
+const stage=pc.parentElement;
+function requestFrame(){
+  if(visible && !pending && !document.hidden) pending=requestAnimationFrame(render);
+}
+function render(){
+  pending=0;
+  const r=pmS.getBoundingClientRect();
+  if(r.bottom<=0 || r.top>=innerHeight)return;
+  const progress=cl(-r.top/Math.max(1,r.height-stage.clientHeight));
+  const split=.42,t=cl(progress/split),s=cl((progress-split)/(1-split));
+  const frame=photoFrame();
+  morph.render(t,motion.matches,frame);
+  // Once every cell has settled, use precisely the existing photo frame.
+  if(t>=.93 || motion.matches){
+    drawPm(motion.matches && progress>split?1:s,frame);
+  }else{
+    pg.clearRect(0,0,PW,PH);
+    if(ready && t>=.52){
+      morph.pixels(t,pg,PTS,frame);
+      drawCorners(frame,ss(.52,.66,t));
+    }
+    if(rows[0] && !rows[0].classList.contains('on'))rows.forEach((r,i)=>r.classList.toggle('on',i===0));
+  }
+}
+life.observer(([entry])=>{
+  visible=entry.isIntersecting;
+  if(visible)requestFrame();
+  else if(entry.boundingClientRect.top>=innerHeight){
+    morph.reset();
+    morph.render(0,motion.matches,photoFrame());
+  }
+}).observe(pmS);
+life.on(window,'scroll',requestFrame,{passive:true});
+life.on(window,'resize',()=>{morph.reset();requestFrame()});
+life.on(motion,'change',requestFrame);
+life.on(document,'visibilitychange',requestFrame);
+life.dispose(()=>{cancelAnimationFrame(pending);morph.reset();img.onload=null;PTS=[];pc.width=pc.height=0});
 return ()=>life.close();}

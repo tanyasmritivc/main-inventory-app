@@ -1,0 +1,34 @@
+.landing-home .shelf-morph.pm {height:720vh;height:720svh}
+.landing-home .shelf-morph .pm-st {isolation:isolate;background:#000}
+.landing-home .shelf-morph .shelf-paper {
+  position:absolute;inset:0;z-index:0;display:flex;align-items:center;
+  padding-top:64px;--surface:0;
+}
+.landing-home .shelf-paper::before {position:absolute;background:#f2f2f0;opacity:var(--surface)}
+.landing-home .shelf-paper::after {position:absolute;opacity:calc(.6 * var(--surface))}
+.landing-home .shelf-paper .hv-proof {
+  position:absolute;inset:0;width:100%;display:flex;flex-direction:column;
+  justify-content:center;padding-block:64px 0;
+}
+.landing-home .shelf-paper .hv-hd {width:100%}
+.shelf-paper .hv-proof .hv-hd {
+  opacity:calc(1 - var(--lift,0));transform:translateY(calc(-46px * var(--lift,0)));
+  filter:blur(calc(6px * var(--lift,0)));
+}
+.shelf-paper :is(figcaption,.hv-sample) {opacity:var(--captions,1)}
+.shelf-paper .in-flight :is(.hv-out,.hv-h) {visibility:hidden}
+.shelf-flight {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.shelf-panel,.shelf-mark {position:absolute;left:0;top:0;transform-origin:0 0}
+.shelf-panel {border-radius:4px}
+.shelf-panel::before,.shelf-panel::after {content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.shelf-panel::before {box-shadow:0 24px 48px rgba(0,0,0,.26);opacity:var(--shadow,0)}
+.shelf-panel::after {background:white;opacity:var(--white,0)}
+.landing-home .shelf-panel .hv-out {width:100%;height:100%;transform:none;transition:none;box-shadow:none}
+.shelf-mark {width:9px;height:9px;background:#0b0b0c;transform-origin:center}
+.landing-home .shelf-morph :is(#pmc,.pm-cp) {position:relative;z-index:1;pointer-events:none}
+.landing-home .shelf-morph .pm-cp {min-height:0}
+.landing-home .shelf-morph .x-h2 b {display:block;color:inherit;font:inherit;letter-spacing:inherit}
+.landing-home .shelf-morph .x-h2 b,.landing-home .shelf-morph .pm-ph {opacity:0}
+@media (max-height:600px) {
+  .landing-home .shelf-paper {padding-top:0}
+}
