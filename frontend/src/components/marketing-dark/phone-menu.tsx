@@ -1,9 +1,10 @@
 'use client';
 
+import { NavigationLinks } from './navigation-links';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 
-export function PhoneMenu({ cadHref }: { cadHref: string }) {
+export function PhoneMenu({ cadHref, currentPage }: { cadHref: string; currentPage?:string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
 
@@ -36,15 +37,9 @@ export function PhoneMenu({ cadHref }: { cadHref: string }) {
     <nav aria-label="Mobile navigation" onClick={event => {
       if ((event.target as Element).closest('a') && menu.current) menu.current.open = false;
     }}>
-      <Link href="/solutions">Solutions</Link>
-      <Link href={cadHref}>CAD Intelligence</Link>
-      <Link href="/founders">Founders Access</Link>
-      <Link href="/docs/api">Developers</Link>
-      <Link href="/partners">Partners</Link>
+      <NavigationLinks cadHref={cadHref} currentPage={currentPage} mobile/>
       <Link href="/desktop">Download</Link>
       <Link href="/book-demo">Get a Demo</Link>
-      <Link href="https://discord.gg/sKRrWA5wbf">Discord</Link>
-      <Link href="https://www.instagram.com/findezai/">Instagram</Link>
     </nav>
   </details>;
 }
