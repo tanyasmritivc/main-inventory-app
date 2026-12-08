@@ -16,7 +16,7 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _clock = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
@@ -28,6 +28,7 @@ class _SplashPageState extends State<SplashPage>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _clock.addListener(_holdIfNeeded);
     _clock.addStatusListener((status) {
       if (_ready && status == AnimationStatus.completed) {
@@ -46,7 +47,19 @@ class _SplashPageState extends State<SplashPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    _updateMotion();
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() => _updateMotion();
+
+  void _updateMotion() {
+    // UIKit Reduce Motion and the general disable-animations flag are distinct.
+    final reduced =
+        View.of(
+          context,
+        ).platformDispatcher.accessibilityFeatures.reduceMotion ||
+        MediaQuery.disableAnimationsOf(context);
     if (_reduced == reduced || _finished) return;
     _reduced = reduced;
     _clock.stop();
@@ -66,6 +79,7 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _clock.dispose();
     super.dispose();
   }
