@@ -123,25 +123,37 @@
   .findez-public-chrome .x-phone-menu nav a { display:flex; align-items:center; min-height:44px; padding:6px; color:inherit; text-decoration:none; font-size:15px; }
 }
 
-.findez-public-chrome .x-nav-group { position:relative; }
-.findez-public-chrome .x-nav-group > summary { list-style:none; }
-.findez-public-chrome .x-nav-group > summary::-webkit-details-marker { display:none; }
-.findez-public-chrome .x-nav-group > summary:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
-.findez-public-chrome .x-nav-group[open] > summary svg { transform:rotate(180deg); }
+
+.findez-public-chrome .x-nav-group,.findez-public-chrome .x-founders-link {position:relative}
+.findez-public-chrome .x-nav-group button[aria-expanded="true"] svg {transform:rotate(180deg)}
+.findez-public-chrome .x-group-panel[hidden] {display:none}
+.findez-public-chrome .x-group-links small,.findez-public-chrome .x-founders-link small {
+  display:block;font-size:13px;line-height:1.4;color:var(--g1);font-weight:400;letter-spacing:normal;
+}
 @media (min-width:981px) {
-  .findez-public-chrome .x-links { align-items:center; }
-  .findez-public-chrome .x-group-links {
-    position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);
-    min-width:164px;padding:6px;background:#141416;border:1px solid var(--ln);border-radius:12px;
-    box-shadow:0 12px 32px #0003;
+  .findez-public-chrome .x-links,.findez-public-chrome .x-nav-group {display:flex;align-items:center}
+  .findez-public-chrome .x-nav-group .x-ddb {min-height:28px}
+  .findez-public-chrome .x-group-label + button {padding-inline:5px}
+  /* The transparent padding keeps the trigger and the panel in one pointer target. */
+  .findez-public-chrome .x-group-panel,.findez-public-chrome .x-founders-link small {
+    position:absolute;z-index:1;left:50%;top:100%;transform:translateX(-50%);
   }
-  .findez-public-chrome[data-theme="light"] .x-group-links { background:white; }
-  .findez-public-chrome .x-group-links a { display:block;white-space:nowrap;padding:9px 12px;border-radius:6px; }
-  .findez-public-chrome .x-group-links a:is(:hover,:focus-visible) { background:var(--ln);color:var(--w); }
+  .findez-public-chrome .x-group-panel {padding-top:8px;width:278px}
+  .findez-public-chrome .x-group-links,.findez-public-chrome .x-founders-link small {
+    padding:5px;background:#141416;border:1px solid var(--ln);border-radius:12px;box-shadow:0 12px 32px #0003;
+  }
+  .findez-public-chrome[data-theme="light"] :is(.x-group-links,.x-founders-link small) {background:white}
+  .findez-public-chrome .x-links .x-group-links a {display:block;padding:10px;border-radius:8px;color:var(--w)}
+  .findez-public-chrome .x-group-links a:is(:hover,:focus-visible) {background:var(--ln)}
+  .findez-public-chrome .x-group-links small {margin-top:3px}
+  .findez-public-chrome .x-founders-link small {margin-top:12px;padding:9px 12px;white-space:nowrap;visibility:hidden;pointer-events:none}
+  .findez-public-chrome .x-founders-link:is(:hover,:focus-within) small {visibility:visible}
 }
 @media (max-width:980px) {
-  .findez-public-chrome .x-phone-menu .x-nav-group > summary {
+  .findez-public-chrome .x-phone-menu .x-nav-group button {
     width:100%;min-height:44px;padding:6px;justify-content:space-between;color:inherit;font-size:15px;
   }
-  .findez-public-chrome .x-phone-menu .x-group-links { padding-left:14px; }
+  .findez-public-chrome .x-phone-menu .x-group-links {padding-left:12px}
+  .findez-public-chrome .x-phone-menu .x-group-links a {display:block;padding:9px 6px}
+  .findez-public-chrome .x-founders-link small {padding:0 6px 8px}
 }
