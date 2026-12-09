@@ -11,6 +11,7 @@ from app.schemas.inventory import BarcodeLookupRequest
 from app.core.auth import AuthenticatedUser, get_current_user
 from app.services import world_chat as world
 from app.services import chat_sources
+from app.services.agent_gateway_client import GatewayUnavailable
 from app.services.supabase_client import get_supabase_raw
 from app.services.completion_stream import async_iterate
 from app.services.limits import check_and_increment_chat, check_and_increment_scan, ChatLimitExceeded, ScanLimitExceeded, TeamSoftCapExceeded
@@ -233,6 +234,12 @@ async def answer(actor, key, message, conversation_id, photo=None, *, supports_i
             raise
         except Exception as error:
             # No exception messages, prompts, URLs, credentials or customer IDs.
+            gateway_error = error if isinstance(error, GatewayUnavailable) else error.__cause__
+            if stage in ('extract_photo', 'read_chat_photo', 'chat_reply') and isinstance(gateway_error, GatewayUnavailable):
+                logger.warning('World chat model unavailable stage=%s status=%s', stage, gateway_error.response.status_code)
+                yield encode({'type': 'error', 'code': 'ai_unavailable', 'conversation_id': cid,
+                              'message': 'The inventory AI is temporarily unavailable. Please try again later.'})
+                return
             import traceback
             frames = traceback.extract_tb(error.__traceback__)
             location = frames[-1].name if frames else 'unknown'

@@ -1,4 +1,5 @@
 import base64
+from contextlib import nullcontext
 import io
 import json
 from types import SimpleNamespace as NS
@@ -217,3 +218,38 @@ def test_extraction_uploads_original_pixel_crop_and_retains_source_for_second_sl
         assert crop.size == (265, 133) and not crop.getexif()
         red, green, blue = crop.getpixel((150, 100))
         assert red > 240 and green < 10 and blue < 10
+
+
+@pytest.mark.parametrize("statuses,headers,expected", [
+    ([502, 200], {}, 2),
+    ([503, 502], {}, 2),
+    ([503], {"Retry-After": "60"}, 1),
+    ([504], {}, 1),
+    ([401], {}, 1),
+])
+def test_photo_gateway_recovers_only_a_brief_rejection(statuses, headers, expected):
+    import httpx
+    from app.services import agent_gateway_client as gateway
+
+    requests = []
+    def respond(request):
+        status = statuses[len(requests)]
+        requests.append(request)
+        if status != 200:
+            return httpx.Response(status, headers=headers, text="internal provider detail")
+        chunk = {"choices": [{"delta": {"content": "Three screws"}, "finish_reason": "stop"}]}
+        return httpx.Response(200, headers={"Content-Type": "text/event-stream"},
+                              text=f"data: {json.dumps(chunk)}\n\ndata: [DONE]\n\n")
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client, \
+            patch.object(gateway, "_connection", return_value=nullcontext(client)), \
+            patch.object(direct.time, "sleep"):
+        if statuses[-1] == 200:
+            assert direct._stream_text([], timeout=10) == "Three screws"
+        else:
+            with pytest.raises(httpx.HTTPStatusError):
+                direct._stream_text([], timeout=10)
+    assert len(requests) == expected
+    if expected == 2:
+        assert requests[0].headers["X-Agent-Conversation-ID"] != requests[1].headers["X-Agent-Conversation-ID"]
+        assert 0 < requests[1].extensions["timeout"]["read"] <= 10

@@ -281,3 +281,43 @@ def test_camera_tap_resolves_a_printed_label_without_creating_a_draft(transport)
     lookup.assert_called_once_with(ACTOR, WORLD, item)
     catalog.assert_not_awaited()
     transport.prepare.assert_not_called()
+
+
+def test_gateway_outage_yields_safe_error_without_saving_an_answer(transport):
+    import httpx
+    from app.services.agent_gateway_client import GatewayUnavailable
+    error = GatewayUnavailable("private provider detail", request=httpx.Request("POST", "https://test.invalid"),
+                               response=httpx.Response(502))
+    with patch.object(world, "stream_turn", side_effect=error):
+        response = transport.client.post(f"/worlds/{WORLD}/ai_command", json={"message": "Where are my screws?"})
+    assert '"code": "ai_unavailable"' in response.text
+    assert 'private provider detail' not in response.text and '"type": "done"' not in response.text
+    transport.save.assert_not_called()
+
+
+def test_failed_auto_extract_keeps_one_scan_and_cleans_up_upload(transport):
+    from contextlib import nullcontext
+    import httpx
+    from app.services import agent_gateway_client as gateway
+    from app.services import photo_extraction
+
+    image = io.BytesIO()
+    Image.new("RGB", (64, 64), "blue").save(image, format="PNG")
+    stored = NS(path=f"{ACTOR}/ask-" + "a" * 32 + ".jpg", url="https://example.invalid/source")
+    unavailable = Mock(side_effect=lambda req: httpx.Response(502, text="private provider detail"))
+    with httpx.Client(transport=httpx.MockTransport(unavailable)) as client, \
+            patch.object(gateway, "_connection", return_value=nullcontext(client)), \
+            patch.object(photo_extraction, "get_settings", return_value=NS(findez_extraction_provider="glm")), \
+            patch.object(route, "check_and_increment_scan") as quota, \
+            patch("app.services.storage.upload_image", return_value=stored), \
+            patch("app.services.storage.delete_image") as cleanup:
+        response = transport.client.post(
+            f"/worlds/{WORLD}/ai_photo_question", data={"auto_extract": "true", "supports_capture": "true"},
+            files={"file": ("shelf.png", image.getvalue(), "image/png")},
+        )
+    assert '"code": "ai_unavailable"' in response.text and "private provider detail" not in response.text
+    assert '"type": "capture"' not in response.text and '"type": "done"' not in response.text
+    assert unavailable.call_count == 2
+    quota.assert_called_once_with(ACTOR)
+    cleanup.assert_called_once()
+    transport.save.assert_not_called()

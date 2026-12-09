@@ -18,7 +18,7 @@ from PIL import Image, ImageOps
 from pydantic import Field, StrictInt
 
 from app.core.config import get_settings
-from app.services.agent_gateway_client import gateway_completion
+from app.services.agent_gateway_client import GatewayUnavailable, gateway_completion
 from app.services.chat_vision import image_part
 from app.services import glm_extraction as evidence
 
@@ -53,6 +53,24 @@ server reads quantities from your verbatim quote. Return the JSON promptly."""
 
 
 def _stream_text(messages, *, timeout=110):
+    started = time.monotonic()
+    try:
+        return _read_stream(messages, timeout)
+    except GatewayUnavailable as error:
+        # This isolated, tool-free inference has produced no stream. Only retry
+        # a quick rejection, within the original budget, using a fresh thread.
+        elapsed = time.monotonic() - started
+        if (error.response.status_code == 504 or "retry-after" in error.response.headers
+                or elapsed > 2 or timeout - elapsed < 2):
+            raise
+    time.sleep(0.25)
+    remaining = timeout - (time.monotonic() - started)
+    if remaining <= 0:
+        raise TimeoutError("Photo analysis deadline exceeded")
+    return _read_stream(messages, remaining)
+
+
+def _read_stream(messages, timeout):
     response = gateway_completion(
         model=get_settings().findez_chat_vision_model,
         conversation_id="auto-extract-" + uuid4().hex,

@@ -52,6 +52,22 @@ def _close_transport():
 atexit.register(_close_transport)
 
 
+class GatewayUnavailable(httpx.HTTPStatusError):
+    """The model gateway rejected the request before returning a completion."""
+
+
+def _check_gateway_response(response):
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as error:
+        if response.status_code not in (502, 503, 504):
+            raise
+        raise GatewayUnavailable(
+            "The inventory AI is temporarily unavailable.",
+            request=error.request, response=response,
+        ) from None
+
+
 def _as_namespace(value: Any) -> Any:
     if isinstance(value, dict):
         return SimpleNamespace(**{key: _as_namespace(item) for key, item in value.items()})
@@ -89,14 +105,14 @@ class _Completions:
                 headers={**self._owner.headers, **extra_headers},
                 json=payload, timeout=self._owner.timeout,
             )
-        response.raise_for_status()
+        _check_gateway_response(response)
         return _as_namespace(response.json())
 
     def _stream(self, payload: dict, extra_headers: dict):
         with _connection() as client:
             with client.stream("POST", self._owner.url,
                     headers={**self._owner.headers, **extra_headers}, json=payload, timeout=self._owner.timeout) as response:
-                response.raise_for_status()
+                _check_gateway_response(response)
                 if 'text/event-stream' not in response.headers.get('content-type', ''):
                     raise RuntimeError('The model gateway did not return an event stream')
                 data = []

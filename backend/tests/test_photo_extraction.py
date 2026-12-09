@@ -593,3 +593,18 @@ def test_valid_slow_model_call_has_bounded_time_without_early_40_second_cutoff()
         assert call.call_args.kwargs['request_timeout_seconds']==110
         assert call.call_args.kwargs['max_tokens']==20000
     finally:g._deadline.reset(token)
+
+
+def test_unavailable_gateway_does_not_blame_the_photo():
+    import asyncio
+    import httpx
+    from app.services.agent_gateway_client import GatewayUnavailable
+    error = GatewayUnavailable("internal provider detail", request=httpx.Request("POST", "https://test.invalid"),
+                               response=httpx.Response(503))
+    with patch.object(p, "get_settings", return_value=NS(findez_extraction_provider="glm")), \
+            patch("app.services.direct_photo_extraction.extract", side_effect=error), \
+            pytest.raises(p.PhotoExtractionError) as observed:
+        asyncio.run(p.extract_inventory_items(filename="test.jpg", image_bytes=b"image", direct_photo=True))
+    assert observed.value.status_code == 503 and observed.value.__cause__ is error
+    assert "same photo" in observed.value.public_message
+    assert "internal provider detail" not in observed.value.public_message

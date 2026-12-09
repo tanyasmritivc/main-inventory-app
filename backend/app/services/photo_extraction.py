@@ -4,6 +4,7 @@ import asyncio
 import logging
 import httpx
 from app.core.config import get_settings
+from app.services.agent_gateway_client import GatewayUnavailable
 from app.services.find_pipeline import (
     FindPipelineError,
     extract_inventory_items_with_find,
@@ -46,6 +47,12 @@ async def extract_inventory_items(
             **({"on_progress": on_progress} if on_progress else {}),
             **({"on_regions": on_regions} if on_regions else {}),
         )
+    except GatewayUnavailable as error:
+        logging.getLogger(__name__).warning("Photo model unavailable status=%s", error.response.status_code)
+        raise PhotoExtractionError(
+            "Photo scanning is temporarily unavailable. Try the same photo again later.",
+            status_code=503,
+        ) from error
     except Exception as error:
         logging.getLogger(__name__).warning("Photo extraction failed: %s", type(error).__name__)
         message = (

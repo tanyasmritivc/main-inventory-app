@@ -1,3 +1,13 @@
+## December 9 - AI gateway availability in development
+
+Branch `fix/qa-gateway-availability` handles temporary gateway rejection during
+photo inference and distinguishes gateway outages from content and save errors.
+The live gateway returned HTTP 502 from the Mac and the FindEZ API host.
+The separate gateway development deployment is pending identification.
+The current live photo reader and chat route have changes beyond this branch.
+Preserve those changes when integrating. Real photo and chat acceptance for
+mobile 1.1.7 (280) is pending.
+
 ## November 16 — Space-scoped World daily challenges
 
 Migration 089 replaces only findez_world_daily: existing Space role checks,
