@@ -18,6 +18,7 @@ import 'package:mobile/core/api_client.dart';
 import 'package:mobile/core/app_theme.dart';
 import 'package:mobile/core/place_session.dart';
 import 'package:mobile/features/world/world_shell.dart';
+import 'package:mobile/core/ui/scroll_glass.dart';
 import 'package:mobile/features/workspaces/hierarchy_page.dart';
 import 'package:mobile/features/world/retained_tab_transition.dart';
 import 'package:mobile/features/world/world_action_card.dart';
@@ -450,7 +451,9 @@ void main() {
       final heading = tester.widget<Text>(
         find.text("Let's fill your inventory."),
       );
-      expect(heading.style?.fontWeight, FontWeight.w700);
+      expect(heading.style?.fontWeight, FontWeight.w400);
+      expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
+      expect(heading.style?.letterSpacing, 0);
       await openInboxChat(tester);
       expect(find.text('Say something…'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'My tools');
@@ -470,6 +473,43 @@ void main() {
       expect(tester.takeException(), isNull);
       await worldAuditCapture?.call('typography-${brightness.name}');
       await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('inbox scrolls behind floating controls in $brightness', (
+      tester,
+    ) async {
+      await mount(tester, brightness: brightness, size: const Size(390, 650));
+      final list = find.descendant(
+        of: find.byType(InventoryInbox),
+        matching: find.byType(ListView),
+      );
+      final switcher = find.byTooltip('Switch organization');
+      final tabs = find.byTooltip('Spaces');
+      final headerAtRest = tester.getRect(switcher);
+      final tabsAtRest = tester.getRect(tabs);
+      final viewport = tester.getRect(list);
+      expect(viewport.contains(headerAtRest.center), isTrue);
+      expect(viewport.contains(tabsAtRest.center), isTrue);
+      expect(viewport.right - headerAtRest.right, inInclusiveRange(16, 20));
+      expect(
+        find.ancestor(of: switcher, matching: find.byType(ScrollGlass)),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(of: tabs, matching: find.byType(ScrollGlass)),
+        findsOneWidget,
+      );
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(of: list, matching: find.byType(Scrollable)).first,
+      );
+      await tester.dragFrom(viewport.center, const Offset(0, -240));
+      await tester.pumpAndSettle();
+      expect(scrollable.position.pixels, greaterThan(0));
+      expect(tester.getRect(switcher), headerAtRest);
+      expect(tester.getRect(tabs), tabsAtRest);
+      expect(find.byTooltip('Search inventory'), findsNothing);
     });
   }
 
@@ -710,7 +750,8 @@ void main() {
       return fallback(request);
     };
     await mount(tester, brightness: Brightness.dark);
-    expect(find.byTooltip('Search inventory'), findsOneWidget);
+    expect(find.byTooltip('Search inventory'), findsNothing);
+    expect(find.byTooltip('Switch organization'), findsOneWidget);
     expect(find.byTooltip('Chat history'), findsNothing);
     await openHistory(tester);
     expect(

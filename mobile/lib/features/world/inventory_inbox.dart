@@ -46,11 +46,7 @@ class InventoryTitle extends StatelessWidget {
         ),
       ],
     ),
-    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-      letterSpacing: -1,
-      height: 1.05,
-    ),
+    style: Theme.of(context).textTheme.headlineLarge,
   );
 }
 
@@ -99,7 +95,7 @@ class InventoryOptions extends StatelessWidget {
                     done.contains(action.name) ? 'Done' : '•',
                     style: TextStyle(
                       color: inventoryBlue(context),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
             onTap: () => onAction(action),
@@ -141,7 +137,12 @@ class InventoryInbox extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          MediaQuery.paddingOf(context).top + 76,
+          16,
+          MediaQuery.paddingOf(context).bottom + 112,
+        ),
         children: [
           if (error != null)
             ListTile(
@@ -244,12 +245,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
-    child: Text(
-      title,
-      style: Theme.of(
-        context,
-      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-    ),
+    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
   );
 }
 
@@ -313,7 +309,7 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
                   lines[i],
                   style: const TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ),

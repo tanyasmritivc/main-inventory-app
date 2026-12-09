@@ -440,7 +440,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                     child: Text(
                       item.quantity == 0 ? 'Out' : 'Low',
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                         color: item.quantity == 0
                             ? (AppTheme.isDark(context)
                                   ? const Color(0xffff8a80)

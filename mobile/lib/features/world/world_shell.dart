@@ -1,4 +1,5 @@
 import 'inventory_inbox.dart';
+import '../../core/ui/findez_wordmark.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../announcements/announcement_host.dart';
 import '../../core/ui/scroll_glass.dart';
@@ -644,7 +645,12 @@ class _WorldShellState extends State<WorldShell> {
       onRefresh: _load,
       child: ListView(
         physics: first ? const AlwaysScrollableScrollPhysics() : null,
-        padding: EdgeInsets.fromLTRB(20, 82, 20, first ? 18 : 100),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          MediaQuery.paddingOf(context).top + 82,
+          20,
+          MediaQuery.paddingOf(context).bottom + 112,
+        ),
         children: [
           ...entries,
           if (_spaceGroups != null &&
@@ -841,45 +847,26 @@ class _WorldShellState extends State<WorldShell> {
       child: Row(
         children: [
           if (index == 0) ...[
-            Expanded(
-              child: Row(
-                children: [
-                  Image.asset(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? 'assets/brand/findez-mark-white.png'
-                        : 'assets/brand/findez-mark-black.png',
-                    width: 20,
-                    height: 20,
-                    excludeFromSemantics: true,
-                  ),
-                  const SizedBox(width: 5),
-                  const Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'FindEZ',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+            const Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FindEZWordmark(width: 118),
               ),
             ),
-            IconButton(
-              tooltip: 'Search inventory',
-              icon: const Icon(CupertinoIcons.search),
-              onPressed: () {
-                setState(() {
-                  _tab = 1;
-                  _searchingSpaces = true;
-                });
-              },
+            SizedBox.square(
+              dimension: 44,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: .08),
+                ),
+                child: NotificationBell(api: _chatApi),
+              ),
             ),
-            NotificationBell(api: _chatApi),
-            Flexible(child: leading),
+            const SizedBox(width: 8),
+            leading,
           ] else
             Expanded(child: leading),
           if (index == 1) ...[
@@ -945,19 +932,19 @@ class _WorldShellState extends State<WorldShell> {
       body: DecoratedBox(
         decoration: BoxDecoration(color: Colors.transparent),
         child: SafeArea(
-          top: !focused,
-          child: Column(
+          top: false,
+          bottom: focused,
+          child: Stack(
             children: [
-              Expanded(
+              Positioned.fill(
                 key: const ValueKey('world-content'),
                 child: RetainedTabTransition(
                   animate: false,
                   index: _tab,
                   children: [
-                    Column(
+                    Stack(
                       children: [
-                        if (!_chatFocused) _tabHeader(context, 0),
-                        Expanded(
+                        Positioned.fill(
                           child: IndexedStack(
                             index: _chatFocused ? 1 : 0,
                             children: [
@@ -1063,6 +1050,19 @@ class _WorldShellState extends State<WorldShell> {
                             ],
                           ),
                         ),
+                        if (!_chatFocused)
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: ScrollGlass(
+                              tint: false,
+                              child: SafeArea(
+                                bottom: false,
+                                child: _tabHeader(context, 0),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                     Stack(
@@ -1074,7 +1074,10 @@ class _WorldShellState extends State<WorldShell> {
                             tint: false,
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 12),
-                              child: _tabHeader(context, 1),
+                              child: SafeArea(
+                                bottom: false,
+                                child: _tabHeader(context, 1),
+                              ),
                             ),
                           ),
                         ),
@@ -1084,139 +1087,175 @@ class _WorldShellState extends State<WorldShell> {
                 ),
               ),
               if (!focused && !keyboard)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 400),
-                    child: usesNativeBottomTabs
-                        ? NativeBottomTabs(
-                            key: ValueKey('world-tabs-$_world'),
-                            selected: _tab,
-                            onScan: _showAddItems,
-                            onSelected: (index) => setState(() => _tab = index),
-                          )
-                        : LiquidSurface(
-                            radius: 40,
-                            quiet: true,
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: SizedBox(
-                                height: 48,
-                                child: Stack(
-                                  children: [
-                                    AnimatedAlign(
-                                      alignment: Alignment(
-                                        (_tab * 2 - 1).toDouble(),
-                                        0,
-                                      ),
-                                      duration: Duration(
-                                        milliseconds:
-                                            MediaQuery.disableAnimationsOf(
-                                              context,
-                                            )
-                                            ? 0
-                                            : RetainedTabTransition
-                                                  .duration
-                                                  .inMilliseconds,
-                                      ),
-                                      curve: RetainedTabTransition.curve,
-                                      child: FractionallySizedBox(
-                                        widthFactor: 1 / 3,
-                                        heightFactor: 1,
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(
-                                              28,
-                                            ),
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                              colors: dark
-                                                  ? [
-                                                      Colors.white.withValues(
-                                                        alpha: .19,
-                                                      ),
-                                                      Colors.white.withValues(
-                                                        alpha: .08,
-                                                      ),
-                                                    ]
-                                                  : [
-                                                      Colors.white.withValues(
-                                                        alpha: .96,
-                                                      ),
-                                                      Colors.white.withValues(
-                                                        alpha: .64,
-                                                      ),
-                                                    ],
-                                            ),
-                                            border: Border.all(
-                                              color: Colors.white.withValues(
-                                                alpha: dark ? .2 : .8,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ScrollGlass(
+                    top: false,
+                    tint: false,
+                    child: SafeArea(
+                      top: false,
+                      child: Align(
+                        heightFactor: 1,
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 400),
+                            child: usesNativeBottomTabs
+                                ? NativeBottomTabs(
+                                    key: ValueKey('world-tabs-$_world'),
+                                    selected: _tab,
+                                    onScan: _showAddItems,
+                                    onSelected: (index) =>
+                                        setState(() => _tab = index),
+                                  )
+                                : LiquidSurface(
+                                    radius: 40,
+                                    quiet: true,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: SizedBox(
+                                        height: 48,
+                                        child: Stack(
+                                          children: [
+                                            AnimatedAlign(
+                                              alignment: Alignment(
+                                                (_tab * 2 - 1).toDouble(),
+                                                0,
                                               ),
-                                              width: .6,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    Row(
-                                      children: [
-                                        for (final entry in [
-                                          (
-                                            0,
-                                            CupertinoIcons.chat_bubble,
-                                            CupertinoIcons.chat_bubble_fill,
-                                            'Ask',
-                                          ),
-                                          (
-                                            -1,
-                                            CupertinoIcons.plus,
-                                            CupertinoIcons.plus,
-                                            'Add',
-                                          ),
-                                          (
-                                            1,
-                                            CupertinoIcons.square_grid_2x2,
-                                            CupertinoIcons.square_grid_2x2_fill,
-                                            'Spaces',
-                                          ),
-                                        ])
-                                          Expanded(
-                                            child: Semantics(
-                                              selected: _tab == entry.$1,
-                                              child: Tooltip(
-                                                message: entry.$4,
-                                                child: IconButton(
-                                                  tooltip: null,
-                                                  onPressed: entry.$1 == -1
-                                                      ? _showAddItems
-                                                      : () => setState(
-                                                          () => _tab = entry.$1,
+                                              duration: Duration(
+                                                milliseconds:
+                                                    MediaQuery.disableAnimationsOf(
+                                                      context,
+                                                    )
+                                                    ? 0
+                                                    : RetainedTabTransition
+                                                          .duration
+                                                          .inMilliseconds,
+                                              ),
+                                              curve:
+                                                  RetainedTabTransition.curve,
+                                              child: FractionallySizedBox(
+                                                widthFactor: 1 / 3,
+                                                heightFactor: 1,
+                                                child: DecoratedBox(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          28,
                                                         ),
-                                                  style: IconButton.styleFrom(
-                                                    minimumSize: const Size(
-                                                      48,
-                                                      48,
+                                                    gradient: LinearGradient(
+                                                      begin: Alignment.topLeft,
+                                                      end:
+                                                          Alignment.bottomRight,
+                                                      colors: dark
+                                                          ? [
+                                                              Colors.white
+                                                                  .withValues(
+                                                                    alpha: .19,
+                                                                  ),
+                                                              Colors.white
+                                                                  .withValues(
+                                                                    alpha: .08,
+                                                                  ),
+                                                            ]
+                                                          : [
+                                                              Colors.white
+                                                                  .withValues(
+                                                                    alpha: .96,
+                                                                  ),
+                                                              Colors.white
+                                                                  .withValues(
+                                                                    alpha: .64,
+                                                                  ),
+                                                            ],
                                                     ),
-                                                  ),
-                                                  icon: Icon(
-                                                    _tab == entry.$1
-                                                        ? entry.$3
-                                                        : entry.$2,
-                                                    size: 23,
-                                                    semanticLabel: entry.$4,
+                                                    border: Border.all(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                            alpha: dark
+                                                                ? .2
+                                                                : .8,
+                                                          ),
+                                                      width: .6,
+                                                    ),
                                                   ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                      ],
+                                            Row(
+                                              children: [
+                                                for (final entry in [
+                                                  (
+                                                    0,
+                                                    CupertinoIcons.chat_bubble,
+                                                    CupertinoIcons
+                                                        .chat_bubble_fill,
+                                                    'Ask',
+                                                  ),
+                                                  (
+                                                    -1,
+                                                    CupertinoIcons.plus,
+                                                    CupertinoIcons.plus,
+                                                    'Add',
+                                                  ),
+                                                  (
+                                                    1,
+                                                    CupertinoIcons
+                                                        .square_grid_2x2,
+                                                    CupertinoIcons
+                                                        .square_grid_2x2_fill,
+                                                    'Spaces',
+                                                  ),
+                                                ])
+                                                  Expanded(
+                                                    child: Semantics(
+                                                      selected:
+                                                          _tab == entry.$1,
+                                                      child: Tooltip(
+                                                        message: entry.$4,
+                                                        child: IconButton(
+                                                          tooltip: null,
+                                                          onPressed:
+                                                              entry.$1 == -1
+                                                              ? _showAddItems
+                                                              : () => setState(
+                                                                  () => _tab =
+                                                                      entry.$1,
+                                                                ),
+                                                          style:
+                                                              IconButton.styleFrom(
+                                                                minimumSize:
+                                                                    const Size(
+                                                                      48,
+                                                                      48,
+                                                                    ),
+                                                              ),
+                                                          icon: Icon(
+                                                            _tab == entry.$1
+                                                                ? entry.$3
+                                                                : entry.$2,
+                                                            size: 23,
+                                                            semanticLabel:
+                                                                entry.$4,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                                  ),
                           ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
             ],

@@ -25,9 +25,9 @@ class WorldStyle extends StatelessWidget {
       height: 1.35,
       color: secondary ? muted : ink,
     );
-    final title = text(32, weight: FontWeight.w700).copyWith(
+    final title = text(30, weight: FontWeight.w400).copyWith(
       fontFamily: 'CupertinoSystemDisplay',
-      letterSpacing: -0.96,
+      letterSpacing: 0,
       height: 1.15,
     );
     final border = OutlineInputBorder(

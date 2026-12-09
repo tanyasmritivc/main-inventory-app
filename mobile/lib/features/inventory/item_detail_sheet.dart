@@ -1995,9 +1995,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                     ),
               title: Text(
                 variant?.$1 ?? item.displayName,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
               subtitle: Text(
                 [

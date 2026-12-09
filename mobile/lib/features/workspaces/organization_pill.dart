@@ -292,6 +292,37 @@ class _OrganizationPillState extends State<OrganizationPill> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.glass && widget.onAccount != null) {
+      final colors = Theme.of(context).colorScheme;
+      return Semantics(
+        button: true,
+        enabled: !_busy,
+        onTap: _busy ? null : _open,
+        label: 'Switch organization. Current: ${widget.name}',
+        child: ExcludeSemantics(
+          child: IconButton(
+            tooltip: 'Switch organization',
+            onPressed: _busy ? null : _open,
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(44),
+              backgroundColor: colors.onSurface.withValues(alpha: .10),
+              side: BorderSide(color: colors.onSurface.withValues(alpha: .16)),
+            ),
+            icon: _loading
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 1.5),
+                  )
+                : Text(
+                    widget.name.isEmpty
+                        ? '?'
+                        : widget.name.characters.first.toUpperCase(),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+          ),
+        ),
+      );
+    }
     final button = _button(context);
     if (!widget.glass) return button;
     final dark = Theme.of(context).brightness == Brightness.dark;
