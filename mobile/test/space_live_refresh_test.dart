@@ -40,17 +40,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Old bench'), findsOneWidget);
+    expect(find.text('Old bench.', findRichText: true), findsOneWidget);
     name = 'Renamed on web';
     await tester.pump(const Duration(seconds: 16));
     await tester.pumpAndSettle();
-    expect(find.text('Old bench'), findsNothing);
-    expect(find.text('Renamed on web'), findsOneWidget);
+    expect(find.text('Old bench.', findRichText: true), findsNothing);
+    expect(find.text('Renamed on web.', findRichText: true), findsOneWidget);
     deleted = true;
     await tester.pump(const Duration(seconds: 16));
     await tester.pumpAndSettle();
     expect(find.text('Space unavailable'), findsOneWidget);
-    expect(find.text('Renamed on web'), findsNothing);
+    expect(find.text('Renamed on web.', findRichText: true), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

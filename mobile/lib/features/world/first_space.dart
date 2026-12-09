@@ -361,45 +361,24 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
         bool primary = false,
       }) {
         final color = primary ? (dark ? Colors.black : Colors.white) : ink;
-        final children = [
-          Icon(icon, size: primary ? 22 : 24, color: color),
-          SizedBox(width: primary ? 10 : 0, height: primary ? 0 : 8),
-          Flexible(
-            child: Text(
+        return Material(
+          color: Colors.transparent,
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: primary
+                  ? ink
+                  : theme.colorScheme.surfaceContainerHighest,
+              child: Icon(icon, color: color),
+            ),
+            title: Text(
               label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: color,
-                fontSize: primary ? 17 : 15,
-                fontWeight: primary ? FontWeight.w600 : FontWeight.w500,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: ink,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ),
-        ];
-        return Material(
-          color: primary
-              ? ink
-              : (dark
-                    ? Colors.white.withValues(alpha: .07)
-                    : Colors.black.withValues(alpha: .045)),
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
+            trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
             onTap: () => close(action),
-            borderRadius: BorderRadius.circular(20),
-            child: SizedBox(
-              height:
-                  (primary ? 60.0 : 88.0) *
-                  math.max(1.0, MediaQuery.textScalerOf(ctx).scale(15) / 15),
-              child: primary
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: children,
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: children,
-                    ),
-            ),
           ),
         );
       }
@@ -485,7 +464,7 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Add your first items',
+                                    'Add stuff',
                                     style: theme.textTheme.titleLarge?.copyWith(
                                       color: ink,
                                       fontSize: 20,
@@ -515,29 +494,20 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
                             const SizedBox(height: 16),
                             tile(
                               FirstSpaceAction.extract,
-                              'Auto extract',
+                              'Snap a shelf',
                               CupertinoIcons.camera,
                               primary: true,
                             ),
                             const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: tile(
-                                    FirstSpaceAction.spreadsheet,
-                                    'Spreadsheet',
-                                    CupertinoIcons.table,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: tile(
-                                    FirstSpaceAction.chat,
-                                    'Chat',
-                                    CupertinoIcons.chat_bubble,
-                                  ),
-                                ),
-                              ],
+                            tile(
+                              FirstSpaceAction.chat,
+                              'Just tell FindEZ',
+                              CupertinoIcons.chat_bubble,
+                            ),
+                            tile(
+                              FirstSpaceAction.spreadsheet,
+                              'Import a sheet',
+                              CupertinoIcons.table,
                             ),
                           ],
                         ),

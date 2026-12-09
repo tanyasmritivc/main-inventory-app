@@ -1,4 +1,5 @@
 import '../../core/app_theme.dart';
+import '../../core/private_image.dart';
 import '../../core/ui/app_colors.dart';
 import '../../core/ui/scroll_glass.dart';
 import '../chat/inventory_chat_button.dart';
@@ -327,17 +328,37 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
 
   @override
   Widget build(BuildContext context) {
+    final photo = widget.space['image_url'];
+    final updated = DateTime.tryParse(
+      widget.space['updated_at']?.toString() ?? '',
+    );
+    final low = widget.space['low_stock_count'];
     final count = widget.space['item_count'];
     final countLabel = count is num && count.isFinite && count >= 0
         ? '$count ${count == 1 ? 'item' : 'items'}'
         : 'Item count unavailable';
     final subtitle = [
       countLabel,
+      if (updated != null)
+        'updated ${MaterialLocalizations.of(context).formatShortDate(updated.toLocal())}',
+      if (low is num && low > 0) '$low running low',
       if (widget.subtitle.isNotEmpty) widget.subtitle,
     ].join(' · ');
     return _SpaceCard(
       outlineKey: ValueKey('space-outline-$id'),
-      leading: SpaceTexture(identity: id.isEmpty ? name : id),
+      leading: photo is String && photo.isNotEmpty
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: PrivateImage(
+                photo,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    SpaceTexture(identity: id.isEmpty ? name : id),
+              ),
+            )
+          : SpaceTexture(identity: id.isEmpty ? name : id),
       title: Text(name),
       subtitle: Text(subtitle),
       trailing: IconButton(

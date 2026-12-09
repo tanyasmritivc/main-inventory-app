@@ -109,6 +109,12 @@ class TrialTransport implements dio.HttpClientAdapter {
           {'workspace_id': 'personal', 'name': 'Personal', 'role': 'owner'},
         ],
       };
+    } else if (options.path == '/worlds/personal/directory') {
+      response = {
+        'has_items': saved.isNotEmpty,
+        'inventories': [],
+        'can_create_space': true,
+      };
     } else if (options.path == '/organizations') {
       response = {'organizations': []};
     } else if (options.path.endsWith('/conversations') ||
@@ -508,6 +514,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       draft.method = 'email';
       await ChatOnboardingStore.save(draft);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) {
@@ -743,6 +750,7 @@ void main() {
         ..keep = true;
       await ChatOnboardingStore.save(draft);
       await login();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpWidget(MaterialApp(home: LaunchAuthGate(api: api)));
       await pump(tester, 2500);
       expect(find.byType(ChatPage), findsOneWidget);
@@ -750,7 +758,7 @@ void main() {
         tester.widget<ChatPage>(find.byType(ChatPage)).initialSource,
         isNull,
       );
-      expect(find.byTooltip('Snap a shelf'), findsOneWidget);
+      expect(find.text('Snap a shelf'), findsOneWidget);
       expect(find.text('Snap a shelf to add your first items'), findsOneWidget);
       expect(transport.writes, isEmpty);
       expect(await ChatOnboardingStore.read(), isNull);

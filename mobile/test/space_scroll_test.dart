@@ -76,25 +76,29 @@ void main() {
       expect(find.byType(Dismissible).evaluate().length, lessThan(20));
       await spaceScrollCapture?.call('detail-${brightness.name}');
       final headerLabels = [
-        'Workbench',
-        'Items',
-        'Review & low quantity',
-        'Print item labels',
-        'Import orders',
-        'Ask FindEZ',
+        'Workbench.',
+        'All items',
+        'Needs attention',
         'Orders',
-        'All',
       ];
       Future<void> checkHeader(List<String> labels) async {
         for (final label in labels) {
-          expect(find.text(label).hitTestable(), findsWidgets, reason: label);
+          expect(
+            find.text(label, findRichText: true).hitTestable(),
+            findsWidgets,
+            reason: label,
+          );
         }
         for (var i = 0; i < 3; i++) {
           await tester.dragFrom(const Offset(190, 700), const Offset(0, -460));
           await tester.pumpAndSettle();
         }
         for (final label in labels) {
-          expect(find.text(label).hitTestable(), findsNothing, reason: label);
+          expect(
+            find.text(label, findRichText: true).hitTestable(),
+            findsNothing,
+            reason: label,
+          );
         }
         // Track an actual row while reversing direction deep in the list.
         // A second moving viewport would displace or clip it as the header opens.
@@ -137,7 +141,7 @@ void main() {
 
         for (final label in labels) {
           expect(
-            find.text(label).hitTestable(),
+            find.text(label, findRichText: true).hitTestable(),
             findsWidgets,
             reason: 'reveal $label',
           );
@@ -148,12 +152,12 @@ void main() {
       expect(find.text('Timing belt 0000').hitTestable(), findsNothing);
       expect(find.byType(Dismissible).evaluate().length, lessThan(25));
       await spaceScrollCapture?.call('detail-scrolled-${brightness.name}');
-      await tester.tap(find.text('Review & low quantity').hitTestable());
+      await tester.tap(find.text('Needs attention').hitTestable());
       await tester.pumpAndSettle();
       const reviewLabels = [
-        'Workbench',
-        'Items',
-        'Review & low quantity',
+        'Workbench.',
+        'All items',
+        'Needs attention',
         'Review',
         'Low quantity',
       ];

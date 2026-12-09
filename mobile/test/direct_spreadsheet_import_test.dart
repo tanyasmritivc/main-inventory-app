@@ -195,11 +195,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      if (find.byTooltip('Back').evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byTooltip('Spaces'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start now').hitTestable());
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Spreadsheet'));
+      await tester.tap(find.text('Import').hitTestable());
       await tester.pumpAndSettle();
       expect(find.text('Save to a space'), findsOneWidget);
       expect(find.text('Bolts'), findsOneWidget);

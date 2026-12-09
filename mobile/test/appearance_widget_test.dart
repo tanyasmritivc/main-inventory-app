@@ -81,7 +81,7 @@ void main() {
   });
 
   testWidgets(
-    'real app defaults dark and switches modes without losing route or draft',
+    'real app follows system appearance by default and switches modes without losing route or draft',
     (tester) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -94,7 +94,7 @@ void main() {
         Theme.of(
           tester.element(find.byKey(const Key('theme-probe'))),
         ).brightness,
-        Brightness.dark,
+        Brightness.light,
       );
       final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
       for (final mode in [ThemeMode.light, ThemeMode.dark, ThemeMode.light]) {

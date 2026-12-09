@@ -39,7 +39,7 @@ class AppearanceController extends ChangeNotifier {
   static const textSizeKey = 'findez.appearance.text-size.v2';
   static const legacyTextSizeKey = 'findez.appearance.text-size.v1';
   final AppearanceStorage _storage;
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode _themeMode = ThemeMode.system;
   AppTextSize _textSize = AppTextSize.standard;
   bool _loaded = false;
   bool _saving = false;
@@ -67,7 +67,7 @@ class AppearanceController extends ChangeNotifier {
       if (_disposed) return;
       _themeMode = ThemeMode.values.firstWhere(
         (mode) => mode.name == theme,
-        orElse: () => ThemeMode.dark,
+        orElse: () => ThemeMode.system,
       );
       _textSize = AppTextSize.values.firstWhere(
         (value) => value.name == size,

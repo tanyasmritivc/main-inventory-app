@@ -43,7 +43,7 @@ void main() {
             final start = find.text('Start now');
             expect(start.hitTestable(), findsOneWidget);
             await tester.tap(start);
-            final header = find.text('Add your first items');
+            final header = find.text('Add stuff');
             final tops = <double>[];
             for (final ms in [0, 16, 64, 100]) {
               await tester.pump(Duration(milliseconds: ms));
@@ -71,14 +71,14 @@ void main() {
                 ),
                 findsNothing,
               );
-              expect(find.text('Auto extract').hitTestable(), findsOneWidget);
+              expect(find.text('Snap a shelf').hitTestable(), findsOneWidget);
               tops.add(tester.getTopLeft(header).dy);
             }
             expect(
               tops.first - tops.last,
               reduce ? isZero : inInclusiveRange(1, 30),
             );
-            await tester.tap(find.text('Auto extract'));
+            await tester.tap(find.text('Snap a shelf'));
             await tester.pumpAndSettle();
             expect(chosen, FirstSpaceAction.extract);
             expect(header, findsNothing);

@@ -16,9 +16,13 @@ class OrganizationPill extends StatefulWidget {
     required this.name,
     required this.onSelected,
     this.labelStyle,
+    this.accountName,
+    this.onAccount,
     this.glass = false,
   });
   final TextStyle? labelStyle;
+  final String? accountName;
+  final VoidCallback? onAccount;
   final bool glass;
   final ApiClient api;
   final String? id;
@@ -107,9 +111,21 @@ class _OrganizationPillState extends State<OrganizationPill> {
             value: 'invite',
             child: _menuLabel('Review invitation', CupertinoIcons.envelope),
           ),
+          if (widget.onAccount != null)
+            PopupMenuItem(
+              value: 'settings',
+              child: _menuLabel(
+                '${widget.accountName?.trim().isNotEmpty == true ? widget.accountName : 'Profile'} · Settings',
+                CupertinoIcons.person_circle,
+              ),
+            ),
         ],
       );
       if (!mounted || value == null || widget.api.accountId != account) return;
+      if (value == 'settings') {
+        widget.onAccount?.call();
+        return;
+      }
       if (value == 'invite') {
         final result = await Navigator.of(context).push<Map<String, dynamic>>(
           MaterialPageRoute(
@@ -362,16 +378,20 @@ class _OrganizationPillState extends State<OrganizationPill> {
               ),
               const SizedBox(width: 8),
             ],
-            Flexible(
-              child: Text(
-                widget.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    widget.labelStyle ??
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w400),
+            if (widget.onAccount == null)
+              Flexible(
+                child: Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      widget.labelStyle ??
+                      const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                      ),
+                ),
               ),
-            ),
             const SizedBox(width: 6),
             if (_loading)
               const SizedBox(

@@ -1,3 +1,4 @@
+import '../world/inventory_inbox.dart';
 import 'native_scan_progress.dart';
 import '../world/first_space.dart';
 import '../scan/native_scan_camera.dart';
@@ -58,6 +59,11 @@ class ChatPage extends StatefulWidget {
   const ChatPage({
     super.key,
     required this.api,
+    this.inboxChat = false,
+    this.welcome,
+    this.onSetupDone,
+    this.onResumeReady,
+    this.registerImportSummary,
     this.onInventoryMutated,
     this.initialMessage,
     this.onProfileTap,
@@ -83,6 +89,11 @@ class ChatPage extends StatefulWidget {
     this.onInitialSourceReady,
   });
 
+  final ValueChanged<ValueChanged<String>>? registerImportSummary;
+  final bool inboxChat;
+  final Widget? welcome;
+  final ValueChanged<FirstSpaceAction>? onSetupDone;
+  final void Function(Future<bool> Function(String))? onResumeReady;
   final bool contextual;
   final String? worldHeading;
   final VoidCallback? onFirstSpaceStart;
@@ -149,10 +160,7 @@ class _TypingDotsState extends State<_TypingDots>
           return 0.35 + (0.65 * (1.0 - (2.0 * (v - 0.5)).abs()));
         }
 
-        final color = AppTheme.adaptive(
-          context,
-          Colors.white.withValues(alpha: 0.4),
-        );
+        final color = inventoryBlue(context);
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -516,6 +524,19 @@ class _ChatPageState extends State<ChatPage>
     unawaited(HapticFeedback.lightImpact());
   }
 
+  final _importSummaries = <({int position, String description})>[];
+
+  List<Widget> _summariesAt(int position) => [
+    for (final summary in _importSummaries)
+      if (summary.position == position)
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.table_chart_outlined),
+            title: Text(summary.description),
+          ),
+        ),
+  ];
+
   void _resetChat() {
     _nativeScanCamera.cancel();
     _voice.cancel();
@@ -527,6 +548,7 @@ class _ChatPageState extends State<ChatPage>
     final active = _activeReply;
     _activeReply = null;
     if (active != null) unawaited(active.cancel());
+    _importSummaries.clear();
     _captureKeys.clear();
     _replyHaptics.clear();
     _queuedFollowUps.clear();
@@ -2484,11 +2506,32 @@ class _ChatPageState extends State<ChatPage>
       return keepAlive.isNotEmpty;
     }());
     unawaited(_prefetchInventorySnapshot());
+    widget.registerImportSummary?.call((description) {
+      if (!mounted) return;
+      setState(
+        () => _importSummaries.add((
+          position: _session.messages.length,
+          description: description,
+        )),
+      );
+      _scrollToBottom();
+    });
+    widget.onResumeReady?.call(_loadConversation);
     widget.onRegisterReset?.call(_resetChat);
     widget.onRegisterOpenHistory?.call(_openHistory);
     widget.registerFirstSpaceFocus?.call(() {
       if (!mounted) return;
-      setState(() => _firstChatHint = true);
+      setState(() {
+        _firstChatHint = true;
+        if (widget.inboxChat && _controller.text.isEmpty) {
+          _controller.value = TextEditingValue(
+            text: 'We got 200 M3 screws',
+            selection: TextSelection.collapsed(
+              offset: 'We got 200 M3 screws'.length,
+            ),
+          );
+        }
+      });
       _focusNode.requestFocus();
     });
     widget.onRegisterScan?.call(() {
@@ -2617,8 +2660,15 @@ class _ChatPageState extends State<ChatPage>
       widget.api.assertCurrentContext();
       if (selected == ChatHistorySheet.newChat) {
         _resetChat();
+        if (widget.inboxChat) widget.onChatStateChanged?.call(true);
       } else {
-        await _loadConversation(selected);
+        final loaded = await _loadConversation(selected);
+        if (!loaded &&
+            mounted &&
+            widget.inboxChat &&
+            _controller.text.isNotEmpty) {
+          widget.onChatStateChanged?.call(true);
+        }
       }
     } catch (error) {
       if (mounted) {
@@ -2727,11 +2777,24 @@ class _ChatPageState extends State<ChatPage>
           const SizedBox(width: 12),
           Expanded(
             child: Center(
-              child: Text(
-                'Ask',
-                key: const Key('ask-heading'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              child: widget.inboxChat
+                  ? const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InventoryObject('avatar', 32),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('FindEZ'),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      'Ask',
+                      key: const Key('ask-heading'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
             ),
           ),
           NotificationBell(api: widget.api),
@@ -2807,6 +2870,11 @@ class _ChatPageState extends State<ChatPage>
   }
 
   void _returnToHome() {
+    if (widget.inboxChat) {
+      _focusNode.unfocus();
+      widget.onBack?.call();
+      return;
+    }
     final pending = _controller.text;
     _resetChat();
     _controller.text = pending;
@@ -3480,6 +3548,7 @@ class _ChatPageState extends State<ChatPage>
                           onSpaceCreated: widget.onInventoryMutated,
                           onSaved: () {
                             if (_previewDraft?['status'] != 'saved') return;
+                            widget.onSetupDone?.call(FirstSpaceAction.extract);
                             _controller.clear();
                             _publishPreview();
                             widget.onInventoryMutated?.call();
@@ -3495,6 +3564,9 @@ class _ChatPageState extends State<ChatPage>
 
   void _onCaptureChanged(Map<String, dynamic> updated) {
     if (!mounted) return;
+    if (updated['status'] == 'saved') {
+      widget.onSetupDone?.call(FirstSpaceAction.extract);
+    }
     setState(() {
       if (_previewDraft?['id'] == updated['id']) _previewDraft = updated;
       for (var i = 0; i < _session.messages.length; i++) {
@@ -3721,7 +3793,18 @@ class _ChatPageState extends State<ChatPage>
                   ? null
                   : (link) =>
                         unawaited(widget.onOpenDestination!(link.toJson())),
-              onSaved: widget.onInventoryMutated,
+              onSaved: () {
+                final plan = action['plan'];
+                if (plan is Map &&
+                    plan['inventories'] is List &&
+                    (plan['inventories'] as List).whereType<Map>().any(
+                      (i) =>
+                          i['items'] is List && (i['items'] as List).isNotEmpty,
+                    )) {
+                  widget.onSetupDone?.call(FirstSpaceAction.chat);
+                }
+                widget.onInventoryMutated?.call();
+              },
               onChanged: (updated) {
                 action.clear();
                 action.addAll(updated);
@@ -3799,7 +3882,9 @@ class _ChatPageState extends State<ChatPage>
               if (_previewDraft != null || _scanningPreview) _capturePreview(),
               if (_photo != null) _photoPreview(),
               WorldComposer(
-                hintOverride: _firstChatHint && widget.onFirstSpaceStart != null
+                hintOverride: widget.inboxChat
+                    ? 'Say something…'
+                    : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,
                 onFirstCamera: _cameraHint && !_sending && !_pickingPhoto
@@ -4033,7 +4118,8 @@ class _ChatPageState extends State<ChatPage>
         ),
       );
     }
-    if (widget.worldHeading != null &&
+    if (!widget.inboxChat &&
+        widget.worldHeading != null &&
         (_worldHome ||
             (_session.messages.isEmpty && _currentConversationId == null)) &&
         _previewDraft == null &&
@@ -4054,6 +4140,11 @@ class _ChatPageState extends State<ChatPage>
               ? _capturePreview()
               : null,
           messages: [
+            if (widget.welcome != null &&
+                _session.messages.isEmpty &&
+                _currentConversationId == null &&
+                _previewDraft == null)
+              widget.welcome!,
             if (_session.messages.isEmpty &&
                 _currentConversationId != null &&
                 _previewDraft == null &&
@@ -4070,13 +4161,20 @@ class _ChatPageState extends State<ChatPage>
                 _session.messages.isEmpty &&
                 !keyboardVisible)
               _buildEmptyState(),
-            for (final message in _session.messages)
+            for (final (i, message) in _session.messages.indexed) ...[
+              ..._summariesAt(i),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _messageEntrance(
                   message,
                   message.role == 'user'
                       ? AskQuestionCard(
+                          inbox: widget.inboxChat,
+                          answered:
+                              i + 1 < _session.messages.length &&
+                              _session.messages[i + 1].role == 'assistant' &&
+                              !_session.messages[i + 1].failed &&
+                              _session.messages[i + 1].content.isNotEmpty,
                           compact: true,
                           question: message.content,
                           voiceDuration: message.voiceDuration,
@@ -4091,6 +4189,8 @@ class _ChatPageState extends State<ChatPage>
                         ),
                 ),
               ),
+            ],
+            ..._summariesAt(_session.messages.length),
           ],
           footer: Column(
             mainAxisSize: MainAxisSize.min,
@@ -4099,7 +4199,9 @@ class _ChatPageState extends State<ChatPage>
                 const LinearProgressIndicator(),
               if (_photo != null) _photoPreview(),
               WorldComposer(
-                hintOverride: _firstChatHint && widget.onFirstSpaceStart != null
+                hintOverride: widget.inboxChat
+                    ? 'Say something…'
+                    : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,
                 onFirstCamera: _cameraHint && !_sending && !_pickingPhoto
@@ -4161,13 +4263,19 @@ class _ChatPageState extends State<ChatPage>
               !(widget.contextual && keyboardVisible)) ...[
             _buildEmptyState(),
           ],
-          for (final message in _session.messages)
+          for (final (i, message) in _session.messages.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: _messageEntrance(
                 message,
                 message.role == 'user'
                     ? AskQuestionCard(
+                        inbox: widget.inboxChat,
+                        answered:
+                            i + 1 < _session.messages.length &&
+                            _session.messages[i + 1].role == 'assistant' &&
+                            !_session.messages[i + 1].failed &&
+                            _session.messages[i + 1].content.isNotEmpty,
                         question: message.content,
                         voiceDuration: message.voiceDuration,
                         photoBytes: message.photo?.bytes,
@@ -4198,7 +4306,9 @@ class _ChatPageState extends State<ChatPage>
             if (_photo != null) _photoPreview(),
             if (_voice.active || _voice.errorText != null)
               WorldComposer(
-                hintOverride: _firstChatHint && widget.onFirstSpaceStart != null
+                hintOverride: widget.inboxChat
+                    ? 'Say something…'
+                    : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,
                 controller: _controller,

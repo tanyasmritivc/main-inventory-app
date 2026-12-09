@@ -51,7 +51,16 @@ void main() {
           );
           final background = button.style!.backgroundColor!.resolve({})!;
           final foreground = button.style!.foregroundColor!.resolve({})!;
-          neutral(background);
+          if (tooltip == 'Send message') {
+            expect(
+              background,
+              brightness == Brightness.light
+                  ? const Color(0xff4257c9)
+                  : const Color(0xff8c9cf0),
+            );
+          } else {
+            neutral(background);
+          }
           neutral(foreground);
           final luminance = [
             background.computeLuminance(),

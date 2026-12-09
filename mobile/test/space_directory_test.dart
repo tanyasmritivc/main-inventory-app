@@ -156,6 +156,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     if (world) {
+      if (find.byTooltip('Back').evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byTooltip('Spaces'));
       await tester.pumpAndSettle();
     }
@@ -508,8 +512,8 @@ void main() {
   ) async {
     spaces.clear();
     await mount(tester);
-    expect(find.text('Start now').hitTestable(), findsOneWidget);
-    expect(find.text('New space'), findsNothing);
+    expect(find.text('No spaces yet').hitTestable(), findsOneWidget);
+    expect(find.text('Add another space'), findsNothing);
 
     // A newly created Space can still contain zero items.
     spaces.add({'id': 'first', 'name': 'Electronics', 'item_count': 0});
@@ -519,9 +523,9 @@ void main() {
     final refreshed = refresh.onRefresh();
     await tester.pumpAndSettle();
     await refreshed;
-    expect(find.text('Start now'), findsNothing);
+    expect(find.text('No spaces yet'), findsNothing);
     expect(find.text('Electronics'), findsOneWidget);
-    expect(find.text('New space').hitTestable(), findsOneWidget);
+    expect(find.text('Add another space').hitTestable(), findsOneWidget);
   });
 
   testWidgets(
@@ -530,7 +534,7 @@ void main() {
       await mount(tester);
       expect(find.byTooltip('Account'), findsNothing);
       expect(find.text('Search Spaces'), findsNothing);
-      final button = find.text('New space');
+      final button = find.text('Add another space');
       expect(button.hitTestable(), findsOneWidget);
       expect(
         tester.getBottomLeft(button).dy,
@@ -560,7 +564,7 @@ void main() {
   testWidgets('World viewer does not see creation action', (tester) async {
     role = 'viewer';
     await mount(tester);
-    expect(find.text('New space'), findsNothing);
+    expect(find.text('Add another space'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

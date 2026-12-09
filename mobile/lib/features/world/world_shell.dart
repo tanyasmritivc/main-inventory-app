@@ -1,3 +1,5 @@
+import 'inventory_inbox.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../announcements/announcement_host.dart';
 import '../../core/ui/scroll_glass.dart';
 import '../../core/ui/skeleton.dart';
@@ -24,7 +26,6 @@ import '../../core/inventory_context.dart';
 import '../../core/place_session.dart';
 import '../../core/profile_store.dart';
 import '../../core/low_stock_prefs.dart';
-import '../../core/ui/member_avatar.dart';
 import '../../core/ui/native_menu_button.dart';
 import '../chat/chat_page.dart';
 import '../inventory/inventory_page.dart';
@@ -63,6 +64,88 @@ class _WorldShellState extends State<WorldShell> {
   String _world = '';
   int _tab = 0, _revision = 0;
   bool _chatFocused = false;
+  bool _visitedChat = false;
+  bool _welcome = false, _checkedWelcome = false;
+  Set<String> _setup = {};
+  ConversationSummary? _lastChat;
+  String? _lastMessage;
+  ValueChanged<String>? _showImportSummary;
+  Future<bool> Function(String)? _resumeChat;
+
+  Future<void> _loadInbox(ApiClient api) async {
+    final owner = api.accountId;
+    if (owner == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted || !identical(api, _chatApi)) return;
+    final key = 'inbox-welcome:$owner';
+    final first =
+        !_checkedWelcome &&
+        _directory?['has_items'] == false &&
+        !prefs.containsKey(key) &&
+        widget.initialChatSource == null &&
+        _tab == 0;
+    setState(() {
+      _checkedWelcome = true;
+      _setup = (prefs.getStringList('inbox-steps:$owner:$_world') ?? [])
+          .toSet();
+      if (first) {
+        _welcome = true;
+        _chatFocused = true;
+      }
+    });
+    if (first || _directory?['has_items'] == true) {
+      await prefs.setBool(key, true);
+    }
+    try {
+      final conversations = await api.listConversations();
+      final last = conversations.firstOrNull;
+      if (last != null &&
+          _lastMessage != null &&
+          last.id == _lastChat?.id &&
+          last.updatedAt == _lastChat?.updatedAt) {
+        return;
+      }
+      final message = last == null
+          ? null
+          : (await api.getConversation(last.id)).messages.lastOrNull?.content;
+      if (mounted && identical(api, _chatApi)) {
+        setState(() {
+          _lastChat = last;
+          _lastMessage = message;
+        });
+      }
+    } catch (_) {
+      // Chat history remains available with its own retry and error UI.
+    }
+  }
+
+  Future<void> _markSetup(FirstSpaceAction action) async {
+    final owner = _chatApi.accountId;
+    if (owner == null || _setup.contains(action.name)) return;
+    final key = 'inbox-steps:$owner:$_world';
+    setState(() => _setup = {..._setup, action.name});
+    final steps = _setup.toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(key, steps);
+  }
+
+  void _startInboxAction(FirstSpaceAction action) {
+    switch (action) {
+      case FirstSpaceAction.extract:
+        _openScan();
+      case FirstSpaceAction.spreadsheet:
+        unawaited(_capture('spreadsheet'));
+      case FirstSpaceAction.chat:
+        setState(() {
+          _tab = 0;
+          _chatFocused = true;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _chatFocused) _focusFirstChat?.call();
+        });
+    }
+  }
+
   bool Function()? _chatIdle;
   int _activeOperations = 0;
   bool _loadedNavigation = false;
@@ -129,7 +212,15 @@ class _WorldShellState extends State<WorldShell> {
     _spacesError = null;
     _error = null;
     _tab = 0;
-    _chatFocused = false;
+    _chatFocused = world == 'personal' && widget.initialChatSource != null;
+    _visitedChat = _chatFocused;
+    _welcome = false;
+    _checkedWelcome = false;
+    _setup = {};
+    _lastChat = null;
+    _lastMessage = null;
+    _resumeChat = null;
+    _showImportSummary = null;
     _history = null;
     _focusFirstChat = null;
     _search.clear();
@@ -155,6 +246,7 @@ class _WorldShellState extends State<WorldShell> {
               _spaceGroups = placeRows(spaces['inventories']);
               _spacesError = null;
             });
+            unawaited(_loadInbox(_chatApi));
           }
         } catch (error) {
           if (mounted && generation == _loadGeneration) {
@@ -288,10 +380,28 @@ class _WorldShellState extends State<WorldShell> {
   Future<void> _capture(String kind) => _guard(() async {
     if (kind == 'spreadsheet') {
       final api = _chatApi;
-      final saved = await Navigator.of(
-        context,
-      ).push<bool>(ImportSheetPage(api: api, pickOnOpen: true).route());
-      if (saved == true && mounted) {
+      String? receipt;
+      final saved = await Navigator.of(context).push<bool>(
+        ImportSheetPage(
+          api: api,
+          pickOnOpen: true,
+          onImported: (count, location) {
+            receipt =
+                'Imported $count ${count == 1 ? "item" : "items"} into $location.';
+          },
+        ).route(),
+      );
+      if (saved == true && mounted && identical(api, _chatApi)) {
+        if (receipt != null) {
+          setState(() {
+            _tab = 0;
+            _chatFocused = true;
+            _visitedChat = true;
+            _welcome = false;
+          });
+          _showImportSummary?.call(receipt!);
+          await _markSetup(FirstSpaceAction.spreadsheet);
+        }
         _revision++;
         await _load();
       }
@@ -421,18 +531,14 @@ class _WorldShellState extends State<WorldShell> {
       return;
     }
     api.assertCurrentContext();
-    switch (action) {
-      case FirstSpaceAction.extract:
-        _openScan();
-      case FirstSpaceAction.chat:
-        setState(() => _tab = 0);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && identical(api, _chatApi)) _focusFirstChat?.call();
-        });
-      case FirstSpaceAction.spreadsheet:
-        await _capture('spreadsheet');
-    }
+    _startInboxAction(action);
   });
+
+  int? _visibleItemCount() {
+    final rows = placeRows(_directory?['inventories']);
+    if (rows.isEmpty || rows.any((s) => s['item_count'] is! num)) return null;
+    return rows.fold<int>(0, (n, s) => n + (s['item_count'] as num).toInt());
+  }
 
   Widget _spaces(BuildContext context) {
     final error = _error ?? _spacesError;
@@ -541,7 +647,50 @@ class _WorldShellState extends State<WorldShell> {
         padding: EdgeInsets.fromLTRB(20, 82, 20, first ? 18 : 100),
         children: [
           ...entries,
-          if (first) FirstSpaceDirectory(onStart: _showAddItems),
+          if (_spaceGroups != null &&
+              !first &&
+              !_searchingSpaces &&
+              _directory?['can_create_space'] == true)
+            Card(
+              child: ListTile(
+                leading: const Icon(CupertinoIcons.plus),
+                title: Text(
+                  _creatingSpace ? 'Creating...' : 'Add another space',
+                ),
+                onTap: _creatingSpace ? null : _newSpace,
+              ),
+            ),
+
+          if (first)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    const InventoryObject('bin', 112),
+                    const Text('No spaces yet'),
+                    const Text(
+                      'Snap a shelf or import a sheet and FindEZ makes one for you.',
+                      textAlign: TextAlign.center,
+                    ),
+                    Wrap(
+                      children: [
+                        FilledButton(
+                          onPressed: () =>
+                              _startInboxAction(FirstSpaceAction.extract),
+                          child: const Text('Snap a shelf'),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              _startInboxAction(FirstSpaceAction.spreadsheet),
+                          child: const Text('Import'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -624,7 +773,10 @@ class _WorldShellState extends State<WorldShell> {
   }
 
   void _openScan() {
-    setState(() => _tab = 0);
+    setState(() {
+      _tab = 0;
+      _chatFocused = true;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _scan?.call();
     });
@@ -674,6 +826,8 @@ class _WorldShellState extends State<WorldShell> {
               id: widget.session.organizationId,
               name: widget.session.organizationName,
               glass: true,
+              accountName: _profile.name,
+              onAccount: _account,
               labelStyle: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
@@ -682,20 +836,52 @@ class _WorldShellState extends State<WorldShell> {
               onSelected: widget.session.selectOrganization,
             ),
     );
-    final account = NotificationProfileButton(
-      api: widget.session.api,
-      onOpen: _account,
-      avatar: MemberAvatar(
-        name: _profile.name,
-        photoUrl: _profile.photoUrl,
-        size: 36,
-      ),
-    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Row(
         children: [
-          Expanded(child: leading),
+          if (index == 0) ...[
+            Expanded(
+              child: Row(
+                children: [
+                  Image.asset(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? 'assets/brand/findez-mark-white.png'
+                        : 'assets/brand/findez-mark-black.png',
+                    width: 20,
+                    height: 20,
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(width: 5),
+                  const Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'FindEZ',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Search inventory',
+              icon: const Icon(CupertinoIcons.search),
+              onPressed: () {
+                setState(() {
+                  _tab = 1;
+                  _searchingSpaces = true;
+                });
+              },
+            ),
+            NotificationBell(api: _chatApi),
+            Flexible(child: leading),
+          ] else
+            Expanded(child: leading),
           if (index == 1) ...[
             IconButton(
               tooltip: _searchingSpaces
@@ -725,7 +911,6 @@ class _WorldShellState extends State<WorldShell> {
               onSelected: _selectSpacesAction,
             ),
           ],
-          if (index == 0) account,
         ],
       ),
     );
@@ -773,43 +958,109 @@ class _WorldShellState extends State<WorldShell> {
                       children: [
                         if (!_chatFocused) _tabHeader(context, 0),
                         Expanded(
-                          child: ChatPage(
-                            key: ValueKey(_world),
-                            api: _chatApi,
-                            onInitialSourceReady: widget.onInitialChatReady,
-                            initialSource: _world == 'personal'
-                                ? widget.initialChatSource
-                                : null,
-                            inPageView: true,
-                            worldHeading: _directory == null
-                                ? 'Your physical world, remembered.'
-                                : _directory?['has_items'] != true
-                                ? 'Create your inventory world.'
-                                : "Find what's in your world.",
-                            onChatStateChanged: (value) {
-                              if (mounted) setState(() => _chatFocused = value);
-                            },
-                            onFirstSpaceStart: _firstSpace
-                                ? _showAddItems
-                                : null,
-                            registerFirstSpaceFocus: (focus) {
-                              _focusFirstChat = focus;
-                            },
-                            onRegisterScan: (callback) => _scan = callback,
-                            onRegisterAnnouncementIdle: (callback) =>
-                                _chatIdle = callback,
-                            onRegisterOpenHistory: (callback) {
-                              _history = callback;
-                            },
-                            onBack: () {
-                              if (mounted) setState(() => _chatFocused = false);
-                            },
-                            onCaptureAction: _capture,
-                            onOpenDestination: _openChatResource,
-                            onInventoryMutated: () {
-                              _revision++;
-                              unawaited(_load());
-                            },
+                          child: IndexedStack(
+                            index: _chatFocused ? 1 : 0,
+                            children: [
+                              InventoryInbox(
+                                organization: widget.session.organizationName,
+                                items: _directory?['has_items'] == false
+                                    ? 0
+                                    : _visibleItemCount(),
+                                spaces: _spaceGroups?.fold<int>(
+                                  0,
+                                  (n, g) => n + placeRows(g['spaces']).length,
+                                ),
+                                done: _setup,
+                                onAction: _startInboxAction,
+                                onChat: () {
+                                  final resume = !_visitedChat;
+                                  _visitedChat = true;
+                                  setState(() => _chatFocused = true);
+                                  final last = _lastChat;
+                                  if (resume && last != null) {
+                                    _resumeChat?.call(last.id);
+                                  }
+                                },
+                                lastMessage: _lastMessage ?? _lastChat?.title,
+                                lastTime: _lastChat?.updatedAt,
+                                error: (_error ?? _spacesError) == null
+                                    ? null
+                                    : describeError(
+                                        (_error ?? _spacesError)!,
+                                      ).$1,
+                                onHistory: () => _history?.call(),
+                                onOverview: () => _tool('Overview'),
+                                onRefresh: _load,
+                              ),
+                              TickerMode(
+                                enabled: _chatFocused,
+                                child: ChatPage(
+                                  inboxChat: true,
+                                  onSetupDone: _markSetup,
+                                  registerImportSummary: (show) =>
+                                      _showImportSummary = show,
+                                  onResumeReady: (callback) =>
+                                      _resumeChat = callback,
+                                  welcome:
+                                      _welcome &&
+                                          _directory?['has_items'] == false
+                                      ? InventoryWelcome(
+                                          name: _profile.name,
+                                          organization:
+                                              widget.session.organizationName,
+                                          onAction: _startInboxAction,
+                                        )
+                                      : null,
+                                  key: ValueKey(_world),
+                                  api: _chatApi,
+                                  onInitialSourceReady:
+                                      widget.onInitialChatReady,
+                                  initialSource: _world == 'personal'
+                                      ? widget.initialChatSource
+                                      : null,
+                                  inPageView: true,
+                                  worldHeading: _directory == null
+                                      ? 'Your physical world, remembered.'
+                                      : _directory?['has_items'] != true
+                                      ? 'Create your inventory world.'
+                                      : "Find what's in your world.",
+                                  onChatStateChanged: (value) {
+                                    if (mounted && value) {
+                                      setState(() => _chatFocused = true);
+                                    }
+                                  },
+                                  onFirstSpaceStart: _firstSpace
+                                      ? _showAddItems
+                                      : null,
+                                  registerFirstSpaceFocus: (focus) {
+                                    _focusFirstChat = focus;
+                                  },
+                                  onRegisterScan: (callback) =>
+                                      _scan = callback,
+                                  onRegisterAnnouncementIdle: (callback) =>
+                                      _chatIdle = callback,
+                                  onRegisterOpenHistory: (callback) {
+                                    _history = callback;
+                                  },
+                                  onBack: () {
+                                    if (mounted) {
+                                      setState(() {
+                                        _visitedChat = true;
+                                        _chatFocused = false;
+                                        _welcome = false;
+                                      });
+                                      unawaited(_load());
+                                    }
+                                  },
+                                  onCaptureAction: _capture,
+                                  onOpenDestination: _openChatResource,
+                                  onInventoryMutated: () {
+                                    _revision++;
+                                    unawaited(_load());
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -827,40 +1078,6 @@ class _WorldShellState extends State<WorldShell> {
                             ),
                           ),
                         ),
-                        if (!keyboard &&
-                            _spaceGroups != null &&
-                            !_firstSpace &&
-                            _directory?['can_create_space'] == true)
-                          Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                top: 8,
-                                bottom: 12,
-                              ),
-                              child: LiquidSurface(
-                                radius: 28,
-                                child: TextButton.icon(
-                                  onPressed: _creatingSpace ? null : _newSpace,
-                                  icon: const Icon(
-                                    CupertinoIcons.plus,
-                                    size: 19,
-                                  ),
-                                  label: Text(
-                                    _creatingSpace
-                                        ? 'Creating...'
-                                        : 'New space',
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 22,
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ],

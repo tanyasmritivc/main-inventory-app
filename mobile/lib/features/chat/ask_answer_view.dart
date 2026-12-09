@@ -22,10 +22,12 @@ class AskQuestionCard extends StatelessWidget {
     this.voiceDuration,
     this.photoUrl,
     this.compact = false,
+    this.inbox = false,
+    this.answered = false,
   });
   final String question;
   final Duration? voiceDuration;
-  final bool compact;
+  final bool compact, inbox, answered;
   final Uint8List? photoBytes;
   // Only a validated app-owned URL may be passed here by the chat controller.
   final String? photoUrl;
@@ -42,7 +44,9 @@ class AskQuestionCard extends StatelessWidget {
           width: compact ? null : double.infinity,
           padding: EdgeInsets.all(compact ? 14 : 16),
           decoration: BoxDecoration(
-            color: AppTheme.adaptive(context, const Color(0xFF171719)),
+            color: inbox
+                ? Theme.of(context).colorScheme.onSurface
+                : AppTheme.adaptive(context, const Color(0xFF171719)),
             borderRadius: BorderRadius.circular(compact ? 24 : 16),
             border: compact
                 ? Border.all(
@@ -88,7 +92,9 @@ class AskQuestionCard extends StatelessWidget {
                 style: AppTypography.styleOf(
                   context,
                   TextStyle(
-                    color: AppTheme.foreground(context, Color(0xFFF2F2F2)),
+                    color: inbox
+                        ? Theme.of(context).colorScheme.surface
+                        : AppTheme.foreground(context, const Color(0xFFF2F2F2)),
                     fontSize: compact ? 16 : 17,
                     letterSpacing: 0,
                     height: compact ? 1.45 : 1.5,
@@ -96,6 +102,13 @@ class AskQuestionCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (inbox && answered)
+                Icon(
+                  Icons.done_all,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.surface,
+                  semanticLabel: 'Answered',
+                ),
               if (voiceDuration != null) ...[
                 const SizedBox(height: 4),
                 Row(

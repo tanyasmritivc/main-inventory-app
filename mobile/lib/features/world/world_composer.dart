@@ -387,7 +387,13 @@ class _WorldComposerState extends State<WorldComposer>
                         : 'Send message',
                     onPressed: widget.onStop ?? widget.onSend,
                     style: IconButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.onSurface,
+                      backgroundColor:
+                          widget.onStop == null &&
+                              widget.controller.text.trim().isNotEmpty
+                          ? (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xff8c9cf0)
+                                : const Color(0xff4257c9))
+                          : Theme.of(context).colorScheme.onSurface,
                       foregroundColor: Theme.of(context).colorScheme.surface,
                       disabledBackgroundColor: Theme.of(
                         context,

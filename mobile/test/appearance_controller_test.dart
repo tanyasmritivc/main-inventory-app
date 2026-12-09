@@ -44,16 +44,16 @@ double _contrast(Color a, Color b) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
-    'first launch defaults to dark with system accessibility text scaling',
+    'first launch follows system appearance with system accessibility text scaling',
     () async {
       final storage = _Storage();
       final controller = AppearanceController(storage: storage);
       addTearDown(controller.dispose);
-      expect(controller.themeMode, ThemeMode.dark);
+      expect(controller.themeMode, ThemeMode.system);
       await Future.wait([controller.load(), controller.load()]);
       expect(storage.reads, 3);
       expect(controller.loaded, isTrue);
-      expect(controller.themeMode, ThemeMode.dark);
+      expect(controller.themeMode, ThemeMode.system);
       expect(controller.textSize, AppTextSize.standard);
       const system = _NonlinearScaler();
       expect(controller.textScaler(system).scale(14), closeTo(29.12, .001));
@@ -112,7 +112,7 @@ void main() {
       final controller = AppearanceController();
       addTearDown(controller.dispose);
       await controller.load();
-      expect(controller.themeMode, ThemeMode.dark);
+      expect(controller.themeMode, ThemeMode.system);
       expect(controller.textSize, AppTextSize.standard);
       await controller.setThemeMode(ThemeMode.light);
       final prefs = await SharedPreferences.getInstance();

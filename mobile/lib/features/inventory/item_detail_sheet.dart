@@ -1,3 +1,6 @@
+import 'item_variants.dart';
+import '../shopping/shopping_list_page.dart';
+import '../chat/inventory_chat_button.dart';
 import 'package:mobile/core/notification_visit.dart';
 import '../../core/ui/native_presentation.dart';
 import 'package:mobile/core/private_image.dart';
@@ -94,6 +97,33 @@ class _ItemDetailSheet extends StatefulWidget {
 
 class _ItemDetailSheetState extends State<_ItemDetailSheet> {
   late InventoryItem _item;
+  bool _allDetails = false;
+  final _labelTools = GlobalKey<EditableLabelCardState>();
+
+  Future<void> _stepQuantity(int delta) async {
+    if (_fieldSaving || _editingField != null || _closing) return;
+    final n = _item.quantity + delta;
+    if (n < 0 || n > 100000 || widget.permission != 'edit') return;
+    setState(() => _fieldSaving = true);
+    try {
+      final updated = await _updateDetails(
+        UpdateItemRequest(itemId: _item.itemId, quantity: n),
+      );
+      if (!mounted) return;
+      setState(() => _item = updated);
+      InventoryCache.clear();
+      widget.onItemUpdated?.call(updated);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(describeError(error).$1)));
+      }
+    } finally {
+      if (mounted) setState(() => _fieldSaving = false);
+    }
+  }
+
   final _fieldController = TextEditingController();
   String? _editingField;
   String? _fieldError;
@@ -408,6 +438,13 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
   int? _parsedThreshold() {
     final raw = int.tryParse(_thresholdCtrl.text.trim());
     return (raw != null && raw >= 0) ? raw : null;
+  }
+
+  void _stepThreshold(int step) {
+    if (_closing) return;
+    final next = ((_parsedThreshold() ?? 0) + step).clamp(0, 100000);
+    _thresholdCtrl.text = next.toString();
+    _scheduleThresholdSave();
   }
 
   Future<bool> _saveThresholdNow() {
@@ -1885,6 +1922,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
     ScrollController scrollController,
   ) {
     final item = _item;
+    final variant = variantParts(item.name);
     final canEdit = widget.permission == 'edit';
 
     return Container(
@@ -1937,34 +1975,235 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                 ),
               ),
             ),
-            // Title
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: AppText(
-                item.displayName,
-                style: TextStyle(
-                  color: AppTheme.foreground(context, Colors.white),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 0,
-                ),
+            ListTile(
+              leading: _photos.isEmpty
+                  ? IconButton(
+                      tooltip: 'Add an item photo',
+                      icon: const Icon(Icons.add_a_photo_outlined),
+                      onPressed: canEdit ? _addPhoto : null,
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: PrivateImage(
+                        _photos.first.imageUrl,
+                        width: 50,
+                        height: 50,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.photo_outlined),
+                      ),
+                    ),
+              title: Text(
+                variant?.$1 ?? item.displayName,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                [
+                  if (variant != null) variant.$2,
+                  if (item.location.isNotEmpty) item.location,
+                ].join(' · '),
               ),
             ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: AppText(
-                item.displayDescription ?? item.category,
-                style: TextStyle(
-                  color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                  fontSize: 14,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
             _photoGallery(canEdit: canEdit),
             const SizedBox(height: 18),
 
+            Card(
+              child: ListTile(
+                title: const Text('On hand'),
+                subtitle: Text(
+                  '${item.quantity}',
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+                trailing: canEdit
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Decrease quantity',
+                            onPressed:
+                                item.quantity > 0 &&
+                                    !_fieldSaving &&
+                                    _editingField == null
+                                ? () => _stepQuantity(-1)
+                                : null,
+                            icon: const Icon(Icons.remove),
+                          ),
+                          IconButton.filled(
+                            tooltip: 'Increase quantity',
+                            onPressed:
+                                item.quantity < 100000 &&
+                                    !_fieldSaving &&
+                                    _editingField == null
+                                ? () => _stepQuantity(1)
+                                : null,
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
+                      )
+                    : null,
+              ),
+            ),
+            // ── Alert threshold ───────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  AppText(
+                    'Alert me at or below',
+                    style: TextStyle(
+                      color: AppTheme.foreground(context, Color(0x99FFFFFF)),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: AppTheme.adaptive(
+                        context,
+                        const Color(0xFF171717),
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppTheme.adaptiveBorder(
+                          context,
+                          const Color(0x14FFFFFF),
+                        ),
+                        width: 0.5,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    child: TextField(
+                      key: const ValueKey('item-detail-threshold'),
+                      controller: _thresholdCtrl,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
+                      readOnly: !canEdit || _closing,
+                      style: AppTypography.bodyStyleOf(
+                        context,
+                        TextStyle(
+                          color: AppTheme.foreground(context, Colors.white),
+                          fontSize: 14,
+                          height: 1.5,
+                        ),
+                      ),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        filled: false,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
+                        prefixIcon: canEdit
+                            ? IconButton(
+                                tooltip: 'Decrease alert threshold',
+                                icon: const Icon(Icons.remove),
+                                onPressed: () => _stepThreshold(-1),
+                              )
+                            : null,
+                        suffixIcon: canEdit
+                            ? IconButton(
+                                tooltip: 'Increase alert threshold',
+                                icon: const Icon(Icons.add),
+                                onPressed: () => _stepThreshold(1),
+                              )
+                            : null,
+                        hintText: 'Quantity threshold',
+                        hintStyle: AppTypography.bodyStyleOf(
+                          context,
+                          TextStyle(
+                            color: AppTheme.foreground(
+                              context,
+                              Color(0x99FFFFFF),
+                            ),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      onChanged: canEdit
+                          ? (_) => _scheduleThresholdSave()
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                if (canEdit)
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _checkoutsFuture,
+                    builder: (context, snapshot) {
+                      final active = snapshot.data
+                          ?.where((c) => c['is_active'] == true)
+                          .firstOrNull;
+                      final id = active?['checkout_id'] as String?;
+                      return TextButton.icon(
+                        onPressed:
+                            _checkingOut ||
+                                _returnSaving ||
+                                snapshot.connectionState != ConnectionState.done
+                            ? null
+                            : id == null
+                            ? _showCheckoutDialog
+                            : () => _returnCheckout(id),
+                        icon: const Icon(Icons.swap_horiz),
+                        label: Text(id == null ? 'Check out' : 'Check in'),
+                      );
+                    },
+                  ),
+                if (canEdit && widget.shareId == null)
+                  TextButton.icon(
+                    onPressed: () => planRestock(context, widget.api, {
+                      item.itemId:
+                          ((_parsedThreshold() ?? item.quantity) +
+                                  1 -
+                                  item.quantity)
+                              .clamp(1, 100000),
+                    }),
+                    icon: const Icon(Icons.shopping_cart_outlined),
+                    label: const Text('Reorder'),
+                  ),
+                TextButton.icon(
+                  onPressed: () => _labelTools.currentState?.printCard(),
+                  icon: const Icon(Icons.print_outlined),
+                  label: const Text('Label'),
+                ),
+                if (widget.api.inventoryContext != null &&
+                    widget.shareId == null)
+                  TextButton.icon(
+                    onPressed: () =>
+                        InventoryChatButton(
+                          api: widget.api,
+                          spaceId: item.spaceId,
+                          spaceName: item.location,
+                        ).open(
+                          context,
+                          initialMessage:
+                              'What do we know about ${item.displayName}?',
+                        ),
+                    icon: const Icon(Icons.chat_outlined),
+                    label: const Text('Ask'),
+                  ),
+              ],
+            ),
             // ── Info rows ─────────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1988,11 +2227,13 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                       'name',
                     ),
                     _divider(),
-                    _editableRow(
-                      'Part number',
-                      item.partNumber ?? '',
-                      'part_number',
-                    ),
+                    if (_allDetails ||
+                        (item.partNumber?.trim().isNotEmpty ?? false))
+                      _editableRow(
+                        'Part number',
+                        item.partNumber ?? '',
+                        'part_number',
+                      ),
                     _divider(),
                     _editableRow('Category', item.category, 'category'),
                     _divider(),
@@ -2002,15 +2243,16 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                       _infoRow('Location', item.location),
                     _divider(),
                     _editableRow('Quantity', '${item.quantity}', 'quantity'),
-                    if (canEdit || (item.brand?.isNotEmpty ?? false)) ...[
+                    if (_allDetails || (item.brand?.isNotEmpty ?? false)) ...[
                       _divider(),
                       _editableRow('Brand', item.brand ?? '', 'brand'),
                     ],
-                    if (canEdit || (item.barcode?.isNotEmpty ?? false)) ...[
+                    if (_allDetails || (item.barcode?.isNotEmpty ?? false)) ...[
                       _divider(),
                       _editableRow('Barcode', item.barcode ?? '', 'barcode'),
                     ],
-                    if (canEdit || (item.subcategory?.isNotEmpty ?? false)) ...[
+                    if (_allDetails ||
+                        (item.subcategory?.isNotEmpty ?? false)) ...[
                       _divider(),
                       _editableRow(
                         'Subcategory',
@@ -2020,10 +2262,20 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                     ],
                     _divider(),
                     _infoRow('Date added', _formatDate(item.createdAt)),
-                    if (canEdit || (item.tags?.isNotEmpty ?? false)) ...[
+                    if (_allDetails || (item.tags?.isNotEmpty ?? false)) ...[
                       _divider(),
                       _editableRow('Tags', item.tags?.join(', ') ?? '', 'tags'),
                     ],
+                    if (canEdit)
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => _allDetails = !_allDetails),
+                        child: Text(
+                          _allDetails
+                              ? 'Show filled details'
+                              : '+ Add part number, brand or barcode',
+                        ),
+                      ),
                     if (item.confidence != null) ...[
                       _divider(),
                       _infoRow(
@@ -2036,7 +2288,11 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
               ),
             ),
             if (item.importData != null)
-              ImportedItemDetails(data: item.importData!),
+              ExpansionTile(
+                title: const Text('From your import'),
+                subtitle: Text(item.importData!.filename),
+                children: [ImportedItemDetails(data: item.importData!)],
+              ),
             if (_catalogFuture != null)
               FutureBuilder<VerifiedCatalogPart?>(
                 future: _catalogFuture,
@@ -2276,6 +2532,353 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                       );
                     },
                   ),
+                ],
+              ),
+            ),
+
+            // ── Item QR Code ──────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  AppText(
+                    'Item QR code',
+                    style: TextStyle(
+                      color: AppTheme.foreground(context, Color(0x99FFFFFF)),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  EditableLabelCard(
+                    key: _labelTools,
+                    captureKey: _qrCardKey,
+                    item: item.itemId,
+                    space: item.spaceId,
+                    content: LabelContent.item(
+                      item,
+                      widget.spaceName.isEmpty
+                          ? item.location
+                          : widget.spaceName,
+                      _labelUrl,
+                    ),
+                    original: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          QrImageView(
+                            data: _labelUrl,
+                            size: 80,
+                            backgroundColor: Colors.white,
+                            eyeStyle: const QrEyeStyle(
+                              eyeShape: QrEyeShape.square,
+                              color: Colors.black,
+                            ),
+                            dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.square,
+                              color: Colors.black,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppText(
+                                  variant?.$1 ?? item.displayName,
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (variant != null)
+                                  Text(
+                                    variant.$2,
+                                    style: const TextStyle(
+                                      color: Colors.black,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                const SizedBox(height: 4),
+                                AppText(
+                                  widget.spaceName,
+                                  style: TextStyle(
+                                    color: Color(0xFF666666),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                AppText(
+                                  'Qty: ${item.quantity}',
+                                  style: TextStyle(
+                                    color: Color(0xFF888888),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                AppText(
+                                  'FindEZ AI',
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w400,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                                AppText(
+                                  item.partNumber?.isNotEmpty == true
+                                      ? item.partNumber!
+                                      : 'findez.ai',
+                                  style: TextStyle(
+                                    color: Color(0xFF888888),
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  AppText(
+                    'Scan this code to quickly find this item in FindEZ',
+                    style: TextStyle(
+                      color: AppTheme.foreground(context, Color(0x99FFFFFF)),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: _shareQrAsImage,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.adaptive(
+                          context,
+                          const Color(0xFF171717),
+                        ),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: AppTheme.adaptiveBorder(
+                            context,
+                            const Color(0x14FFFFFF),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.share_outlined,
+                            size: 12,
+                            color: AppTheme.foreground(
+                              context,
+                              Color(0xB3FFFFFF),
+                            ),
+                          ),
+                          SizedBox(width: 6),
+                          Flexible(
+                            child: AppText(
+                              'Share',
+                              style: TextStyle(
+                                color: AppTheme.foreground(
+                                  context,
+                                  Color(0xB3FFFFFF),
+                                ),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Where to Buy ──────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: AppText(
+                          'Where to buy',
+                          style: TextStyle(
+                            color: AppTheme.foreground(
+                              context,
+                              Color(0x99FFFFFF),
+                            ),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            letterSpacing: 0,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: GestureDetector(
+                          onTap: _showStoreLinks,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.adaptive(
+                                context,
+                                const Color(0xFF171717),
+                              ),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: AppTheme.adaptiveBorder(
+                                  context,
+                                  const Color(0x14FFFFFF),
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome,
+                                  size: 11,
+                                  color: AppTheme.foreground(
+                                    context,
+                                    Color(0xB3FFFFFF),
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Flexible(
+                                  child: AppText(
+                                    'Find stores',
+                                    style: TextStyle(
+                                      color: AppTheme.foreground(
+                                        context,
+                                        Color(0xB3FFFFFF),
+                                      ),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: AppTheme.adaptive(
+                        context,
+                        const Color(0xFF171717),
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AppTheme.adaptiveBorder(
+                          context,
+                          const Color(0x14FFFFFF),
+                        ),
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    child: TextField(
+                      key: const ValueKey('item-detail-purchase-source'),
+                      controller: _purchaseSourceCtrl,
+                      readOnly: !canEdit || _closing,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) async {
+                        if (canEdit) await _savePurchaseSourceNow();
+                        FocusManager.instance.primaryFocus?.unfocus();
+                      },
+                      style: AppTypography.bodyStyleOf(
+                        context,
+                        TextStyle(
+                          color: AppTheme.foreground(context, Colors.white),
+                          fontSize: 14,
+                          height: 1.5,
+                        ),
+                      ),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        filled: false,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
+                        hintText: 'Where to buy this item...',
+                        hintStyle: AppTypography.bodyStyleOf(
+                          context,
+                          TextStyle(
+                            color: AppTheme.foreground(
+                              context,
+                              Color(0x99FFFFFF),
+                            ),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      onChanged: canEdit
+                          ? (_) => _schedulePurchaseSourceSave()
+                          : null,
+                    ),
+                  ),
+                  if (_purchaseSourceSaveFailed)
+                    Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.cloud_off_outlined,
+                            size: 13,
+                            color: AppTheme.foreground(
+                              context,
+                              Color(0xFFFF9F0A),
+                            ),
+                          ),
+                          SizedBox(width: 5),
+                          AppText(
+                            'Not saved',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.foreground(
+                                context,
+                                Color(0xFFFF9F0A),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -2681,427 +3284,6 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                 ),
               ),
             ],
-
-            // ── Where to Buy ──────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: AppText(
-                          'Where to buy',
-                          style: TextStyle(
-                            color: AppTheme.foreground(
-                              context,
-                              Color(0x99FFFFFF),
-                            ),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: GestureDetector(
-                          onTap: _showStoreLinks,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.adaptive(
-                                context,
-                                const Color(0xFF171717),
-                              ),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: AppTheme.adaptiveBorder(
-                                  context,
-                                  const Color(0x14FFFFFF),
-                                ),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome,
-                                  size: 11,
-                                  color: AppTheme.foreground(
-                                    context,
-                                    Color(0xB3FFFFFF),
-                                  ),
-                                ),
-                                SizedBox(width: 4),
-                                Flexible(
-                                  child: AppText(
-                                    'Find stores',
-                                    style: TextStyle(
-                                      color: AppTheme.foreground(
-                                        context,
-                                        Color(0xB3FFFFFF),
-                                      ),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppTheme.adaptive(
-                        context,
-                        const Color(0xFF171717),
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: AppTheme.adaptiveBorder(
-                          context,
-                          const Color(0x14FFFFFF),
-                        ),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
-                    ),
-                    child: TextField(
-                      key: const ValueKey('item-detail-purchase-source'),
-                      controller: _purchaseSourceCtrl,
-                      readOnly: !canEdit || _closing,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) async {
-                        if (canEdit) await _savePurchaseSourceNow();
-                        FocusManager.instance.primaryFocus?.unfocus();
-                      },
-                      style: AppTypography.bodyStyleOf(
-                        context,
-                        TextStyle(
-                          color: AppTheme.foreground(context, Colors.white),
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        filled: false,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                        ),
-                        hintText: 'Where to buy this item...',
-                        hintStyle: AppTypography.bodyStyleOf(
-                          context,
-                          TextStyle(
-                            color: AppTheme.foreground(
-                              context,
-                              Color(0x99FFFFFF),
-                            ),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      onChanged: canEdit
-                          ? (_) => _schedulePurchaseSourceSave()
-                          : null,
-                    ),
-                  ),
-                  if (_purchaseSourceSaveFailed)
-                    Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.cloud_off_outlined,
-                            size: 13,
-                            color: AppTheme.foreground(
-                              context,
-                              Color(0xFFFF9F0A),
-                            ),
-                          ),
-                          SizedBox(width: 5),
-                          AppText(
-                            'Not saved',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.foreground(
-                                context,
-                                Color(0xFFFF9F0A),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
-            // ── Item QR Code ──────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-                  AppText(
-                    'Item QR code',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Color(0x99FFFFFF)),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  EditableLabelCard(
-                    captureKey: _qrCardKey,
-                    item: item.itemId,
-                    space: item.spaceId,
-                    content: LabelContent.item(
-                      item,
-                      widget.spaceName.isEmpty
-                          ? item.location
-                          : widget.spaceName,
-                      _labelUrl,
-                    ),
-                    original: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: [
-                          QrImageView(
-                            data: _labelUrl,
-                            size: 80,
-                            backgroundColor: Colors.white,
-                            eyeStyle: const QrEyeStyle(
-                              eyeShape: QrEyeShape.square,
-                              color: Colors.black,
-                            ),
-                            dataModuleStyle: const QrDataModuleStyle(
-                              dataModuleShape: QrDataModuleShape.square,
-                              color: Colors.black,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppText(
-                                  item.displayName,
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 4),
-                                AppText(
-                                  item.displayDescription ?? item.location,
-                                  style: TextStyle(
-                                    color: Color(0xFF666666),
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                AppText(
-                                  'Qty: ${item.quantity}',
-                                  style: TextStyle(
-                                    color: Color(0xFF888888),
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                AppText(
-                                  'FindEZ AI',
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w400,
-                                    letterSpacing: 0,
-                                  ),
-                                ),
-                                AppText(
-                                  'findez.ai',
-                                  style: TextStyle(
-                                    color: Color(0xFF888888),
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  AppText(
-                    'Scan this code to quickly find this item in FindEZ',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Color(0x99FFFFFF)),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: _shareQrAsImage,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.adaptive(
-                          context,
-                          const Color(0xFF171717),
-                        ),
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
-                          color: AppTheme.adaptiveBorder(
-                            context,
-                            const Color(0x14FFFFFF),
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.share_outlined,
-                            size: 12,
-                            color: AppTheme.foreground(
-                              context,
-                              Color(0xB3FFFFFF),
-                            ),
-                          ),
-                          SizedBox(width: 6),
-                          Flexible(
-                            child: AppText(
-                              'Share item',
-                              style: TextStyle(
-                                color: AppTheme.foreground(
-                                  context,
-                                  Color(0xB3FFFFFF),
-                                ),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // ── Alert threshold ───────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-                  AppText(
-                    'Alert me at or below',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Color(0x99FFFFFF)),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppTheme.adaptive(
-                        context,
-                        const Color(0xFF171717),
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppTheme.adaptiveBorder(
-                          context,
-                          const Color(0x14FFFFFF),
-                        ),
-                        width: 0.5,
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
-                    ),
-                    child: TextField(
-                      key: const ValueKey('item-detail-threshold'),
-                      controller: _thresholdCtrl,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) =>
-                          FocusManager.instance.primaryFocus?.unfocus(),
-                      readOnly: !canEdit || _closing,
-                      style: AppTypography.bodyStyleOf(
-                        context,
-                        TextStyle(
-                          color: AppTheme.foreground(context, Colors.white),
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        filled: false,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                        ),
-                        hintText: 'Quantity threshold',
-                        hintStyle: AppTypography.bodyStyleOf(
-                          context,
-                          TextStyle(
-                            color: AppTheme.foreground(
-                              context,
-                              Color(0x99FFFFFF),
-                            ),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      onChanged: canEdit
-                          ? (_) => _scheduleThresholdSave()
-                          : null,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
 
             // ── Close ─────────────────────────────────────────────────
             Padding(

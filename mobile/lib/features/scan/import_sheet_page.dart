@@ -27,6 +27,7 @@ class ImportSheetPage extends StatefulWidget {
     this.initialFilePath,
     this.initialFilename,
     this.pickOnOpen = false,
+    this.onImported,
   });
 
   Route<bool> route() => PageRouteBuilder<bool>(
@@ -44,6 +45,7 @@ class ImportSheetPage extends StatefulWidget {
   final String? initialFilePath;
   final String? initialFilename;
   final bool pickOnOpen;
+  final void Function(int count, String location)? onImported;
 
   @override
   State<ImportSheetPage> createState() => _ImportSheetPageState();
@@ -289,6 +291,7 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       if (result.failures > 0) throw const FormatException();
       if (!mounted) return;
       final count = result.inserted;
+      widget.onImported?.call(count, target.name);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: AppText(

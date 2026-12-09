@@ -23,7 +23,7 @@ class InventoryChatButton extends StatelessWidget {
   final bool prominent;
   final String? spaceId, spaceName;
 
-  Future<void> _open(BuildContext context) async {
+  Future<void> open(BuildContext context, {String? initialMessage}) async {
     if (api.inventoryContext == null) return;
     try {
       api.assertCurrentContext();
@@ -55,7 +55,8 @@ class InventoryChatButton extends StatelessWidget {
           showDragHandle: true,
           // Keep compatibility with the release SDK, which lacks scrollableBuilder.
           // ignore: deprecated_member_use
-          builder: (context) => _InventoryChatSheet(api: chatApi),
+          builder: (context) =>
+              _InventoryChatSheet(api: chatApi, initialMessage: initialMessage),
         );
         return;
       }
@@ -116,6 +117,7 @@ class InventoryChatButton extends StatelessWidget {
                           Expanded(
                             child: ChatPage(
                               api: chatApi,
+                              initialMessage: initialMessage,
                               contextual: true,
                               inPageView: true,
                             ),
@@ -161,7 +163,7 @@ class InventoryChatButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(30),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => _open(context),
+            onTap: () => open(context),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
@@ -200,7 +202,7 @@ class InventoryChatButton extends StatelessWidget {
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () => _open(context),
+              onTap: () => open(context),
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 17, vertical: 13),
                 child: Row(
@@ -224,7 +226,8 @@ class InventoryChatButton extends StatelessWidget {
 /// Cupertino owns sheet motion, corner geometry, safe areas and drag dismissal.
 /// The same scoped ChatPage retains streaming, attachments and cancellation.
 class _InventoryChatSheet extends StatelessWidget {
-  const _InventoryChatSheet({required this.api});
+  const _InventoryChatSheet({required this.api, this.initialMessage});
+  final String? initialMessage;
   final ApiClient api;
 
   @override
@@ -266,7 +269,12 @@ class _InventoryChatSheet extends StatelessWidget {
         top: false,
         maintainBottomViewPadding: true,
         minimum: const EdgeInsets.only(bottom: 12),
-        child: ChatPage(api: api, contextual: true, inPageView: true),
+        child: ChatPage(
+          api: api,
+          initialMessage: initialMessage,
+          contextual: true,
+          inPageView: true,
+        ),
       ),
     );
   }

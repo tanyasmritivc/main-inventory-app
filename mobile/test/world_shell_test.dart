@@ -1,5 +1,6 @@
-import 'package:mobile/features/world/smooth_typing_hint.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile/features/world/organization_orders.dart';
+import 'package:mobile/features/world/inventory_inbox.dart';
 import 'dart:convert';
 import 'package:mobile/core/ui/native_presentation.dart';
 import 'package:mobile/features/scan/native_scan_camera.dart';
@@ -56,7 +57,15 @@ void main() {
     double? keyboard,
     Brightness brightness = Brightness.light,
     bool bold = false,
+    bool returning = true,
   }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final key = 'inbox-welcome:${fixture.account}';
+    if (returning) {
+      await preferences.setBool(key, true);
+    } else {
+      await preferences.remove(key);
+    }
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -92,6 +101,51 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> revealInboxRow(WidgetTester tester, Finder row) async {
+    final scroll = find
+        .descendant(
+          of: find.byType(InventoryInbox),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(row, 180, scrollable: scroll);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openInboxChat(WidgetTester tester) async {
+    final chat = find.byKey(const ValueKey('open-inbox-chat'));
+    await revealInboxRow(tester, chat);
+    await tester.tap(chat);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openHistory(WidgetTester tester) async {
+    final history = find.text('Chat history');
+    await revealInboxRow(tester, history);
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Empty account sees the first-open welcome once and returns to Home',
+    (tester) async {
+      await mount(tester, returning: false);
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.textContaining("I'm FindEZ."), findsOneWidget);
+      expect(find.byTooltip('Spaces'), findsNothing);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested by FindEZ'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('inbox-welcome:${fixture.account}'), isTrue);
+      await mount(tester);
+      expect(find.text('Suggested by FindEZ'), findsOneWidget);
+      expect(find.textContaining("I'm FindEZ."), findsNothing);
+    },
+  );
+
   testWidgets(
     'center Add opens the shared item menu from a populated Spaces tab',
     (tester) async {
@@ -117,14 +171,14 @@ void main() {
       await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
       for (final text in [
-        'Add your first items',
-        'Auto extract',
-        'Spreadsheet',
-        'Chat',
+        'Add stuff',
+        'Snap a shelf',
+        'Import a sheet',
+        'Just tell FindEZ',
       ]) {
         expect(find.text(text).hitTestable(), findsOneWidget);
       }
-      await tester.tap(find.text('Chat').hitTestable());
+      await tester.tap(find.text('Just tell FindEZ').hitTestable());
       await tester.pumpAndSettle();
       expect(
         tester
@@ -366,11 +420,13 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    testWidgets('Avatar exposes preferences directly $brightness', (
+    testWidgets('Organization menu opens profile preferences $brightness', (
       tester,
     ) async {
       await mount(tester, brightness: brightness);
-      await tester.tap(find.byTooltip('Account'));
+      await tester.tap(find.byType(OrganizationPill));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(' · Settings'));
       await tester.pumpAndSettle();
       await worldAuditCapture?.call('settings-${brightness.name}');
       expect(find.text('Theme'), findsNothing);
@@ -391,22 +447,12 @@ void main() {
       tester,
     ) async {
       await mount(tester, brightness: brightness, bold: true);
-      final heading = tester.widget<RichText>(
-        find.descendant(
-          of: find.text('Create your inventory world.'),
-          matching: find.byType(RichText),
-        ),
+      final heading = tester.widget<Text>(
+        find.text("Let's fill your inventory."),
       );
-      expect(heading.text.style?.fontWeight, FontWeight.w400);
-      final hint = tester.widget<RichText>(
-        find.descendant(
-          of: find.text(
-            tester.widget<SmoothTypingHint>(find.byType(SmoothTypingHint)).text,
-          ),
-          matching: find.byType(RichText),
-        ),
-      );
-      expect(hint.text.style?.fontWeight, FontWeight.w400);
+      expect(heading.style?.fontWeight, FontWeight.w700);
+      await openInboxChat(tester);
+      expect(find.text('Say something…'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'My tools');
       expect(
         tester
@@ -443,7 +489,8 @@ void main() {
           keyboard: profile.$3,
           brightness: brightness,
         );
-        expect(find.text('Create your inventory world.'), findsOneWidget);
+        expect(find.byType(InventoryInbox), findsOneWidget);
+        await openInboxChat(tester);
         expect(find.byType(WorldComposer), findsOneWidget);
         expect(tester.takeException(), isNull);
         expect(find.text('Dashboard'), findsNothing);
@@ -515,7 +562,7 @@ void main() {
     expect(add.dy, ask.dy);
     expect(spaces.dy, ask.dy);
     expect(find.byTooltip('More'), findsNothing);
-    final heading = find.text('Create your inventory world.');
+    final heading = find.text('Suggested by FindEZ');
     await tester.tap(find.byTooltip('Spaces'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -537,7 +584,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: transition, matching: find.text('New space')),
+      find.descendant(of: transition, matching: find.text('Add another space')),
       findsNothing,
     );
     final content = tester.getRect(find.byKey(const ValueKey('world-content')));
@@ -634,7 +681,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ask'));
     await tester.pumpAndSettle();
-    expect(find.text('Create your inventory world.'), findsOneWidget);
+    expect(find.text('Suggested by FindEZ'), findsOneWidget);
   });
   testWidgets('History search filters titles and opens the selected chat', (
     tester,
@@ -663,28 +710,54 @@ void main() {
       return fallback(request);
     };
     await mount(tester, brightness: Brightness.dark);
-    expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
+    expect(find.byTooltip('Search inventory'), findsOneWidget);
     expect(find.byTooltip('Chat history'), findsNothing);
-    await tester.tap(find.byTooltip('Account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Chat history'));
-    await tester.pumpAndSettle();
-    expect(find.text('Workshop tools'), findsOneWidget);
+    await openHistory(tester);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Workshop tools'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(BottomSheet), findsOneWidget);
     await worldAuditCapture?.call('history-dark');
     await tester.tap(find.byTooltip('Search chats'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'BOOKS');
     await tester.pumpAndSettle();
-    expect(find.text('Workshop tools'), findsNothing);
-    expect(find.text('Classroom books'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Workshop tools'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Classroom books'),
+      ),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField).last, 'missing');
     await tester.pumpAndSettle();
     expect(find.text('No matching chats'), findsOneWidget);
     await tester.tap(find.byTooltip('Search chats'));
     await tester.pumpAndSettle();
-    expect(find.text('Workshop tools'), findsOneWidget);
-    await tester.tap(find.text('Classroom books'));
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Workshop tools'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Classroom books'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('On the classroom shelf.'), findsWidgets);
     expect(find.byTooltip('Spaces'), findsNothing);
@@ -754,11 +827,13 @@ void main() {
         return fallback(request);
       };
       await mount(tester, brightness: Brightness.dark);
-      await tester.tap(find.byTooltip('Account'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Chat history'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Saved photo'));
+      await openHistory(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Saved photo'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(ChatCaptureCard), findsOneWidget);
       expect(
@@ -773,11 +848,13 @@ void main() {
       );
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Account'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Chat history'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Photo'));
+      await openHistory(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Photo'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         find.textContaining('No messages were saved in this chat.'),
@@ -791,11 +868,13 @@ void main() {
       );
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Account'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Chat history'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Unavailable photo'));
+      await openHistory(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Unavailable photo'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Keep my retry prompt'), findsOneWidget);
@@ -817,10 +896,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
-    await tester.tap(find.byTooltip('Account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Chat history'));
-    await tester.pumpAndSettle();
+    await openHistory(tester);
     expect(find.text('Start your first chat'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Search chats'));
@@ -839,17 +915,17 @@ void main() {
       await http.runWithClient(
         () async {
           await mount(tester);
-          final prompt = find.text('Start now').hitTestable();
-          expect(prompt, findsOneWidget);
+          if (fromSheet) {
+            await tester.tap(find.byTooltip('Add'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Just tell FindEZ'));
+            await tester.pumpAndSettle();
+          } else {
+            await openInboxChat(tester);
+          }
           final editable = find.byType(EditableText).hitTestable();
           final original = tester.state<EditableTextState>(editable);
-          if (fromSheet) {
-            await tester.tap(prompt);
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('Chat').hitTestable());
-          } else {
-            await tester.tap(editable);
-          }
+          await tester.tap(editable);
           await tester.pumpAndSettle();
           expect(original.widget.focusNode.hasPrimaryFocus, isTrue);
           for (final inset in [96.0, 220.0, 300.0]) {
@@ -859,13 +935,13 @@ void main() {
             expect(original.widget.focusNode.hasPrimaryFocus, isTrue);
             expect(tester.testTextInput.hasAnyClients, isTrue);
           }
-          expect(prompt, findsNothing);
+          expect(find.byTooltip('Spaces'), findsNothing);
           tester.testTextInput.enterText('Can I');
           await tester.pump();
           await tester.tap(find.byTooltip('Hide keyboard'));
           tester.view.resetViewInsets();
           await tester.pumpAndSettle();
-          expect(prompt, findsOneWidget);
+          expect(editable, findsOneWidget);
           expect(original.widget.controller.text, 'Can I');
           await tester.tap(editable);
           tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -886,6 +962,8 @@ void main() {
           expect(jsonDecode(requests.single.body)['message'], question);
           expect(find.textContaining('You can track bearings.'), findsWidgets);
           await tester.pumpWidget(const SizedBox());
+          // Let decoded WebP frame timers expire after removing their listeners.
+          await tester.pump(const Duration(seconds: 7));
         },
         () => MockClient((request) async {
           requests.add(request);
@@ -915,6 +993,7 @@ void main() {
     await http.runWithClient(
       () async {
         await mount(tester);
+        await openInboxChat(tester);
         await tester.enterText(
           find.byType(TextField).first,
           'Where is my drill?',
@@ -967,8 +1046,9 @@ void main() {
         await tester.tap(find.byTooltip('Back'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('Spaces'), findsOneWidget);
+        expect(find.byType(InventoryInbox), findsOneWidget);
+        await openInboxChat(tester);
         expect(find.text('What about the charger?'), findsOneWidget);
-        expect(find.text('Create your inventory world.'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       },
       () => MockClient((request) async {
@@ -996,6 +1076,7 @@ void main() {
     await http.runWithClient(
       () async {
         await mount(tester);
+        await openInboxChat(tester);
         for (final question in ['First question', 'Second question']) {
           await tester.enterText(find.byType(TextField).first, question);
           await tester.pump();
@@ -1043,6 +1124,7 @@ void main() {
       await http.runWithClient(
         () async {
           await mount(tester);
+          await openInboxChat(tester);
           await tester.enterText(find.byType(TextField).first, 'Old question');
           await tester.pump();
           await tester.tap(find.byTooltip('Send message'));

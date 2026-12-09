@@ -12,6 +12,43 @@ import '../../core/ui/app_text.dart';
 import '../../core/ui/restock_status.dart';
 
 /// Retains the existing destination while replacing disconnected checkmarks.
+Future<void> planRestock(
+  BuildContext context,
+  ApiClient api,
+  Map<String, int> suggestions,
+) async {
+  final account = RestockPrefs.accountKey;
+  try {
+    api.assertCurrentContext();
+    final count = await RestockPrefs.addPurchases(
+      suggestions,
+      account: account,
+    );
+    if (!context.mounted || account != RestockPrefs.accountKey) return;
+    api.assertCurrentContext();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          count == 0
+              ? 'Already in your restock plan.'
+              : 'Added $count ${count == 1 ? "item" : "items"} to your restock plan.',
+        ),
+      ),
+    );
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => ShoppingListPage(api: api)));
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open the restock plan. Try again.'),
+        ),
+      );
+    }
+  }
+}
+
 class ShoppingListPage extends StatefulWidget {
   const ShoppingListPage({
     required this.api,

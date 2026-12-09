@@ -722,17 +722,27 @@ class EditableLabelCard extends StatefulWidget {
   final Widget original;
   final String? item, space;
   @override
-  State<EditableLabelCard> createState() => _EditableLabelCardState();
+  State<EditableLabelCard> createState() => EditableLabelCardState();
 }
 
-class _EditableLabelCardState extends State<EditableLabelCard> {
+class EditableLabelCardState extends State<EditableLabelCard> {
   LabelLibrary? library;
   bool failed = false, printing = false;
   String? savedId;
   LabelMap? get layout => library?.layout(widget.item, widget.space);
 
   Future<void> printCard() async {
-    if (printing || library == null) return;
+    if (printing) return;
+    if (library == null) {
+      await load();
+      if (!mounted || printing) return;
+      if (library == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load the label. Try again.')),
+        );
+        return;
+      }
+    }
     setState(() => printing = true);
     try {
       final account = Supabase.instance.client.auth.currentUser?.id;
@@ -879,7 +889,9 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
                 });
               }
             },
-            child: const Text('Label template maker'),
+            child: Text(
+              widget.item == null ? 'Label template maker' : 'Customize',
+            ),
           ),
         ),
         if (savedId != null &&
@@ -890,9 +902,7 @@ class _EditableLabelCardState extends State<EditableLabelCard> {
           child: TextButton.icon(
             onPressed: printing || library == null ? null : printCard,
             icon: const Icon(Icons.print),
-            label: Text(
-              widget.item == null ? 'Print bin label' : 'Print / PDF',
-            ),
+            label: Text(widget.item == null ? 'Print bin label' : 'Print'),
           ),
         ),
         if (failed)

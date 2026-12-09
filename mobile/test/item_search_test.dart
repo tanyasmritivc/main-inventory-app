@@ -108,8 +108,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search this space'));
-      await tester.pumpAndSettle();
       final input = find.byType(TextField).first;
       await tester.enterText(input, 'Pn-F');
       await tester.pumpAndSettle();
@@ -121,7 +119,11 @@ void main() {
       await tester.enterText(input, 'stainless sprign');
       await tester.pumpAndSettle();
       expect(find.text('PN-F156'), findsOneWidget);
-      await tester.tap(find.text('Tools').first);
+      await tester.tap(find.byTooltip('Sort and filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Tools'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.text('PN-F156'), findsNothing);
       expect(find.text('PN-F157'), findsOneWidget);

@@ -242,6 +242,35 @@ class RestockPrefs {
       receiptTotal: e.receiptTotal,
     ),
   );
+
+  /// Add suggested purchases without resetting orders, receipts or manual quantities.
+  static Future<int> addPurchases(
+    Map<String, int> quantities, {
+    required String account,
+  }) => _serial(() async {
+    _guard(account);
+    final plan = await _read(account);
+    final entries = {...plan.entries};
+    var added = 0;
+    for (final target in quantities.entries) {
+      final current = plan.entry(target.key);
+      if (current.ordered ||
+          current.receiptTotal != null ||
+          current.buyQuantity != null) {
+        continue;
+      }
+      entries[target.key] = RestockEntry(
+        minimum: current.minimum,
+        buyQuantity: target.value.clamp(1, 100000),
+      );
+      added++;
+    }
+    if (added > 0) {
+      await _write(await SharedPreferences.getInstance(), account, entries);
+    }
+    return added;
+  });
+
   static Future<void> planPurchase(
     String id,
     int quantity, {

@@ -1,7 +1,6 @@
 import '../../core/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../../core/ui/app_typography.dart';
-import '../../core/ui/app_canvas.dart';
 
 /// A local visual theme; scoped inventory routes and API contracts are unchanged.
 class WorldStyle extends StatelessWidget {
@@ -12,7 +11,7 @@ class WorldStyle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF4F4F4) : AppTheme.lightTextPrimary;
+    final ink = dark ? const Color(0xFFF5F5F6) : const Color(0xff0b0b0c);
     final muted = dark ? const Color(0xFFA8A8A8) : AppTheme.lightTextSecondary;
     TextStyle text(
       double size, {
@@ -26,9 +25,9 @@ class WorldStyle extends StatelessWidget {
       height: 1.35,
       color: secondary ? muted : ink,
     );
-    final title = text(30, weight: FontWeight.w400).copyWith(
+    final title = text(32, weight: FontWeight.w700).copyWith(
       fontFamily: 'CupertinoSystemDisplay',
-      letterSpacing: 0,
+      letterSpacing: -0.96,
       height: 1.15,
     );
     final border = OutlineInputBorder(
@@ -43,7 +42,23 @@ class WorldStyle extends StatelessWidget {
     return AppTypography(
       child: Theme(
         data: theme.copyWith(
-          scaffoldBackgroundColor: Colors.transparent,
+          scaffoldBackgroundColor: dark
+              ? const Color(0xff0e0e10)
+              : const Color(0xfff2f2f4),
+          cardTheme: CardThemeData(
+            color: dark ? const Color(0xff1c1c1f) : Colors.white,
+            elevation: dark ? 0 : 1,
+            shadowColor: Colors.black12,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(color: ink.withValues(alpha: .07)),
+            ),
+          ),
+          textSelectionTheme: TextSelectionThemeData(
+            cursorColor: dark
+                ? const Color(0xff8c9cf0)
+                : const Color(0xff4257c9),
+          ),
           textTheme: theme.textTheme.copyWith(
             headlineLarge: title,
             headlineMedium: title.copyWith(fontSize: 26),
@@ -108,7 +123,10 @@ class WorldStyle extends StatelessWidget {
             space: 24,
           ),
         ),
-        child: AppCanvas(ambient: ambient, child: child),
+        child: ColoredBox(
+          color: dark ? const Color(0xff0e0e10) : const Color(0xfff2f2f4),
+          child: child,
+        ),
       ),
     );
   }

@@ -78,7 +78,10 @@ void main() {
       await openSpace(tester);
       await tester.drag(find.text('Belt').hitTestable(), const Offset(-650, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Garage').hitTestable(), findsOneWidget);
+      expect(
+        find.text('Garage.', findRichText: true).hitTestable(),
+        findsOneWidget,
+      );
       expect(find.text('Review Garage').hitTestable(), findsOneWidget);
       expect(find.text('Review Basement'), findsNothing);
       await tester.tap(find.text('Low quantity').hitTestable());
@@ -89,14 +92,18 @@ void main() {
       await tester.drag(find.text('Belt').hitTestable(), const Offset(650, 0));
       await tester.pumpAndSettle();
       expect(find.text('Motor').hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('Space options'));
+      await tester.pumpAndSettle();
       expect(find.text('Print item labels').hitTestable(), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets('promoted actions open this Space in labels and order import', (
+  testWidgets('menu actions open this Space in labels and order import', (
     tester,
   ) async {
     await openSpace(tester);
+    await tester.tap(find.byTooltip('Space options'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Print item labels').hitTestable());
     await tester.pumpAndSettle();
     expect(
@@ -104,6 +111,8 @@ void main() {
       'garage',
     );
     await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Space options'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import orders').hitTestable());
     await tester.pumpAndSettle();
@@ -113,10 +122,12 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('viewers can print and cannot import using the action row', (
+  testWidgets('viewers can print and cannot import using the Space menu', (
     tester,
   ) async {
     await openSpace(tester, viewer: true);
+    await tester.tap(find.byTooltip('Space options'));
+    await tester.pumpAndSettle();
     expect(find.text('Print item labels').hitTestable(), findsOneWidget);
     expect(find.text('Import orders').hitTestable(), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -170,29 +181,14 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byType(TextField), findsNothing);
-          for (final label in ['Print item labels', 'Import orders']) {
-            final pill = find
-                .ancestor(
-                  of: find.text(label).hitTestable(),
-                  matching: find.byType(Material),
-                )
-                .first;
-            expect(
-              tester.widget<Material>(pill).color,
-              brightness == Brightness.dark
-                  ? const Color(0xFFF6F8F9)
-                  : Colors.white,
-            );
-            expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
-            expect(tester.getSize(pill).height, lessThan(60));
-            expect(
-              find.descendant(of: pill, matching: find.byType(Icon)),
-              findsNothing,
-            );
-          }
+          expect(find.byType(TextField), findsOneWidget);
+          expect(find.text('Search or ask about Workbench'), findsOneWidget);
+          expect(
+            find.byTooltip('Sort and filter').hitTestable(),
+            findsOneWidget,
+          );
           expect(find.text('Items to finish'), findsNothing);
-          final ask = find.text('Ask FindEZ');
+          final ask = find.byTooltip('Ask FindEZ');
           expect(ask.hitTestable(), findsOneWidget);
           expect(
             tester.getBottomLeft(ask).dy,
@@ -213,7 +209,7 @@ void main() {
           await layoutCapture?.call(
             '${brightness.name}-${empty ? 'empty' : 'items'}',
           );
-          await tester.tap(find.byTooltip('Search this space'));
+          await tester.tap(find.byType(TextField));
           await tester.pumpAndSettle();
           expect(find.byType(TextField), findsOneWidget);
           if (!empty) {
@@ -225,9 +221,10 @@ void main() {
             expect(find.text('Screws'), findsNothing);
             expect(find.text('Washers'), findsOneWidget);
           }
-          await tester.tap(find.byTooltip('Close search'));
+          await tester.enterText(find.byType(TextField), '');
+          await tester.testTextInput.receiveAction(TextInputAction.search);
           await tester.pumpAndSettle();
-          expect(find.byType(TextField), findsNothing);
+          expect(find.byType(TextField), findsOneWidget);
           if (!empty) expect(find.text('Screws'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
