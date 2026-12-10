@@ -1,3 +1,7 @@
+## December 9 · Native iPhone scrolling material, build 282
+
+iPhone scroll chrome uses a UIKit visual effect behind the existing controls. Both edges follow the app appearance and the system Reduce Transparency setting. The simulator regression in `mobile/integration_test/native_scroll_material_test.dart` compares rendered contrast at both edges to the center and exercises taps and scrolling in both appearances.
+
 ## December 5 · iOS camera dismissal, build 278
 
 Apple's Photos picker can attach after the native presentation call returns. Build 277 could report a cancellation before the picker appeared, leaving it over FindEZ. Build 278 waits for presentation and dismissal before completing the request or accepting a new one. An iPad simulator reproduced the issue on 277 and verified immediate cancellation and reopening on 278. The spreadsheet picker test fixture now uses synchronous assertions inside its asynchronous callback.

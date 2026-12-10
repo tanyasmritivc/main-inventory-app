@@ -44,6 +44,7 @@ import UserNotifications
     let registrar = engineBridge.applicationRegistrar
     registrar.register(ChatMenuFactory(messenger: registrar.messenger()), withId: "com.findez.app/chat-menu")
     registrar.register(NativeScanProgressFactory(messenger: registrar.messenger()), withId: "com.findez.app/scan-progress")
+    registrar.register(ScrollMaterialFactory(), withId: "com.findez.app/scroll-material")
     registrar.register(NativeTabsFactory(messenger: registrar.messenger()), withId: "com.findez.app/native-tabs")
     registrar.register(NativeControlFactory(messenger: registrar.messenger()), withId: "com.findez.app/toolbar-control")
     assistantNetwork = AssistantNetwork(messenger: registrar.messenger())
@@ -302,6 +303,63 @@ import UserNotifications
 
 // A real UIKit menu anchored to the composer plus button. The OS controls
 // spacing, material, submenu navigation, VoiceOver and outside-tap dismissal.
+// Flutter owns the scrollable content. UIKit samples that live content behind
+// the floating controls using its adaptive material, with opposite edge masks.
+private final class ScrollMaterialFactory: NSObject, FlutterPlatformViewFactory {
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+
+  func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
+    ScrollMaterialView(frame: frame, settings: args as? [String: Bool] ?? [:])
+  }
+}
+
+private final class ScrollMaterialView: UIView, FlutterPlatformView {
+  private let material = UIVisualEffectView()
+  private let fade = CAGradientLayer()
+  private let style: UIBlurEffect.Style
+
+  init(frame: CGRect, settings: [String: Bool]) {
+    style = settings["tint"] == true ? .systemMaterial : .systemThinMaterial
+    super.init(frame: frame)
+    overrideUserInterfaceStyle = settings["dark"] == true ? .dark : .light
+    isUserInteractionEnabled = false
+    accessibilityElementsHidden = true
+    addSubview(material)
+    let top = settings["top"] != false
+    fade.startPoint = CGPoint(x: 0.5, y: top ? 0 : 1)
+    fade.endPoint = CGPoint(x: 0.5, y: top ? 1 : 0)
+    fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+    fade.locations = [0, 0.25, 1]
+    updateMaterial()
+    NotificationCenter.default.addObserver(self, selector: #selector(updateMaterial),
+      name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    material.frame = bounds
+    fade.frame = material.bounds
+  }
+
+  @objc private func updateMaterial() {
+    if UIAccessibility.isReduceTransparencyEnabled {
+      material.effect = nil
+      material.backgroundColor = .systemBackground
+      material.layer.mask = nil
+    } else {
+      material.backgroundColor = .clear
+      material.effect = UIBlurEffect(style: style)
+      material.layer.mask = fade
+    }
+  }
+
+  func view() -> UIView { self }
+}
+
 private final class ChatMenuFactory: NSObject, FlutterPlatformViewFactory {
   let messenger: FlutterBinaryMessenger
   init(messenger: FlutterBinaryMessenger) { self.messenger = messenger }

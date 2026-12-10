@@ -1,5 +1,8 @@
 import 'app_colors.dart';
+import 'dart:io' show Platform;
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -23,53 +26,67 @@ class ScrollGlass extends StatelessWidget {
       children: [
         Positioned.fill(
           child: IgnorePointer(
-            child: BackdropGroup(
-              child: LayoutBuilder(
-                builder: (context, bounds) => Stack(
-                  children: [
-                    // Eight non-overlapping strips keep the blur bounded. A quadratic
-                    // falloff softens the last edge without 24 distinct blur passes.
-                    // Each strip samples the same backdrop,
-                    // avoiding feedback seams from previously painted strips.
-                    for (var i = 0; i < 8; i++)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: bounds.maxHeight * (top ? i : 7 - i) / 8,
-                        height: bounds.maxHeight / 8,
-                        child: ClipRect(
-                          child: BackdropFilter.grouped(
-                            filter: ImageFilter.blur(
-                              sigmaX: 15 * (1 - i / 8) * (1 - i / 8),
-                              sigmaY: 15 * (1 - i / 8) * (1 - i / 8),
+            child: !kIsWeb && Platform.isIOS
+                ? ExcludeSemantics(
+                    child: UiKitView(
+                      key: ValueKey((top, tint, Theme.of(context).brightness)),
+                      viewType: 'com.findez.app/scroll-material',
+                      hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+                      creationParamsCodec: const StandardMessageCodec(),
+                      creationParams: {
+                        'top': top,
+                        'tint': tint,
+                        'dark': Theme.of(context).brightness == Brightness.dark,
+                      },
+                    ),
+                  )
+                : BackdropGroup(
+                    child: LayoutBuilder(
+                      builder: (context, bounds) => Stack(
+                        children: [
+                          // Eight non-overlapping strips keep the blur bounded. A quadratic
+                          // falloff softens the last edge without 24 distinct blur passes.
+                          // Each strip samples the same backdrop,
+                          // avoiding feedback seams from previously painted strips.
+                          for (var i = 0; i < 8; i++)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: bounds.maxHeight * (top ? i : 7 - i) / 8,
+                              height: bounds.maxHeight / 8,
+                              child: ClipRect(
+                                child: BackdropFilter.grouped(
+                                  filter: ImageFilter.blur(
+                                    sigmaX: 15 * (1 - i / 8) * (1 - i / 8),
+                                    sigmaY: 15 * (1 - i / 8) * (1 - i / 8),
+                                  ),
+                                  child: const SizedBox.expand(),
+                                ),
+                              ),
                             ),
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                      ),
-                    if (tint)
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: top
-                                  ? Alignment.topCenter
-                                  : Alignment.bottomCenter,
-                              end: top
-                                  ? Alignment.bottomCenter
-                                  : Alignment.topCenter,
-                              colors: [
-                                background.withValues(alpha: .85),
-                                background.withValues(alpha: 0),
-                              ],
+                          if (tint)
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: top
+                                        ? Alignment.topCenter
+                                        : Alignment.bottomCenter,
+                                    end: top
+                                        ? Alignment.bottomCenter
+                                        : Alignment.topCenter,
+                                    colors: [
+                                      background.withValues(alpha: .85),
+                                      background.withValues(alpha: 0),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
-            ),
+                    ),
+                  ),
           ),
         ),
         child,
