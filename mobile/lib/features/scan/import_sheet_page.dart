@@ -1,3 +1,4 @@
+import '../../core/spreadsheet_receipt.dart';
 import '../../core/ui/utility_page.dart';
 import '../../core/spreadsheet_file.dart';
 import '../../core/app_theme.dart';
@@ -49,7 +50,7 @@ class ImportSheetPage extends StatefulWidget {
   final String? initialFilename;
   final Uint8List? initialBytes;
   final bool pickOnOpen;
-  final void Function(int count, String location)? onImported;
+  final ValueChanged<SpreadsheetReceipt>? onImported;
 
   @override
   State<ImportSheetPage> createState() => _ImportSheetPageState();
@@ -310,16 +311,26 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
       if (result.failures > 0) throw const FormatException();
       if (!mounted) return;
       final count = result.inserted;
-      widget.onImported?.call(count, target.name);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: AppText(
-            count == 0
-                ? 'Imported into ${target.name}'
-                : 'Imported $count ${count == 1 ? "item" : "items"} into ${target.name}',
-          ),
+      widget.onImported?.call(
+        SpreadsheetReceipt(
+          count: count,
+          space: target.name,
+          spaceId: target.spaceId,
+          inventoryId: target.api.inventoryContext?.inventoryId,
+          timestamp: DateTime.now().millisecondsSinceEpoch,
         ),
       );
+      if (widget.onImported == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: AppText(
+              count == 0
+                  ? 'Imported into ${target.name}'
+                  : 'Imported $count ${count == 1 ? "item" : "items"} into ${target.name}',
+            ),
+          ),
+        );
+      }
       Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;

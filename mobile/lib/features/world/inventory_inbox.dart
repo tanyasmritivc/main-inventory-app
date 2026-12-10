@@ -418,7 +418,7 @@ class _InventorySummary extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$setupCount of ${FirstSpaceAction.values.length} done',
+                        '$setupCount of ${FirstSpaceAction.values.length} ways tried · Photo, sheet, chat',
                         style: text.bodySmall,
                       ),
                     ],

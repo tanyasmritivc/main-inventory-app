@@ -75,6 +75,7 @@ class AskQuestionCard extends StatelessWidget {
                     child: photoBytes != null
                         ? Image.memory(
                             photoBytes!,
+                            cacheHeight: 540,
                             fit: BoxFit.contain,
                             semanticLabel: 'Attached photo',
                             errorBuilder: (_, _, _) =>
@@ -91,20 +92,25 @@ class AskQuestionCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              SelectableText(
-                question,
-                style: AppTypography.styleOf(
-                  context,
-                  TextStyle(
-                    color: AppTheme.isDark(context)
-                        ? AppColors.outgoingInk
-                        : inbox
-                        ? Theme.of(context).colorScheme.surface
-                        : AppTheme.foreground(context, const Color(0xFFF2F2F2)),
-                    fontSize: compact ? 16 : 17,
-                    letterSpacing: 0,
-                    height: compact ? 1.45 : 1.5,
-                    fontWeight: FontWeight.w400,
+              SelectionArea(
+                child: Text(
+                  question,
+                  style: AppTypography.styleOf(
+                    context,
+                    TextStyle(
+                      color: AppTheme.isDark(context)
+                          ? AppColors.outgoingInk
+                          : inbox
+                          ? Theme.of(context).colorScheme.surface
+                          : AppTheme.foreground(
+                              context,
+                              const Color(0xFFF2F2F2),
+                            ),
+                      fontSize: compact ? 16 : 17,
+                      letterSpacing: 0,
+                      height: compact ? 1.45 : 1.5,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
               ),
@@ -206,65 +212,66 @@ class _AskAnswerViewState extends State<AskAnswerView> {
         else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: StreamingTextFade(
-              enabled:
-                  widget.animateChunks &&
-                  !MediaQuery.disableAnimationsOf(context),
-              child: MarkdownBody(
-                data: widget.answer,
-                onTapLink: (text, href, title) {
-                  for (final link
-                      in data?.resourceLinks ?? <AskResourceLink>[]) {
-                    if (href == link.href) {
-                      widget.onOpenResource?.call(link);
-                      return;
+            child: SelectionArea(
+              child: StreamingTextFade(
+                enabled:
+                    widget.animateChunks &&
+                    !MediaQuery.disableAnimationsOf(context),
+                child: MarkdownBody(
+                  data: widget.answer,
+                  onTapLink: (text, href, title) {
+                    for (final link
+                        in data?.resourceLinks ?? <AskResourceLink>[]) {
+                      if (href == link.href) {
+                        widget.onOpenResource?.call(link);
+                        return;
+                      }
                     }
-                  }
-                },
-                selectable: !widget.isLoading,
-                softLineBreak: true,
-                // Generated images must not trigger arbitrary third-party requests.
-                sizedImageBuilder: (_) => const SizedBox.shrink(),
-                styleSheet: MarkdownStyleSheet(
-                  h1: markdownTheme.h1?.copyWith(fontWeight: FontWeight.w600),
-                  h2: markdownTheme.h2?.copyWith(fontWeight: FontWeight.w600),
-                  h3: markdownTheme.h3?.copyWith(fontWeight: FontWeight.w600),
-                  h4: markdownTheme.h4?.copyWith(fontWeight: FontWeight.w600),
-                  h5: markdownTheme.h5?.copyWith(fontWeight: FontWeight.w600),
-                  h6: markdownTheme.h6?.copyWith(fontWeight: FontWeight.w600),
-                  code: const TextStyle(fontFamily: 'CupertinoSystemText'),
-                  p: AppTypography.styleOf(
-                    context,
-                    TextStyle(
-                      color: primary,
-                      fontSize: widget.refined ? 16 : 17,
-                      height: 1.5,
-                      letterSpacing: 0,
-                      fontWeight: FontWeight.w400,
+                  },
+                  softLineBreak: true,
+                  // Generated images must not trigger arbitrary third-party requests.
+                  sizedImageBuilder: (_) => const SizedBox.shrink(),
+                  styleSheet: MarkdownStyleSheet(
+                    h1: markdownTheme.h1?.copyWith(fontWeight: FontWeight.w600),
+                    h2: markdownTheme.h2?.copyWith(fontWeight: FontWeight.w600),
+                    h3: markdownTheme.h3?.copyWith(fontWeight: FontWeight.w600),
+                    h4: markdownTheme.h4?.copyWith(fontWeight: FontWeight.w600),
+                    h5: markdownTheme.h5?.copyWith(fontWeight: FontWeight.w600),
+                    h6: markdownTheme.h6?.copyWith(fontWeight: FontWeight.w600),
+                    code: const TextStyle(fontFamily: 'CupertinoSystemText'),
+                    p: AppTypography.styleOf(
+                      context,
+                      TextStyle(
+                        color: primary,
+                        fontSize: widget.refined ? 16 : 17,
+                        height: 1.5,
+                        letterSpacing: 0,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
+                    strong: AppTypography.styleOf(
+                      context,
+                      TextStyle(
+                        color: primary,
+                        fontSize: widget.refined ? 16 : 17,
+                      ),
+                    ).copyWith(fontWeight: FontWeight.w600),
+                    listBullet: AppTypography.styleOf(
+                      context,
+                      TextStyle(
+                        color: primary,
+                        fontSize: widget.refined ? 16 : 17,
+                        height: 1.5,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                    blockSpacing: widget.chatBubble
+                        ? 8
+                        : widget.refined
+                        ? 14
+                        : 10,
+                    listIndent: 20,
                   ),
-                  strong: AppTypography.styleOf(
-                    context,
-                    TextStyle(
-                      color: primary,
-                      fontSize: widget.refined ? 16 : 17,
-                    ),
-                  ).copyWith(fontWeight: FontWeight.w600),
-                  listBullet: AppTypography.styleOf(
-                    context,
-                    TextStyle(
-                      color: primary,
-                      fontSize: widget.refined ? 16 : 17,
-                      height: 1.5,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                  blockSpacing: widget.chatBubble
-                      ? 8
-                      : widget.refined
-                      ? 14
-                      : 10,
-                  listIndent: 20,
                 ),
               ),
             ),

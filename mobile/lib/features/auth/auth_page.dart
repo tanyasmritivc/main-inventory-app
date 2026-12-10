@@ -11,7 +11,6 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api_error.dart';
-import '../../core/app_theme.dart';
 import '../../core/legal_links.dart';
 import '../profile/privacy_policy_page.dart';
 import '../profile/terms_of_service_page.dart';
@@ -862,10 +861,10 @@ class _AuthPageState extends State<AuthPage> {
         : null,
     style: AppTypography.bodyStyleOf(
       context,
-      const TextStyle(
+      TextStyle(
         fontFamily: 'CupertinoSystemText',
         fontSize: 16,
-        color: Color(0xFF303030),
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     ),
     decoration: InputDecoration(
@@ -874,7 +873,14 @@ class _AuthPageState extends State<AuthPage> {
       prefixIcon: icon == null ? null : Icon(icon, size: 21),
       errorText: controller == _email ? _emailError : null,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+      labelStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      floatingLabelStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+      prefixIconColor: Theme.of(context).colorScheme.onSurfaceVariant,
     ),
   );
 
@@ -948,13 +954,13 @@ class _AuthPageState extends State<AuthPage> {
         child: Text(
           _headline,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'CupertinoSystemDisplay',
             fontSize: 30,
             fontWeight: FontWeight.w400,
             letterSpacing: 0,
             height: 1.12,
-            color: Color(0xFF303030),
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ),
@@ -962,11 +968,11 @@ class _AuthPageState extends State<AuthPage> {
       Text(
         _subtitle,
         textAlign: TextAlign.center,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'CupertinoSystemText',
           fontSize: 15,
           height: 1.45,
-          color: Color(0xFF6B6965),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     ],
@@ -990,14 +996,14 @@ class _AuthPageState extends State<AuthPage> {
   ];
   Widget _legalFooter() => Column(
     children: [
-      const Text(
+      Text(
         'By continuing, you acknowledge that you have read and agreed to our',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: 'CupertinoSystemText',
           fontSize: 12.5,
           height: 1.45,
-          color: Color(0xFF6B6965),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
       Wrap(
@@ -1009,11 +1015,11 @@ class _AuthPageState extends State<AuthPage> {
                 builder: (_) => const TermsOfServicePage(),
               ),
             ),
-            child: const Text(
+            child: Text(
               'Terms of Service',
               style: TextStyle(
                 decoration: TextDecoration.underline,
-                color: Color(0xFF303030),
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -1023,11 +1029,11 @@ class _AuthPageState extends State<AuthPage> {
                 builder: (_) => const PrivacyPolicyPage(),
               ),
             ),
-            child: const Text(
+            child: Text(
               'Privacy Policy',
               style: TextStyle(
                 decoration: TextDecoration.underline,
-                color: Color(0xFF303030),
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -1042,9 +1048,9 @@ class _AuthPageState extends State<AuthPage> {
         if (providers) ...[
           ..._providers(),
           const SizedBox(height: 24),
-          const Row(
+          Row(
             children: [
-              Expanded(child: Divider(color: Color(0xFFE3E3E3))),
+              const Expanded(child: Divider()),
               Flexible(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 14),
@@ -1054,12 +1060,12 @@ class _AuthPageState extends State<AuthPage> {
                     style: TextStyle(
                       fontFamily: 'CupertinoSystemText',
                       fontSize: 13,
-                      color: Color(0xFF6B6965),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ),
-              Expanded(child: Divider(color: Color(0xFFE3E3E3))),
+              const Expanded(child: Divider()),
             ],
           ),
           const SizedBox(height: 24),
@@ -1189,7 +1195,7 @@ class _AuthPageState extends State<AuthPage> {
                 ? 'New here? Create account'
                 : 'Already have an account? Sign in',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14),
+            style: TextStyle(fontSize: 14),
           ),
         ),
         const SizedBox(height: 16),
@@ -1200,7 +1206,7 @@ class _AuthPageState extends State<AuthPage> {
             style: TextStyle(
               fontSize: 12,
               height: 1.4,
-              color: const Color(0xFF6B6965),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         Wrap(
@@ -1353,59 +1359,10 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Widget _standardPresentation(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: const Color(0xFFF7F7F6),
-      colorScheme: AppTheme.create(Brightness.light).colorScheme,
-      textTheme: Theme.of(context).textTheme.apply(
-        fontFamily: 'CupertinoSystemText',
-        bodyColor: const Color(0xFF303030),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        labelStyle: const TextStyle(
-          fontFamily: 'CupertinoSystemText',
-          fontSize: 16,
-          color: Color(0xFF6B6965),
-        ),
-        hintStyle: const TextStyle(color: Color(0xFF8A8782)),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE3E3E3)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF111111), width: 1.5),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF303030),
-          foregroundColor: Colors.white,
-          textStyle: const TextStyle(
-            fontFamily: 'CupertinoSystemText',
-            fontSize: 17,
-            fontWeight: FontWeight.w400,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      outlinedButtonTheme: const OutlinedButtonThemeData(),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF303030),
-          minimumSize: const Size(44, 44),
-        ),
-      ),
-    ),
+    data: Theme.of(context),
     child: Builder(
       builder: (context) => Scaffold(
-        backgroundColor: const Color(0xFFF7F7F6),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
@@ -1506,11 +1463,11 @@ class _AuthPageState extends State<AuthPage> {
                                   ),
                             child: Text(
                               _moreOptions ? 'Fewer options' : 'More options',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'CupertinoSystemText',
                                 fontSize: 18,
                                 fontWeight: FontWeight.w400,
-                                color: Color(0xFF303030),
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ),

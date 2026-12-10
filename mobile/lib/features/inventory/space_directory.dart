@@ -28,6 +28,7 @@ Future<void> openDirectorySpace(
   Map<String, dynamic> space, {
   Future<ApiClient> Function()? resolveApi,
   ValueChanged<int>? onRootTab,
+  ValueChanged<String>? onAskAssistant,
 }) async {
   assert(api != null || resolveApi != null);
   final presentation = UserContext.of(context);
@@ -39,6 +40,7 @@ Future<void> openDirectorySpace(
           space: space,
           resolveApi: resolveApi,
           onRootTab: onRootTab,
+          onAskAssistant: onAskAssistant,
         ),
       ),
     ),
@@ -51,9 +53,11 @@ class _DirectorySpacePage extends StatefulWidget {
     required this.space,
     this.resolveApi,
     this.onRootTab,
+    this.onAskAssistant,
   });
   final ApiClient? api;
   final ValueChanged<int>? onRootTab;
+  final ValueChanged<String>? onAskAssistant;
   final Future<ApiClient> Function()? resolveApi;
   final Map<String, dynamic> space;
   @override
@@ -84,6 +88,7 @@ class _DirectorySpacePageState extends State<_DirectorySpacePage> {
         thresholds: thresholds,
         readOnly: !api.canEdit,
         onRootTab: widget.onRootTab,
+        onAskAssistant: widget.onAskAssistant,
       ),
     );
   }
@@ -163,6 +168,7 @@ class SpaceDirectoryTile extends StatefulWidget {
     required this.subtitle,
     this.preview,
     this.onRootTab,
+    this.onAskAssistant,
     required this.accountId,
     required this.resolveApi,
     required this.onChanged,
@@ -228,6 +234,7 @@ class SpaceDirectoryTile extends StatefulWidget {
   final String subtitle;
   final SpacePreview? preview;
   final ValueChanged<int>? onRootTab;
+  final ValueChanged<String>? onAskAssistant;
   final String? Function() accountId;
   final Future<ApiClient> Function() resolveApi;
   final Future<void> Function() onChanged;
@@ -264,6 +271,7 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
       api,
       widget.space,
       onRootTab: widget.onRootTab,
+      onAskAssistant: widget.onAskAssistant,
     );
     if (mounted) await widget.onChanged();
   }
@@ -492,6 +500,7 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
                 widget.space,
                 resolveApi: widget.resolveApi,
                 onRootTab: widget.onRootTab,
+                onAskAssistant: widget.onAskAssistant,
               );
               if (mounted) await widget.onChanged();
             }),
@@ -624,9 +633,15 @@ class _SpaceNameDialogState extends State<_SpaceNameDialog> {
 
 /// Inventory entry is a Space directory, never the retired dashboard shell.
 class InventorySpacesPage extends StatefulWidget {
-  const InventorySpacesPage({super.key, required this.api, this.onBack});
+  const InventorySpacesPage({
+    super.key,
+    required this.api,
+    this.onBack,
+    this.onAskAssistant,
+  });
   final ApiClient api;
   final VoidCallback? onBack;
+  final ValueChanged<String>? onAskAssistant;
   @override
   State<InventorySpacesPage> createState() => _InventorySpacesPageState();
 }
@@ -760,6 +775,7 @@ class _InventorySpacesPageState extends State<InventorySpacesPage> {
                         space: space,
                         accountId: () => widget.api.accountId,
                         preview: _hints[spaceIdentifier(space)],
+                        onAskAssistant: widget.onAskAssistant,
                         subtitle: '',
                         resolveApi: () async => widget.api,
                         onChanged: _load,

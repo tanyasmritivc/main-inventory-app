@@ -15,7 +15,7 @@ class ImportDestination {
   final Map<String, dynamic>? space;
   final String? world;
 
-  Future<({ApiClient api, String name})> resolve() async {
+  Future<({ApiClient api, String name, String spaceId})> resolve() async {
     api.assertCurrentContext();
     final target =
         space ??
@@ -31,7 +31,9 @@ class ImportDestination {
               ));
     api.assertCurrentContext();
     final targetName = target['name'] as String;
-    if (world == null) return (api: api, name: targetName);
+    if (world == null) {
+      return (api: api, name: targetName, spaceId: spaceIdentifier(target));
+    }
     final id = target['inventory_id'] as String;
     final result = await api.collaboration(
       '/inventories/${Uri.encodeComponent(id)}',
@@ -57,6 +59,7 @@ class ImportDestination {
         },
       ),
       name: targetName,
+      spaceId: spaceIdentifier(target),
     );
   }
 }

@@ -44,6 +44,7 @@ Future<void> showItemDetailSheet(
   int? initialThreshold,
   String spaceName = '',
   NotificationVisit? visit,
+  ValueChanged<String>? onAskAssistant,
   ValueChanged<int?>? onThresholdChanged,
   ValueChanged<InventoryItem>? onItemUpdated,
   Future<void> Function(InventoryItem)? onDelete,
@@ -66,6 +67,7 @@ Future<void> showItemDetailSheet(
       onItemUpdated: onItemUpdated,
       onDelete: onDelete,
       visit: visit,
+      onAskAssistant: onAskAssistant,
     ),
   );
 }
@@ -82,6 +84,7 @@ class _ItemDetailSheet extends StatefulWidget {
     this.onItemUpdated,
     this.onDelete,
     this.visit,
+    this.onAskAssistant,
   });
 
   final InventoryItem item;
@@ -92,6 +95,7 @@ class _ItemDetailSheet extends StatefulWidget {
   final int? initialThreshold;
   final ValueChanged<int?>? onThresholdChanged;
   final NotificationVisit? visit;
+  final ValueChanged<String>? onAskAssistant;
   final ValueChanged<InventoryItem>? onItemUpdated;
   final Future<void> Function(InventoryItem)? onDelete;
 
@@ -2218,20 +2222,19 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                     ),
                     if (widget.api.inventoryContext != null &&
                         widget.shareId == null)
-                      _quickAction(
-                        'Ask',
-                        Icons.chat_outlined,
-                        () =>
-                            InventoryChatButton(
-                              api: widget.api,
-                              spaceId: item.spaceId,
-                              spaceName: item.location,
-                            ).open(
-                              context,
-                              initialMessage:
-                                  'What do we know about ${item.displayName}?',
-                            ),
-                      ),
+                      _quickAction('Ask', Icons.chat_outlined, () {
+                        final question =
+                            'What do we know about ${item.displayName}?';
+                        if (widget.onAskAssistant case final open?) {
+                          open(question);
+                          return;
+                        }
+                        InventoryChatButton(
+                          api: widget.api,
+                          spaceId: item.spaceId,
+                          spaceName: item.location,
+                        ).open(context, initialMessage: question);
+                      }),
                   ];
                   final columns =
                       MediaQuery.textScalerOf(context).scale(14) > 21 ? 2 : 4;

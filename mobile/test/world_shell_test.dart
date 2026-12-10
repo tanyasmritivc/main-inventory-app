@@ -201,7 +201,10 @@ void main() {
             final stock = find.textContaining('298 items');
             expect(find.text('Needs you.'), findsNothing);
             expect(find.text('1 space so far'), findsOneWidget);
-            expect(find.text('0 of 3 done'), findsOneWidget);
+            expect(
+              find.text('0 of 3 ways tried · Photo, sheet, chat'),
+              findsOneWidget,
+            );
             final label = find.text('Suggested');
             final theme = Theme.of(tester.element(label));
             final style = tester.widget<Text>(label).style!;
@@ -1548,6 +1551,87 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'restored assistant import opens its Space and supplies the first follow-up',
+    (tester) async {
+      const inventoryId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      const spaceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'inbox-assistant:${fixture.account}:personal:imports';
+      await prefs.setStringList(key, [
+        jsonEncode({
+          'count': 295,
+          'space': 'Parts',
+          'space_id': spaceId,
+          'inventory_id': inventoryId,
+          'timestamp': 1,
+        }),
+      ]);
+      addTearDown(() => prefs.remove(key));
+      final fallback = fixture.respond;
+      fixture.respond = (r) {
+        if (r.path.endsWith('/resources/$inventoryId/space/$spaceId')) {
+          return {
+            'inventory_id': inventoryId,
+            'resource': {'id': spaceId, 'name': 'Parts'},
+          };
+        }
+        if (r.path.endsWith('/inventories/$inventoryId')) {
+          return {'inventory': inventory(inventoryId, workspace: 'personal')};
+        }
+        if (r.path.contains('/inventories/$inventoryId/')) return {'items': []};
+        return fallback(r);
+      };
+      final requests = <http.Request>[];
+      await http.runWithClient(
+        () async {
+          await mount(tester);
+          await openInboxChat(tester);
+          expect(find.text('Imported 295 items into Parts.'), findsOneWidget);
+          await tester.tap(find.text('View Space'));
+          await tester.pumpAndSettle();
+          expect(
+            fixture.requests.any(
+              (r) => r.path.endsWith('/resources/$inventoryId/space/$spaceId'),
+            ),
+            isTrue,
+          );
+          expect(find.byType(LocationItemsPage), findsOneWidget);
+          await tester.tap(find.byTooltip('Ask FindEZ'));
+          await tester.pumpAndSettle();
+          expect(find.text('View Space'), findsOneWidget);
+          await tester.enterText(
+            find.byType(EditableText).hitTestable(),
+            'So is it saved?',
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Send message').hitTestable());
+          for (var i = 0; i < 20; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 2)),
+            );
+          }
+          final payload = jsonDecode(requests.single.body);
+          expect(payload['message'], 'So is it saved?');
+          expect(
+            payload['sources'].single['text'],
+            'Imported 295 items into Parts.',
+          );
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 7));
+        },
+        () => MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            'data: {"type":"done","assistant_message":"Yes, 295 items.","conversation_id":"10000000-0000-4000-8000-000000000001","answer_context":{}}\n\ndata: [DONE]\n\n',
+            200,
+          );
+        }),
+      );
+    },
+  );
 
   for (final fromSheet in [false, true]) {
     testWidgets('First Space keeps chat input connected, fromSheet=$fromSheet', (

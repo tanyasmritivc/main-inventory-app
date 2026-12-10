@@ -21,6 +21,7 @@ import 'chat_history_sheet.dart';
 import 'dart:math' as math;
 import 'chat_photo_attachment_card.dart';
 import '../../core/chat_source.dart';
+import '../../core/spreadsheet_receipt.dart';
 import 'chat_source_menu.dart';
 import 'native_chat_menu_button.dart';
 import 'chat_context_picker.dart';
@@ -70,7 +71,8 @@ class ChatPage extends StatefulWidget {
     this.onResumeReady,
     this.registerForgetChat,
     this.registerInboxBack,
-    this.registerImportSummary,
+    this.importReceipts = const [],
+    this.registerSpaceQuestion,
     this.onInventoryMutated,
     this.initialMessage,
     this.initialDraft,
@@ -98,7 +100,8 @@ class ChatPage extends StatefulWidget {
     this.onInitialSourceReady,
   });
 
-  final ValueChanged<ValueChanged<String>>? registerImportSummary;
+  final List<SpreadsheetReceipt> importReceipts;
+  final ValueChanged<ValueChanged<String>>? registerSpaceQuestion;
   final bool inboxChat;
   final Widget Function(bool empty)? welcome;
   final String? assistantId;
@@ -336,7 +339,7 @@ class _ChatPageState extends State<ChatPage>
   final List<String> _pendingAttachments = [];
   AskPhoto? _photo;
   // Display-only reference; never sent as a second scan request.
-  MemoryImage? _previewPhoto;
+  ImageProvider? _previewPhoto;
   Map<String, dynamic>? _previewDraft;
   bool _scanningPreview = false;
   bool _scannerReviewOpen = false;
@@ -552,18 +555,30 @@ class _ChatPageState extends State<ChatPage>
     unawaited(HapticFeedback.lightImpact());
   }
 
-  final _importSummaries = <({int position, String description})>[];
-
-  List<Widget> _summariesAt(int position) => [
-    for (final summary in _importSummaries)
-      if (summary.position == position)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.table_chart_outlined),
-            title: Text(summary.description),
+  List<Widget> _summariesAt(int position) {
+    if (!_assistantThread || widget.importReceipts.isEmpty) return const [];
+    final messages = _session.messages;
+    return [
+      for (final receipt in widget.importReceipts)
+        if ((position == 0 ||
+                messages[position - 1].timestamp <= receipt.timestamp) &&
+            (position == messages.length ||
+                receipt.timestamp < messages[position].timestamp))
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: Text(receipt.description),
+              subtitle: receipt.link == null ? null : const Text('View Space'),
+              trailing: receipt.link == null
+                  ? null
+                  : const Icon(CupertinoIcons.chevron_right),
+              onTap: receipt.link == null || widget.onOpenDestination == null
+                  ? null
+                  : () => _openNavHint(receipt.link!.toJson()),
+            ),
           ),
-        ),
-  ];
+    ];
+  }
 
   void _newChat() {
     _assistantThread = false;
@@ -582,7 +597,7 @@ class _ChatPageState extends State<ChatPage>
     final active = _activeReply;
     _activeReply = null;
     if (active != null) unawaited(active.cancel());
-    _importSummaries.clear();
+    _followTranscript = true;
     _captureKeys.clear();
     _replyHaptics.clear();
     _queuedFollowUps.clear();
@@ -1555,14 +1570,14 @@ class _ChatPageState extends State<ChatPage>
     _fakeTypingAssistantIndex = assistantIndex;
   }
 
+  bool _followTranscript = true;
   void _scrollToBottom({bool animated = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (!_scrollController.hasClients) return;
+      if (!_followTranscript || !_scrollController.hasClients) return;
       // Keep the first question and its collapsed evidence visible as the
       // response grows instead of jumping to the bottom of a long results card.
       if (_session.messages.length <= 2) {
-        _scrollController.jumpTo(0);
         return;
       }
       final target = _scrollController.position.maxScrollExtent;
@@ -2174,6 +2189,32 @@ class _ChatPageState extends State<ChatPage>
         ? 'Help me understand these selected sources.'
         : text.trim();
     if (q.isEmpty && photo == null && retryOf == null) return;
+    _followTranscript = true;
+    // On the first follow-up the server has not yet seen this local receipt.
+    // User-selected attachments and retry payloads always keep their original budget.
+    if (_assistantThread &&
+        retrySources == null &&
+        sources.isEmpty &&
+        photo == null &&
+        widget.importReceipts.isNotEmpty) {
+      final receipt = widget.importReceipts.last;
+      if (!_session.messages.any(
+        (m) =>
+            m.role == 'assistant' &&
+            m.timestamp > receipt.timestamp &&
+            m.content.isNotEmpty &&
+            !m.failed &&
+            m.onRetry == null,
+      )) {
+        sources.add(
+          ChatSource(
+            kind: 'file',
+            name: 'Spreadsheet import receipt.txt',
+            text: receipt.description,
+          ),
+        );
+      }
+    }
     if (!_sending &&
         RegExp(
           r'^(?:please )?save(?: it| these| these items| the draft)?[.!]?$',
@@ -2548,15 +2589,8 @@ class _ChatPageState extends State<ChatPage>
       return keepAlive.isNotEmpty;
     }());
     unawaited(_prefetchInventorySnapshot());
-    widget.registerImportSummary?.call((description) {
-      if (!mounted) return;
-      setState(
-        () => _importSummaries.add((
-          position: _session.messages.length,
-          description: description,
-        )),
-      );
-      _scrollToBottom();
+    widget.registerSpaceQuestion?.call((query) {
+      if (mounted && query.isNotEmpty) unawaited(_submit(query));
     });
     widget.registerInboxBack?.call(_returnToHome);
     widget.registerForgetChat?.call((id) {
@@ -3491,7 +3525,12 @@ class _ChatPageState extends State<ChatPage>
       _scannerReviewOpen = false;
       _scannerRetry = null;
       _previewDraft = null;
-      _previewPhoto = MemoryImage(photo.bytes);
+      _previewPhoto = ResizeImage(
+        MemoryImage(photo.bytes),
+        width: 1536,
+        height: 1536,
+        policy: ResizeImagePolicy.fit,
+      );
       _scanRegions = const [];
       _photo = null;
       _scanningPreview = true;
@@ -3588,125 +3627,188 @@ class _ChatPageState extends State<ChatPage>
     );
   }
 
-  Widget _capturePreview() => ConstrainedBox(
-    constraints: BoxConstraints(
-      maxHeight:
-          MediaQuery.sizeOf(context).height *
-          (_previewPhoto == null ? .64 : .78),
-    ),
-    child: LayoutBuilder(
-      builder: (context, bounds) =>
-          _scanningPreview && _previewPhoto != null && usesNativeScanProgress
-          ? SizedBox(
-              height: bounds.maxHeight,
-              child: NativeScanProgress(
-                image: _previewPhoto!,
-                message: _scanProgress ?? 'Reading your photo...',
-                regions: _scanRegions,
-                onStop: _closeCapturePreview,
-              ),
-            )
-          : _capturePreviewSurface(
-              bounds,
-              Material(
-                color: Colors.transparent,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding:
-                          bounds.maxHeight < 160 ||
-                              MediaQuery.viewInsetsOf(context).bottom > 0
-                          ? const EdgeInsets.fromLTRB(18, 0, 10, 0)
-                          : const EdgeInsets.fromLTRB(18, 10, 10, 8),
-                      child: Row(
+  bool get _nativePhotoReview =>
+      usesNativePresentation &&
+      !_scanningPreview &&
+      _previewPhoto != null &&
+      _previewDraft?['status'] == 'draft' &&
+      _currentConversationId != null;
+
+  Widget _nativeReviewLauncher() => Row(
+    children: [
+      Expanded(
+        child: TextButton.icon(
+          onPressed: () => _previewKey.currentState?.presentPhotoReview(),
+          icon: const Icon(CupertinoIcons.photo),
+          label: const Text('Review scan'),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Keep draft in chat',
+        icon: const Icon(CupertinoIcons.xmark),
+        onPressed: _closeCapturePreview,
+      ),
+      ChatCaptureCard(
+        nativeReviewHost: true,
+        key: _previewKey,
+        api: widget.api,
+        conversationId: _currentConversationId!,
+        draft: _previewDraft!,
+        photo: _previewPhoto,
+        embedded: true,
+        reviewHeader: ScanPhotoFrame(
+          image: _previewPhoto!,
+          scanning: false,
+          height: 180,
+        ),
+        onChanged: _onCaptureChanged,
+        onSpaceCreated: widget.onInventoryMutated,
+        onSaved: () {
+          if (_previewDraft?['status'] != 'saved') return;
+          widget.onSetupDone?.call(FirstSpaceAction.extract);
+          _controller.clear();
+          _publishPreview();
+          widget.onInventoryMutated?.call();
+        },
+      ),
+    ],
+  );
+
+  Widget _capturePreview() => _nativePhotoReview
+      ? _nativeReviewLauncher()
+      : ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight:
+                MediaQuery.sizeOf(context).height *
+                (_previewPhoto == null ? .64 : .78),
+          ),
+          child: LayoutBuilder(
+            builder: (context, bounds) =>
+                _scanningPreview &&
+                    _previewPhoto != null &&
+                    usesNativeScanProgress
+                ? SizedBox(
+                    height: bounds.maxHeight,
+                    child: NativeScanProgress(
+                      image: _previewPhoto!,
+                      message: _scanProgress ?? 'Reading your photo...',
+                      regions: _scanRegions,
+                      onStop: _closeCapturePreview,
+                    ),
+                  )
+                : _capturePreviewSurface(
+                    bounds,
+                    Material(
+                      color: Colors.transparent,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Spacer(),
-                          IconButton(
-                            tooltip: _scanningPreview
-                                ? 'Stop scanning'
-                                : _previewDraft == null
-                                ? 'Cancel extraction'
-                                : 'Keep draft in chat',
-                            icon: const Icon(CupertinoIcons.xmark, size: 18),
-                            style: IconButton.styleFrom(
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.onSurface.withValues(alpha: .05),
-                              minimumSize: const Size(44, 44),
+                          Padding(
+                            padding:
+                                bounds.maxHeight < 160 ||
+                                    MediaQuery.viewInsetsOf(context).bottom > 0
+                                ? const EdgeInsets.fromLTRB(18, 0, 10, 0)
+                                : const EdgeInsets.fromLTRB(18, 10, 10, 8),
+                            child: Row(
+                              children: [
+                                const Spacer(),
+                                IconButton(
+                                  tooltip: _scanningPreview
+                                      ? 'Stop scanning'
+                                      : _previewDraft == null
+                                      ? 'Cancel extraction'
+                                      : 'Keep draft in chat',
+                                  icon: const Icon(
+                                    CupertinoIcons.xmark,
+                                    size: 18,
+                                  ),
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: .05),
+                                    minimumSize: const Size(44, 44),
+                                  ),
+                                  onPressed: _closeCapturePreview,
+                                ),
+                              ],
                             ),
-                            onPressed: _closeCapturePreview,
                           ),
+                          if (_previewPhoto != null &&
+                              _previewDraft == null &&
+                              bounds.maxHeight > 200)
+                            ConstrainedBox(
+                              // The frame animates its height while the keyboard and
+                              // replies can shrink this viewport immediately.
+                              constraints: BoxConstraints(
+                                maxHeight: bounds.maxHeight - 80,
+                              ),
+                              child: ScanPhotoFrame(
+                                image: _previewPhoto!,
+                                scanning: _scanningPreview,
+                                regions: _scanningPreview
+                                    ? _scanRegions
+                                    : const [],
+                                height: _scanningPreview
+                                    ? math.min(
+                                        300,
+                                        math.max(64, bounds.maxHeight - 200),
+                                      )
+                                    : math.min(
+                                        128,
+                                        math.max(48, bounds.maxHeight - 330),
+                                      ),
+                              ),
+                            ),
+                          if (_scanningPreview)
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: ExtractionProgressPanel(
+                                  message:
+                                      _scanProgress ?? 'Reading your photo...',
+                                  regions: _scanRegions,
+                                ),
+                              ),
+                            ),
+                          if (_previewDraft != null &&
+                              _currentConversationId != null)
+                            Flexible(
+                              child: ChatCaptureCard(
+                                key: _previewKey,
+                                api: widget.api,
+                                conversationId: _currentConversationId!,
+                                draft: _previewDraft!,
+                                embedded: true,
+                                photo: _previewPhoto,
+                                reviewHeader: _previewPhoto == null
+                                    ? null
+                                    : ScanPhotoFrame(
+                                        image: _previewPhoto!,
+                                        scanning: false,
+                                        height: 180,
+                                      ),
+                                disabled: _scanningPreview,
+                                onChanged: _onCaptureChanged,
+                                onSpaceCreated: widget.onInventoryMutated,
+                                onSaved: () {
+                                  if (_previewDraft?['status'] != 'saved') {
+                                    return;
+                                  }
+                                  widget.onSetupDone?.call(
+                                    FirstSpaceAction.extract,
+                                  );
+                                  _controller.clear();
+                                  _publishPreview();
+                                  widget.onInventoryMutated?.call();
+                                },
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                    if (_previewPhoto != null &&
-                        _previewDraft == null &&
-                        bounds.maxHeight > 200)
-                      ConstrainedBox(
-                        // The frame animates its height while the keyboard and
-                        // replies can shrink this viewport immediately.
-                        constraints: BoxConstraints(
-                          maxHeight: bounds.maxHeight - 80,
-                        ),
-                        child: ScanPhotoFrame(
-                          image: _previewPhoto!,
-                          scanning: _scanningPreview,
-                          regions: _scanningPreview ? _scanRegions : const [],
-                          height: _scanningPreview
-                              ? math.min(
-                                  300,
-                                  math.max(64, bounds.maxHeight - 200),
-                                )
-                              : math.min(
-                                  128,
-                                  math.max(48, bounds.maxHeight - 330),
-                                ),
-                        ),
-                      ),
-                    if (_scanningPreview)
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: ExtractionProgressPanel(
-                            message: _scanProgress ?? 'Reading your photo...',
-                            regions: _scanRegions,
-                          ),
-                        ),
-                      ),
-                    if (_previewDraft != null && _currentConversationId != null)
-                      Flexible(
-                        child: ChatCaptureCard(
-                          key: _previewKey,
-                          api: widget.api,
-                          conversationId: _currentConversationId!,
-                          draft: _previewDraft!,
-                          embedded: true,
-                          photo: _previewPhoto,
-                          reviewHeader: _previewPhoto == null
-                              ? null
-                              : ScanPhotoFrame(
-                                  image: _previewPhoto!,
-                                  scanning: false,
-                                  height: 180,
-                                ),
-                          disabled: _scanningPreview,
-                          onChanged: _onCaptureChanged,
-                          onSpaceCreated: widget.onInventoryMutated,
-                          onSaved: () {
-                            if (_previewDraft?['status'] != 'saved') return;
-                            widget.onSetupDone?.call(FirstSpaceAction.extract);
-                            _controller.clear();
-                            _publishPreview();
-                            widget.onInventoryMutated?.call();
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-    ),
-  );
+                  ),
+          ),
+        );
 
   void _onCaptureChanged(Map<String, dynamic> updated) {
     if (!mounted) return;
@@ -4318,7 +4420,17 @@ class _ChatPageState extends State<ChatPage>
                     _scannerRetry == null &&
                     _previewDraft != null,
                 onStop: _closeCapturePreview,
-                onReview: () => setState(() => _scannerReviewOpen = true),
+                onReview: () {
+                  setState(() => _scannerReviewOpen = true);
+                  final generation = _scanGeneration;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted &&
+                        generation == _scanGeneration &&
+                        _nativePhotoReview) {
+                      unawaited(_previewKey.currentState?.presentPhotoReview());
+                    }
+                  });
+                },
                 onRetry: _scannerRetry,
                 onScanAgain: () {
                   _publishPreview();
@@ -4343,6 +4455,7 @@ class _ChatPageState extends State<ChatPage>
         resizeToAvoidBottomInset: !widget.inPageView,
         backgroundColor: Colors.transparent,
         body: ChatViewport(
+          onReaderScroll: (atBottom) => _followTranscript = atBottom,
           chromeBackgroundColor: widget.contextual
               ? CupertinoColors.systemGroupedBackground.resolveFrom(context)
               : null,
@@ -4471,6 +4584,7 @@ class _ChatPageState extends State<ChatPage>
           ? Colors.transparent
           : AppTheme.bg(context),
       body: ChatViewport(
+        onReaderScroll: (atBottom) => _followTranscript = atBottom,
         chromeBackgroundColor:
             widget.contextual &&
                 Theme.of(context).platform == TargetPlatform.iOS

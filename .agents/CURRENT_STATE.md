@@ -1,3 +1,9 @@
+## December 10 · Assistant shortcuts and import receipts, build 296
+
+The iPhone Spaces directory opens closer to the toolbar. Ask from a Space opens the account and organization’s main assistant thread. Successful spreadsheet imports keep an actionable receipt on this device for that assistant. The first text follow-up can send the confirmed count and destination as receipt evidence. Scan review presents an iOS system sheet and keeps the existing draft, editing and save paths. Signup email fields follow appearance. Home identifies photo, sheet and chat as the three ways to add items.
+
+Static analysis and 162 targeted tests passed. On iPhone 17 Pro Simulator, entering FindEZ from Sample Workshop returned the correct two out-of-stock items on the first send. Dragging inside the response table scrolled the conversation. The streaming fade now handles composited children safely. App Store Connect had no December 10 crash feedback at the time of verification, so the reported physical-device crash remains unconfirmed.
+
 ## December 10 · Space tab motion, build 295
 
 Space detail keeps the title, actions, counts and segmented control in a shared vertically scrolling header. Only the results page slides horizontally. Tapping either segment and swiping between pages use the same pager. The iPhone 17 Pro simulator verified the header bounds during both directions of motion in light and dark appearance, along with header reveal and lazy list scrolling. The iPhone 17 Pro Max simulator verified row swipes and the low-quantity filter.

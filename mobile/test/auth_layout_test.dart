@@ -80,6 +80,18 @@ void main() {
             await tester.ensureVisible(field);
             await tester.pumpAndSettle();
             expect(field.hitTestable(), findsOneWidget);
+            final input = tester.widget<TextField>(field);
+            final fill = input.decoration!.fillColor!.computeLuminance();
+            final labelLuminance = input.decoration!.labelStyle!.color!
+                .computeLuminance();
+            final ink = input.style!.color!.computeLuminance();
+            if (brightness == Brightness.dark) {
+              expect(fill, lessThan(.15));
+              expect(labelLuminance, greaterThan(fill));
+              expect(ink, greaterThan(fill));
+            } else {
+              expect(ink, lessThan(fill));
+            }
           }
           await tester.ensureVisible(
             find.widgetWithText(FilledButton, 'Create account'),

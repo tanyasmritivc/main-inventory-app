@@ -2,6 +2,7 @@ import '../world/space_choice_sheet.dart';
 import 'extraction_details_sheet.dart';
 import '../inventory/space_directory.dart';
 import '../../core/ui/content_card.dart';
+import '../../core/ui/native_presentation.dart';
 import 'extraction_progress_panel.dart' show scanMotion;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ class ChatCaptureCard extends StatefulWidget {
     this.onOpenResource,
     this.disabled = false,
     this.embedded = false,
+    this.nativeReviewHost = false,
     this.photo,
     this.reviewHeader,
     this.creationAction,
@@ -36,7 +38,7 @@ class ChatCaptureCard extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>> onChanged;
   final VoidCallback? onSaved, onSpaceCreated;
   final ValueChanged<AskResourceLink>? onOpenResource;
-  final bool disabled, embedded;
+  final bool disabled, embedded, nativeReviewHost;
   final ImageProvider? photo;
   final Widget? reviewHeader;
   final Map<String, dynamic>? creationAction;
@@ -679,6 +681,145 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     );
   }
 
+  bool _nativeReviewOpen = false;
+
+  Map<String, dynamic> _nativeReviewModel() {
+    final rows = scanDisplayRows(
+      _rows,
+      missing: _missingRows.map((r) => r['index']).toSet(),
+    );
+    final selected = rows.where((r) => r['selected'] == true).length;
+    return {
+      'title': 'Review scan',
+      'large': true,
+      'opaque': true,
+      'dark': Theme.of(context).brightness == Brightness.dark,
+      'sections': [
+        {
+          'title': '$selected of ${rows.length} selected',
+          'rows': [
+            for (final row in rows)
+              {
+                'id': 'toggle-${row['index']}',
+                'title': scanDisplayName(row),
+                'subtitle': [
+                  if (_quantityMissing(row))
+                    'Quantity needs review'
+                  else
+                    'Qty ${row['item']['quantity']}',
+                  if (scanUnknown(row)) 'Needs review',
+                  if (scanDetail(row).isNotEmpty) scanDetail(row),
+                ].join(' · '),
+                'checked': row['selected'] == true,
+                'close': false,
+              },
+          ],
+        },
+        {
+          'rows': [
+            if (rows.isNotEmpty)
+              {
+                'id': 'all',
+                'title': selected == rows.length ? 'Uncheck all' : 'Select all',
+                'close': false,
+              },
+            {
+              'id': 'details',
+              'title': 'View photo and edit items',
+              'symbol': 'photo',
+              'disclosure': true,
+            },
+            if (selected > 0)
+              {
+                'id': 'save',
+                'symbol': 'tray.and.arrow.down',
+                'title': _draft['space_id'] == null
+                    ? 'Choose a Space'
+                    : 'Save to ${_draft['location']}',
+                'disclosure': true,
+              },
+          ],
+          'footer': _draft['space_id'] == null
+              ? 'Choose a Space to save the selected items.'
+              : null,
+        },
+      ],
+      if (_error != null) 'error': _error,
+    };
+  }
+
+  Future<void> presentPhotoReview() async {
+    if (_nativeReviewOpen || !_editable) return;
+    _nativeReviewOpen = true;
+    final draftId = _draft['id'];
+    try {
+      while (mounted && _editable && _draft['id'] == draftId) {
+        if (!mounted) return;
+        final result = await NativePresentation.show(
+          context,
+          model: _nativeReviewModel(),
+          onAction: (id, _) async {
+            if (!mounted || !_editable || _draft['id'] != draftId) {
+              return {'error': 'Reopen this scan.'};
+            }
+            final rows = _rows;
+            final selectAll = rows.any((r) => r['selected'] != true);
+            final changes = [
+              for (final row in rows)
+                if (id == 'all' || id == 'toggle-${row['index']}')
+                  {
+                    'index': row['index'],
+                    'selected': id == 'all'
+                        ? selectAll
+                        : row['selected'] != true,
+                  },
+            ];
+            if (changes.isNotEmpty) await _patch({'items': changes});
+            return mounted ? _nativeReviewModel() : {};
+          },
+        );
+        if (!mounted || !_editable || _draft['id'] != draftId) return;
+        if (result?['error'] != null || result?['action'] == 'details') {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (ctx) => Scaffold(
+                appBar: AppBar(title: const Text('Scan details')),
+                body: SafeArea(
+                  child: ChatCaptureCard(
+                    api: widget.api,
+                    conversationId: widget.conversationId,
+                    draft: _draft,
+                    embedded: true,
+                    photo: widget.photo,
+                    reviewHeader: widget.reviewHeader,
+                    fixedInventoryId: widget.fixedInventoryId,
+                    fixedSpaceId: widget.fixedSpaceId,
+                    onSpaceCreated: widget.onSpaceCreated,
+                    onChanged: (draft) {
+                      if (mounted) setState(() => _draft = draft);
+                      widget.onChanged(draft);
+                    },
+                    onSaved: () {
+                      Navigator.of(ctx).pop();
+                      widget.onSaved?.call();
+                    },
+                  ),
+                ),
+              ),
+            ),
+          );
+          if (result?['error'] != null) return;
+        } else if (result?['action'] == 'save') {
+          await _save();
+        } else {
+          return;
+        }
+      }
+    } finally {
+      _nativeReviewOpen = false;
+    }
+  }
+
   Widget _photoReview(BuildContext context) {
     final rows = scanDisplayRows(
       _rows,
@@ -1220,6 +1361,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.nativeReviewHost) return const SizedBox.shrink();
     final photo = !['text', 'spreadsheet'].contains(_draft['source_kind']);
     if (photo && _draft['status'] != 'saved') {
       final review = _photoReview(context);

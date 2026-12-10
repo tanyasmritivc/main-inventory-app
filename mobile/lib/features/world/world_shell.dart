@@ -45,6 +45,7 @@ import '../../core/ask_answer.dart';
 import '../profile/account_menu.dart';
 import '../workspaces/organization_pill.dart';
 import '../workspaces/hierarchy_page.dart';
+import '../../core/spreadsheet_receipt.dart';
 import '../scan/import_sheet_page.dart';
 import '../scan/space_barcode_flow.dart';
 import '../review/review_queue_page.dart';
@@ -104,6 +105,12 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   void _bindAssistant(String? id) {
     final prefs = _inboxPrefs;
     if (prefs == null || _chatApi.accountId == null) return;
+    final clearReceipts =
+        id == null || (_assistantId != null && _assistantId != id);
+    if (clearReceipts) {
+      _receipts = [];
+      unawaited(prefs.remove('$_assistantKey:imports'));
+    }
     setState(() {
       _assistantId = id;
       _lastMessage = null;
@@ -136,7 +143,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   ConversationSummary? get _assistantChat =>
       _conversations.where((chat) => chat.id == _assistantId).firstOrNull;
   String? _lastMessage;
-  ValueChanged<String>? _showImportSummary;
+  List<SpreadsheetReceipt> _receipts = [];
+  ValueChanged<String>? _sendSpaceQuestion;
   Future<bool> Function(String?, bool)? _resumeChat;
 
   Future<void> _loadInbox(ApiClient api) async {
@@ -148,6 +156,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     if (!mounted || !identical(api, _chatApi)) return;
     _inboxPrefs = prefs;
     _assistantId = prefs.getString(_assistantKey);
+    _receipts = [
+      for (final entry
+          in prefs.getStringList('$_assistantKey:imports') ?? <String>[])
+        SpreadsheetReceipt.fromJson(jsonDecode(entry) as Map<String, dynamic>),
+    ];
     // Keep the existing Personal preference when upgrading from build 284.
     final key = _world == 'personal'
         ? 'inbox-welcome:$owner'
@@ -400,7 +413,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     _forgetChat = null;
     _backFromChat = null;
     _resumeChat = null;
-    _showImportSummary = null;
+    _receipts = [];
+    _sendSpaceQuestion = null;
     _history = null;
     _focusFirstChat = null;
     _search.clear();
@@ -594,7 +608,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   Future<void> _capture(String kind, {Uint8List? sample}) => _guard(() async {
     if (kind == 'spreadsheet') {
       final api = _chatApi;
-      String? receipt;
+      SpreadsheetReceipt? receipt;
       final saved = await Navigator.of(context).push<bool>(
         ImportSheetPage(
           api: api,
@@ -603,19 +617,24 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           initialFilename: sample == null
               ? null
               : 'FindEZ sample inventory.csv',
-          onImported: (count, location) {
-            receipt =
-                'Imported $count ${count == 1 ? "item" : "items"} into $location.';
-          },
+          onImported: (result) => receipt = result,
         ).route(),
       );
       if (saved == true && mounted && identical(api, _chatApi)) {
-        if (receipt != null &&
-            await _openAssistant() &&
-            mounted &&
-            identical(api, _chatApi)) {
-          setState(() => _welcome = false);
-          _showImportSummary?.call(receipt!);
+        if (receipt != null) {
+          final prefs = _inboxPrefs ?? await SharedPreferences.getInstance();
+          if (!mounted || !identical(api, _chatApi)) return;
+          setState(() {
+            _welcome = false;
+            _receipts = [..._receipts, receipt!];
+          });
+          await prefs.setStringList(
+            '$_assistantKey:imports',
+            _receipts.map((r) => jsonEncode(r.toJson())).toList(),
+          );
+          if (!mounted || !identical(api, _chatApi)) return;
+          await _openAssistant();
+          if (!mounted || !identical(api, _chatApi)) return;
           await _markSetup(FirstSpaceAction.spreadsheet);
         }
         _revision++;
@@ -654,43 +673,44 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openChatResource(Map<String, dynamic> value) => _guard(
-    () async {
-      final link = AskResourceLink.parse(value);
-      if (link == null) return;
-      final world = _world;
-      final data = await _chatApi.collaboration(
-        '/worlds/$world/resources/${link.inventoryId}/${link.kind}/${link.id}',
-      );
-      if (!mounted || world != _world) return;
-      final api = await _inventory(data);
-      if (!mounted || world != _world) return;
-      api.assertCurrentContext();
-      final resource = Map<String, dynamic>.from(data['resource'] as Map);
-      if (link.kind == 'inventory') {
-        await _push(InventorySpacesPage(api: api));
-      } else if (link.kind == 'project') {
-        await _push(
-          ProjectKitDetailPage(
-            api: api,
-            initial: ProjectKitDetail.fromJson(resource),
-          ),
-        );
-      } else if (link.kind == 'space') {
-        await _openSpace(api, resource);
-      } else {
-        final item = InventoryItem.fromJson(resource);
-        await showItemDetailSheet(
-          context,
-          item: item,
+  Future<void> _openChatResource(
+    Map<String, dynamic> value,
+  ) => _guard(() async {
+    final link = AskResourceLink.parse(value);
+    if (link == null) return;
+    final world = _world;
+    final data = await _chatApi.collaboration(
+      '/worlds/$world/resources/${link.inventoryId}/${link.kind}/${link.id}',
+    );
+    if (!mounted || world != _world) return;
+    final api = await _inventory(data);
+    if (!mounted || world != _world) return;
+    api.assertCurrentContext();
+    final resource = Map<String, dynamic>.from(data['resource'] as Map);
+    if (link.kind == 'inventory') {
+      await _push(InventorySpacesPage(api: api, onAskAssistant: _askFromSpace));
+    } else if (link.kind == 'project') {
+      await _push(
+        ProjectKitDetailPage(
           api: api,
-          spaceName: item.location,
-          permission: api.canEdit ? 'edit' : 'view',
-          onItemUpdated: (_) => unawaited(_load()),
-        );
-      }
-    },
-  );
+          initial: ProjectKitDetail.fromJson(resource),
+        ),
+      );
+    } else if (link.kind == 'space') {
+      await _openSpace(api, resource);
+    } else {
+      final item = InventoryItem.fromJson(resource);
+      await showItemDetailSheet(
+        context,
+        item: item,
+        api: api,
+        spaceName: item.location,
+        onAskAssistant: _askFromSpace,
+        permission: api.canEdit ? 'edit' : 'view',
+        onItemUpdated: (_) => unawaited(_load()),
+      );
+    }
+  });
 
   Future<void> _openSpace(
     ApiClient api,
@@ -715,10 +735,23 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         thresholds: thresholds,
         spaceId: id.isEmpty ? null : id,
         openLowQuantity: lowQuantity,
+        onAskAssistant: _askFromSpace,
         onAlertSaved: onAlertSaved,
         readOnly: !api.canEdit,
       ),
     );
+  }
+
+  Future<void> _askFromSpace(String query) async {
+    final route = ModalRoute.of(context);
+    if (route == null ||
+        !await _openAssistant() ||
+        !mounted ||
+        !route.isActive) {
+      return;
+    }
+    Navigator.of(context).popUntil((candidate) => identical(candidate, route));
+    if (query.isNotEmpty) _sendSpaceQuestion?.call(query);
   }
 
   Future<void> _newSpace() async {
@@ -884,6 +917,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             ),
             space: row['space'],
             onRootTab: _selectTab,
+            onAskAssistant: _askFromSpace,
             accountId: () => widget.session.accountId,
             preview:
                 _spaceHints[row['group']['inventory_id']]?[spaceIdentifier(
@@ -901,7 +935,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         physics: first ? const AlwaysScrollableScrollPhysics() : null,
         padding: EdgeInsets.fromLTRB(
           20,
-          MediaQuery.paddingOf(context).top + 82,
+          MediaQuery.paddingOf(context).top + 58,
           20,
           MediaQuery.paddingOf(context).bottom + 112,
         ),
@@ -1352,8 +1386,9 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                           inboxChat: true,
                           onOpenInventory: () => _tool('Overview'),
                           onSetupDone: _markSetup,
-                          registerImportSummary: (show) =>
-                              _showImportSummary = show,
+                          importReceipts: _receipts,
+                          registerSpaceQuestion: (send) =>
+                              _sendSpaceQuestion = send,
                           registerInboxBack: (callback) =>
                               _backFromChat = callback,
                           registerForgetChat: (forget) => _forgetChat = forget,

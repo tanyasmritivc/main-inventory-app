@@ -101,6 +101,7 @@ class LocationItemsPage extends StatefulWidget {
     this.readOnly = false,
     this.openLowQuantity = false,
     this.onRootTab,
+    this.onAskAssistant,
     this.onAlertSaved,
   });
 
@@ -112,6 +113,7 @@ class LocationItemsPage extends StatefulWidget {
   final String? spaceId;
   final bool readOnly, openLowQuantity;
   final ValueChanged<int>? onRootTab;
+  final ValueChanged<String>? onAskAssistant;
   final VoidCallback? onAlertSaved;
 
   @override
@@ -120,6 +122,20 @@ class LocationItemsPage extends StatefulWidget {
 
 class _LocationItemsPageState extends State<LocationItemsPage>
     with TickerProviderStateMixin {
+  void _askFindEZ(String query) {
+    widget.api.assertCurrentContext();
+    final open = widget.onAskAssistant;
+    if (open != null) {
+      open(query);
+      return;
+    }
+    InventoryChatButton(
+      api: widget.api,
+      spaceId: widget.spaceId,
+      spaceName: _location,
+    ).open(context, initialMessage: query);
+  }
+
   late final AccountRefresh _accountRefresh;
   late String _location;
   String? _syncError;
@@ -575,6 +591,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       api: widget.api,
       permission: !_canEdit ? 'view' : 'edit',
       initialThreshold: existingThr,
+      onAskAssistant: widget.onAskAssistant,
       onDelete: _canEdit ? _deleteItem : null,
       spaceName: _location,
       onItemUpdated: (updated) {
@@ -1101,29 +1118,27 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                             r'^(where|which|what|who|how|when|can|do|does|is|are)\b|\?$',
                             caseSensitive: false,
                           ).hasMatch(q.trim())) {
-                        InventoryChatButton(
-                          api: widget.api,
-                          spaceId: widget.spaceId,
-                          spaceName: _location,
-                        ).open(context, initialMessage: q.trim());
+                        _askFindEZ(q.trim());
                       }
                     },
                   ),
                 ),
                 if (widget.api.inventoryContext != null)
-                  IconButton(
-                    tooltip: 'Ask FindEZ',
-                    icon: const Icon(Icons.chat_bubble_outline),
-                    onPressed: () =>
-                        InventoryChatButton(
-                          api: widget.api,
-                          spaceId: widget.spaceId,
-                          spaceName: _location,
-                        ).open(
-                          context,
-                          initialMessage: _spaceSearchController.text.trim(),
-                        ),
-                  ),
+                  if (usesNativePresentation)
+                    NativeToolbarButton(
+                      label: 'Ask FindEZ',
+                      symbol: 'bubble.left',
+                      glass: false,
+                      onPressed: () =>
+                          _askFindEZ(_spaceSearchController.text.trim()),
+                    )
+                  else
+                    IconButton(
+                      tooltip: 'Ask FindEZ',
+                      icon: const Icon(CupertinoIcons.chat_bubble),
+                      onPressed: () =>
+                          _askFindEZ(_spaceSearchController.text.trim()),
+                    ),
                 IconButton(
                   tooltip: 'Sort and filter',
                   icon: const Icon(Icons.tune),

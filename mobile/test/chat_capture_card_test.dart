@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/services.dart';
+import 'package:mobile/core/ui/native_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -148,6 +151,56 @@ void main() {
     );
     await t.pumpAndSettle();
   }
+
+  testWidgets(
+    'native scan review can uncheck an item and dismiss without saving',
+    (tester) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const codec = StandardMethodCodec();
+      final closed = Completer<Object?>();
+      late Map model;
+      messenger.setMockMethodCallHandler(NativePresentation.channel, (
+        call,
+      ) async {
+        model = call.arguments as Map;
+        return closed.future;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(
+          NativePresentation.channel,
+          null,
+        ),
+      );
+      await mount(tester);
+      final review = tester
+          .state<ChatCaptureCardState>(find.byType(ChatCaptureCard))
+          .presentPhotoReview();
+      await tester.pumpAndSettle();
+      expect(model['title'], 'Review scan');
+      expect(model['sections'][0]['title'], '2 of 2 selected');
+      final reply = Completer<dynamic>();
+      final toggle = messenger.handlePlatformMessage(
+        NativePresentation.channel.name,
+        codec.encodeMethodCall(
+          MethodCall('action', {'token': model['token'], 'id': 'toggle-0'}),
+        ),
+        (bytes) => reply.complete(codec.decodeEnvelope(bytes!)),
+      );
+      for (var frame = 0; frame < 30 && !reply.isCompleted; frame++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(reply.isCompleted, isTrue);
+      await toggle;
+      final refreshed = await reply.future;
+      expect(refreshed['sections'][0]['title'], '1 of 2 selected');
+      expect(value['items'][0]['selected'], false);
+      closed.complete(null);
+      await tester.pumpAndSettle();
+      await review;
+      expect(f.requests.where((r) => r.path.endsWith('/save')), isEmpty);
+    },
+  );
 
   for (final allowed in [true, false]) {
     testWidgets('empty organization can create a draft destination: $allowed', (

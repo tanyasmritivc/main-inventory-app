@@ -132,7 +132,11 @@ class _FadeRender extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final time = now;
-    if (!_enabled || !_born.any((birth) => time - birth < fade)) {
+    // A composited child can end the current canvas recording during paint.
+    // Mask only descendants painted into this recording.
+    if (!_enabled ||
+        child?.needsCompositing == true ||
+        !_born.any((birth) => time - birth < fade)) {
       super.paint(context, offset);
       return;
     }
