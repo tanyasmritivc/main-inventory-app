@@ -232,7 +232,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         _syncError = null;
         _items = result.items
             .where(
-              (item) => widget.spaceId != null
+              (item) => widget.spaceId != null && item.spaceId != null
                   ? item.spaceId == widget.spaceId
                   : item.location == name,
             )

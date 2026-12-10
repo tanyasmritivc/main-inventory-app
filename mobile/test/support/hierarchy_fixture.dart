@@ -14,6 +14,7 @@ class HierarchyFixture implements dio.HttpClientAdapter {
   int status = 200;
   late ApiClient api;
   String account = 'actor-a';
+  Map<String, dynamic> onboarding = {};
   Future<void> initialize({bool mockPreferences = true}) async {
     if (mockPreferences) {
       SharedPreferences.setMockInitialValues({});
@@ -41,7 +42,7 @@ class HierarchyFixture implements dio.HttpClientAdapter {
               'email': '$account@example.test',
               'created_at': '2026-01-01T00:00:00Z',
               'app_metadata': {},
-              'user_metadata': {},
+              'user_metadata': {'onboarding': onboarding},
             },
           }),
           200,

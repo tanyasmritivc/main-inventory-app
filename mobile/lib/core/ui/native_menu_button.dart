@@ -8,14 +8,16 @@ class AppMenuItem {
     this.title,
     this.symbol, {
     this.destructive = false,
+    this.enabled = true,
   });
   final String id, title, symbol;
-  final bool destructive;
+  final bool destructive, enabled;
   Map<String, dynamic> toMap() => {
     'id': id,
     'title': title,
     'symbol': symbol,
     'destructive': destructive,
+    'enabled': enabled,
   };
 }
 
@@ -48,6 +50,7 @@ class AppMenuButton extends StatelessWidget {
             for (final item in items)
               PopupMenuItem(
                 value: item.id,
+                enabled: item.enabled,
                 child: Text(
                   item.title,
                   style: item.destructive

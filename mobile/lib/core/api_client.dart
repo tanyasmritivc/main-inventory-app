@@ -236,7 +236,7 @@ class ApiClient {
       ['owner', 'admin'].contains(inventoryContext!.role);
   String get cacheKey => inventoryContext == null
       ? (worldKey == null ? 'legacy' : '$accountId:world:$worldKey')
-      : '${inventoryContext!.accountId}:${inventoryContext!.inventoryId}';
+      : InventoryContext.cacheKeyFor(inventoryContext!.accountId, inventoryContext!.inventoryId);
   static final _inventoryRoutes = RegExp(
     r'^/(?:search_items|add_item|update_item|delete_item|items|inventory|spaces|bins|documents|activity|review-items|conversations|checkouts|project-kits|sharing|chat-files|ai_command|ai_photo_question|ai_actions|ai_upload|extract_from_image|process_barcode|barcode_lookup|eezy|import|connectors)(?:[/?]|$)',
   );

@@ -59,6 +59,7 @@ void main() {
     Brightness brightness = Brightness.light,
     bool bold = false,
     bool returning = true,
+    String? organizationId,
   }) async {
     final preferences = await SharedPreferences.getInstance();
     final key = 'inbox-welcome:${fixture.account}';
@@ -72,6 +73,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final session = PlaceSession(fixture.api, 'actor-a')
+      ..organizationId = organizationId
       ..loading = false
       ..navigationReady = true;
     addTearDown(session.dispose);
@@ -79,6 +81,7 @@ void main() {
       RepaintBoundary(
         key: const ValueKey('world-audit-frame'),
         child: MaterialApp(
+          debugShowCheckedModeBanner: false,
           theme: AppTheme.create(brightness),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
@@ -101,6 +104,26 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'a returning account sees the welcome once per empty organization',
+    (tester) async {
+      for (final (organization, firstVisit) in [
+        ('first-qa', true),
+        ('second-qa', true),
+        ('first-qa', false),
+      ]) {
+        await mount(tester, organizationId: organization);
+        await tester.pump(const Duration(seconds: 4));
+        expect(
+          find.textContaining("I'm FindEZ."),
+          firstVisit ? findsOneWidget : findsNothing,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   Future<void> revealInboxRow(WidgetTester tester, Finder row) async {
     final scroll = find
@@ -127,6 +150,123 @@ void main() {
     await tester.tap(history);
     await tester.pumpAndSettle();
   }
+
+  for (final mode in Brightness.values) {
+    for (final profile in ['robotics', 'products', 'home', 'stockroom']) {
+      testWidgets('v2 inventory profile $profile in ${mode.name}', (
+        tester,
+      ) async {
+        final stocked = profile == 'stockroom';
+        fixture.onboarding = {
+          'keep_track': stocked ? 'warehouse' : profile,
+          'tracked_in': switch (profile) {
+            'products' => 'shopify',
+            'robotics' => 'spreadsheet',
+            _ => 'nowhere',
+          },
+        };
+        await fixture.signIn(fixture.account);
+        addTearDown(() async {
+          fixture.onboarding = {};
+          await fixture.signIn(fixture.account);
+        });
+        if (stocked) {
+          final fallback = fixture.respond;
+          fixture.respond = (request) {
+            if (request.path.endsWith('/directory')) {
+              return {
+                'has_items': true,
+                'inventories': [
+                  {'inventory_id': 'fixture-stock', 'item_count': 8},
+                ],
+              };
+            }
+            if (request.path.endsWith('/spaces')) {
+              return {
+                'inventories': [
+                  {
+                    'inventory_id': 'fixture-stock',
+                    'spaces': [
+                      {
+                        'id': 'fixture-shelf',
+                        'name': 'Receiving shelf',
+                        'item_count': 8,
+                      },
+                    ],
+                  },
+                ],
+              };
+            }
+            return fallback(request);
+          };
+        }
+        await mount(tester, returning: stocked, brightness: mode);
+        if (!stocked) {
+          await tester.pump(const Duration(seconds: 4));
+          final expected = profile == 'products'
+              ? 'Import from Shopify'
+              : profile == 'robotics'
+              ? 'Import a sheet'
+              : 'Snap a shelf';
+          final options = find.descendant(
+            of: find.byType(InventoryWelcome),
+            matching: find.byType(ListTile),
+          );
+          for (var tick = 0; options.evaluate().isEmpty && tick < 80; tick++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(
+            tester.widget<ListTile>(options.first).title,
+            isA<Text>().having((text) => text.data, 'first option', expected),
+          );
+          await worldAuditCapture?.call('v2-$profile-welcome-${mode.name}');
+          await tester.tap(find.byTooltip('Back'));
+          await tester.pumpAndSettle();
+        }
+        expect(
+          find.text('Needs you.'),
+          stocked ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(
+            stocked ? '8 items in 1 Space.' : "Let's fill your inventory.",
+          ),
+          findsOneWidget,
+        );
+        await worldAuditCapture?.call('v2-$profile-home-${mode.name}');
+        if (stocked) {
+          await openInboxChat(tester);
+          expect(find.textContaining("I'm FindEZ."), findsNothing);
+          await worldAuditCapture?.call('v2-$profile-chat-${mode.name}');
+        }
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
+
+  testWidgets('sample preview can be canceled without creating inventory', (
+    tester,
+  ) async {
+    await mount(tester, returning: false);
+    await tester.pump(const Duration(seconds: 4));
+    final action = find.text('Just looking? Try sample stuff');
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.text('Try sample stuff?'), findsOneWidget);
+    expect(find.textContaining('Small box'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(action, findsOneWidget);
+    expect(
+      fixture.requests.where(
+        (r) =>
+            ['POST', 'PATCH', 'DELETE'].contains(r.method) &&
+            (r.path.contains('/import') || r.path.endsWith('/spaces')),
+      ),
+      isEmpty,
+    );
+  });
 
   testWidgets(
     'Empty account sees the first-open welcome once and returns to Home',
@@ -722,6 +862,8 @@ void main() {
     await tester.tap(find.byTooltip('Ask'));
     await tester.pumpAndSettle();
     expect(find.text('Suggested by FindEZ'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
   testWidgets('History search filters titles and opens the selected chat', (
     tester,

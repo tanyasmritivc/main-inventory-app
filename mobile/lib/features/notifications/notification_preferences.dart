@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
@@ -367,10 +368,12 @@ class _PreferencePageState extends State<_PreferencePage> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Notification preferences')),
+    return UtilityPage(
+      title: 'Notification preferences',
       body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
+          const UtilityHeading('Notification preferences'),
           if (c.busy) const LinearProgressIndicator(),
           if (c.error != null)
             Padding(padding: const EdgeInsets.all(16), child: Text(c.error!)),

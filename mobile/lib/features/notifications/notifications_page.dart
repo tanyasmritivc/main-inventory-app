@@ -1,3 +1,5 @@
+import '../../core/ui/native_menu_button.dart';
+import '../world/inventory_object.dart';
 import '../teams/team_board_page.dart';
 import 'dart:async';
 
@@ -566,9 +568,43 @@ class _NotificationsPageState extends State<NotificationsPage>
             : null,
         icon: const Icon(CupertinoIcons.check_mark, size: 20),
       ),
-      PopupMenuButton<String>(
-        tooltip: 'Notification options',
-        icon: const Icon(CupertinoIcons.ellipsis, size: 22),
+      AppMenuButton(
+        label: 'Notification options',
+        items: [
+          if (_policy) ...[
+            const AppMenuItem(
+              'preferences',
+              'Notification preferences',
+              'gearshape',
+            ),
+            AppMenuItem(
+              'clear',
+              'Clear notifications',
+              'trash',
+              destructive: true,
+              enabled: !_loading && !_reading && _items?.isNotEmpty == true,
+            ),
+          ],
+          AppMenuItem(
+            'refresh',
+            'Refresh',
+            'arrow.clockwise',
+            enabled: !_reading && !_loading,
+          ),
+          if (_pushReady && !_policy) ...[
+            const AppMenuItem(
+              'settings',
+              'Phone notification settings',
+              'gearshape',
+            ),
+            AppMenuItem(
+              'test',
+              _testingPush ? 'Sending test...' : 'Send test notification',
+              'bell',
+              enabled: !_testingPush,
+            ),
+          ],
+        ],
         onSelected: (value) {
           if (value == 'preferences') _preferences();
           if (value == 'clear') _dismiss(null);
@@ -576,37 +612,6 @@ class _NotificationsPageState extends State<NotificationsPage>
           if (value == 'settings') _openPhoneSettings();
           if (value == 'test') _testPhoneAlert();
         },
-        itemBuilder: (_) => [
-          if (_policy) ...[
-            const PopupMenuItem(
-              value: 'preferences',
-              child: AppText('Notification preferences'),
-            ),
-            PopupMenuItem(
-              value: 'clear',
-              enabled: !_loading && !_reading && _items?.isNotEmpty == true,
-              child: const AppText('Clear notifications'),
-            ),
-          ],
-          PopupMenuItem(
-            value: 'refresh',
-            enabled: !_reading && !_loading,
-            child: const AppText('Refresh'),
-          ),
-          if (_pushReady && !_policy) ...[
-            const PopupMenuItem(
-              value: 'settings',
-              child: AppText('Phone notification settings'),
-            ),
-            PopupMenuItem(
-              value: 'test',
-              enabled: !_testingPush,
-              child: AppText(
-                _testingPush ? 'Sending test...' : 'Send test notification',
-              ),
-            ),
-          ],
-        ],
       ),
     ],
     body: _inbox(),
@@ -618,6 +623,7 @@ class _NotificationsPageState extends State<NotificationsPage>
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
+        const UtilityHeading('Notifications'),
         if (PushNotifications.supported && !_pushReady && !_policy)
           UtilityCard(
             child: Padding(
@@ -675,7 +681,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           ),
         if (_items != null && _items!.isEmpty)
           UtilityEmpty(
-            icon: CupertinoIcons.bell,
+            artwork: const InventoryObject('bubble', 80),
             title: _policy ? 'All caught up' : 'No updates yet',
             message: _policy
                 ? 'Alerts that need your attention will appear here.'

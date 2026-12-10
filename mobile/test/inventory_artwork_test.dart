@@ -27,10 +27,10 @@ void main() {
           final paths = providers.map(
             (image) => (image.image as AssetImage).assetName,
           );
-          final suffix = reduced ? '_still.png' : '.webp';
+
           expect(paths, [
             for (final name in names)
-              'assets/inventory/${name}_${brightness.name}$suffix',
+              'assets/inventory/${name}_${brightness.name}${reduced || name == 'avatar' ? '_still.png' : '.webp'}',
           ]);
           for (final path in paths) {
             expect((await rootBundle.load(path)).lengthInBytes, greaterThan(0));

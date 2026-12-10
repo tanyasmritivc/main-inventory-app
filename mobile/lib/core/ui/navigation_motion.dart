@@ -8,8 +8,9 @@ class MotionPreferences {
   const MotionPreferences({
     this.reduceMotion = false,
     this.preferCrossFade = false,
+    this.reduceTransparency = false,
   });
-  final bool reduceMotion, preferCrossFade;
+  final bool reduceMotion, preferCrossFade, reduceTransparency;
 }
 
 /// Reads UIKit's real preferences, including live changes and app resume.
@@ -38,8 +39,10 @@ class NativeMotionPreferences extends ValueNotifier<MotionPreferences>
     final next = MotionPreferences(
       reduceMotion: values['reduceMotion'] == true,
       preferCrossFade: values['preferCrossFade'] == true,
+      reduceTransparency: values['reduceTransparency'] == true,
     );
-    if (next.reduceMotion != value.reduceMotion ||
+    if (next.reduceTransparency != value.reduceTransparency ||
+        next.reduceMotion != value.reduceMotion ||
         next.preferCrossFade != value.preferCrossFade) {
       value = next;
     }

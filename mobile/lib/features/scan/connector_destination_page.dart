@@ -153,6 +153,7 @@ class _ConnectorDestinationPageState extends State<ConnectorDestinationPage> {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
+            const UtilityHeading('Choose Space'),
         UtilityHint(
           scoped == null
               ? 'Choose where to import your items.'

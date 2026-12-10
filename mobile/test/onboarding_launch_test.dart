@@ -391,6 +391,12 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Reconnect to continue'), findsOneWidget);
+    expect(find.text('Saved account'), findsOneWidget);
+    expect(find.text('test@example.test'), findsOneWidget);
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     expect(find.byType(AuthPage), findsNothing);
     expect(auth.currentSession, isNotNull);
     await tester.tap(find.text('Retry'));

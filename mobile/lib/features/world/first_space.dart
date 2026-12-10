@@ -1,3 +1,5 @@
+import 'inventory_object.dart';
+import 'user_context.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -332,7 +334,11 @@ class FirstSpaceDirectory extends StatelessWidget {
   }
 }
 
-Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
+Future<FirstSpaceAction?> showFirstSpaceSheet(
+  BuildContext context, {
+  UserContext? profile,
+}) {
+  final user = profile ?? UserContext.of(context);
   final reduce = MediaQuery.disableAnimationsOf(context);
   return showGeneralDialog<FirstSpaceAction>(
     context: context,
@@ -357,19 +363,14 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
       Widget tile(
         FirstSpaceAction action,
         String label,
-        IconData icon, {
-        bool primary = false,
-      }) {
-        final color = primary ? (dark ? Colors.black : Colors.white) : ink;
+        String asset,
+        String hint,
+      ) {
         return Material(
           color: Colors.transparent,
           child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: primary
-                  ? ink
-                  : theme.colorScheme.surfaceContainerHighest,
-              child: Icon(icon, color: color),
-            ),
+            leading: InventoryObject(asset, 44),
+            subtitle: Text(hint, maxLines: 2, overflow: TextOverflow.ellipsis),
             title: Text(
               label,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -395,13 +396,11 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
 
       Widget present(Widget panel) {
         if (reduce) return panel;
-        return SlideTransition(
-          position: animation.drive(
-            Tween(
-              begin: const Offset(0, .08),
-              end: Offset.zero,
-            ).chain(CurveTween(curve: Curves.easeOutCubic)),
-          ),
+        return AnimatedBuilder(
+          animation: animation,
+          builder: (_, child) => Transform.translate(
+            offset: Offset(0, 24 * (1 - Curves.easeOutCubic.transform(animation.value))),
+            child: child),
           child: panel,
         );
       }
@@ -495,19 +494,21 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(BuildContext context) {
                             tile(
                               FirstSpaceAction.extract,
                               'Snap a shelf',
-                              CupertinoIcons.camera,
-                              primary: true,
+                              'camera',
+                              'Find and count items in a photo',
                             ),
                             const SizedBox(height: 10),
                             tile(
                               FirstSpaceAction.chat,
                               'Just tell FindEZ',
-                              CupertinoIcons.chat_bubble,
+                              'bubble',
+                              user.example,
                             ),
                             tile(
                               FirstSpaceAction.spreadsheet,
-                              'Import a sheet',
-                              CupertinoIcons.table,
+                              user.importTitle,
+                              'sheets',
+                              user.importHint,
                             ),
                           ],
                         ),

@@ -4,7 +4,9 @@ import '../../core/api_error.dart';
 import '../../core/inventory_cache.dart';
 import '../../core/inventory_context.dart';
 import '../../core/label_link.dart';
+import '../../core/ui/utility_page.dart';
 import '../inventory/space_directory.dart';
+import '../world/inventory_object.dart';
 import 'open_scanned_item.dart';
 
 class LabelLinkPage extends StatefulWidget {
@@ -84,27 +86,39 @@ class _LabelLinkPageState extends State<LabelLinkPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Scanned label')),
-    body: Center(
-      child: error == null
-          ? const CircularProgressIndicator()
-          : Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(error!, textAlign: TextAlign.center),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => error = null);
-                      _open();
-                    },
-                    child: const Text('Try again'),
-                  ),
-                ],
-              ),
-            ),
+  Widget build(BuildContext context) => UtilityPage(
+    title: 'Scanned label',
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(24, 72, 24, 32),
+      children: [
+        if (error == null)
+          const Center(child: CircularProgressIndicator.adaptive())
+        else
+          const Center(child: InventoryObject('bin', 108)),
+        const SizedBox(height: 16),
+        Text(
+          error == null ? 'Opening label…' : 'This label isn’t available',
+          style: Theme.of(context).textTheme.headlineLarge,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(error ?? 'Checking you have access', textAlign: TextAlign.center),
+        if (error != null) ...[
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: () {
+              if (error == null) return;
+              setState(() => error = null);
+              _open();
+            },
+            child: const Text('Try again'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.maybePop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ],
     ),
   );
 }

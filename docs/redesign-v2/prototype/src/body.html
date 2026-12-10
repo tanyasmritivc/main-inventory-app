@@ -1,0 +1,27 @@
+<div class="wrap">
+  <aside class="panel">
+    <h1>FindEZ iPhone prototype</h1>
+    <p class="lede">The whole app, redesigned: launch to World. Every button works. Controls float over the content and the edges blur as you scroll, with no fixed header or footer. Sample data throughout.</p>
+    <div class="ctrls">
+      <div class="seg pth"><button data-a="ptheme" data-p="light">Light</button><button data-a="ptheme" data-p="dark">Dark</button></div>
+      <button class="pbtn" id="natB" data-a="pnative">Show iOS native parts</button>
+      <button class="pbtn" data-a="restart">Restart</button>
+    </div>
+    <div class="pblk"><b>Colours</b><p>The logo stays as it is. Only the accent and the running-low colour change, in the app and on the 3D objects.</p><div class="sw" id="sw"></div></div>
+    <div class="pblk"><b>What's in the bin</b><p>Auto follows the organization, the onboarding answer, or the space it sits in.</p><div class="kits" id="kits"></div></div>
+    <div class="idx" id="idx"></div>
+    <div class="nat"><b>Stays Apple native</b><ul><li>Launch screen, Sign in with Apple and Google</li><li>Permission prompts: notifications, camera, microphone</li><li>Alerts, destructive confirmations, action sheets</li><li>Context menus on every … button</li><li>Share sheet, Files picker, Photos picker, Print, Mail draft</li><li>Safari view for outside links, Quick Look for PDFs</li><li>Settings sheet: grouped lists, toggles, pickers</li><li>Keyboard, date picker, swipe back, pull to refresh, haptics</li></ul>
+    <b style="margin-top:10px">FindEZ custom</b><ul><li>Floating controls with blurred edges, the Ask / + / Spaces bar</li><li>Home, chat and its cards, 3D objects</li><li>Spaces, Space, item sheet, Auto extract, review</li><li>Label designer, restock planner, World</li></ul></div>
+  </aside>
+  <div class="stage">
+    <div class="fit"><div class="dev"><div class="frame"><div class="app L">
+      <div class="sbar"><span>9:41</span><span class="r"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.3-1.4A10.3 10.3 0 0 0 8 .5C5.2.5 2.6 1.6.7 3.5L2 4.9a8.3 8.3 0 0 1 6-2.4Zm0 4c1.2 0 2.3.4 3.2 1.2l1.3-1.4A6.6 6.6 0 0 0 8 4.5c-1.7 0-3.3.7-4.5 1.8l1.3 1.4C5.7 6.9 6.8 6.5 8 6.5Zm0 4 2-2a2.8 2.8 0 0 0-4 0Z"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="18" height="8" rx="2" fill="currentColor"/><rect x="24.5" y="4" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".4"/></svg></span></div>
+      <div class="isl"></div>
+      <div id="screens"></div>
+      <div class="tabs off"><button class="tb on" data-a="tab" data-p="ask"><svg class="i" viewBox="0 0 24 24"><path d="M4 6.5A3.5 3.5 0 017.5 3h9A3.5 3.5 0 0120 6.5v7a3.5 3.5 0 01-3.5 3.5H11l-4.5 4v-4A3.5 3.5 0 014 13.5z"/></svg>Ask</button><button class="plus" data-a="addStuff" aria-label="Add stuff"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="tb" data-a="tab" data-p="spaces"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Spaces</button></div>
+      <div class="dim"></div><div class="sheet"></div><div class="asheet"></div><div class="menuveil"></div><div class="menu"></div><div class="alert"></div><div class="toast"></div><div id="flash"></div>
+      <div class="home-ind"></div>
+    </div></div></div></div>
+    <small>Now showing: <span id="curScr"></span></small>
+  </div>
+</div>

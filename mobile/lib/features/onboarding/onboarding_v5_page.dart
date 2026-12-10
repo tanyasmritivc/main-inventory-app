@@ -23,20 +23,40 @@ class _Choice {
   final IconData? icon;
 }
 
-const _keys = ['use_case', 'used_by', 'main_need', 'heard_from'];
+const _keys = [
+  'use_case',
+  'keep_track',
+  'used_by',
+  'tracked_in',
+  'main_need',
+  'heard_from',
+];
+const _signupStep = 7;
+const _completeStep = 8;
 const _titles = [
   'What are you organizing?',
+  'What do you keep track of most?',
   'Who will use FindEZ?',
+  'Where is it tracked today?',
   'What should FindEZ help with most?',
   'How did you hear about FindEZ?',
 ];
 const _subtitles = [
   'FindEZ sets up the first space for it.',
+  'Pick the closest match.',
   'Sharing is set up to match.',
+  'Choose where you keep your list now.',
   'Pick the one that matters most right now.',
   'This helps a small team know what works.',
 ];
-const _labels = ['Organizing', 'Used by', 'Main need', 'Heard from'];
+const _labels = [
+  'Organizing',
+  'Inventory',
+  'Used by',
+  'Tracked in',
+  'Main need',
+  'Heard from',
+];
 const _choices = [
   [
     _Choice('home', 'Home', 'Closets, garage, kitchen', Icons.home_outlined),
@@ -67,6 +87,50 @@ const _choices = [
   ],
   [
     _Choice(
+      'products',
+      'Products I sell',
+      'Stock, packaging, supplies',
+      Icons.storefront_outlined,
+    ),
+    _Choice(
+      'warehouse',
+      'Warehouse or stockroom',
+      'Shelves, bins, pallets',
+      Icons.warehouse_outlined,
+    ),
+    _Choice(
+      'tools',
+      'Parts, tools and equipment',
+      'Workshop, machine shop, garage',
+      Icons.build_outlined,
+    ),
+    _Choice(
+      'engineering',
+      'Engineering hardware',
+      'R&D, prototypes, labs',
+      Icons.memory,
+    ),
+    _Choice(
+      'robotics',
+      'Robotics team',
+      'Parts bins and builds',
+      Icons.precision_manufacturing_outlined,
+    ),
+    _Choice(
+      'lab',
+      'Lab or classroom',
+      'Shared kits and supplies',
+      Icons.science_outlined,
+    ),
+    _Choice(
+      'home',
+      'Home and personal',
+      'Your own things',
+      Icons.home_outlined,
+    ),
+  ],
+  [
+    _Choice(
       'solo',
       'Just me',
       'Your personal organization',
@@ -89,6 +153,32 @@ const _choices = [
       'A company or organization',
       'Shared across departments or sites',
       Icons.inventory_2_outlined,
+    ),
+  ],
+  [
+    _Choice(
+      'spreadsheet',
+      'A spreadsheet',
+      'Excel, CSV or Sheets',
+      Icons.table_chart_outlined,
+    ),
+    _Choice(
+      'shopify',
+      'Shopify',
+      'Bring your products in',
+      Icons.shopping_bag_outlined,
+    ),
+    _Choice(
+      'another',
+      'Another app',
+      'Export a file from it',
+      Icons.file_open_outlined,
+    ),
+    _Choice(
+      'nowhere',
+      'Nowhere yet',
+      'Snap a shelf to start',
+      Icons.photo_camera_outlined,
     ),
   ],
   [
@@ -130,7 +220,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
   Timer? _hold;
   Map<String, dynamic> _answers = {};
   int _step = 0;
-  int _signupBackStep = 4;
+  int _signupBackStep = _keys.length;
   int _answerEpoch = 0;
   String? _authMethod;
   String? _activeAuthUser;
@@ -212,7 +302,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
       _saved = false; // Keep the owner-bound receipt and be honest about retry.
     }
     if (!isCurrent()) return;
-    _go(6);
+    _go(_completeStep);
     await Future<void>.delayed(const Duration(milliseconds: 2700));
     if (isCurrent()) widget.onFinished();
   }
@@ -221,7 +311,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
     _hold?.cancel();
     _answerEpoch++;
     _selecting = false;
-    if (step == 5) {
+    if (step == _signupStep) {
       _signupBackStep = _step;
       onboardingEvent('onboarding_signup_shown');
     }
@@ -238,7 +328,12 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
   }
 
   Future<void> _answer(String? value) async {
-    if (_selecting || _motion.isAnimating || _step < 1 || _step > 4) return;
+    if (_selecting ||
+        _motion.isAnimating ||
+        _step < 1 ||
+        _step > _keys.length) {
+      return;
+    }
     final question = _step - 1;
     final epoch = ++_answerEpoch;
     final skipping = value == null;
@@ -263,7 +358,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
       });
       if (!mounted || epoch != _answerEpoch) return;
       if (skipping) {
-        _go(5);
+        _go(_signupStep);
       } else if (_reduced) {
         _go(_step + 1);
       } else {
@@ -423,7 +518,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                       if (auth.showEmail) {
                         auth.closeEmail();
                       } else if (!_motion.isAnimating) {
-                        _go(_step == 5 ? _signupBackStep : _step - 1);
+                        _go(_step == _signupStep ? _signupBackStep : _step - 1);
                       }
                     },
               icon: const Icon(Icons.chevron_left, size: 24),
@@ -432,7 +527,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
           const SizedBox(width: 16),
           Expanded(
             child: TweenAnimationBuilder<double>(
-              tween: Tween(end: (_step.clamp(1, 4)) / 4),
+              tween: Tween(end: (_step.clamp(1, _keys.length)) / _keys.length),
               duration: Duration(milliseconds: _reduced ? 0 : 800),
               curve: onboardingCurve,
               builder: (_, value, _) => Semantics(
@@ -453,7 +548,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
           const SizedBox(width: 12),
           SizedBox(
             width: 44,
-            child: _step <= 4
+            child: _step <= _keys.length
                 ? TextButton(
                     onPressed: _selecting || _motion.isAnimating
                         ? null
@@ -472,9 +567,20 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
   );
 
   Widget _choice(_Choice choice, int question) {
-    final selected = _answers[_keys[question]] == choice.value;
-    final other = _answers[_keys[question]] != null && !selected;
-    final pills = question == 3;
+    final key = _keys[question];
+    final selection =
+        _answers[key] ??
+        (key == 'keep_track'
+            ? const {
+                'home': 'home',
+                'workshop': 'tools',
+                'robotics': 'robotics',
+                'lab': 'lab',
+              }[_answers['use_case']]
+            : null);
+    final selected = selection == choice.value;
+    final other = selection != null && !selected;
+    final pills = _keys[question] == 'heard_from';
     return AnimatedOpacity(
       opacity: other ? .4 : 1,
       duration: Duration(milliseconds: _reduced ? 0 : 250),
@@ -671,7 +777,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
         ),
       );
     }
-    if (step == 6) {
+    if (step == _completeStep) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(40),
@@ -709,7 +815,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
         ),
       );
     }
-    final signup = step == 5;
+    final signup = step == _signupStep;
     final question = step - 1;
     final title = signup ? 'Create your account' : _titles[question];
     final subtitle = signup
@@ -743,18 +849,22 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
               ? 24
               : 60,
         ),
-        if (!signup && question != 3)
+        if (!signup && _keys[question] != 'heard_from')
           for (var i = 0; i < _choices[question].length; i++) ...[
             motion(_choice(_choices[question][i], question), i + 2),
             const SizedBox(height: 8),
           ],
-        if (!signup && question == 3)
+        if (!signup && _keys[question] == 'heard_from')
           Wrap(
             spacing: 8,
             runSpacing: 10,
             children: [
-              for (var i = 0; i < _choices[3].length; i++)
-                motion(_choice(_choices[3][i], 3), i + 2, pills: true),
+              for (var i = 0; i < _choices[question].length; i++)
+                motion(
+                  _choice(_choices[question][i], question),
+                  i + 2,
+                  pills: true,
+                ),
             ],
           ),
         if (signup && !auth.showEmail) ...[
@@ -837,7 +947,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
 
   Widget _summary() {
     final rows = <Widget>[];
-    for (var q = 0; q < 4; q++) {
+    for (var q = 0; q < _keys.length; q++) {
       final value = _answers[_keys[q]];
       final choices = _choices[q].where((c) => c.value == value);
       if (choices.isEmpty) continue;
@@ -931,7 +1041,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                     if (auth.showEmail) {
                       auth.closeEmail();
                     } else {
-                      _go(_step == 5 ? _signupBackStep : _step - 1);
+                      _go(_step == _signupStep ? _signupBackStep : _step - 1);
                     }
                   }
                 },
@@ -972,7 +1082,8 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                                     ),
                                   ),
                                 ),
-                                if (_step > 0 && _step < 6) _header(auth),
+                                if (_step > 0 && _step < _completeStep)
+                                  _header(auth),
                               ],
                             ),
                           ),
@@ -1059,7 +1170,7 @@ class _Backdrop extends StatelessWidget {
   ];
   @override
   Widget build(BuildContext context) {
-    final p = positions[step.clamp(0, 5)];
+    final p = positions[const [0, 1, 1, 2, 2, 3, 4, 5, 5][step]];
     final d = Duration(milliseconds: reduced ? 0 : 1400);
     return ExcludeSemantics(
       child: IgnorePointer(

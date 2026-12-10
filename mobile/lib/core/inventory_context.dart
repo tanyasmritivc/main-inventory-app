@@ -17,6 +17,8 @@ class InventoryContext {
   final String accountId, inventoryId, name, workspaceId, workspaceName, role;
   final String? organizationId, organizationName;
   final bool canEdit, canManage, canRename;
+  static String cacheKeyFor(String accountId, String inventoryId) =>
+      '$accountId:$inventoryId';
   bool get isPersonal => workspaceId == 'personal';
   String get label => organizationName ?? 'Personal';
 

@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import '../../core/spreadsheet_file.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -360,15 +361,18 @@ class _SpaceOrderImportState extends State<SpaceOrderImport> {
       height: 1.4,
     );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Import orders')),
+    return UtilityPage(
+      title: 'Import orders',
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: AbsorbPointer(
           absorbing: busy,
           child: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
             children: [
+              const UtilityHeading('Import orders'),
               Row(
                 children: [
                   DecoratedBox(

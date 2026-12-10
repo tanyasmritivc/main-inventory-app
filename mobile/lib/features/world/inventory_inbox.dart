@@ -1,3 +1,7 @@
+export 'inventory_object.dart';
+import 'inventory_object.dart';
+import '../../core/api_client.dart' show ConversationSummary;
+import 'user_context.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,29 +12,6 @@ Color inventoryBlue(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? const Color(0xff8c9cf0)
     : const Color(0xff4257c9);
-
-class InventoryObject extends StatelessWidget {
-  const InventoryObject(this.name, this.size, {super.key});
-  final String name;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final mode = Theme.of(context).brightness.name;
-    final still =
-        MediaQuery.disableAnimationsOf(context) ||
-        !TickerMode.valuesOf(context).enabled;
-    final suffix = still ? '_still.png' : '.webp';
-    return ExcludeSemantics(
-      child: Image.asset(
-        'assets/inventory/${name}_$mode$suffix',
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-      ),
-    );
-  }
-}
 
 class InventoryTitle extends StatelessWidget {
   const InventoryTitle(this.text, {super.key});
@@ -61,48 +42,67 @@ class InventoryOptions extends StatelessWidget {
   final Set<String> done;
   final bool welcome;
   @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      children: [
-        for (final (action, asset, title, subtitle) in [
-          (
-            FirstSpaceAction.extract,
-            'camera',
-            'Snap a shelf',
-            "One photo, I'll list everything",
-          ),
-          (
+  Widget build(BuildContext context) {
+    final user = UserContext.of(context);
+    final order = user.importFirst
+        ? [
             FirstSpaceAction.spreadsheet,
-            'sheets',
-            'Import a sheet',
-            'Excel, Google Sheets or CSV',
-          ),
-          (
+            FirstSpaceAction.extract,
             FirstSpaceAction.chat,
-            'bubble',
-            welcome ? 'Just tell me' : 'Tell FindEZ what you have',
-            'We got 200 M3 screws',
-          ),
-        ])
-          ListTile(
-            leading: InventoryObject(asset, 44),
-            title: Text(title),
-            subtitle: Text(subtitle),
-            trailing: welcome
-                ? const Icon(Icons.chevron_right)
-                : Text(
-                    done.contains(action.name) ? 'Done' : '•',
-                    style: TextStyle(
-                      color: inventoryBlue(context),
-                      fontWeight: FontWeight.w400,
-                    ),
+          ]
+        : [
+            FirstSpaceAction.extract,
+            FirstSpaceAction.chat,
+            FirstSpaceAction.spreadsheet,
+          ];
+    final visible = welcome
+        ? order
+        : order.where((a) => !done.contains(a.name)).take(2);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final action in visible)
+            Builder(
+              builder: (context) {
+                final (asset, title, subtitle) = switch (action) {
+                  FirstSpaceAction.extract => (
+                    'camera',
+                    'Snap a shelf',
+                    "One photo, I'll list everything",
                   ),
-            onTap: () => onAction(action),
-          ),
-      ],
-    ),
-  );
+                  FirstSpaceAction.spreadsheet => (
+                    'sheets',
+                    user.importTitle,
+                    user.importHint,
+                  ),
+                  FirstSpaceAction.chat => (
+                    'bubble',
+                    welcome ? 'Just tell me' : 'Tell FindEZ what you have',
+                    user.example,
+                  ),
+                };
+                return ListTile(
+                  leading: InventoryObject(asset, 44),
+                  title: Text(title),
+                  subtitle: Text(subtitle),
+                  trailing: welcome
+                      ? const Icon(Icons.chevron_right)
+                      : Text(
+                          done.contains(action.name) ? 'Done' : '•',
+                          style: TextStyle(
+                            color: inventoryBlue(context),
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                  onTap: () => onAction(action),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class InventoryInbox extends StatelessWidget {
@@ -120,10 +120,15 @@ class InventoryInbox extends StatelessWidget {
     this.lastMessage,
     this.lastTime,
     this.error,
-    this.low,
+    required this.hasStock,
+    required this.otherChats,
+    required this.onOpenThread,
   });
   final String organization;
-  final int? items, spaces, low;
+  final int? items, spaces;
+  final bool? hasStock;
+  final List<ConversationSummary> otherChats;
+  final ValueChanged<String> onOpenThread;
   final Set<String> done;
   final ValueChanged<FirstSpaceAction> onAction;
   final VoidCallback onChat, onHistory, onOverview;
@@ -152,91 +157,138 @@ class InventoryInbox extends StatelessWidget {
                 child: const Text('Retry'),
               ),
             ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Row(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final scaled = MediaQuery.textScalerOf(context).scale(16);
+              final compact = width < 330 || scaled > 21;
+              final tileWidth = compact ? width : (width - 12) / 2;
+              final strings = MaterialLocalizations.of(context);
+              final count = items;
+              final locations = spaces;
+              final stockTitle = count == null
+                  ? 'Your inventory'
+                  : '${strings.formatDecimal(count)} ${count == 1 ? 'item' : 'items'}'
+                        "${locations == null ? '' : ' in ${strings.formatDecimal(locations)} ${locations == 1 ? 'Space' : 'Spaces'}'}";
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(organization),
-                        const SizedBox(height: 10),
-                        InventoryTitle(
-                          items == 0
-                              ? "Let's fill your inventory"
-                              : items == null
-                              ? 'Your inventory'
-                              : '$items ${items == 1 ? "item" : "items"}',
-                        ),
-                        if (spaces != null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              '$spaces ${spaces == 1 ? "space" : "spaces"} so far',
-                            ),
-                          ),
-                        if (done.length < 3) ...[
-                          LinearProgressIndicator(
-                            value: done.length / 3,
-                            color: inventoryBlue(context),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          const SizedBox(height: 6),
-                          Text('${done.length} of 3 done'),
-                        ] else if (low != null)
-                          Text('$low running low'),
-                      ],
+                  SizedBox(
+                    width: tileWidth,
+                    child: _HomeTile(
+                      title: hasStock == false
+                          ? "Let's fill your inventory"
+                          : stockTitle,
+                      detail: hasStock == false
+                          ? 'Setup ${done.length} of 3'
+                          : organization,
+                      onTap: hasStock == false ? onChat : onOverview,
+                      artwork: const InventoryObject('bin', 64),
                     ),
                   ),
-                  const InventoryObject('bin', 92),
+                  if (hasStock == true)
+                    SizedBox(
+                      width: tileWidth,
+                      child: _HomeTile(
+                        title: 'Needs you',
+                        detail: 'Low stock and loans',
+                        artwork: const Icon(Icons.checklist_rounded, size: 36),
+                        onTap: onOverview,
+                      ),
+                    ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
-          const _Heading('Suggested by FindEZ'),
-          InventoryOptions(onAction: onAction, done: done),
+          if (done.length < 3) const _Heading('Suggested by FindEZ'),
+          if (done.length < 3) InventoryOptions(onAction: onAction, done: done),
           const _Heading('Chats'),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  key: const ValueKey('open-inbox-chat'),
-                  leading: const InventoryObject('avatar', 48),
-                  title: const Text('FindEZ'),
-                  subtitle: Text(
-                    lastMessage ?? 'Talk to your inventory',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: time == null
-                      ? const Icon(Icons.chevron_right)
-                      : Text(
-                          MaterialLocalizations.of(
-                            context,
-                          ).formatShortDate(time.toLocal()),
-                        ),
-                  onTap: onChat,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.history),
-                  title: const Text('Chat history'),
-                  onTap: onHistory,
-                ),
-              ],
-            ),
-          ),
           ListTile(
-            leading: const Icon(Icons.inventory_2_outlined),
-            title: const Text('Inventory overview'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: onOverview,
+            key: const ValueKey('open-inbox-chat'),
+            leading: const InventoryObject('avatar', 48),
+            title: const Text('FindEZ'),
+            subtitle: Text(
+              lastMessage ?? 'Talk to your inventory',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: time == null
+                ? null
+                : Text(
+                    MaterialLocalizations.of(
+                      context,
+                    ).formatShortDate(time.toLocal()),
+                  ),
+            onTap: onChat,
+          ),
+          for (final chat in otherChats)
+            ListTile(
+              key: ValueKey('inbox-thread-${chat.id}'),
+              leading: const Icon(Icons.chat_bubble_outline_rounded),
+              title: Text(
+                chat.title.isEmpty ? 'Conversation' : chat.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Text(
+                MaterialLocalizations.of(
+                  context,
+                ).formatShortDate(chat.updatedAt.toLocal()),
+              ),
+              onTap: () => onOpenThread(chat.id),
+            ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              if (hasStock == true)
+                TextButton(
+                  onPressed: onOverview,
+                  child: const Text('My inventory'),
+                ),
+              TextButton(
+                onPressed: onHistory,
+                child: const Text('Chat history'),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+class _HomeTile extends StatelessWidget {
+  const _HomeTile({
+    required this.title,
+    required this.detail,
+    required this.artwork,
+    required this.onTap,
+  });
+  final String title, detail;
+  final Widget artwork;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InventoryTitle(title),
+            const SizedBox(height: 4),
+            Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 8),
+            Align(alignment: AlignmentDirectional.centerEnd, child: artwork),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _Heading extends StatelessWidget {
@@ -253,10 +305,12 @@ class InventoryWelcome extends StatefulWidget {
   const InventoryWelcome({
     super.key,
     required this.name,
+    required this.onSamples,
     required this.organization,
     required this.onAction,
   });
   final String name, organization;
+  final VoidCallback? onSamples;
   final ValueChanged<FirstSpaceAction> onAction;
   @override
   State<InventoryWelcome> createState() => _InventoryWelcomeState();
@@ -290,7 +344,7 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
     final first = widget.name.trim().split(RegExp(r'\s+')).first;
     final lines = [
       "${first.isEmpty ? 'Hey' : 'Hey $first'}, I'm FindEZ.",
-      "I'll keep track of everything in ${widget.organization}, so you can just ask.",
+      "I'll keep track of your ${UserContext.of(context).noun} in ${widget.organization}, so you can just ask.",
       "Your inventory is empty right now. Let's fix that. Pick whatever's easiest:",
       '',
       "Or just tell me what's on your shelves. I'll sort it out.",
@@ -301,6 +355,11 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
         for (var i = 0; i < visible; i++)
           if (i == 3)
             InventoryOptions(onAction: widget.onAction, welcome: true)
+          else if (i == 4 && widget.onSamples != null)
+            TextButton(
+              onPressed: widget.onSamples,
+              child: const Text('Just looking? Try sample stuff'),
+            )
           else
             Card(
               child: Padding(

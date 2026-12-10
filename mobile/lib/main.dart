@@ -10,6 +10,10 @@ import 'core/api_client.dart';
 import 'core/app_theme.dart';
 import 'core/appearance_controller.dart';
 import 'core/config.dart';
+import 'core/api_error.dart';
+import 'core/push_notifications.dart';
+import 'core/ui/native_presentation.dart';
+import 'features/world/inventory_object.dart';
 import 'core/low_stock_notifications.dart';
 import 'core/launch_notification_permission.dart';
 import 'core/pro_status.dart';
@@ -488,8 +492,37 @@ class _AuthGateState extends State<LaunchAuthGate> {
 
   bool _sessionRetryFailed = false;
 
+  bool _leavingSavedAccount = false;
+
+  Future<void> _leaveSavedAccount(String userId) async {
+    if (_leavingSavedAccount || _retryingSession) return;
+    final auth = Supabase.instance.client.auth;
+    setState(() => _leavingSavedAccount = true);
+    try {
+      final confirmed = await showAppConfirmation(
+        context,
+        title: 'Sign out of this device?',
+        message: 'You can sign in again when you are connected.',
+        confirmLabel: 'Sign out',
+      );
+      if (!mounted || !confirmed || auth.currentUser?.id != userId) return;
+      await PushNotifications.stop();
+      if (auth.currentUser?.id == userId) {
+        await auth.signOut(scope: SignOutScope.local);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(describeError(error).$1)));
+      }
+    } finally {
+      if (mounted) setState(() => _leavingSavedAccount = false);
+    }
+  }
+
   Future<void> _retrySession() async {
-    if (_retryingSession) return;
+    if (_retryingSession || _leavingSavedAccount) return;
     setState(() {
       _retryingSession = true;
       _sessionRetryFailed = false;
@@ -527,25 +560,57 @@ class _AuthGateState extends State<LaunchAuthGate> {
               Scaffold(
                 body: SafeArea(
                   child: Center(
-                    child: Padding(
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const AppText('Reconnect to continue'),
-                          const SizedBox(height: 12),
-                          const AppText(
-                            'Your sign-in is saved. Check your connection and try again.',
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed: _retryingSession ? null : _retrySession,
-                            child: AppText(
-                              _retryingSession ? 'Connecting...' : 'Retry',
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const InventoryObject('avatar', 96),
+                            const SizedBox(height: 16),
+                            Semantics(
+                              header: true,
+                              child: AppText(
+                                'Reconnect to continue',
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
+                                textAlign: TextAlign.center,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 12),
+                            const AppText(
+                              'Your sign-in is saved. Check your connection and try again.',
+                              textAlign: TextAlign.center,
+                            ),
+                            if (session.user.email?.isNotEmpty == true)
+                              Card(
+                                child: ListTile(
+                                  leading: const Icon(Icons.person_outline),
+                                  title: const Text('Saved account'),
+                                  subtitle: Text(session.user.email!),
+                                ),
+                              ),
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              onPressed:
+                                  _retryingSession || _leavingSavedAccount
+                                  ? null
+                                  : _retrySession,
+                              child: AppText(
+                                _retryingSession ? 'Connecting...' : 'Retry',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed:
+                                  _retryingSession || _leavingSavedAccount
+                                  ? null
+                                  : () => _leaveSavedAccount(session.user.id),
+                              child: const AppText('Sign out'),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

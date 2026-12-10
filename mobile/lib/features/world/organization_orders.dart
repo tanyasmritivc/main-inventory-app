@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api_client.dart';
@@ -171,13 +172,14 @@ class _OrganizationOrdersState extends State<OrganizationOrders> {
       fontWeight: FontWeight.w600,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.spaceName == null ? 'Orders' : '${widget.spaceName} orders',
-        ),
-      ),
+    final pageTitle = widget.spaceName == null
+        ? 'Orders'
+        : '${widget.spaceName} orders';
+    return UtilityPage(
+      title: pageTitle,
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: RefreshIndicator(
           onRefresh: load,
           child: ListView(
@@ -185,6 +187,7 @@ class _OrganizationOrdersState extends State<OrganizationOrders> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
+              UtilityHeading(pageTitle),
               TextField(
                 controller: search,
                 textInputAction: TextInputAction.search,

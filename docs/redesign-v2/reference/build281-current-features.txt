@@ -1,0 +1,241 @@
+FindEZ for iPhone | What is in the app today
+Version 1.1.7, TestFlight build 281 | December 9, 2026
+
+This is a screen and feature inventory for someone prototyping the whole iPhone app. Each numbered entry gives the current way in, what the person sees, and what they can do there. Quotation marks identify visible labels. An arrow means “tap this, then this.” Examples of inventory use generic stock. An organization, a workspace, an inventory, a Space and an item are different things in this app.
+
+QUICK MAP
+
+• Ask is the left bottom tab. Its landing screen is an inbox/home. A conversation is a second screen inside Ask.
+• The middle + opens “Add stuff.” It has three choices and is an action, not a third browsing destination.
+• Spaces is the right bottom tab. It opens the directory, then a physical Space, then individual items.
+• The Home bell opens Notifications. The initial beside it switches organizations and gives access to account settings.
+• Home → Chats → Inventory overview opens the operational dashboard. Space → Needs attention opens the local review queue or low-stock list.
+• Spaces → … holds Print labels, Documents and notes, People and Account settings. The … inside an individual Space has different actions.
+• Projects, documents, history, suppliers, restocking, lending, label design and administration each have deeper entry points. World opens from Settings and is a separate landscape experience.
+
+SCREEN INDEX
+
+01   Launch, sign-in and recovery
+02   First-time introduction and setup
+03   Home, account scope and bottom navigation
+04   Talking to inventory
+05   Chat attachments, context and Connections
+06   Changes proposed inside a conversation
+07   Camera, Auto Extract and review before saving
+08   Barcode and printed-label lookup
+09   Spreadsheet and parts-list import
+10   Spaces directory and individual Space
+11   Needs attention and review
+12   Item detail, photos and tracking
+13   Inventory overview, full inventory and search
+14   Restock planner and lending
+15   Labels, print selection and the label designer
+16   Supplier orders
+17   Documents and notes
+18   Shared Spaces, invitation links and membership
+19   People, organizations, workspaces and permissions
+20   Projects, BOMs and reservations
+21   Notifications, phone delivery and announcements
+22   Profile, account settings, appearance and memory
+23   World, the landscape interactive view
+24   Older or alternate screens present in the project
+
+01  Launch, sign-in and recovery
+Where: Open FindEZ from the iPhone Home Screen, an invitation, a label link or a supported system share.
+• The native launch frame is a plain light or dark background. The Focus splash brings in the glow, FindEZ mark and wordmark, then reveals the destination. A slow startup can hold the mark. Reduce Motion uses a fade.
+• A fresh signed-out user lands on the introduction. A returning signed-in user goes through session restoration and opens their current app context. Pending setup, a shared file, an invitation or a label can lead to its own continuation.
+• Sign-in and account creation offer Apple, Google and email. Email signup includes account details, password, consent to terms, optional work details, a verification-email screen, change email address and continue to sign in. Existing users can use email and password. Forgot password leads to email recovery, then new password and confirm password.
+• There are loading, cancelled-provider, failed sign-in, validation and verification-pending states. “Reconnect to continue” keeps a saved sign-in visible during a failed session refresh and offers Retry. It is a separate screen from the chat or scan retry.
+• iPhone notification permission and account announcements can appear after authentication.
+
+02  First-time introduction and setup
+Where: Fresh signed-out launch → “Get started.” “Already have an account? Sign in” bypasses the questionnaire.
+• The opening line is “Memory for physical things.” Setup has a progress indicator, back navigation and Skip where offered.
+• “What are you organizing?” offers Home, Workshop or garage, Robotics team, Lab or classroom and Business.
+• “Who will use FindEZ?” offers Just me, Me and my household, A team or class and A company or organization.
+• “What should FindEZ help with most?” covers finding things, running low, shared or borrowed items, duplicate purchases and getting started.
+• “How did you hear about FindEZ?” offers Instagram, TikTok, App Store, Friend or teammate, FIRST or robotics community, Search and Other.
+• The account step offers Apple, Google or email, followed by “You're all set.” Answers that cannot sync immediately can be retained on the device.
+• A previously started setup can reappear. The app has a saved conversational setup flow with a sample workbench photo, list or description input, item/count review, follow-up question and account/save handoff. A saved world-setup draft can ask whether to add the setup to this account, skip or retry. These are continuation states. The four-question flow above is the standard fresh launch.
+• The first signed-in visit to an empty organization can open straight into a personalized welcome conversation with three ways to add inventory. On a subsequent visit, a still-empty organization can show the normal Home setup card.
+
+03  Home, account scope and bottom navigation
+Where: Bottom → Ask, outside a focused conversation.
+• A floating FindEZ wordmark sits on the left. The notification bell with unread badge and the compact organization control sit on the right. Content scrolls behind a blurred edge. Search is on Spaces. The bottom Ask / + / Spaces controls also float over a blurred edge.
+• The organization control lists available organizations, marks the current selection and includes Personal, New organization, Review invitation and the account’s Settings entry. New organization asks for its name. Changing scope changes the inventory and chats being shown.
+• The Home card summarizes the selected organization, item and Space totals when available, setup progress out of three, and low-stock information when present. The empty state uses getting-started copy.
+• “Suggested by FindEZ” offers “Snap a shelf,” “Import a sheet” and “Tell FindEZ what you have.” Each opens a real capture, import or chat flow. Completed setup actions are marked.
+• “Chats” contains the FindEZ thread, last message preview and time where available, and Chat history. “Inventory overview” appears when there is inventory to summarize. Pull down to refresh. Loading and failure/retry have their own states.
+• A focused conversation takes over the screen, with its own controls and composer. The bottom navigation also gets out of the way for the keyboard.
+• Center + → “Add stuff” → “Snap a shelf,” “Just tell FindEZ” or “Import a sheet.” The first opens Auto Extract, the second focuses chat input and the third opens the system file picker.
+
+04  Talking to inventory
+Where: Ask → FindEZ thread, a Home suggestion, + → Just tell FindEZ, or Ask inside a Space or item.
+• Start a new chat, resume a conversation, ask a follow-up or go back to the inbox. A Space-scoped chat starts with the Space as context. Item → Ask starts a question about that particular item when available.
+• The composer supports typed text, send, attachments, photo capture and voice. Voice supports press-and-hold recording, microphone permission, recording time and transcription. A completed transcript enters a send countdown. Tap the text to edit before sending, send manually, or cancel. Pending photos and selected context appear above the composer and can be removed. The first-camera hint can open the camera.
+• Example questions and requests the UI accommodates include “Where are the M3 screws?”, “What is running low on this shelf?”, “We got 200 M3 screws” and “Move these items to Shelf 4.” Replies can be plain conversation, a clarifying question, stock results, or a proposed change requiring a tap.
+• Ask can show a working/progress state, streamed text, formatted answers, quantities, recorded locations, availability or shortage rows, status, source information under “What it read,” and links to inventory, Space, item or project when returned. Context chips and sources used in an answer are separate from the destination where items get saved.
+• A question card offers choices and “Write my own answer.” The user can follow up in the same conversation. While a reply is generating, “Stop response” cancels it. A pending follow-up can wait behind a response.
+• Messages show timing and actions as applicable. Copy a message, retry a prompt or response, give a good/bad rating, and optionally submit a feedback reason and comment. Failure states include retry response, rate-limited requests and unavailable attachments.
+• Chat history is available in the conversation header, Home → Chat history, and Settings → Chat history. Search threads, start a new one, open a thread or delete a conversation with confirmation. The list has loading, empty, no-match and retry states.
+
+05  Chat attachments, context and Connections
+Where: Inside a full conversation → composer + → “Add to chat.”
+• “Auto Extract” starts a photo-to-inventory draft.
+• “Attach” → Photo library, Take photo or Choose files. An attached photo can be discussed in chat. Auto Extract is a distinct action for turning photographed objects into inventory. Documents/files can be attached as sources. Video is unsupported here.
+• “Inventory tools” → Import inventory or Scan barcode.
+• “Add context” → Spaces, Items, Projects, Documents and notes, or Connections. Resource pickers support search, selection, Done, loading more where available, empty results and retry. Attached context can include up to eight sources, including up to four files. Context availability follows the active inventory and access.
+• Some contextual question sheets expose only attachments and, where enabled, spreadsheet import. Their plus menu is smaller than the full Ask menu.
+• Connections is a searchable directory. “CSV & Excel” starts an inventory import. “Parts lists” handles KiCad and Fusion BOM file exports. “Claude Desktop” explains the MCP extension and scoped API key. “ChatGPT” explains Actions setup. Open setup and Manage API keys lead out to setup/management pages.
+
+06  Changes proposed inside a conversation
+Where: In the transcript after an inventory-changing request or extraction.
+• Item change cards show the affected items, quantities, locations and proposed details. The represented operations are add, edit, move, delete and reorder. The user can confirm or cancel. Deletion has an additional destructive confirmation. Completed cards show their receipt and may offer Open item.
+• Structure-creation cards can show the proposed inventory/Space structure, items, destinations and moves. Create or “Create & complete” applies the offered changes. Cancel dismisses them. After completion a link can open the created destination.
+• A photo can be attached to an existing item through a separate match/confirmation card. If there are multiple matches, choose the saved record, narrow the match in chat or cancel. Adding the photo preserves an existing main photo.
+• Scan draft cards support row selection, editing, uncertain-item review, possible existing matches, separate saves, destination choice and creating a new Space. Saved and partially saved cards display receipts. A failed or interrupted action has its own retry/reload state.
+• Per-item price, expiration, low-stock and reorder information can be present in change details when supplied. A chat reorder request, a local restock plan and an imported supplier order are three different records.
+
+07  Camera, Auto Extract and review before saving
+Where: Home → Snap a shelf, Add stuff → Snap a shelf, chat + → Auto Extract, or Space → + → Scan Photo.
+• The iPhone capture UI offers the camera shutter, photo library, back/cancel and flash where supported. Flash offers Auto, On or Off on compatible hardware. The camera can recognize a barcode and offer to look it up. Denied or unavailable camera access can lead to photo upload or a permission/error state.
+• The extraction screen shows the original photo, scanning tips, analysis progress and, when returned, numbered object regions. The person can inspect extraction steps/details. Interrupted or slow scans can be stopped or retried. “Could not finish scanning” keeps the photo ready for Retry.
+• Results show detected objects, proposed names and counts, confidence or “Needs Review,” and an empty-detection state. Reviewers can inspect a row, include/exclude it, uncheck unknown items, expand more rows, set an uncounted quantity, refresh extraction or keep the draft.
+• Detailed scan confirmation can expose name, similar saved names, manufacturer, part/model number, category, quantity, counted unit and location. A manufacturer-verified match can show specifications, compatible interfaces and a source link.
+• Identification evidence, when available, includes the reason, identification confidence, object-detection confidence, visible text, barcode, measured size, measurement note and analysis note. Evidence varies by photo.
+• Choose an existing writable Space or create one as the destination. Saving can yield saved items, uncertain captures for Review, partial success with failed rows, or a read-only inspection. Uncounted rows can carry a placeholder pending review. A draft and an item saved into inventory are different states.
+• Some scan/save paths offer QR generation for new items without barcodes. The user can skip, generate an individual or batch set, share the QR image and finish. A retained standalone scanner also offers destination selection and editable rows.
+
+08  Barcode and printed-label lookup
+Where: Chat → + → Inventory tools → Scan barcode, Space → + → Scan Barcode, or open a FindEZ label with the phone.
+• Known barcodes can resolve a saved item. A FindEZ item or Space QR opens the corresponding resource after access is checked. A Space-scoped capture preserves the chosen destination.
+• An unknown barcode prompts “Scan Product Label” to read manufacturer and part number, or “Enter details manually.” A newly identified item can be reviewed and saved.
+• Opening a QR from outside the app can show a “Scanned label” loading screen, an unavailable/wrong-account state or Try again. A printed code does not grant membership in a Space.
+
+09  Spreadsheet and parts-list import
+Where: Add stuff → Import a sheet, Home suggestion, chat → Inventory tools, Space → … → Import Spreadsheet, Connections, or the iOS Share sheet.
+• Standard inventory import accepts an Excel .xlsx, CSV or supported JSON file up to 10 MB. The iOS file picker or a spreadsheet shared into FindEZ supplies the file. Google Sheets appears in the Home suggestion. The mobile importer accepts an exported file.
+• “Save to a space” shows the filename, eligible destinations, a New space option, name input and save action. Scoped imports can preselect a Space. An incoming share may first need sign-in or an inventory selection. No writable Space, empty file, unsupported file and interrupted upload have separate feedback.
+• Standard inventory import saves to the chosen destination and displays the item-count receipt. From Home it can return to Ask with the import summary. Item detail retains the original imported metadata when present.
+• The reviewed connector/parts-list flow offers worksheet selection, column mapping, preview rows, paging and re-preview after mapping changes. Where the reviewed inventory-import mode is in use, invalid or likely duplicate rows start as Skip. Valid choices include Create item and, for a possible duplicate, Create a separate item. Results can show progress, resume, retry failed rows or view inventory.
+• Parts-list/build-readiness mode checks required, available and missing quantities. Possible matches need verification. Excluded rows are marked. Shortages can be copied or exported as CSV. The input and results screens are different from the purchase-order importer.
+
+10  Spaces directory and individual Space
+Where: Bottom → Spaces → select a Space.
+• Directory rows show Space names, visual identifiers, item counts where known and “View only” where applicable. Search Spaces filters by name. Pull to refresh. Empty, loading, no match and error states are supported.
+• Empty directory offers Snap a shelf and Import. A populated writable directory offers “Add another space.” The row options include Open Space and, with permission, Rename or Delete Space. A Space can have an automatic visual or, in inventory views offering the icon picker, a searchable custom icon saved for that account on the device.
+• Top-level … opens Print labels, Documents and notes, People and Account settings. Organization Orders can appear above the list. Some tools ask which Space or inventory to use before opening.
+• Inside a Space, the header has Back, Space name, bell and …. The main views are “All items” and “Needs attention.” The summary distinguishes number of item records from total units. A running-low chip opens low quantity. Checked-out count and Orders appear when supported.
+• “Search or ask about [Space]” searches within the Space. The Ask control starts a scoped conversation. “Sort and filter” offers part number/item ascending or descending, quantity high/low or low/high, category A–Z, newest and oldest. Category chips narrow the list.
+• Items show identifying text and quantity. Related sizes can appear as a group with size count, on-hand units and low-stock count. Expand the group or open an individual record’s details. Empty Space, no search matches and unavailable/deleted Space have different screens.
+• The Space + offers Add Item, Scan Photo and Scan Barcode where editing is allowed. Manual add/edit has name, category, location and quantity, with suggestions and an optional create-Space confirmation for a new location.
+• Space … can offer Import orders, Import Spreadsheet, Share Space, Join Space, Print item labels, Print Bin Label and Members. The exact list depends on scope, edit rights and a saved Space ID. Personal Space sharing and organization People/access use different menus.
+
+11  Needs attention and review
+Where: Space → Needs attention → Review or Low quantity. Also Inventory overview → need identifying.
+• Review lists uncertain or unknown captures with available image, identification and quantity details. Open a capture, edit the identification/category/location, confirm the actual quantity and “Confirm and add to Find,” or dismiss it with confirmation. Closing a changed review asks whether to keep editing or discard the edits.
+• Low quantity lists saved records that meet their stock threshold. Open an item to adjust the count or threshold. Editors can “Add low items to restock plan.” The empty queue and empty low-stock list have separate states.
+
+12  Item detail, photos and tracking
+Where: Space → item or its details icon. Also inventory search, recent captures, barcode/QR, linked chat results and some alerts.
+• Item detail opens as a sheet. The top shows a photo or add-photo target, item identity, location and on-hand quantity. Controls include increase/decrease quantity and “Alert me at or below.” Read-only item details expose fewer controls.
+• Add a photo from camera or library. Multiple photos can be selected and viewed full screen, paged, zoomed, reset or deleted with confirmation. Missing/private/unavailable photos have a fallback.
+• The quick actions are Check out/return as applicable, Reorder, Label, and Ask when contextual chat is available. Reorder opens purchase planning. Label opens printing. Ask carries the item’s context.
+• Details can include name or description, part number, category, location, brand, barcode, subcategory, date added, tags and AI confidence. Editors can reveal additional blank fields and edit values. Manufacturer-verified records can show compatibility, matching interfaces, other matching parts and a manufacturer source.
+• “From your import” shows original spreadsheet fields and source file/worksheet when available. “Price, expiry and reordering” shows supplied currency/unit price, expiry date and reorder quantity/threshold. Chat is an entry to change tracking or review a reorder request.
+• Checkout status shows availability or borrower. “Item QR code” shows a scannable code with Customize, Print / PDF and Share. “Where to buy” supports a saved purchase source and Find stores links that open in a browser.
+• The lower sections include item notes and attached documents such as receipts, manuals or warranties. Add a photo or PDF document where allowed, open an attachment, save edited notes, or resolve unsaved changes on close. Reviewable items can offer Mark reviewed. Editing and deleting item records are permission-dependent.
+
+13  Inventory overview, full inventory and search
+Where: Home → Chats → Inventory overview → choose a Space/inventory if prompted.
+• The dashboard has a scoped question field and item suggestions. “Needs a decision” links to items needing identification, items to buy, out-of-stock items and lent items. Recent captures can open item detail. “Where things live” lists Spaces and opens their contents.
+• The overview can open the identified inventory, review queue, checkout tracker or a conversation. It is a different screen from both Home and Spaces.
+• The full “My Inventory” view includes cross-item inventory search, Space groups with counts, low-stock and on-order summaries, new Space and Space options, joined/shared Spaces where applicable, and a Restock planner entry. Inventory options include Print labels, checkout tracking, Join Space and Refresh. The Space-only directory and inventory-wide item search are separate.
+• Personal and organization inventories can have different access. A previously selected inventory may reopen directly to its Spaces view. Inventory selection and restricted-access screens can appear before opening a tool.
+
+14  Restock planner and lending
+Where: Item → Reorder, inventory → Restock planner, or Overview → to buy/out of stock. Lending begins at Item → Check out.
+• Restock planner has “To buy,” “On order” and “Tracked stock.” Search inventory items or Spaces, add an item to buy, choose a purchase quantity, copy the to-buy list, mark an item ordered, move it back to To buy, record arrival, remove it from the plan or stop tracking.
+• “Record arrival” asks for the total now on hand. Purchase plans are local to the account on that device. Stock counts sync. Removing a plan entry keeps the inventory item. A view-only Space has a corresponding state. These controls do not send an order to a supplier.
+• Checkout asks who is taking the item, how many, optional notes and an optional due date. An active loan shows borrower and status. Return/check-in requires confirmation where offered.
+• “Check-Out Tracker” lists active loans, including shared-space loans when available, with item, Space, borrower, elapsed time and due date if set. It supports returning an item and has a “Nothing checked out” state. A joined shared Space also has its own Checked Out view.
+
+15  Labels, print selection and the label designer
+Where: Spaces → … → Print labels; a Space → … → Print item labels or Print Bin Label; item detail → Label or Item QR code.
+• The multi-label page switches between Items and Spaces. Search by item name/part number or Space name, select labels individually or in bulk, clear the selection, preview a label, save it or print the chosen batch. The item view can apply a template to a specific item or an entire Space. A bin label identifies the Space, shows an item/category summary and includes a QR that opens the bin.
+• The template maker has a template library, New, Duplicate, editable template name, preview canvas, undo/redo and zoom. Preview sample records where available. Choose a title field and add QR code, item name, part number, Space, quantity, category, barcode or custom text.
+• The designer lets users select one or multiple elements, move them, change field bindings, edit or bold text, duplicate, lock/unlock, center horizontally/vertically and delete. Borders and horizontal/vertical lines support size, position, line weight and corner radius as applicable. The canvas supports precise geometry and orientation.
+• Choose paper/stock size, rotate the label, use a preset or custom size, and use compatible settings copied from FindEZ Print Setup. Print flows include printer selection or the iOS system print/share dialog as applicable. There are previews, empty-selection states, incompatible label-size feedback and retry on printing/sync failure.
+• “Use for” assigns a layout to its target. Save to library only, apply a layout, clear the assignment or discard unsaved changes. The saved template, generated QR image and physical printout are different outputs.
+
+16  Supplier orders
+Where: Eligible organization → Spaces → Orders, or Space → Orders chip. Editors can also see Space → … → Import orders.
+• The list is organization-wide or filtered to the chosen Space. Search by part, SKU or order number. “Recorded in Spaces” and “Supplier order lines” show different records. Lines can show ordered, received and outstanding amounts, or history-only status. Results are paginated.
+• Import order → choose destination Space where needed → supplier name → choose an .xlsx, CSV or JSON file. “Purchase history only” is for past orders with no outstanding delivery. Limit shown is 10 MB and 500 order lines.
+• Complete order lines can import directly. The review path supports including/excluding worksheets, choosing the header row or no header, manually assigning columns, filling blanks, editing or excluding individual lines and reviewing possible inventory matches. Columns include order number, supplier line ID, SKU, part description, quantity purchased, units per pack and supplier status.
+• Review/confirm, already-imported, retry-preview and successful line-count receipts are distinct states. Import records the purchase without increasing stock. “Receive or reconcile in browser” is the explicit external handoff. Availability depends on organization, permissions and server support.
+
+17  Documents and notes
+Where: Spaces → … → Documents and notes → choose inventory if needed. Related entries exist under Item → Documents and Chat → Add context.
+• Browse/search documents and notes, filter notes, PDFs, images or other files, and open a record. “Add document” offers New note and Upload file. In this library an unsupported file or video gives feedback.
+• Notes have an editor, save, empty-note validation and an unsaved-draft choice on failure. Documents can open in an appropriate viewer; photos have an unavailable state. The actions menu offers Open, Rename, Summarize, Link to item, Remove link and Delete where applicable.
+• “Link to inventory item” has its own item search, result selection, retry and no-match state. Summarize opens a separate summary. Delete asks for confirmation. An item’s own document area supports adding supporting photos/PDFs; attaching a source to chat serves a different purpose.
+
+18  Shared Spaces, invitation links and membership
+Where: Personal Space → … → Share Space/Members; Home → organization control → Review invitation; inventory → Join Space; or open an invitation link/notification.
+• Share sheet → choose View only or Can edit → create an invitation. Active invitations expose a link and code, Copy link, system Share link, and Stop sharing with confirmation. The sheet can also review an incoming invite or open joined Spaces.
+• “Review invitation” accepts a FindEZ URL or a 6- or 12-character code. Where necessary it asks whether the invitation is for a Workspace or Shared Space. The legacy Join a Space field expects a six-character code.
+• The invitation preview identifies the destination, inviter and access where supplied. Depending on invitation type/state it offers Join, Accept/Decline, Not now, Open if already a member, or retry. Pending, expired, wrong account, revoked and inaccessible destinations need distinct handling. Opening a link alone does not accept it.
+• A joined shared Space has its own item, Members, Checked Out and Activity views and restock access. Writable shares can expose add/edit/delete, photo upload, barcode scan and spreadsheet import. Members can inspect the people list and leave. Authorized owners can manage access or remove a member.
+• The shared-inventory tools also expose Projects → Build Readiness / Project Kits in the applicable view. Joining a personal Space grants the specified access to that Space; organization and workspace administration use their own access model.
+
+19  People, organizations, workspaces and permissions
+Where: Spaces → … → People for the current context; organization picker, invitations and inventory-selection routes lead to related directory screens. Some management surfaces are only available after opening a workspace or inventory with the right role.
+• Personal is a private context. The shared hierarchy is organization → workspace → inventory → Space → item. Shared physical locations can also have a parent/child hierarchy and can be attached to an inventory. A Space is the physical location that people browse or scan into.
+• The directory can show organizations, their workspaces, inventories, shared-with-me entries, People, Activity and access settings. Search changes with the level, such as search organizations, workspaces, inventories or people. Private/hidden and restricted inventories can have different visible entries.
+• Organization owners/admins can see applicable actions for creation, rename, invitations, member roles, removal, transfer of ownership, deletion or leaving. Create a workspace, assign an organization member, inspect pending invitations, cancel an invitation, or invite by email and copy/share the invitation link or code if needed.
+• Workspace management includes name, People and access, workspace roles, inventories, activity, physical locations, leave/delete and ownership transfer as authorized. Inventory management includes create/rename/delete, inherited workspace versus custom access, access assignments, directory visibility/description, and the ability to open the inventory.
+• A restricted inventory can show Request viewer access, pending with Cancel request, or Check access. Administrators can approve or decline. Member rows can show role and available changes. Organization Member/Admin/Owner and inventory Viewer/Editor/Admin privileges describe different scopes.
+• Management actions include moving a Space and its items to another inventory, attaching a shared location, or creating a nested physical location when exposed. Removal previews contents. Where supported the owner can select a destination to move contents, or explicitly delete contents. Certain destructive actions require typing the resource name. Transfer ownership selects an eligible person and confirms the named scope.
+• If an account changes, access is revoked, an inventory moves, or a previously selected place disappears, the route can ask the user to retry, choose another inventory or reopen the invitation.
+
+20  Projects, BOMs and reservations
+Where: Shared inventory → Projects; Chat → Add context → Projects; chat result → linked project kit; Connections → Parts lists for file-based checks.
+• Build Readiness imports a bill of materials for the selected inventory/Space, maps its rows and checks available stock. The result distinguishes required, available, missing and possible matches, with copy/export shortages.
+• “Project Kits” lists saved kits and an empty state. New Project → enter project name → Choose BOM (.xlsx or CSV). Creating a kit tracks readiness over time.
+• Project detail shows readiness percentage and location, requirement lines, available/required amounts and missing parts. Refresh, Copy Missing, Reserve Available and Release are available as applicable. Viewers can inspect; editors can change reservations. Release confirmation explains that other projects can use the parts again. Delete project kit asks for confirmation and preserves inventory.
+• A project chosen as chat context gives the assistant a source. A project returned as a resource link opens kit detail.
+
+21  Notifications, phone delivery and announcements
+Where: Home bell, a Space bell or account Settings → Notifications.
+• Notification center has an unread badge, list, read/unread state, open a supported destination, dismiss one, mark all as read, clear notifications and refresh. Invitations can open invitation review. Inventory notices can route into the relevant stock, review or capture flow when the referenced resource is available.
+• Phone alerts have enable/permission-denied/system Settings states and a test notification action where available. iPhone permission and the account’s notification preferences are separate.
+• “Notification preferences” includes phone alerts, in-app notifications, inventory alerts, daily inventory update, inventory discoveries, weekly inventory insights, photo review reminders and additional quick-action reminders where supported. The preferences also cover time zone, quiet hours start/end, temporarily pausing/resuming alerts, and whether to show details on the lock screen. Some controls depend on the server configuration.
+• Account announcements can appear as a welcome sheet, “What’s new” notice or dismissible banner at a suitable break in navigation. Some include a capture action or plan/access information. “Your plan” can show included features and current access versus the Free plan.
+
+22  Profile, account settings, appearance and memory
+Where: Home → organization initial → the account’s Settings, or Spaces → … → Account settings.
+• The native iPhone Settings sheet starts with the profile, Notifications, World and Chat history. The plan/access row shows the current plan or an option to load it. The normal sheet exposes account access information. The older paid-plan promotion is disabled.
+• Edit profile includes display name, profile image, avatar color and optional collaboration details such as organization/team, role and contact email. An image can be selected, cropped with pinch/drag and zoom/reset, replaced or removed. Leaving with pending edits asks whether to discard them.
+• Appearance offers System / Light / Dark and Small / Default / Large / Larger text. Text also follows phone accessibility scaling. The current app uses iOS system text and display typography. The logo is a branded wordmark.
+• “Personalization and memory” includes enable/disable personalization, answer length and format, saved preferences, private aliases for saved locations, and legacy unverified memory where present. Set or forget an alias, export/copy the memory JSON, or confirm forgetting personalization. Turning personalization off keeps its settings. Forgetting it leaves chats and inventory intact.
+• Scanning preferences include Confirm before saving. Community opens Discord. Send feedback and Report a problem open an email draft. Privacy Policy and Terms of Service have their own views. Sign out ends the session. Delete account is a separate destructive confirmation.
+
+23  World, the landscape interactive view
+Where: Account Settings → World. This entry is distinct from Spaces and from the Ask home screen.
+• Opening World rotates into landscape, shows a loading/rotation prompt, then displays a signed-in, embedded FindEZ web experience. It has close, failed-connection/retry and session-changed states. Its interior can change separately from the TestFlight binary.
+• The companion World implementation has Explore, Find it, Build and Menu. Choose a Space, browse its storage areas, search contents by name/category, look up a physical item, see quantity, place and stock status, and view unassigned items.
+• Room/build tools cover cursor selection, adding storage areas, placing/turning/copying/removing pieces, undo/redo, room tools and moving items between storage areas. Item and storage forms have their own name, quantity, type and location controls as applicable. Access limits available edits.
+• Space mission, quests/rewards, levels, unlocks and collection appear in World. Find it includes Count it and Where is it? activities, location practice, round results and leaderboard states. The mission explains its five-saved-item unlock. World also has a help/tour, room overview and sharing/link controls. These are embedded screens, not portrait navigation tabs.
+
+24  Older or alternate screens present in the project
+These are useful distinctions when comparing old screenshots to this build. Current primary navigation is the Ask / + / Spaces flow in sections 03 and 10.
+• An older shell contains Home, Capture/Scan, Ask, Find/Inventory and Teams routes, an alternative profile hub and a guided tour. The current launch route mounts the redesigned shell. In build 281, Teams and Capture have no dedicated bottom tabs.
+• The older Teams module includes create/join a team by code, team category or custom category, team Spaces, attach an existing Space, team board, people, documents and activity. Its board supports tasks, part requests and checklists, priority, assignee and To do / In progress / Completed states. Team management includes invite link/email/code, reset code, roles, remove member, leave/delete team and shared files. It is distinct from today’s organization People directory.
+• Other retained views include a Command Center activity/insights page (totals, categories, most-used location, low stock, possible duplicates, unused and recent records), an older Team Sharing manager, alternative onboarding/welcome/tour screens, separate Settings/profile layouts and a planned plans catalog. A screen existing in the repository alone does not place it in today’s main navigation.
+• Some retained components do have current callers. Examples are the scanner reached from chat, the shared-Space tools, the dashboard behind Inventory overview and account controls reached via a directory. Their current entry points are described above.
+• Desktop CAD authoring and landing-page demonstrations are separate products/surfaces. Mobile does have parts-list import, project readiness and manufacturer compatibility as described above.
+
+READING THIS INVENTORY
+
+Basis: Flutter/iOS source for release commit a4092070, including iPhone-native menus and the bundled label editor. The embedded World section also uses its companion web source. The preceding redesign’s simulator walkthrough corroborates the main home, scan entry, spreadsheet receipt, Spaces and item-detail paths. This is a feature inventory, not a certification that every service completed a live transaction. The recorded walkthrough saved a spreadsheet successfully, while end-to-end photo extraction and a text reply failed during that run. Role-gated controls, manufacturer data, server-generated chat cards, supplier orders and push delivery can differ by account, deployment and data.

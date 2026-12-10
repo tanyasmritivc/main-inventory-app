@@ -1,6 +1,7 @@
 import '../../core/spreadsheet_file.dart';
 import '../../core/app_theme.dart';
 import 'dart:io';
+import 'dart:typed_data';
 import '../../core/upgrade_sheet.dart';
 import 'spreadsheet_destination_sheet.dart';
 import '../../core/ui/native_presentation.dart';
@@ -26,9 +27,10 @@ class ImportSheetPage extends StatefulWidget {
     this.kind = 'inventory',
     this.initialFilePath,
     this.initialFilename,
+    this.initialBytes,
     this.pickOnOpen = false,
     this.onImported,
-  });
+  }) : assert(initialBytes == null || initialFilename != null);
 
   Route<bool> route() => PageRouteBuilder<bool>(
     opaque: false,
@@ -44,6 +46,7 @@ class ImportSheetPage extends StatefulWidget {
   final String kind;
   final String? initialFilePath;
   final String? initialFilename;
+  final Uint8List? initialBytes;
   final bool pickOnOpen;
   final void Function(int count, String location)? onImported;
 
@@ -61,6 +64,21 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
   @override
   void initState() {
     super.initState();
+    final bytes = widget.initialBytes;
+    if (bytes != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _importFile(
+            PlatformFile(
+              name: widget.initialFilename!,
+              bytes: bytes,
+              size: bytes.length,
+            ),
+          );
+        }
+      });
+      return;
+    }
     final path = widget.initialFilePath;
     if (path == null || path.isEmpty) {
       if (widget.pickOnOpen) {
@@ -326,7 +344,8 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
     if (widget.kind == 'inventory' &&
         (_state != _ImportState.ready ||
             (widget.pickOnOpen && _errorMessage == null) ||
-            (widget.initialFilePath != null && _errorMessage == null))) {
+            ((widget.initialFilePath != null || widget.initialBytes != null) &&
+                _errorMessage == null))) {
       final busy = _state == _ImportState.uploading;
       return PopScope(
         canPop: !busy,

@@ -1,3 +1,5 @@
+import '../../core/ui/utility_page.dart';
+import '../../core/api_error.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api_client.dart';
@@ -22,6 +24,7 @@ class SpaceMembersPage extends StatefulWidget {
 class _SpaceMembersPageState extends State<SpaceMembersPage> {
   List<Map<String, dynamic>> _members = [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -30,6 +33,10 @@ class _SpaceMembersPageState extends State<SpaceMembersPage> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
     try {
       final members = await widget.api.getShareMembers(shareId: widget.shareId);
       if (mounted) {
@@ -38,177 +45,146 @@ class _SpaceMembersPageState extends State<SpaceMembersPage> {
           _loading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = describeError(error).$1;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.bg(context),
-      appBar: AppBar(
-        backgroundColor: AppTheme.bg(context),
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios,
-            color: AppTheme.foreground(context, Colors.white),
-            size: 18,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppText(
-              widget.spaceName,
-              style: TextStyle(
-                color: AppTheme.foreground(context, Colors.white),
-                fontWeight: FontWeight.w400,
-                fontSize: 17,
-              ),
-            ),
-            AppText(
-              'Team members',
-              style: TextStyle(
-                color: AppTheme.foreground(context, Color(0x73FFFFFF)),
-                fontSize: 11,
-              ),
-            ),
+    return UtilityPage(
+      title: widget.spaceName,
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          UtilityHeading(widget.spaceName),
+          const UtilitySection('Team members'),
+          if (_loading) const LinearProgressIndicator(),
+          if (_error != null) ...[
+            Text(_error!),
+            TextButton(onPressed: _load, child: const Text('Retry')),
           ],
-        ),
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                color: AppTheme.adaptive(context, Colors.white),
+          if (!_loading && _error == null)
+            AppText(
+              '${_members.length} ${_members.length == 1 ? 'member' : 'members'}',
+              style: TextStyle(
+                color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
+                fontSize: 10,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0,
               ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                AppText(
-                  '${_members.length} ${_members.length == 1 ? 'member' : 'members'}',
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0,
+            ),
+          const SizedBox(height: 12),
+          ..._members.map((member) {
+            final name = member['display_name'] as String? ?? 'Unknown';
+            final email = member['email'] as String? ?? '';
+            final role = member['role'] as String? ?? 'member';
+            final isOwner = role == 'owner';
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.adaptive(context, const Color(0xFF171717)),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppTheme.adaptiveBorder(
+                    context,
+                    const Color(0x14FFFFFF),
                   ),
                 ),
-                const SizedBox(height: 12),
-                ..._members.map((member) {
-                  final name = member['display_name'] as String? ?? 'Unknown';
-                  final email = member['email'] as String? ?? '';
-                  final role = member['role'] as String? ?? 'member';
-                  final isOwner = role == 'owner';
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppTheme.adaptive(
-                        context,
-                        const Color(0xFF171717),
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppTheme.adaptiveBorder(
-                          context,
-                          const Color(0x14FFFFFF),
-                        ),
-                      ),
-                    ),
-                    child: Row(
+              ),
+              child: Row(
+                children: [
+                  MemberAvatar(
+                    name: name,
+                    photoUrl: member['avatar_url']?.toString(),
+                    colorHex: member['avatar_color']?.toString(),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        MemberAvatar(
-                          name: name,
-                          photoUrl: member['avatar_url']?.toString(),
-                          colorHex: member['avatar_color']?.toString(),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  AppText(
-                                    name,
-                                    style: TextStyle(
-                                      color: AppTheme.foreground(
-                                        context,
-                                        Colors.white,
-                                      ),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  if (isOwner)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.neutralSelectionTint(
-                                          context,
-                                        ),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: AppText(
-                                        'Owner',
-                                        style: TextStyle(
-                                          color: AppTheme.textPrimary(context),
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                        Row(
+                          children: [
+                            AppText(
+                              name,
+                              style: TextStyle(
+                                color: AppTheme.foreground(
+                                  context,
+                                  Colors.white,
+                                ),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
                               ),
-                              if (email.isNotEmpty)
-                                GestureDetector(
-                                  onTap: () async {
-                                    final uri = Uri.parse('mailto:$email');
-                                    if (await canLaunchUrl(uri)) launchUrl(uri);
-                                  },
-                                  child: Row(
-                                    children: [
-                                      AppText(
-                                        email,
-                                        style: TextStyle(
-                                          color: AppTheme.foreground(
-                                            context,
-                                            Color(0x73FFFFFF),
-                                          ),
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        Icons.open_in_new,
-                                        color: AppTheme.foreground(
-                                          context,
-                                          Color(0x4DFFFFFF),
-                                        ),
-                                        size: 10,
-                                      ),
-                                    ],
+                            ),
+                            const SizedBox(width: 8),
+                            if (isOwner)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.neutralSelectionTint(context),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: AppText(
+                                  'Owner',
+                                  style: TextStyle(
+                                    color: AppTheme.textPrimary(context),
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w400,
                                   ),
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
+                        if (email.isNotEmpty)
+                          GestureDetector(
+                            onTap: () async {
+                              final uri = Uri.parse('mailto:$email');
+                              if (await canLaunchUrl(uri)) launchUrl(uri);
+                            },
+                            child: Row(
+                              children: [
+                                AppText(
+                                  email,
+                                  style: TextStyle(
+                                    color: AppTheme.foreground(
+                                      context,
+                                      Color(0x73FFFFFF),
+                                    ),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.open_in_new,
+                                  color: AppTheme.foreground(
+                                    context,
+                                    Color(0x4DFFFFFF),
+                                  ),
+                                  size: 10,
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
-                  );
-                }),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }

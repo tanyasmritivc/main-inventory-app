@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -47,17 +48,12 @@ class _PlansPageState extends State<PlansPage> {
   Widget build(BuildContext context) {
     final primary = AppTheme.textPrimary(context);
     final secondary = AppTheme.textSecondary(context);
-    return Scaffold(
-      backgroundColor: AppTheme.bg(context),
-      appBar: AppBar(
-        title: const AppText('Plans'),
-        backgroundColor: AppTheme.bg(context),
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-      ),
+    return UtilityPage(
+      title: 'Plans',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
+          const UtilityHeading('Plans'),
           AppText(
             'Remember more of your world.',
             style: TextStyle(color: primary, fontSize: 26, height: 1.2),

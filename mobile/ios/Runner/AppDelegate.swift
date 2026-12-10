@@ -536,6 +536,7 @@ private final class NativeMotionPreferences {
     }
     for notification in [UIAccessibility.reduceMotionStatusDidChangeNotification,
                          UIAccessibility.prefersCrossFadeTransitionsStatusDidChange,
+                         UIAccessibility.reduceTransparencyStatusDidChangeNotification,
                          UIApplication.didBecomeActiveNotification] {
       observers.append(NotificationCenter.default.addObserver(forName: notification,
         object: nil, queue: .main) { [weak self] _ in
@@ -546,7 +547,8 @@ private final class NativeMotionPreferences {
   }
   private func preferences() -> [String: Bool] {
     ["reduceMotion": UIAccessibility.isReduceMotionEnabled,
-     "preferCrossFade": UIAccessibility.prefersCrossFadeTransitions]
+     "preferCrossFade": UIAccessibility.prefersCrossFadeTransitions,
+     "reduceTransparency": UIAccessibility.isReduceTransparencyEnabled]
   }
   deinit { for observer in observers { NotificationCenter.default.removeObserver(observer) } }
 }

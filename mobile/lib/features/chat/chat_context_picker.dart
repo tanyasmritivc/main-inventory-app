@@ -201,6 +201,7 @@ class _ChatContextPickerState extends State<ChatContextPicker> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+            UtilityHeading(title),
                 const UtilityHint(
                   'Choose context for this chat. This does not change where items are saved.',
                 ),

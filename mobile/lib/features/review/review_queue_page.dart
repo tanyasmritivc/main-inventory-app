@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'package:mobile/core/notification_visit.dart';
 import '../../core/ui/content_loading.dart';
 import '../chat/inventory_chat_button.dart';
@@ -136,28 +137,32 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
             : const PageStorageKey('space-review'),
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (widget.headerSliver case final header?) header,
+          if (widget.headerSliver case final header?)
+            header
+          else
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: UtilityHeading('Review'),
+              ),
+            ),
           _buildBody(),
         ],
       ),
     );
     if (widget.headerSliver != null) return queue;
-    return Scaffold(
+    return UtilityPage(
+      title: 'Review',
       floatingActionButton: InventoryChatButton(api: widget.api),
-      backgroundColor: AppTheme.adaptive(context, Colors.black),
-      appBar: AppBar(
-        title: const AppText('Review'),
-        backgroundColor: AppTheme.adaptive(context, Colors.black),
-        actions: [
-          NotificationBell(api: widget.api),
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          AccountButton(api: widget.api),
-        ],
-      ),
+      actions: [
+        NotificationBell(api: widget.api),
+        IconButton(
+          tooltip: 'Refresh',
+          onPressed: _loading ? null : _load,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+        AccountButton(api: widget.api),
+      ],
       body: queue,
     );
   }

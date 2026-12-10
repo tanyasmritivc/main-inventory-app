@@ -36,6 +36,7 @@ void main() {
       const MethodCall('changed', {
         'reduceMotion': false,
         'preferCrossFade': false,
+        'reduceTransparency': true,
       }),
     );
     await messenger.handlePlatformMessage(
@@ -43,6 +44,7 @@ void main() {
       data,
       (_) {},
     );
+    expect(preferences.value.reduceTransparency, true);
     expect(preferences.value.reduceMotion, false);
     expect(preferences.value.preferCrossFade, false);
     preferences.didChangeAppLifecycleState(AppLifecycleState.resumed);

@@ -1,3 +1,13 @@
+## December 9, mobile v2 redesign in progress
+
+Branch `feat/mobile-account-label-templates` continues from FindEZ 1.1.7 (284).
+The mobile checkpoint includes adaptive Home and welcome chat, the two additional
+single-choice onboarding questions, scroll-aware UIKit chrome, and regression
+coverage for persisted and legacy Spaces. [Feature map and verification](../docs/redesign-v2/IMPLEMENTATION_NOTES.md)
+records the remaining screen, device and staging checks. The shared VM has an
+isolated QA database. The signed-in staging service and its dedicated
+configuration are still needed for end-to-end inventory writes.
+
 ## November 19 — Mobile 227 submitted to Apple
 
 On November 19, Apple accepted version 1.1.5 (227) for public App Review. State: WAITING_FOR_REVIEW. Release is automatic after approval. Seven iPhone and seven iPad screenshots matched the prior listing by checksum and order. Production login, workspace loading, database health, and browser sign-in to Spaces passed after recovery from the full server disk.

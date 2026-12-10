@@ -33,6 +33,7 @@ class _AssistantConnectionsPageState extends State<AssistantConnectionsPage> {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
+            const UtilityHeading('Connections'),
         const UtilityHint(
           'Import files or set up FindEZ with an AI assistant.',
         ),

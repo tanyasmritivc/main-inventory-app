@@ -2,18 +2,38 @@ import '../app_theme.dart';
 import 'package:flutter/material.dart';
 import 'app_text.dart';
 import 'app_canvas.dart';
+import 'scroll_edges.dart';
+import 'scroll_glass.dart';
+import 'glass_control.dart';
 
 /// Shared presentation for secondary pages, without changing the main shell.
-class UtilityPage extends StatelessWidget {
+class UtilityPage extends StatefulWidget {
   const UtilityPage({
     super.key,
     required this.title,
     required this.body,
     this.actions = const [],
+    this.floatingActionButton,
   });
   final String title;
   final Widget body;
+  final Widget? floatingActionButton;
   final List<Widget> actions;
+
+  @override
+  State<UtilityPage> createState() => _UtilityPageState();
+}
+
+class _UtilityPageState extends State<UtilityPage> {
+  final _edges = ScrollEdges();
+  final _compact = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _edges.dispose();
+    _compact.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,22 +67,115 @@ class UtilityPage extends StatelessWidget {
         child: AppCanvas(
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: AppBar(
-              title: AppText(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(fontSize: 17),
-              ),
-              centerTitle: true,
-              actions: actions,
+            floatingActionButton: widget.floatingActionButton,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: SafeArea(
+                    top: false,
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+                          _compact.value =
+                              n.metrics.extentBefore >=
+                              MediaQuery.textScalerOf(context).scale(40) + 12;
+                        }
+                        return false;
+                      },
+                      child: _edges.track(widget.body),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: ScrollGlass(
+                    edges: _edges,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          children: [
+                            if (Navigator.canPop(context))
+                              const GlassControl(
+                                radius: 30,
+                                child: BackButton(),
+                              ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ValueListenableBuilder(
+                                valueListenable: _compact,
+                                builder: (_, show, _) => show
+                                    ? IgnorePointer(
+                                        child: ExcludeSemantics(
+                                          child: AppText(
+                                            widget.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.titleMedium,
+                                          ),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ),
+                            for (final action in widget.actions)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 6,
+                                ),
+                                child: GlassControl(radius: 30, child: action),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: ScrollGlass(
+                      top: false,
+                      edges: _edges,
+                      child: SizedBox(
+                        height: MediaQuery.paddingOf(context).bottom + 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            body: SafeArea(top: false, child: body),
           ),
         ),
       ),
     );
   }
+}
+
+/// Place first in the page's scrollable so the title travels with its content.
+class UtilityHeading extends StatelessWidget {
+  const UtilityHeading(this.title, {super.key});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(
+      top: MediaQuery.viewPaddingOf(context).top + 58,
+      bottom: 12,
+    ),
+    child: Semantics(
+      header: true,
+      child: AppText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: MediaQuery.textScalerOf(context).scale(16) >= 28 ? Theme.of(context).textTheme.titleLarge : Theme.of(context).textTheme.headlineLarge),
+    ),
+  );
 }
 
 class UtilitySection extends StatelessWidget {
@@ -119,22 +232,25 @@ class UtilityCard extends StatelessWidget {
 class UtilityEmpty extends StatelessWidget {
   const UtilityEmpty({
     super.key,
-    required this.icon,
+    this.icon,
+    this.artwork,
     required this.title,
     required this.message,
   });
-  final IconData icon;
+  final IconData? icon;
+  final Widget? artwork;
   final String title, message;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
     child: Column(
       children: [
-        Icon(
-          icon,
-          size: 26,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        artwork ??
+            Icon(
+              icon,
+              size: 26,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
         const SizedBox(height: 14),
         AppText(
           title,

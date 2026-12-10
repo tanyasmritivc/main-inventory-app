@@ -1,3 +1,5 @@
+import '../world/user_context.dart';
+import '../world/inventory_object.dart';
 import '../../core/app_theme.dart';
 import '../../core/private_image.dart';
 import '../../core/ui/app_colors.dart';
@@ -153,6 +155,7 @@ class SpaceDirectoryTile extends StatefulWidget {
     super.key,
     required this.space,
     required this.subtitle,
+    this.binKit,
     required this.resolveApi,
     required this.onChanged,
   });
@@ -215,6 +218,7 @@ class SpaceDirectoryTile extends StatefulWidget {
 
   final Map<String, dynamic> space;
   final String subtitle;
+  final String? binKit;
   final Future<ApiClient> Function() resolveApi;
   final Future<void> Function() onChanged;
   @override
@@ -355,10 +359,10 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
                 height: 48,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) =>
-                    SpaceTexture(identity: id.isEmpty ? name : id),
+                    InventoryObject('bin', 48, kit: widget.binKit),
               ),
             )
-          : SpaceTexture(identity: id.isEmpty ? name : id),
+          : InventoryObject('bin', 48, kit: widget.binKit),
       title: Text(name),
       subtitle: Text(subtitle),
       trailing: IconButton(
@@ -516,6 +520,7 @@ class InventorySpacesPage extends StatefulWidget {
 
 class _InventorySpacesPageState extends State<InventorySpacesPage> {
   List<Map<String, dynamic>>? _spaces;
+  Map<String, ({String? bin, String? item})> _hints = {};
   Object? _error;
   String _query = '';
   int _generation = 0;
@@ -534,6 +539,12 @@ class _InventorySpacesPageState extends State<InventorySpacesPage> {
       widget.api.assertCurrentContext();
       setState(() {
         _spaces = rows;
+        _hints = widget.api.inventoryContext == null
+            ? {}
+            : UserContext.spaceHints(
+                InventoryCache.forContext(widget.api.cacheKey),
+                rows,
+              );
         _error = null;
       });
     } catch (error) {
@@ -638,6 +649,7 @@ class _InventorySpacesPageState extends State<InventorySpacesPage> {
                       child: SpaceDirectoryTile(
                         key: ValueKey(spaceIdentifier(space)),
                         space: space,
+                        binKit: _hints[spaceIdentifier(space)]?.bin,
                         subtitle: '',
                         resolveApi: () async => widget.api,
                         onChanged: _load,

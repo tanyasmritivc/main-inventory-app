@@ -152,6 +152,7 @@ class _MemoryPageState extends State<MemoryPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            const UtilityHeading('Memory'),
             const UtilityHint(
               'Your chosen preferences are private and sync across your devices.',
             ),

@@ -1,3 +1,10 @@
+import '../../core/ui/native_presentation.dart';
+import 'dart:typed_data';
+import 'dart:convert';
+import '../../core/inventory_cache.dart';
+import '../../core/ui/scroll_edges.dart';
+import 'user_context.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'inventory_inbox.dart';
 import '../../core/ui/findez_wordmark.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,21 +71,28 @@ class _WorldShellState extends State<WorldShell> {
   late ProfileStore _profile;
   String _world = '';
   int _tab = 0, _revision = 0;
+  final _inboxEdges = ScrollEdges();
+  final _spaceEdges = ScrollEdges();
   bool _chatFocused = false;
   bool _visitedChat = false;
   bool _welcome = false, _checkedWelcome = false;
   Set<String> _setup = {};
-  ConversationSummary? _lastChat;
+  List<ConversationSummary> _conversations = [];
+  ConversationSummary? get _lastChat => _conversations.firstOrNull;
   String? _lastMessage;
   ValueChanged<String>? _showImportSummary;
   Future<bool> Function(String)? _resumeChat;
 
   Future<void> _loadInbox(ApiClient api) async {
+    final generation = _loadGeneration;
     final owner = api.accountId;
     if (owner == null) return;
     final prefs = await SharedPreferences.getInstance();
     if (!mounted || !identical(api, _chatApi)) return;
-    final key = 'inbox-welcome:$owner';
+    // Keep the existing Personal preference when upgrading from build 284.
+    final key = _world == 'personal'
+        ? 'inbox-welcome:$owner'
+        : 'inbox-welcome:$owner:$_world';
     final first =
         !_checkedWelcome &&
         _directory?['has_items'] == false &&
@@ -100,20 +114,28 @@ class _WorldShellState extends State<WorldShell> {
     try {
       final conversations = await api.listConversations();
       final last = conversations.firstOrNull;
-      if (last != null &&
-          _lastMessage != null &&
-          last.id == _lastChat?.id &&
-          last.updatedAt == _lastChat?.updatedAt) {
+      if (!mounted ||
+          generation != _loadGeneration ||
+          !identical(api, _chatApi)) {
         return;
       }
-      final message = last == null
-          ? null
-          : (await api.getConversation(last.id)).messages.lastOrNull?.content;
-      if (mounted && identical(api, _chatApi)) {
-        setState(() {
-          _lastChat = last;
-          _lastMessage = message;
-        });
+      final samePreview =
+          last != null &&
+          _lastMessage != null &&
+          last.id == _lastChat?.id &&
+          last.updatedAt == _lastChat?.updatedAt;
+      setState(() {
+        _conversations = conversations;
+        if (!samePreview) _lastMessage = null;
+      });
+      if (last == null || samePreview) return;
+      final message = (await api.getConversation(
+        last.id,
+      )).messages.lastOrNull?.content;
+      if (mounted &&
+          generation == _loadGeneration &&
+          identical(api, _chatApi)) {
+        setState(() => _lastMessage = message);
       }
     } catch (_) {
       // Chat history remains available with its own retry and error UI.
@@ -153,6 +175,8 @@ class _WorldShellState extends State<WorldShell> {
   VoidCallback? _history, _scan;
   Map<String, dynamic>? _directory;
   List<Map<String, dynamic>>? _spaceGroups;
+  final _spaceHints = <String, Map<String, ({String? bin, String? item})>>{};
+  String? _exampleItem;
   Object? _spacesError;
   Object? _error;
   int _loadGeneration = 0;
@@ -210,6 +234,8 @@ class _WorldShellState extends State<WorldShell> {
     );
     _directory = null;
     _spaceGroups = null;
+    _spaceHints.clear();
+    _exampleItem = null;
     _spacesError = null;
     _error = null;
     _tab = 0;
@@ -218,7 +244,7 @@ class _WorldShellState extends State<WorldShell> {
     _welcome = false;
     _checkedWelcome = false;
     _setup = {};
-    _lastChat = null;
+    _conversations = [];
     _lastMessage = null;
     _resumeChat = null;
     _showImportSummary = null;
@@ -245,6 +271,7 @@ class _WorldShellState extends State<WorldShell> {
           if (mounted && generation == _loadGeneration) {
             setState(() {
               _spaceGroups = placeRows(spaces['inventories']);
+              _refreshSpaceHints();
               _spacesError = null;
             });
             unawaited(_loadInbox(_chatApi));
@@ -263,6 +290,10 @@ class _WorldShellState extends State<WorldShell> {
               [401, 403, 404, 410].contains(error.response?.statusCode)) {
             _directory = null;
             _spaceGroups = null;
+            _spaceHints.clear();
+            _exampleItem = null;
+            _conversations = [];
+            _lastMessage = null;
           }
         });
       }
@@ -276,14 +307,18 @@ class _WorldShellState extends State<WorldShell> {
     widget.session.removeListener(_changed);
     _profile.removeListener(_profileChanged);
     _profile.dispose();
+    _inboxEdges.dispose();
+    _spaceEdges.dispose();
     _search.dispose();
     super.dispose();
   }
 
   Future<void> _push(Widget page) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => WorldStyle(child: page)));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _userContext(WorldStyle(child: page)),
+      ),
+    );
     if (mounted) unawaited(_load());
   }
 
@@ -378,14 +413,37 @@ class _WorldShellState extends State<WorldShell> {
     }
   }
 
-  Future<void> _capture(String kind) => _guard(() async {
+  Future<void> _sampleInventory(BuildContext context) async {
+    final api = _chatApi;
+    final rows = UserContext.of(context).samples;
+    final confirmed = await showAppConfirmation(
+      context,
+      title: 'Try sample stuff?',
+      message: rows.map((r) => '${r.$1} × ${r.$2}').join('\n'),
+      confirmLabel: 'Choose a Space',
+      destructive: false,
+    );
+    if (!mounted || !confirmed || !identical(api, _chatApi)) return;
+    api.assertCurrentContext();
+    final csv = [
+      'name,quantity',
+      for (final row in rows) '${row.$1},${row.$2}',
+    ].join('\n');
+    await _capture('spreadsheet', sample: Uint8List.fromList(utf8.encode(csv)));
+  }
+
+  Future<void> _capture(String kind, {Uint8List? sample}) => _guard(() async {
     if (kind == 'spreadsheet') {
       final api = _chatApi;
       String? receipt;
       final saved = await Navigator.of(context).push<bool>(
         ImportSheetPage(
           api: api,
-          pickOnOpen: true,
+          pickOnOpen: sample == null,
+          initialBytes: sample,
+          initialFilename: sample == null
+              ? null
+              : 'FindEZ sample inventory.csv',
           onImported: (count, location) {
             receipt =
                 'Imported $count ${count == 1 ? "item" : "items"} into $location.';
@@ -527,7 +585,10 @@ class _WorldShellState extends State<WorldShell> {
 
   Future<void> _showAddItems() => _guard(() async {
     final api = _chatApi;
-    final action = await showFirstSpaceSheet(context);
+    final action = await showFirstSpaceSheet(
+      context,
+      profile: _userContext(const SizedBox.shrink()),
+    );
     if (!mounted || action == null || !identical(api, _chatApi)) {
       return;
     }
@@ -635,6 +696,11 @@ class _WorldShellState extends State<WorldShell> {
               '${row['group']['inventory_id']}:${spaceIdentifier(row['space'])}',
             ),
             space: row['space'],
+            binKit:
+                _spaceHints[row['group']['inventory_id']]?[spaceIdentifier(
+                      row['space'],
+                    )]
+                    ?.bin,
             subtitle: row['group']['can_edit'] == true ? '' : 'View only',
             resolveApi: () => _inventory(row['group']),
             onChanged: _load,
@@ -812,9 +878,69 @@ class _WorldShellState extends State<WorldShell> {
           _activeOperations == 0 &&
           _chatIdle?.call() == true,
       onCapture: _openScan,
-      child: Builder(builder: _buildWorld),
+      child: _userContext(Builder(builder: _buildWorld)),
     ),
   );
+
+  UserContext _userContext(Widget child) => UserContext(
+    answers: _contextAnswers(),
+    hasStock: _directory?['has_items'] == true,
+    spaceName: _firstVisibleSpace(),
+    itemName: _exampleItem,
+    child: child,
+  );
+
+  Map _contextAnswers() {
+    final session = widget.session;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null || user.id != session.accountId) return const {};
+    final org = session.organization;
+    if (session.organizationId != null &&
+        org?['owner_user_id'] != user.id &&
+        org?['role'] != 'owner') {
+      return const {};
+    }
+    final answers = user.userMetadata?['onboarding'];
+    return answers is Map ? answers : const {};
+  }
+
+  void _refreshSpaceHints() {
+    _spaceHints.clear();
+    _exampleItem = null;
+    if (widget.session.api.accountId != widget.session.accountId) return;
+    final useItem = (_visibleItemCount() ?? 0) >= 5;
+    for (final group in _spaceGroups ?? <Map<String, dynamic>>[]) {
+      final id = group['inventory_id'];
+      if (id is! String) continue;
+      final key = InventoryContext.cacheKeyFor(widget.session.accountId, id);
+      final hints = UserContext.spaceHints(
+        InventoryCache.forContext(key),
+        placeRows(group['spaces']),
+      );
+      _spaceHints[id] = hints;
+      if (useItem) {
+        _exampleItem ??= hints.values
+            .map((h) => h.item)
+            .whereType<String>()
+            .firstOrNull;
+      }
+    }
+  }
+
+  String? _firstVisibleSpace() {
+    for (final group in _spaceGroups ?? <Map<String, dynamic>>[]) {
+      for (final space in placeRows(group['spaces'])) {
+        final name = space['name'];
+        if (name is String &&
+            name.trim().isNotEmpty &&
+            space['item_count'] is num &&
+            (space['item_count'] as num) > 0) {
+          return name;
+        }
+      }
+    }
+    return null;
+  }
 
   Widget _tabHeader(BuildContext context, int index) {
     final leading = Align(
@@ -939,7 +1065,6 @@ class _WorldShellState extends State<WorldShell> {
               Positioned.fill(
                 key: const ValueKey('world-content'),
                 child: RetainedTabTransition(
-                  animate: false,
                   index: _tab,
                   children: [
                     Stack(
@@ -948,36 +1073,48 @@ class _WorldShellState extends State<WorldShell> {
                           child: IndexedStack(
                             index: _chatFocused ? 1 : 0,
                             children: [
-                              InventoryInbox(
-                                organization: widget.session.organizationName,
-                                items: _directory?['has_items'] == false
-                                    ? 0
-                                    : _visibleItemCount(),
-                                spaces: _spaceGroups?.fold<int>(
-                                  0,
-                                  (n, g) => n + placeRows(g['spaces']).length,
+                              _inboxEdges.track(
+                                InventoryInbox(
+                                  organization: widget.session.organizationName,
+                                  items: _directory?['has_items'] == false
+                                      ? 0
+                                      : _visibleItemCount(),
+                                  spaces: _spaceGroups?.fold<int>(
+                                    0,
+                                    (n, g) => n + placeRows(g['spaces']).length,
+                                  ),
+                                  hasStock: _directory?['has_items'] as bool?,
+                                  otherChats: _conversations
+                                      .skip(1)
+                                      .take(2)
+                                      .toList(),
+                                  onOpenThread: (id) {
+                                    _visitedChat = true;
+                                    setState(() => _chatFocused = true);
+                                    _resumeChat?.call(id);
+                                  },
+                                  done: _setup,
+                                  onAction: _startInboxAction,
+                                  onChat: () {
+                                    final resume = !_visitedChat;
+                                    _visitedChat = true;
+                                    setState(() => _chatFocused = true);
+                                    final last = _lastChat;
+                                    if (resume && last != null) {
+                                      _resumeChat?.call(last.id);
+                                    }
+                                  },
+                                  lastMessage: _lastMessage ?? _lastChat?.title,
+                                  lastTime: _lastChat?.updatedAt,
+                                  error: (_error ?? _spacesError) == null
+                                      ? null
+                                      : describeError(
+                                          (_error ?? _spacesError)!,
+                                        ).$1,
+                                  onHistory: () => _history?.call(),
+                                  onOverview: () => _tool('Overview'),
+                                  onRefresh: _load,
                                 ),
-                                done: _setup,
-                                onAction: _startInboxAction,
-                                onChat: () {
-                                  final resume = !_visitedChat;
-                                  _visitedChat = true;
-                                  setState(() => _chatFocused = true);
-                                  final last = _lastChat;
-                                  if (resume && last != null) {
-                                    _resumeChat?.call(last.id);
-                                  }
-                                },
-                                lastMessage: _lastMessage ?? _lastChat?.title,
-                                lastTime: _lastChat?.updatedAt,
-                                error: (_error ?? _spacesError) == null
-                                    ? null
-                                    : describeError(
-                                        (_error ?? _spacesError)!,
-                                      ).$1,
-                                onHistory: () => _history?.call(),
-                                onOverview: () => _tool('Overview'),
-                                onRefresh: _load,
                               ),
                               TickerMode(
                                 enabled: _chatFocused,
@@ -993,6 +1130,11 @@ class _WorldShellState extends State<WorldShell> {
                                           _directory?['has_items'] == false
                                       ? InventoryWelcome(
                                           name: _profile.name,
+                                          onSamples:
+                                              _directory?['can_create_space'] ==
+                                                  true
+                                              ? () => _sampleInventory(context)
+                                              : null,
                                           organization:
                                               widget.session.organizationName,
                                           onAction: _startInboxAction,
@@ -1056,6 +1198,7 @@ class _WorldShellState extends State<WorldShell> {
                             left: 0,
                             right: 0,
                             child: ScrollGlass(
+                              edges: _inboxEdges,
                               tint: false,
                               child: SafeArea(
                                 bottom: false,
@@ -1067,10 +1210,13 @@ class _WorldShellState extends State<WorldShell> {
                     ),
                     Stack(
                       children: [
-                        Positioned.fill(child: _spaces(context)),
+                        Positioned.fill(
+                          child: _spaceEdges.track(_spaces(context)),
+                        ),
                         Align(
                           alignment: Alignment.topCenter,
                           child: ScrollGlass(
+                            edges: _spaceEdges,
                             tint: false,
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 12),
@@ -1092,6 +1238,7 @@ class _WorldShellState extends State<WorldShell> {
                   right: 0,
                   bottom: 0,
                   child: ScrollGlass(
+                    edges: _tab == 0 ? _inboxEdges : _spaceEdges,
                     top: false,
                     tint: false,
                     child: SafeArea(

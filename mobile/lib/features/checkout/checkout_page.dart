@@ -1,3 +1,5 @@
+import '../../core/ui/utility_page.dart';
+import '../../core/ui/native_presentation.dart';
 import '../chat/inventory_chat_button.dart';
 import '../../core/account_refresh.dart';
 import 'dart:async';
@@ -57,7 +59,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           _loading = false;
           _error = friendlyApiError(
             e,
-            fallback: 'Could not load checked-out items. Please try again.',
+            fallback: 'Could not load loans.',
           );
         });
       }
@@ -65,40 +67,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   Future<void> _returnItem(String checkoutId, String itemName) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surface2(ctx),
-        title: AppText(
-          'Return Item',
-          style: TextStyle(color: AppTheme.textPrimary(ctx)),
-        ),
-        content: AppText(
-          'Mark "$itemName" as returned?',
-          style: TextStyle(color: AppTheme.textSecondary(ctx)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: AppText(
-              'Cancel',
-              style: TextStyle(color: AppTheme.textSecondary(ctx)),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: AppText(
-              'Return',
-              style: TextStyle(
-                color: AppTheme.textPrimary(ctx),
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmation(
+      context,
+      title: 'Return Item',
+      message: 'Mark "$itemName" as returned?',
+      confirmLabel: 'Return',
+      destructive: false,
     );
-    if (confirm != true) return;
+    if (!mounted || !confirmed) return;
     try {
       await widget.api.returnItem(checkoutId: checkoutId);
       unawaited(_load());
@@ -147,158 +123,87 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return UtilityPage(
+      title: 'Check-Out Tracker',
       floatingActionButton: InventoryChatButton(api: widget.api),
-      backgroundColor: AppTheme.bg(context),
-      appBar: AppBar(
-        backgroundColor: AppTheme.bg(context),
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios,
-            color: AppTheme.textPrimary(context),
-            size: 18,
-          ),
-          onPressed: () => Navigator.pop(context),
+      actions: [
+        IconButton(
+          tooltip: 'Refresh',
+          icon: const Icon(Icons.refresh_outlined),
+          onPressed: _loading ? null : _load,
         ),
-        title: AppText(
-          'Check-Out Tracker',
-          style: TextStyle(
-            color: AppTheme.textPrimary(context),
-            fontWeight: FontWeight.w400,
-            fontSize: 18,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(
-              Icons.refresh_outlined,
-              color: AppTheme.textSecondary(context),
-              size: 20,
-            ),
-            onPressed: _load,
-          ),
-        ],
-      ),
-      body: _error != null
-          ? Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppText(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    TextButton(onPressed: _load, child: const AppText('Retry')),
-                  ],
+      ],
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+          children: [
+            const UtilityHeading('Check-Out Tracker'),
+            if (_error != null) ...[
+              Text(_error!),
+              TextButton(onPressed: _load, child: const Text('Retry')),
+            ] else if (_loading)
+              const Center(child: CircularProgressIndicator())
+            else if (_checkouts.isEmpty)
+              const UtilityEmpty(
+                icon: Icons.check_circle_outline,
+                title: 'Nothing checked out',
+                message:
+                    "Check out items from an item's detail view. Your team can see loans from shared Spaces here.",
+              )
+            else ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppTheme.cardBg(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.cardBorder(context)),
                 ),
-              ),
-            )
-          : _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                color: AppTheme.textPrimary(context),
-              ),
-            )
-          : _checkouts.isEmpty
-          ? Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: Row(
                   children: [
                     Icon(
-                      Icons.check_circle_outline,
-                      color: AppTheme.foreground(context, Color(0xFF30D158)),
-                      size: 56,
+                      Icons.swap_horiz,
+                      color: AppTheme.textSecondary(context),
+                      size: 20,
                     ),
-                    const SizedBox(height: 16),
-                    AppText(
-                      'Nothing checked out',
-                      style: TextStyle(
-                        color: AppTheme.textPrimary(context),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w400,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppText(
+                        '${_checkouts.length} item${_checkouts.length != 1 ? 's' : ''} checked out',
+                        style: TextStyle(
+                          color: AppTheme.textPrimary(context),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    AppText(
-                      'Check out items from any item\'s detail view.',
-                      style: TextStyle(
-                        color: AppTheme.textSecondary(context),
-                        fontSize: 14,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    AppText(
-                      'Items checked out from shared spaces\nwill appear here for all team members.',
-                      style: TextStyle(
-                        color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                        fontSize: 13,
-                      ),
-                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
               ),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              color: AppTheme.textPrimary(context),
-              backgroundColor: AppTheme.surface2(context),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg(context),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.cardBorder(context)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.swap_horiz,
-                          color: AppTheme.textSecondary(context),
-                          size: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: AppText(
-                            '${_checkouts.length} item${_checkouts.length != 1 ? 's' : ''} checked out across your team',
-                            style: TextStyle(
-                              color: AppTheme.textPrimary(context),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ...() {
-                    final myCheckouts = _checkouts
-                        .where((c) => c['from_teammate'] != true)
-                        .toList();
-                    final teamCheckouts = _checkouts
-                        .where((c) => c['from_teammate'] == true)
-                        .toList();
-                    return [
-                      if (myCheckouts.isNotEmpty) ...[
-                        _buildSectionHeader('MY CHECKOUTS'),
-                        ...myCheckouts.map(_buildCheckoutCard),
-                      ],
-                      if (teamCheckouts.isNotEmpty) ...[
-                        _buildSectionHeader('TEAM CHECKOUTS'),
-                        ...teamCheckouts.map(_buildCheckoutCard),
-                      ],
-                    ];
-                  }(),
-                ],
-              ),
-            ),
+              const SizedBox(height: 16),
+              ...() {
+                final myCheckouts = _checkouts
+                    .where((c) => c['from_teammate'] != true)
+                    .toList();
+                final teamCheckouts = _checkouts
+                    .where((c) => c['from_teammate'] == true)
+                    .toList();
+                return [
+                  if (myCheckouts.isNotEmpty) ...[
+                    _buildSectionHeader('MY CHECKOUTS'),
+                    ...myCheckouts.map(_buildCheckoutCard),
+                  ],
+                  if (teamCheckouts.isNotEmpty) ...[
+                    _buildSectionHeader('TEAM CHECKOUTS'),
+                    ...teamCheckouts.map(_buildCheckoutCard),
+                  ],
+                ];
+              }(),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

@@ -162,7 +162,9 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     var questionNumber = 1;
     for (final answer in [
       'Robotics team',
+      'Robotics team',
       'A team or class',
+      'A spreadsheet',
       'Finding things when I need them',
       'FIRST or robotics community',
     ]) {
@@ -206,7 +208,9 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
       expect(find.text('What are you organizing?'), findsOneWidget);
       expect((await OnboardingV5Store().read())['use_case'], 'robotics');
       await tap(t, 'Workshop or garage');
+      await tap(t, 'Parts, tools and equipment');
       await tap(t, 'Just me');
+      await tap(t, 'Nowhere yet');
       await tap(t, 'Knowing what is running low');
       await tap(t, 'Search');
       expect(find.byKey(const ValueKey('onboarding-summary')), findsOneWidget);
@@ -253,6 +257,8 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     expect(metadata['onboarding'], containsPair('use_case', 'robotics'));
     expect(metadata['onboarding'], containsPair('used_by', 'team'));
     expect(metadata['onboarding'], containsPair('main_need', 'find'));
+    expect(metadata['onboarding'], containsPair('keep_track', 'robotics'));
+    expect(metadata['onboarding'], containsPair('tracked_in', 'spreadsheet'));
     expect(metadata['onboarding'], containsPair('heard_from', 'first'));
     expect(await OnboardingV5Store().read(), isEmpty);
     expect(t.takeException(), isNull);
@@ -277,8 +283,10 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
       await launch(t, reduced: true, size: const Size(320, 568), scale: 1.6);
       await tap(t, 'Get started', 50);
       await tap(t, 'Business', 50);
+      await tap(t, 'Products I sell', 50);
       expect(find.text('Who will use FindEZ?'), findsOneWidget);
       await tap(t, 'A company or organization', 50);
+      await tap(t, 'Shopify', 50);
       await tap(t, 'Keeping track of shared or borrowed items', 50);
       await tap(t, 'Other', 50);
       expect(find.text('Create your account'), findsOneWidget);
@@ -364,19 +372,23 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     },
   );
 
-  for (var step = 1; step <= 4; step++) {
+  for (var step = 1; step <= 6; step++) {
     testWidgets('Skip on question $step goes straight to account creation', (
       t,
     ) async {
       const answers = {
         'use_case': 'robotics',
+        'keep_track': 'robotics',
         'used_by': 'team',
+        'tracked_in': 'spreadsheet',
         'main_need': 'find',
         'heard_from': 'first',
       };
       const labels = [
         'Robotics team',
+        'Robotics team',
         'A team or class',
+        'A spreadsheet',
         'Finding things when I need them',
         'FIRST or robotics community',
       ];

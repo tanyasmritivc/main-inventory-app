@@ -202,6 +202,60 @@ void main() {
     },
   );
 
+  testWidgets(
+    'same-named saved Spaces open in their own inventory, including an empty Space',
+    (tester) async {
+      final original = f.respond;
+      f.respond = (r) async {
+        if (r.path == '/worlds/personal/spaces' ||
+            r.path == '/worlds/personal/directory') {
+          return {
+            'has_items': true,
+            'inventories': [
+              group(),
+              {
+                ...group(),
+                'inventory_id': 'inv-b',
+                'name': 'Storage',
+                'spaces': [
+                  {'id': 'other-bench', 'name': 'Workbench', 'item_count': 0},
+                ],
+              },
+            ],
+          };
+        }
+        if (r.path == '/inventories/inv-b') {
+          return {
+            'inventory': inventory(
+              'inv-b',
+              workspace: 'personal',
+              role: role,
+              name: 'Storage',
+            ),
+          };
+        }
+        return original(r);
+      };
+      await mount(tester);
+      expect(find.text('Workbench'), findsNWidgets(2));
+      for (final (inventoryId, spaceId) in [
+        ('inv-b', 'other-bench'),
+        ('inv-a', 'bench'),
+      ]) {
+        await tester.tap(find.byKey(ValueKey('space-outline-$spaceId')));
+        await tester.pumpAndSettle();
+        final page = tester.widget<LocationItemsPage>(
+          find.byType(LocationItemsPage),
+        );
+        expect(page.spaceId, spaceId);
+        expect(page.api.inventoryContext?.inventoryId, inventoryId);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   Future<void> menu(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Options for Workbench'));
     await tester.pumpAndSettle();

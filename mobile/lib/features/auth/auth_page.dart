@@ -1,4 +1,5 @@
 import '../../core/ui/findez_wordmark.dart';
+import '../world/inventory_object.dart';
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:async';
@@ -1248,22 +1249,9 @@ class _AuthPageState extends State<AuthPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Icon(
-                          Icons.mark_email_unread_outlined,
-                          size: 32,
-                          color: colors.onPrimaryContainer,
-                        ),
-                      ),
-                    ),
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: InventoryObject('bubble', 84),
                   ),
                   const SizedBox(height: 24),
                   Semantics(

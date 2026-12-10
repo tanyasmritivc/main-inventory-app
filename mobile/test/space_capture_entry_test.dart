@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'dart:async';
 import 'direct_spreadsheet_import_test.dart' show TestSpreadsheetPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -252,12 +253,24 @@ void main() {
           Barcode(rawValue: 'https://www.findez.ai/inventory?space=Example'),
         ],
       );
+      final lookup = Completer<Object?>();
+      fixture.respond = (_) => lookup.future;
       detect(scan);
       detect(scan);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(LabelLinkPage), findsOneWidget);
-      await tester.pageBack();
+      expect(find.text('Checking you have access'), findsOneWidget);
+      lookup.complete({'spaces': []});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('This label isn’t available'), findsOneWidget);
+      final requestsBeforeRetry = fixture.requests.length;
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(fixture.requests.length, greaterThan(requestsBeforeRetry));
+      await tester.tap(find.text('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(ScanPage), findsOneWidget);

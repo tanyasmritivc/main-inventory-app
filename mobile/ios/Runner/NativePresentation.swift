@@ -622,8 +622,11 @@ private final class NativeControl: NSObject, FlutterPlatformView {
     let items = data["items"] as? [[String: Any]] ?? []
     button.showsMenuAsPrimaryAction = !items.isEmpty
     button.menu = items.isEmpty ? nil : UIMenu(children: items.map { item in
-      UIAction(title: item["title"] as? String ?? "", image: UIImage(systemName: item["symbol"] as? String ?? ""),
-        attributes: item["destructive"] as? Bool == true ? .destructive : []) { [weak self] _ in
+      var attributes: UIMenuElement.Attributes = []
+      if item["destructive"] as? Bool == true { attributes.insert(.destructive) }
+      if item["enabled"] as? Bool == false { attributes.insert(.disabled) }
+      return UIAction(title: item["title"] as? String ?? "", image: UIImage(systemName: item["symbol"] as? String ?? ""),
+        attributes: attributes) { [weak self] _ in
           self?.channel.invokeMethod("selected", arguments: item["id"])
         }
     })

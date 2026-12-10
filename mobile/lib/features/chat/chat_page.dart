@@ -1,3 +1,4 @@
+import '../world/user_context.dart';
 import '../world/inventory_inbox.dart';
 import 'native_scan_progress.dart';
 import '../world/first_space.dart';
@@ -2524,11 +2525,10 @@ class _ChatPageState extends State<ChatPage>
       setState(() {
         _firstChatHint = true;
         if (widget.inboxChat && _controller.text.isEmpty) {
+          final example = UserContext.of(context).example;
           _controller.value = TextEditingValue(
-            text: 'We got 200 M3 screws',
-            selection: TextSelection.collapsed(
-              offset: 'We got 200 M3 screws'.length,
-            ),
+            text: example,
+            selection: TextSelection.collapsed(offset: example.length),
           );
         }
       });

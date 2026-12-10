@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import '../../core/app_theme.dart';
 import 'dart:async';
 
@@ -323,19 +324,14 @@ class _ActivityPageState extends State<ActivityPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.adaptive(context, Colors.black),
-      appBar: AppBar(
-        title: const AppText('Activity'),
-        backgroundColor: AppTheme.adaptive(context, Colors.black),
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-      ),
+    return UtilityPage(
+      title: 'Activity',
       body: Container(
         color: AppTheme.adaptive(context, Colors.black),
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const UtilityHeading('Activity'),
             _summaryHeader(),
             const SizedBox(height: 12),
             if (_loading)

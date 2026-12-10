@@ -9,6 +9,58 @@ void main() {
   final fixture = HierarchyFixture();
   setUpAll(fixture.initialize);
   tearDownAll(() => Supabase.instance.dispose());
+  testWidgets(
+    'refresh keeps a legacy location-only item and excludes a different saved Space ID',
+    (tester) async {
+      fixture.respond = (r) {
+        if (r.path.endsWith('/spaces')) {
+          return {
+            'spaces': [
+              {'id': 'bench', 'name': 'Bench'},
+            ],
+          };
+        }
+        if (r.path.endsWith('/search_items')) {
+          return {
+            'items': [
+              {
+                'item_id': 'legacy',
+                'name': 'Legacy wrench',
+                'location': 'Bench',
+                'quantity': 1,
+              },
+              {
+                'item_id': 'other',
+                'name': 'Other wrench',
+                'location': 'Bench',
+                'space_id': 'other-bench',
+                'quantity': 1,
+              },
+            ],
+          };
+        }
+        return <String, dynamic>{};
+      };
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LocationItemsPage(
+            api: fixture.api,
+            location: 'Bench',
+            spaceId: 'bench',
+            items: const [],
+            allItems: const [],
+            thresholds: const {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pumpAndSettle();
+      expect(find.text('Legacy wrench'), findsOneWidget);
+      expect(find.text('Other wrench'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('open Space follows its ID through rename and removal', (
     tester,
   ) async {
