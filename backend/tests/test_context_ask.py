@@ -195,3 +195,54 @@ def test_invalid_buffered_recovery_still_fails_closed():
             list(world.stream_turn(ACTOR,ORG,'gears',[],CID))
     assert len(calls)==2 and calls[-1]['stream'] is False
     execute.assert_not_called()
+
+
+@pytest.mark.parametrize('buffered_available', [True, False])
+def test_interrupted_reply_after_first_draft_keeps_one_draft(buffered_available):
+    import httpx
+    from app.services import chat_capture
+    from app.services.agent_gateway_client import GatewayStreamError, _as_namespace as ns
+
+    modes = []
+    draft = {'id': 'capture-1', 'status': 'draft', 'source_kind': 'text',
+             'revision': 1, 'items': [], 'summary': {}}
+
+    def gateway(**kwargs):
+        modes.append(kwargs['stream'])
+        if len(modes) == 1:
+            return iter([ns({'choices': [{'finish_reason': 'tool_calls', 'message': {
+                'tool_calls': [{'id': 'c1', 'function': {'name': 'world_draft_items',
+                                'arguments': '{"items":[{"name":"Screws","quantity":3}]}'}}]}}]})])
+        if kwargs['stream']:
+            raise GatewayStreamError('Model stream interrupted')
+        assert any(row.get('tool_call_id') == 'c1' for row in kwargs['messages'])
+        if not buffered_available:
+            raise httpx.ReadTimeout('timeout')
+        return ns({'choices': [{'finish_reason': 'stop', 'message': {'content': 'Which Space should I use?'}}]})
+
+    with chat_capture.use_capture(ACTOR, ORG, CID, None) as state:
+        def stage(actor, org, name, args):
+            assert name == 'world_draft_items' and args['items'][0]['quantity'] == 3
+            state['draft'] = draft
+            return {'capture_draft': chat_capture.facts(draft), 'saved': False}
+        with patch.object(world, 'authorize', return_value=ORG), patch.object(world, 'execute', side_effect=stage) as execute, \
+             patch('app.services.agent_gateway_client.gateway_completion', side_effect=gateway):
+            events = list(world.stream_turn(ACTOR, ORG, 'i have 3 screws', [], CID))
+    assert modes == [True, True, False]
+    execute.assert_called_once()
+    assert sum(event['type'] == 'capture' for event in events) == 1
+    assert events[-1]['type'] == 'done' and 'Space' in events[-1]['assistant_message']
+    assert events[-1]['answer_context']['chat_capture_id'] == draft['id']
+
+
+def test_gateway_outage_without_a_new_draft_surfaces_failure():
+    import httpx
+    from app.services import chat_capture
+    from app.services.agent_gateway_client import GatewayStreamError
+    old = {'id': 'old-draft', 'revision': 1, 'status': 'draft', 'items': [], 'summary': {}}
+    with chat_capture.use_capture(ACTOR, ORG, CID, old), patch.object(world, 'authorize', return_value=ORG), \
+         patch('app.services.agent_gateway_client.gateway_completion',
+               side_effect=[GatewayStreamError('stream failed'), httpx.ReadTimeout('timeout')]) as model:
+        with pytest.raises(httpx.ReadTimeout):
+            list(world.stream_turn(ACTOR, ORG, 'What is running low?', [], CID))
+    assert [call.kwargs['stream'] for call in model.call_args_list] == [True, False]

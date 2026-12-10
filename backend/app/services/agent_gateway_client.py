@@ -52,6 +52,10 @@ def _close_transport():
 atexit.register(_close_transport)
 
 
+class GatewayStreamError(RuntimeError):
+    """The upstream gateway did not deliver a complete event stream."""
+
+
 def _as_namespace(value: Any) -> Any:
     if isinstance(value, dict):
         return SimpleNamespace(**{key: _as_namespace(item) for key, item in value.items()})
@@ -98,7 +102,7 @@ class _Completions:
                     headers={**self._owner.headers, **extra_headers}, json=payload, timeout=self._owner.timeout) as response:
                 response.raise_for_status()
                 if 'text/event-stream' not in response.headers.get('content-type', ''):
-                    raise RuntimeError('The model gateway did not return an event stream')
+                    raise GatewayStreamError('The model gateway did not return an event stream')
                 data = []
                 for line in response.iter_lines():
                     if line.startswith('data:'):
@@ -110,9 +114,9 @@ class _Completions:
                             return
                         event = json.loads(value)
                         if not isinstance(event, dict) or event.get('error'):
-                            raise RuntimeError('The model stream failed')
+                            raise GatewayStreamError('The model stream failed')
                         yield _as_namespace(event)
-                raise RuntimeError('The model stream ended without completion')
+                raise GatewayStreamError('The model stream ended without completion')
 
 
 class AgentGatewayClient:

@@ -411,10 +411,28 @@ def capture_tools(tools, capture):
         and (capture and capture.get('enabled') or t['function']['name'] != 'world_draft_items')]
 
 
+def _current_draft_reply(capture, trace):
+    """Only acknowledge a verified draft produced in this turn, never a prior one."""
+    draft = capture and capture.get('draft')
+    if not draft or draft['status'] != 'draft':
+        return None
+    draft_tools = {'world_draft_items', 'world_refine_capture', 'world_destination_options', 'world_spaces', 'world_directory'}
+    if any(row['tool'] not in draft_tools or row['result'].get('error') for row in trace):
+        return None
+    if not any((row['result'].get('capture_draft') or {}).get('id') == draft['id'] for row in trace):
+        return None
+    from app.services.chat_capture import facts
+    if facts(draft).get('missing_quantities'):
+        return 'Your draft is ready to review. What quantity should I use for the items missing a count?'
+    if not draft.get('space_id'):
+        return 'Your draft is ready. Which Space should these items go in?'
+    return 'Your draft is ready to review before you save it.'
+
+
 def stream_turn(actor, world, message, history, conversation_id, photo_evidence=None, *, supports_item_management=False, source_evidence=None, supports_photo_attachment=False, supports_task_actions=False, turn_id=None, user_context=None, image_content=None, read_only_retry=False, contextual=False):
     from app.services.chat_capture import current_capture, facts
     capture = current_capture.get()
-    from app.services.agent_gateway_client import gateway_completion
+    from app.services.agent_gateway_client import GatewayStreamError, gateway_completion
     from app.services.completion_stream import completion_events
     from app.services.chat_response_style import CHAT_STYLE_INSTRUCTION, format_chat_reply
     authorize(actor, world)
@@ -651,7 +669,18 @@ def stream_turn(actor, world, message, history, conversation_id, photo_evidence=
                 reason = error.code if isinstance(error, CompletionStreamError) else 'transport_or_generation'
                 logger.warning('World generation interrupted reason=%s budget=%d retry_available=%s',
                                reason, generation_limit, retry_available)
-                if not retry_available:
+                transient = isinstance(error, (GatewayStreamError, httpx.TransportError)) or (
+                    isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (502, 503, 504))
+                if transient and not buffered_protocol_recovery:
+                    # Resume at this model step with its existing tool results. Repeating
+                    # the whole user turn can issue a second draft or inventory action.
+                    buffered_protocol_recovery = True
+                elif transient and (receipt := _current_draft_reply(capture, trace)):
+                    content = receipt
+                    calls = []
+                    yield {'type': 'reset'}
+                    break
+                elif not retry_available:
                     raise
                 retry_available = False
                 if reason == 'control_markup':
