@@ -68,6 +68,7 @@ void main() {
     bool bold = false,
     bool returning = true,
     String? organizationId,
+    Widget? home,
   }) async {
     final preferences = await SharedPreferences.getInstance();
     final key = 'inbox-welcome:${fixture.account}';
@@ -106,7 +107,7 @@ void main() {
             ),
             child: child!,
           ),
-          home: WorldShell(session: session),
+          home: home ?? WorldShell(session: session),
         ),
       ),
     );
@@ -158,6 +159,73 @@ void main() {
     await tester.tap(history);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('stocked Home uses compact cards and scaled secondary headings', (
+    tester,
+  ) async {
+    final inbox = Scaffold(
+      body: InventoryInbox(
+        organization: 'Superpowered Jalapenos',
+        items: 298,
+        spaces: 1,
+        hasStock: true,
+        done: const {},
+        otherChats: const [],
+        canEditStock: true,
+        onAction: (_) {},
+        onChat: () {},
+        onHistory: () {},
+        onOverview: () {},
+        onRefresh: () async {},
+        onOpenThread: (_) {},
+        onStockAction: (_) {},
+      ),
+    );
+    for (final mode in Brightness.values) {
+      for (final size in AppTextSize.values) {
+        for (final systemScale in [1.0, 2.0]) {
+          await mount(
+            tester,
+            brightness: mode,
+            appTextSize: size,
+            scale: systemScale,
+            home: inbox,
+          );
+          final stock = find.textContaining('298 items');
+          final attention = find.text('Needs you.');
+          final label = find.text('Suggested by FindEZ');
+          final theme = Theme.of(tester.element(label));
+          final style = tester.widget<Text>(label).style!;
+          expect(style.color, theme.colorScheme.onSurfaceVariant);
+          expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
+          expect(
+            tester.widget<Text>(stock).style!.fontSize,
+            theme.textTheme.titleMedium!.fontSize,
+          );
+          final stockRect = tester.getRect(
+            find.ancestor(of: stock, matching: find.byType(Card)).first,
+          );
+          final otherRect = tester.getRect(
+            find.ancestor(of: attention, matching: find.byType(Card)).first,
+          );
+          if (systemScale == 1) {
+            expect(stockRect.top, otherRect.top);
+            expect(stockRect.bottom, otherRect.bottom);
+            if (size == AppTextSize.standard) {
+              expect(stockRect.height, lessThan(155));
+            }
+          } else {
+            expect(otherRect.top, greaterThan(stockRect.bottom));
+          }
+          if (size == AppTextSize.standard && systemScale == 1) {
+            await worldAuditCapture?.call('compact-stock-${mode.name}');
+          }
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+    }
+  });
 
   for (final (model, size, insets) in [
     ('SE', const Size(375, 667), const EdgeInsets.only(top: 20)),
@@ -746,7 +814,7 @@ void main() {
         find.text("Let's fill your inventory."),
       );
       expect(heading.style?.fontWeight, FontWeight.w400);
-      expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
+      expect(heading.style?.fontFamily, 'CupertinoSystemText');
       expect(heading.style?.letterSpacing, 0);
       await openInboxChat(tester);
       expect(find.text('Say something…'), findsOneWidget);

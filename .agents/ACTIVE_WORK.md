@@ -1,3 +1,7 @@
+## December 9, compact mobile Home
+
+Build 286 uses the app title and caption sizes on Home. Stock and attention cards share a row at standard scale and stack for accessibility text. Both section labels use the secondary text color.
+
 ## December 9, mobile v2 redesign in progress
 
 Branch `feat/mobile-account-label-templates` continues from FindEZ 1.1.7 (284).

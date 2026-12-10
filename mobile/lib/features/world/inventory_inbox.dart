@@ -14,7 +14,8 @@ Color inventoryBlue(BuildContext context) =>
     : const Color(0xff4257c9);
 
 class InventoryTitle extends StatelessWidget {
-  const InventoryTitle(this.text, {super.key});
+  const InventoryTitle(this.text, {super.key, this.style});
+  final TextStyle? style;
   final String text;
   @override
   Widget build(BuildContext context) => Text.rich(
@@ -27,7 +28,7 @@ class InventoryTitle extends StatelessWidget {
         ),
       ],
     ),
-    style: Theme.of(context).textTheme.headlineLarge,
+    style: style ?? Theme.of(context).textTheme.headlineLarge,
   );
 }
 
@@ -150,135 +151,151 @@ class InventoryInbox extends StatelessWidget {
       context,
     ).stockSuggestion(canEdit: canEditStock);
     final hasSuggestion = suggestion != null && !done.contains(suggestion.name);
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          16,
-          MediaQuery.paddingOf(context).top + 76,
-          16,
-          MediaQuery.paddingOf(context).bottom + 112,
-        ),
-        children: [
-          if (error != null)
-            ListTile(
-              title: Text(error!),
-              trailing: TextButton(
-                onPressed: onRefresh,
-                child: const Text('Retry'),
+    final theme = Theme.of(context);
+    return ListTileTheme.merge(
+      titleTextStyle: theme.textTheme.bodyMedium,
+      subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+      leadingAndTrailingTextStyle: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+      horizontalTitleGap: 10,
+      minVerticalPadding: 6,
+      child: RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + 76,
+            16,
+            MediaQuery.paddingOf(context).bottom + 112,
+          ),
+          children: [
+            if (error != null)
+              ListTile(
+                title: Text(error!),
+                trailing: TextButton(
+                  onPressed: onRefresh,
+                  child: const Text('Retry'),
+                ),
               ),
-            ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final scaled = MediaQuery.textScalerOf(context).scale(16);
-              final compact = width < 330 || scaled > 21;
-              final tileWidth = compact ? width : (width - 12) / 2;
-              final strings = MaterialLocalizations.of(context);
-              final count = items;
-              final locations = spaces;
-              final stockTitle = count == null
-                  ? 'Your inventory'
-                  : '${strings.formatDecimal(count)} ${count == 1 ? 'item' : 'items'}'
-                        "${locations == null ? '' : ' in ${strings.formatDecimal(locations)} ${locations == 1 ? 'Space' : 'Spaces'}'}";
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  SizedBox(
-                    width: tileWidth,
-                    child: _HomeTile(
-                      title: hasStock == false
-                          ? "Let's fill your inventory"
-                          : stockTitle,
-                      detail: hasStock == false
-                          ? 'Setup $setupCount of 3'
-                          : organization,
-                      onTap: hasStock == false ? onChat : onOverview,
-                      artwork: const InventoryObject('bin', 64),
-                    ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final scaled = MediaQuery.textScalerOf(context).scale(16);
+                final compact = width < 330 || scaled > 21;
+
+                final strings = MaterialLocalizations.of(context);
+                final count = items;
+                final locations = spaces;
+                final stockTitle = count == null
+                    ? 'Your inventory'
+                    : '${strings.formatDecimal(count)} ${count == 1 ? 'item' : 'items'}'
+                          "${locations == null ? '' : ' in ${strings.formatDecimal(locations)} ${locations == 1 ? 'Space' : 'Spaces'}'}";
+                final stock = _HomeTile(
+                  title: hasStock == false
+                      ? "Let's fill your inventory"
+                      : stockTitle,
+                  detail: hasStock == false
+                      ? 'Setup $setupCount of 3'
+                      : organization,
+                  onTap: hasStock == false ? onChat : onOverview,
+                  artwork: const InventoryObject('bin', 36),
+                );
+                if (hasStock != true) return stock;
+                final attention = _HomeTile(
+                  title: 'Needs you',
+                  detail: 'Low stock and loans',
+                  artwork: const Icon(Icons.checklist_rounded, size: 26),
+                  onTap: onOverview,
+                );
+                if (compact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [stock, const SizedBox(height: 8), attention],
+                  );
+                }
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: stock),
+                      const SizedBox(width: 10),
+                      Expanded(child: attention),
+                    ],
                   ),
-                  if (hasStock == true)
-                    SizedBox(
-                      width: tileWidth,
-                      child: _HomeTile(
-                        title: 'Needs you',
-                        detail: 'Low stock and loans',
-                        artwork: const Icon(Icons.checklist_rounded, size: 36),
-                        onTap: onOverview,
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          if (setupCount < 3 || hasSuggestion) ...[
-            const _Heading('Suggested by FindEZ'),
-            InventoryOptions(
-              onAction: onAction,
-              done: done,
-              stockAction: hasSuggestion
-                  ? ListTile(
-                      leading: InventoryObject(suggestion.artwork, 44),
-                      title: Text(suggestion.title),
-                      subtitle: Text(suggestion.detail),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => onStockAction(suggestion),
-                    )
-                  : null,
+                );
+              },
             ),
-          ],
-          const _Heading('Chats'),
-          ListTile(
-            key: const ValueKey('open-inbox-chat'),
-            leading: const InventoryObject('avatar', 48),
-            title: const Text('FindEZ'),
-            subtitle: Text(
-              lastMessage ?? 'Talk to your inventory',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: time == null
-                ? null
-                : Text(
-                    MaterialLocalizations.of(
-                      context,
-                    ).formatShortDate(time.toLocal()),
-                  ),
-            onTap: onChat,
-          ),
-          for (final chat in otherChats)
+            if (setupCount < 3 || hasSuggestion) ...[
+              const _Heading('Suggested by FindEZ'),
+              InventoryOptions(
+                onAction: onAction,
+                done: done,
+                stockAction: hasSuggestion
+                    ? ListTile(
+                        leading: InventoryObject(suggestion.artwork, 44),
+                        title: Text(suggestion.title),
+                        subtitle: Text(suggestion.detail),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => onStockAction(suggestion),
+                      )
+                    : null,
+              ),
+            ],
+            const _Heading('Chats'),
             ListTile(
-              key: ValueKey('inbox-thread-${chat.id}'),
-              leading: const Icon(Icons.chat_bubble_outline_rounded),
-              title: Text(
-                chat.title.isEmpty ? 'Conversation' : chat.title,
+              key: const ValueKey('open-inbox-chat'),
+              leading: const InventoryObject('avatar', 48),
+              title: const Text('FindEZ'),
+              subtitle: Text(
+                lastMessage ?? 'Talk to your inventory',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: Text(
-                MaterialLocalizations.of(
-                  context,
-                ).formatShortDate(chat.updatedAt.toLocal()),
-              ),
-              onTap: () => onOpenThread(chat.id),
+              trailing: time == null
+                  ? null
+                  : Text(
+                      MaterialLocalizations.of(
+                        context,
+                      ).formatShortDate(time.toLocal()),
+                    ),
+              onTap: onChat,
             ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            children: [
-              if (hasStock == true)
-                TextButton(
-                  onPressed: onOverview,
-                  child: const Text('My inventory'),
+            for (final chat in otherChats)
+              ListTile(
+                key: ValueKey('inbox-thread-${chat.id}'),
+                leading: const Icon(Icons.chat_bubble_outline_rounded),
+                title: Text(
+                  chat.title.isEmpty ? 'Conversation' : chat.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              TextButton(
-                onPressed: onHistory,
-                child: const Text('Chat history'),
+                trailing: Text(
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatShortDate(chat.updatedAt.toLocal()),
+                ),
+                onTap: () => onOpenThread(chat.id),
               ),
-            ],
-          ),
-        ],
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                if (hasStock == true)
+                  TextButton(
+                    onPressed: onOverview,
+                    child: const Text('My inventory'),
+                  ),
+                TextButton(
+                  onPressed: onHistory,
+                  child: const Text('Chat history'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -301,14 +318,22 @@ class _HomeTile extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            InventoryTitle(title),
+            InventoryTitle(
+              title,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              detail,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 8),
             Align(alignment: AlignmentDirectional.centerEnd, child: artwork),
           ],
         ),
@@ -322,8 +347,16 @@ class _Heading extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
-    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ),
   );
 }
 
