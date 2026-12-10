@@ -21,9 +21,11 @@ class HomePage extends StatefulWidget {
     this.refreshToken = 0,
     this.deletedSpaceId,
     this.accountControl,
+    this.floatingControls = false,
   });
   final ApiClient api;
   final Widget? accountControl;
+  final bool floatingControls;
   final ValueChanged<String> onOpenAsk;
   final VoidCallback onOpenReview, onOpenCheckouts;
   final Future<void> Function(Map<String, dynamic>) onOpenSpace;
@@ -206,9 +208,11 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: _load,
     child: HomeOverview(
-      title:
-          widget.api.inventoryContext == null ||
-              widget.api.inventoryContext!.isPersonal
+      floatingControls: widget.floatingControls,
+      title: widget.floatingControls
+          ? 'Overview'
+          : widget.api.inventoryContext == null ||
+                widget.api.inventoryContext!.isPersonal
           ? 'My home'
           : 'Overview',
       accountControl: widget.accountControl,

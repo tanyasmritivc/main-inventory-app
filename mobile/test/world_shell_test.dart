@@ -1,3 +1,4 @@
+import 'package:mobile/features/chat/chat_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile/features/world/organization_orders.dart';
 import 'package:mobile/features/world/inventory_inbox.dart';
@@ -39,7 +40,9 @@ void main() {
   final fixture = HierarchyFixture();
   setUpAll(fixture.initialize);
   tearDownAll(() => Supabase.instance.dispose());
-  setUp(() {
+  setUp(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('inbox-assistant:${fixture.account}:personal');
     fixture.status = 200;
     fixture.requests.clear();
     fixture.respond = (request) {
@@ -189,7 +192,11 @@ void main() {
               brightness: mode,
               appTextSize: size,
               scale: systemScale,
-              home: inbox,
+              home: UserContext(
+                hasStock: true,
+                itemName: 'M4x40mm Half Threaded Screw',
+                child: inbox,
+              ),
             );
             final stock = find.textContaining('298 items');
             expect(find.text('Needs you.'), findsNothing);
@@ -199,7 +206,21 @@ void main() {
             final theme = Theme.of(tester.element(label));
             final style = tester.widget<Text>(label).style!;
             expect(style.color, theme.colorScheme.onSurfaceVariant);
-            expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
+            expect(
+              style.fontSize,
+              closeTo(theme.textTheme.bodySmall!.fontSize! * .78, .001),
+            );
+            final prompt = find.text(
+              'Where can I find M4x40mm Half Threaded Screw?',
+            );
+            final card = tester.getRect(
+              find.ancestor(of: prompt, matching: find.byType(Card)).first,
+            );
+            expect(tester.getTopLeft(label).dx, closeTo(card.left + 16, .01));
+            expect(
+              tester.getBottomRight(prompt).dy,
+              lessThan(card.bottom - 10),
+            );
             expect(
               tester.widget<Text>(stock).style!.fontSize,
               theme.textTheme.titleLarge!.fontSize,
@@ -445,7 +466,7 @@ void main() {
         await worldAuditCapture?.call('v2-$profile-home-${mode.name}');
         if (stocked) {
           await openInboxChat(tester);
-          expect(find.textContaining("I'm FindEZ."), findsNothing);
+          expect(find.textContaining("I'm FindEZ."), findsOneWidget);
           await worldAuditCapture?.call('v2-$profile-chat-${mode.name}');
         }
         // A saved empty Space also has to work after onboarding or with stock elsewhere.
@@ -1196,12 +1217,17 @@ void main() {
   testWidgets('each inbox row slides into its own conversation', (
     tester,
   ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'inbox-assistant:${fixture.account}:personal',
+      'primary',
+    );
     final fallback = fixture.respond;
     fixture.respond = (request) {
       if (request.path.endsWith('/conversations')) {
         return [
-          {'id': 'primary', 'title': 'Inventory'},
           {'id': 'photo', 'title': 'Photo'},
+          {'id': 'primary', 'title': 'Inventory'},
           {'id': 'hi', 'title': 'hi'},
         ];
       }
@@ -1228,11 +1254,15 @@ void main() {
       await tester.tap(row);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 70));
-      final composer = find.byType(WorldComposer);
-      final during = tester.getTopLeft(composer).dx;
+      final destination = find.byType(ChatPage);
+      final during = tester.getTopLeft(destination).dx;
       await tester.pumpAndSettle();
-      expect(during, greaterThan(tester.getTopLeft(composer).dx));
+      expect(during, greaterThan(tester.getTopLeft(destination).dx));
       expect(find.text('Message from $id'), findsWidgets);
+      expect(
+        find.textContaining("I'm FindEZ."),
+        primary ? findsOneWidget : findsNothing,
+      );
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
     }
@@ -1574,6 +1604,11 @@ void main() {
           }
           expect(requests.single.url.path, '/worlds/personal/ai_command');
           expect(jsonDecode(requests.single.body)['message'], question);
+          final prefs = await SharedPreferences.getInstance();
+          expect(
+            prefs.getString('inbox-assistant:${fixture.account}:personal'),
+            '10000000-0000-4000-8000-000000000001',
+          );
           expect(find.textContaining('You can track bearings.'), findsWidgets);
           await tester.pumpWidget(const SizedBox());
           // Let decoded WebP frame timers expire after removing their listeners.
@@ -1687,6 +1722,27 @@ void main() {
   });
   testWidgets('New chat clears the completed conversation ID', (tester) async {
     final requests = <http.Request>[];
+    final prefs = await SharedPreferences.getInstance();
+    const firstId = '10000000-0000-4000-8000-000000000001';
+    const nextId = '10000000-0000-4000-8000-000000000002';
+    final fallback = fixture.respond;
+    fixture.respond = (r) {
+      if (r.path.endsWith('/conversations')) {
+        return [
+          {'id': nextId, 'title': 'Second question'},
+          {'id': firstId, 'title': 'First question'},
+        ];
+      }
+      if (r.path.endsWith('/conversations/$firstId')) {
+        return {
+          'conversation': {'id': firstId, 'title': 'First question'},
+          'messages': [
+            {'id': 'm1', 'role': 'user', 'content': 'First question'},
+          ],
+        };
+      }
+      return fallback(r);
+    };
     await http.runWithClient(
       () async {
         await mount(tester);
@@ -1714,12 +1770,22 @@ void main() {
           jsonDecode(requests.last.body).containsKey('conversation_id'),
           isFalse,
         );
+        expect(
+          prefs.getString('inbox-assistant:${fixture.account}:personal'),
+          firstId,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await mount(tester);
+        await openInboxChat(tester);
+        expect(find.textContaining("I'm FindEZ."), findsOneWidget);
+        expect(find.text('First question'), findsOneWidget);
+        expect(find.text('Second question'), findsNothing);
         await tester.pumpWidget(const SizedBox());
       },
       () => MockClient((request) async {
         requests.add(request);
         return http.Response(
-          'data: {"type":"done","assistant_message":"Completed answer","conversation_id":"10000000-0000-4000-8000-000000000001","answer_context":{}}\n\ndata: [DONE]\n\n',
+          'data: {"type":"done","assistant_message":"Completed answer","conversation_id":"${requests.length == 1 ? firstId : nextId}","answer_context":{}}\n\ndata: [DONE]\n\n',
           200,
         );
       }),

@@ -13,11 +13,12 @@ class UtilityPage extends StatefulWidget {
     required this.body,
     this.actions = const [],
     this.showBackButton = true,
+    this.extendBodyToBottom = false,
     this.onBack,
     this.floatingActionButton,
   });
   final String title;
-  final bool showBackButton;
+  final bool showBackButton, extendBodyToBottom;
   final VoidCallback? onBack;
   final Widget body;
   final Widget? floatingActionButton;
@@ -77,6 +78,7 @@ class _UtilityPageState extends State<UtilityPage> {
               Positioned.fill(
                 child: SafeArea(
                   top: false,
+                  bottom: !widget.extendBodyToBottom,
                   child: NotificationListener<ScrollNotification>(
                     onNotification: (n) {
                       if (n.depth == 0 && n.metrics.axis == Axis.vertical) {

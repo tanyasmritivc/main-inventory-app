@@ -1,3 +1,4 @@
+import '../world/inbox_chat_row.dart' show inboxAvatar;
 import '../world/user_context.dart';
 import '../world/inventory_inbox.dart';
 import 'native_scan_progress.dart';
@@ -63,6 +64,8 @@ class ChatPage extends StatefulWidget {
     required this.api,
     this.inboxChat = false,
     this.welcome,
+    this.assistantId,
+    this.onBindAssistant,
     this.onSetupDone,
     this.onResumeReady,
     this.registerForgetChat,
@@ -97,9 +100,11 @@ class ChatPage extends StatefulWidget {
 
   final ValueChanged<ValueChanged<String>>? registerImportSummary;
   final bool inboxChat;
-  final Widget? welcome;
+  final Widget Function(bool empty)? welcome;
+  final String? assistantId;
+  final ValueChanged<String?>? onBindAssistant;
   final ValueChanged<FirstSpaceAction>? onSetupDone;
-  final void Function(Future<bool> Function(String))? onResumeReady;
+  final void Function(Future<bool> Function(String?, bool))? onResumeReady;
   final void Function(ValueChanged<String>)? registerForgetChat;
   final void Function(VoidCallback)? registerInboxBack;
   final bool contextual;
@@ -285,6 +290,7 @@ class _ChatPageState extends State<ChatPage>
   late final _ChatSession _session;
   int _requestGeneration = 0;
   int _conversationLoad = 0;
+  bool _openingInboxThread = false;
   final _answeredQuestions = <String>{};
   bool _questionOpen = false;
   final List<ChatSource> _sources = [];
@@ -297,7 +303,19 @@ class _ChatPageState extends State<ChatPage>
 
   // Conversation history
   String? get _currentConversationId => _session.conversationId;
-  set _currentConversationId(String? value) => _session.conversationId = value;
+  late bool _assistantThread;
+  String _threadTitle = 'New chat';
+  set _currentConversationId(String? value) {
+    final newAssistant =
+        widget.inboxChat &&
+        _assistantThread &&
+        value != null &&
+        _session.conversationId == null &&
+        widget.assistantId == null;
+    _session.conversationId = value;
+    if (newAssistant) widget.onBindAssistant?.call(value);
+  }
+
   bool _historyOpen = false;
 
   final _nativeScanCamera = NativeScanCamera();
@@ -546,6 +564,12 @@ class _ChatPageState extends State<ChatPage>
           ),
         ),
   ];
+
+  void _newChat() {
+    _assistantThread = false;
+    _threadTitle = 'New chat';
+    _resetChat();
+  }
 
   void _resetChat() {
     _nativeScanCamera.cancel();
@@ -2474,6 +2498,7 @@ class _ChatPageState extends State<ChatPage>
   @override
   void initState() {
     super.initState();
+    _assistantThread = widget.inboxChat && widget.initialSource == null;
     _session =
         widget.api.worldKey == null &&
             widget.api.inventoryContext == null &&
@@ -2537,7 +2562,25 @@ class _ChatPageState extends State<ChatPage>
     widget.registerForgetChat?.call((id) {
       if (mounted && id == _currentConversationId) _resetChat();
     });
-    widget.onResumeReady?.call(_loadConversation);
+    widget.onResumeReady?.call((id, assistant) async {
+      if (id != null && id != _currentConversationId) {
+        final generation = _conversationLoad + 1;
+        setState(() => _openingInboxThread = true);
+        widget.onChatStateChanged?.call(true);
+        final opened = await _loadConversation(id, assistant: assistant);
+        if (!mounted || generation != _conversationLoad) return false;
+        setState(() => _openingInboxThread = false);
+        if (!opened) widget.onBack?.call();
+        return opened;
+      }
+      ++_conversationLoad;
+      if (_assistantThread != assistant || _currentConversationId != id) {
+        _resetChat();
+      }
+      setState(() => _assistantThread = assistant);
+      widget.onChatStateChanged?.call(true);
+      return true;
+    });
     widget.onRegisterReset?.call(_resetChat);
     widget.onRegisterOpenHistory?.call(_openHistory);
     widget.registerFirstSpaceFocus?.call(() {
@@ -2669,8 +2712,9 @@ class _ChatPageState extends State<ChatPage>
         api: widget.api,
         currentId: _currentConversationId,
         onDeleted: (id) {
+          if (id == widget.assistantId) widget.onBindAssistant?.call(null);
           if (mounted && id == _currentConversationId) {
-            _currentConversationId = null;
+            _newChat();
           }
         },
       );
@@ -2679,7 +2723,7 @@ class _ChatPageState extends State<ChatPage>
       }
       widget.api.assertCurrentContext();
       if (selected == ChatHistorySheet.newChat) {
-        _resetChat();
+        _newChat();
         if (widget.inboxChat) widget.onChatStateChanged?.call(true);
       } else {
         final loaded = await _loadConversation(selected);
@@ -2701,7 +2745,7 @@ class _ChatPageState extends State<ChatPage>
     }
   }
 
-  Future<bool> _loadConversation(String id) async {
+  Future<bool> _loadConversation(String id, {bool? assistant}) async {
     final load = ++_conversationLoad;
     final generation = _requestGeneration;
     final owner = Supabase.instance.client.auth.currentUser?.id;
@@ -2742,7 +2786,11 @@ class _ChatPageState extends State<ChatPage>
         _worldHome = false;
         _session.messages = msgs;
         _session.hasStarted = true;
-        _currentConversationId = id;
+        _assistantThread = assistant ?? (id == widget.assistantId);
+        _threadTitle = result.conversation.title.isEmpty
+            ? 'Conversation'
+            : result.conversation.title;
+        _session.conversationId = id;
       });
       unawaited(_loadRatings(id));
       widget.onChatStateChanged?.call(true);
@@ -2753,6 +2801,13 @@ class _ChatPageState extends State<ChatPage>
           load != _conversationLoad ||
           generation != _requestGeneration) {
         return false;
+      }
+      if (assistant == true && describeError(e).$2 == ErrorKind.notFound) {
+        widget.onBindAssistant?.call(null);
+        _resetChat();
+        setState(() => _assistantThread = true);
+        widget.onChatStateChanged?.call(true);
+        return true;
       }
       ScaffoldMessenger.of(
         context,
@@ -2768,6 +2823,11 @@ class _ChatPageState extends State<ChatPage>
       items: [
         AppMenuItem('history', 'Chat history', 'clock', enabled: idle),
         AppMenuItem('new', 'New chat', 'square.and.pencil', enabled: idle),
+        if (idle &&
+            !_assistantThread &&
+            _currentConversationId != null &&
+            widget.assistantId == null)
+          const AppMenuItem('bind', 'Use as FindEZ chat', 'bubble.left'),
         if (widget.onOpenInventory != null)
           const AppMenuItem('inventory', 'Inventory overview', 'shippingbox'),
         AppMenuItem('connections', 'Connections', 'link', enabled: idle),
@@ -2777,7 +2837,14 @@ class _ChatPageState extends State<ChatPage>
           case 'history':
             if (idle) _openHistory();
           case 'new':
-            if (idle) _resetChat();
+            if (idle) _newChat();
+          case 'bind':
+            if (idle &&
+                _currentConversationId != null &&
+                widget.assistantId == null) {
+              widget.onBindAssistant?.call(_currentConversationId);
+              setState(() => _assistantThread = true);
+            }
           case 'inventory':
             widget.onOpenInventory?.call();
           case 'connections':
@@ -2794,9 +2861,13 @@ class _ChatPageState extends State<ChatPage>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            InventoryObject('avatar', 32, thinking: _sending),
-            const Flexible(
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text('FindEZ')),
+            inboxAvatar(_assistantThread, 32, thinking: _sending),
+            Flexible(
+              child: Text(
+                _assistantThread ? 'FindEZ' : _threadTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             const SizedBox(width: 4),
             const Icon(CupertinoIcons.chevron_down, size: 12),
@@ -2862,7 +2933,7 @@ class _ChatPageState extends State<ChatPage>
           LiquidIconButton(
             tooltip: 'New chat',
             icon: CupertinoIcons.square_pencil,
-            onPressed: _resetChat,
+            onPressed: _newChat,
           ),
         ],
       );
@@ -2932,6 +3003,7 @@ class _ChatPageState extends State<ChatPage>
   void _returnToHome() {
     if (widget.inboxChat) {
       _conversationLoad++;
+      _openingInboxThread = false;
       _focusNode.unfocus();
       widget.onBack?.call();
       return;
@@ -3047,7 +3119,13 @@ class _ChatPageState extends State<ChatPage>
         return;
       }
       final id = result['conversation_id'] as String;
-      if (!await _loadConversation(id) || !mounted) return;
+      final assistant = _assistantThread;
+      if (!await _loadConversation(id, assistant: assistant) || !mounted) {
+        return;
+      }
+      if (assistant && widget.assistantId == null) {
+        widget.onBindAssistant?.call(id);
+      }
       setState(() => _pickingPhoto = false);
       // The durable draft is already visible before the model offers destinations.
       await _submit(
@@ -4166,6 +4244,19 @@ class _ChatPageState extends State<ChatPage>
           _controller.text.trim().isEmpty,
     );
     super.build(context);
+    if (_openingInboxThread) {
+      return SafeArea(
+        child: Stack(
+          children: [
+            Align(
+              alignment: Alignment.topLeft,
+              child: BackButton(onPressed: _returnToHome),
+            ),
+            const Center(child: CupertinoActivityIndicator()),
+          ],
+        ),
+      );
+    }
     final keyboardVisible =
         View.of(context).viewInsets.bottom > 0 ||
         MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -4261,11 +4352,12 @@ class _ChatPageState extends State<ChatPage>
               ? _capturePreview()
               : null,
           messages: [
-            if (widget.welcome != null &&
-                _session.messages.isEmpty &&
-                _currentConversationId == null &&
+            if (_assistantThread &&
+                widget.welcome != null &&
                 _previewDraft == null)
-              widget.welcome!,
+              widget.welcome!(
+                _session.messages.isEmpty && _currentConversationId == null,
+              ),
             if (_session.messages.isEmpty &&
                 _currentConversationId != null &&
                 _previewDraft == null &&

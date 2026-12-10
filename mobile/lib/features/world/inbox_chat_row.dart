@@ -6,6 +6,37 @@ import 'package:flutter/services.dart';
 import '../../core/ui/native_presentation.dart';
 import 'inventory_object.dart';
 
+Widget inboxAvatar(bool primary, double size, {bool thinking = false}) {
+  final art = InventoryObject('avatar', size, thinking: thinking);
+  return primary
+      ? art
+      : ColorFiltered(
+          colorFilter: const ColorFilter.matrix([
+            .2126,
+            .7152,
+            .0722,
+            0,
+            0,
+            .2126,
+            .7152,
+            .0722,
+            0,
+            0,
+            .2126,
+            .7152,
+            .0722,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+          ]),
+          child: art,
+        );
+}
+
 class InboxChatRow extends StatelessWidget {
   const InboxChatRow({
     super.key,
@@ -25,37 +56,10 @@ class InboxChatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final art = const InventoryObject('avatar', 48);
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      leading: primary
-          ? art
-          : ColorFiltered(
-              colorFilter: const ColorFilter.matrix([
-                .2126,
-                .7152,
-                .0722,
-                0,
-                0,
-                .2126,
-                .7152,
-                .0722,
-                0,
-                0,
-                .2126,
-                .7152,
-                .0722,
-                0,
-                0,
-                0,
-                0,
-                0,
-                1,
-                0,
-              ]),
-              child: art,
-            ),
+      leading: inboxAvatar(primary, 48),
       title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: preview == null
           ? null

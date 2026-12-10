@@ -82,6 +82,14 @@ class InventoryOptions extends StatelessWidget {
                   user.example,
                 ),
               };
+              if (!welcome) {
+                return _SuggestionRow(
+                  asset: asset,
+                  title: title,
+                  detail: subtitle,
+                  onTap: () => onAction(action),
+                );
+              }
               return ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -91,15 +99,7 @@ class InventoryOptions extends StatelessWidget {
                 leading: InventoryObject(asset, 44),
                 title: Text(title),
                 subtitle: Text(subtitle),
-                trailing: welcome
-                    ? const Icon(Icons.chevron_right)
-                    : Text(
-                        done.contains(action.name) ? 'Done' : '•',
-                        style: TextStyle(
-                          color: inventoryBlue(context),
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: () => onAction(action),
               );
             },
@@ -111,6 +111,63 @@ class InventoryOptions extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(children: welcome ? tiles : tiles.take(2).toList()),
+    );
+  }
+}
+
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({
+    required this.asset,
+    required this.title,
+    required this.detail,
+    required this.onTap,
+    this.directional = false,
+  });
+  final String asset, title, detail;
+  final VoidCallback onTap;
+  final bool directional;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            InventoryObject(asset, 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: 3),
+                  Text(
+                    detail,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (directional)
+              const Icon(Icons.chevron_right, size: 16)
+            else
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: inventoryBlue(context),
+                ),
+                child: const SizedBox.square(dimension: 3),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -214,11 +271,11 @@ class InventoryInbox extends StatelessWidget {
                 onAction: onAction,
                 done: done,
                 stockAction: hasSuggestion
-                    ? ListTile(
-                        leading: InventoryObject(suggestion.artwork, 44),
-                        title: Text(suggestion.title),
-                        subtitle: Text(suggestion.detail),
-                        trailing: const Icon(Icons.chevron_right),
+                    ? _SuggestionRow(
+                        asset: suggestion.artwork,
+                        title: suggestion.title,
+                        detail: suggestion.detail,
+                        directional: true,
                         onTap: () => onStockAction(suggestion),
                       )
                     : null,
@@ -361,12 +418,14 @@ class _Heading extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 22, 0, 9),
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
     child: Semantics(
       header: true,
       child: Text(
         title,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontSize:
+              (Theme.of(context).textTheme.bodySmall?.fontSize ?? 13) * .78,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
@@ -377,11 +436,14 @@ class _Heading extends StatelessWidget {
 class InventoryWelcome extends StatefulWidget {
   const InventoryWelcome({
     super.key,
+    this.gettingStarted = true,
+    this.animate = true,
     required this.name,
     required this.onSamples,
     required this.organization,
     required this.onAction,
   });
+  final bool gettingStarted, animate;
   final String name, organization;
   final VoidCallback? onSamples;
   final ValueChanged<FirstSpaceAction> onAction;
@@ -395,7 +457,7 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (!widget.animate || MediaQuery.disableAnimationsOf(context)) {
       timer?.cancel();
       visible = 5;
     } else if (!TickerMode.valuesOf(context).enabled) {
@@ -428,10 +490,10 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < visible; i++)
+        for (var i = 0; i < visible && i < (widget.gettingStarted ? 5 : 2); i++)
           TweenAnimationBuilder<double>(
             key: ValueKey(i),
-            duration: MediaQuery.disableAnimationsOf(context)
+            duration: !widget.animate || MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 320),
             tween: Tween(begin: 0, end: 1),
@@ -467,7 +529,7 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
                     ),
                   ),
           ),
-        if (visible < 5)
+        if (visible < (widget.gettingStarted ? 5 : 2))
           Semantics(
             label: 'FindEZ is typing',
             child: Text('•••', style: TextStyle(color: inventoryBlue(context))),

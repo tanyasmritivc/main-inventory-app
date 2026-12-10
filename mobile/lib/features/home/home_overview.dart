@@ -52,11 +52,13 @@ class HomeOverview extends StatefulWidget {
     required this.onOpenSpace,
     this.error,
     this.accountControl,
+    this.floatingControls = false,
     this.title = 'My home',
   });
   final String title;
   final List<InventoryItem> items;
   final Widget? accountControl;
+  final bool floatingControls;
   final List<Map<String, dynamic>> spaces;
   final int? pendingReviews, lowStock, outOfStock, lentOut;
   final String? error;
@@ -135,7 +137,17 @@ class _HomeOverviewState extends State<HomeOverview> {
       color: AppTheme.adaptive(context, HomeColors.background),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+        padding: EdgeInsets.fromLTRB(
+          18,
+          widget.floatingControls
+              ? MediaQuery.viewPaddingOf(context).top + 58
+              : 8,
+          18,
+          24 +
+              (widget.floatingControls
+                  ? MediaQuery.viewPaddingOf(context).bottom
+                  : 0),
+        ),
         children: [
           Row(
             children: [

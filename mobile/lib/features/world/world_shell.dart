@@ -1,4 +1,5 @@
 import 'space_choice_sheet.dart';
+import '../../core/ui/utility_page.dart';
 import '../../core/ui/navigation_motion.dart';
 import '../../core/ui/native_presentation.dart';
 import 'dart:typed_data';
@@ -96,15 +97,46 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   final _inboxEdges = ScrollEdges();
   final _spaceEdges = ScrollEdges();
   bool _chatFocused = false;
-  bool _visitedChat = false;
-  bool _openedSecondaryThread = false;
+  String? _assistantId;
+  SharedPreferences? _inboxPrefs;
+  String get _assistantKey => 'inbox-assistant:${_chatApi.accountId}:$_world';
+  void _bindAssistant(String? id) {
+    final prefs = _inboxPrefs;
+    if (prefs == null || _chatApi.accountId == null) return;
+    setState(() {
+      _assistantId = id;
+      _lastMessage = null;
+    });
+    if (id == null) {
+      unawaited(prefs.remove(_assistantKey));
+    } else {
+      unawaited(prefs.setString(_assistantKey, id));
+    }
+  }
+
+  Future<bool> _openAssistant() async {
+    final scope = _chatApi;
+    final prefs = _inboxPrefs ?? await SharedPreferences.getInstance();
+    if (!mounted || !identical(scope, _chatApi)) return false;
+    _inboxPrefs = prefs;
+    _assistantId = prefs.getString(_assistantKey);
+    final opened = await _resumeChat?.call(_assistantId, true) ?? false;
+    if (!mounted || !identical(scope, _chatApi) || !opened) return false;
+    setState(() {
+      _tab = 0;
+      _chatFocused = true;
+    });
+    return true;
+  }
+
   bool _welcome = false, _checkedWelcome = false;
   Set<String> _setup = {};
   List<ConversationSummary> _conversations = [];
-  ConversationSummary? get _lastChat => _conversations.firstOrNull;
+  ConversationSummary? get _assistantChat =>
+      _conversations.where((chat) => chat.id == _assistantId).firstOrNull;
   String? _lastMessage;
   ValueChanged<String>? _showImportSummary;
-  Future<bool> Function(String)? _resumeChat;
+  Future<bool> Function(String?, bool)? _resumeChat;
 
   Future<void> _loadInbox(ApiClient api) async {
     final generation = _loadGeneration;
@@ -113,12 +145,15 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     if (owner == null) return;
     final prefs = await SharedPreferences.getInstance();
     if (!mounted || !identical(api, _chatApi)) return;
+    _inboxPrefs = prefs;
+    _assistantId = prefs.getString(_assistantKey);
     // Keep the existing Personal preference when upgrading from build 284.
     final key = _world == 'personal'
         ? 'inbox-welcome:$owner'
         : 'inbox-welcome:$owner:$_world';
     final first =
         !_checkedWelcome &&
+        _assistantId == null &&
         _directory?['has_items'] == false &&
         !prefs.containsKey(key) &&
         widget.initialChatSource == null &&
@@ -137,7 +172,9 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     }
     try {
       final conversations = await api.listConversations();
-      final last = conversations.firstOrNull;
+      final last = conversations
+          .where((chat) => chat.id == _assistantId)
+          .firstOrNull;
       if (!mounted ||
           generation != _loadGeneration ||
           revision != _inboxRevision ||
@@ -147,8 +184,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       final samePreview =
           last != null &&
           _lastMessage != null &&
-          last.id == _lastChat?.id &&
-          last.updatedAt == _lastChat?.updatedAt;
+          last.id == _assistantChat?.id &&
+          last.updatedAt == _assistantChat?.updatedAt;
       setState(() {
         _conversations = conversations;
         if (!samePreview) _lastMessage = null;
@@ -160,6 +197,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       if (mounted &&
           generation == _loadGeneration &&
           revision == _inboxRevision &&
+          last.id == _assistantId &&
           identical(api, _chatApi)) {
         setState(() => _lastMessage = message);
       }
@@ -184,11 +222,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       if (!mounted || !identical(api, _chatApi)) return;
       api.assertCurrentContext();
       _forgetChat?.call(chat.id);
+      if (_assistantId == chat.id) _bindAssistant(null);
       setState(() {
-        if (_lastChat?.id == chat.id) {
-          _lastMessage = null;
-          _visitedChat = false;
-        }
         _conversations = _conversations
             .where((row) => row.id != chat.id)
             .toList();
@@ -201,7 +236,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     FocusManager.instance.primaryFocus?.unfocus();
     _restoreHome();
     setState(() {
-      _visitedChat = true;
       _chatFocused = false;
       _welcome = false;
     });
@@ -259,17 +293,14 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     });
   }
 
-  void _startInboxAction(FirstSpaceAction action) {
+  void _startInboxAction(FirstSpaceAction action) async {
     switch (action) {
       case FirstSpaceAction.extract:
         _openScan();
       case FirstSpaceAction.spreadsheet:
         unawaited(_capture('spreadsheet'));
       case FirstSpaceAction.chat:
-        setState(() {
-          _tab = 0;
-          _chatFocused = true;
-        });
+        if (!await _openAssistant()) return;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _chatFocused) _focusFirstChat?.call();
         });
@@ -357,8 +388,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     _error = null;
     _tab = 0;
     _chatFocused = world == 'personal' && widget.initialChatSource != null;
-    _visitedChat = _chatFocused;
-    _openedSecondaryThread = false;
+    _assistantId = null;
+    _inboxPrefs = null;
     _welcome = false;
     _checkedWelcome = false;
     _setup = {};
@@ -577,13 +608,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         ).route(),
       );
       if (saved == true && mounted && identical(api, _chatApi)) {
-        if (receipt != null) {
-          setState(() {
-            _tab = 0;
-            _chatFocused = true;
-            _visitedChat = true;
-            _welcome = false;
-          });
+        if (receipt != null &&
+            await _openAssistant() &&
+            mounted &&
+            identical(api, _chatApi)) {
+          setState(() => _welcome = false);
           _showImportSummary?.call(receipt!);
           await _markSetup(FirstSpaceAction.spreadsheet);
         }
@@ -918,9 +947,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       'Review' => ReviewQueuePage(api: api),
       'Documents and notes' => DocumentsPage(api: api),
       'Lent items' => CheckoutPage(api: api),
-      _ => Scaffold(
-        appBar: AppBar(title: const Text('Overview')),
+      _ => UtilityPage(
+        title: 'Overview',
+        extendBodyToBottom: true,
         body: HomePage(
+          floatingControls: true,
           api: api,
           onOpenAsk: (message) => _push(
             ChatPage(
@@ -979,11 +1010,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     }
   }
 
-  void _openScan() {
-    setState(() {
-      _tab = 0;
-      _chatFocused = true;
-    });
+  void _openScan() async {
+    if (!await _openAssistant()) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _scan?.call();
     });
@@ -1111,7 +1139,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             const Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FindEZWordmark(width: 136, home: true),
+                child: FindEZWordmark(width: 110, home: true),
               ),
             ),
             SizedBox.square(
@@ -1213,7 +1241,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                             child: _inboxEdges.track(
                               InventoryInbox(
                                 controller: _homeScroll,
-                                primaryChat: _lastChat,
+                                primaryChat: _assistantChat,
                                 onDeleteChat: _deleteChat,
                                 organization: widget.session.organizationName,
                                 items: _directory?['has_items'] == false
@@ -1225,15 +1253,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                 ),
                                 hasStock: _directory?['has_items'] as bool?,
                                 otherChats: _conversations
-                                    .skip(1)
+                                    .where((chat) => chat.id != _assistantId)
                                     .take(2)
                                     .toList(),
-                                onOpenThread: (id) {
-                                  _openedSecondaryThread = true;
-                                  _visitedChat = true;
-                                  setState(() => _chatFocused = true);
-                                  _resumeChat?.call(id);
-                                },
+                                onOpenThread: (id) =>
+                                    _resumeChat?.call(id, false),
                                 done: _setup,
                                 canEditStock:
                                     _spaceGroups?.any(
@@ -1242,19 +1266,10 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                     false,
                                 onStockAction: _openStockSuggestion,
                                 onAction: _startInboxAction,
-                                onChat: () {
-                                  final resume =
-                                      !_visitedChat || _openedSecondaryThread;
-                                  _openedSecondaryThread = false;
-                                  _visitedChat = true;
-                                  setState(() => _chatFocused = true);
-                                  final last = _lastChat;
-                                  if (resume && last != null) {
-                                    _resumeChat?.call(last.id);
-                                  }
-                                },
-                                lastMessage: _lastMessage ?? _lastChat?.title,
-                                lastTime: _lastChat?.updatedAt,
+                                onChat: _openAssistant,
+                                lastMessage:
+                                    _lastMessage ?? _assistantChat?.title,
+                                lastTime: _assistantChat?.updatedAt,
                                 error: (_error ?? _spacesError) == null
                                     ? null
                                     : describeError(
@@ -1293,17 +1308,20 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                               _backFromChat = callback,
                           registerForgetChat: (forget) => _forgetChat = forget,
                           onResumeReady: (callback) => _resumeChat = callback,
-                          welcome: _welcome && _directory?['has_items'] == false
-                              ? InventoryWelcome(
-                                  name: _profile.name,
-                                  onSamples:
-                                      _directory?['can_create_space'] == true
-                                      ? () => _sampleInventory(context)
-                                      : null,
-                                  organization: widget.session.organizationName,
-                                  onAction: _startInboxAction,
-                                )
-                              : null,
+                          assistantId: _assistantId,
+                          onBindAssistant: _bindAssistant,
+                          welcome: (empty) => InventoryWelcome(
+                            key: ValueKey(_welcome && empty),
+                            name: _profile.name,
+                            gettingStarted:
+                                empty && _directory?['has_items'] == false,
+                            animate: _welcome && empty,
+                            onSamples: _directory?['can_create_space'] == true
+                                ? () => _sampleInventory(context)
+                                : null,
+                            organization: widget.session.organizationName,
+                            onAction: _startInboxAction,
+                          ),
                           key: ValueKey(_world),
                           api: _chatApi,
                           onInitialSourceReady: widget.onInitialChatReady,
