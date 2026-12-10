@@ -4,6 +4,7 @@ import 'native_scan_progress.dart';
 import '../world/first_space.dart';
 import '../scan/native_scan_camera.dart';
 import '../../core/ui/native_presentation.dart';
+import '../../core/ui/native_menu_button.dart';
 import '../../core/chat_question.dart';
 import 'chat_question_sheet.dart';
 import 'voice_composer_session.dart';
@@ -2745,6 +2746,51 @@ class _ChatPageState extends State<ChatPage>
     return false;
   }
 
+  Widget _inboxTitleMenu() {
+    final idle = !_sending && !_pickingPhoto;
+    return AppMenuButton(
+      label: 'Chat options',
+      items: [
+        AppMenuItem('history', 'Chat history', 'clock', enabled: idle),
+        AppMenuItem('new', 'New chat', 'square.and.pencil', enabled: idle),
+        if (widget.onOpenInventory != null)
+          const AppMenuItem('inventory', 'Inventory overview', 'shippingbox'),
+        AppMenuItem('connections', 'Connections', 'link', enabled: idle),
+      ],
+      onSelected: (id) {
+        switch (id) {
+          case 'history':
+            if (idle) _openHistory();
+          case 'new':
+            if (idle) _resetChat();
+          case 'inventory':
+            widget.onOpenInventory?.call();
+          case 'connections':
+            _selectChatSource('connections');
+        }
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: ShapeDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          shape: const StadiumBorder(),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InventoryObject('avatar', 32, thinking: _sending),
+            const Flexible(
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text('FindEZ')),
+            ),
+            const SizedBox(width: 4),
+            const Icon(CupertinoIcons.chevron_down, size: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildHeader() {
     if (_scanningPreview) {
       return Align(
@@ -2788,18 +2834,7 @@ class _ChatPageState extends State<ChatPage>
           Expanded(
             child: Center(
               child: widget.inboxChat
-                  ? const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        InventoryObject('avatar', 32),
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text('FindEZ'),
-                          ),
-                        ),
-                      ],
-                    )
+                  ? _inboxTitleMenu()
                   : Text(
                       'Ask',
                       key: const Key('ask-heading'),

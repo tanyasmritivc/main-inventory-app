@@ -4,9 +4,7 @@ Branch `feat/mobile-account-label-templates` continues from FindEZ 1.1.7 (284).
 The mobile checkpoint includes adaptive Home and welcome chat, the two additional
 single-choice onboarding questions, scroll-aware UIKit chrome, and regression
 coverage for persisted and legacy Spaces. [Feature map and verification](../docs/redesign-v2/IMPLEMENTATION_NOTES.md)
-records the remaining screen, device and staging checks. Home now offers stock alerts, loan tracking or a draft question based on the selected goal. The latest suite passed 1,516 tests with one skip, including checks for legacy Space membership after refresh and printing. The shared VM has an
-isolated QA database. The signed-in staging service and its dedicated
-configuration are still needed for end-to-end inventory writes.
+records the remaining checks. Internal build 1.1.7 (285) includes the chat title menu, adaptive Home actions, and Space preservation fixes. Analysis passed and the full mobile suite passed 1,517 tests with one skip. The iPhone SE (3rd generation) and iPhone 16 Pro Max each passed 24 focused simulator checks. The owner approved internal distribution at this point. The full 59-screen walkthrough, physical accessibility/performance pass, and live scan/save/chat checks remain pending.
 
 ## November 19 — Mobile 227 submitted to Apple
 

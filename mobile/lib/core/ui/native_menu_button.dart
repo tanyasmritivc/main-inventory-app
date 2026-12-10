@@ -29,37 +29,52 @@ class AppMenuButton extends StatelessWidget {
     required this.onSelected,
     this.label = 'Options',
     this.useNative = true,
+    this.child,
   });
   final List<AppMenuItem> items;
   final ValueChanged<String> onSelected;
   final String label;
   final bool useNative;
+  final Widget? child;
   @override
-  Widget build(BuildContext context) => useNative && usesNativePresentation
-      ? NativeToolbarButton(
-          symbol: 'ellipsis',
-          label: label,
-          items: items,
-          onSelected: onSelected,
-        )
-      : PopupMenuButton<String>(
-          tooltip: label,
-          icon: const Icon(Icons.more_horiz),
-          onSelected: onSelected,
-          itemBuilder: (_) => [
-            for (final item in items)
-              PopupMenuItem(
-                value: item.id,
-                enabled: item.enabled,
-                child: Text(
-                  item.title,
-                  style: item.destructive
-                      ? TextStyle(color: Theme.of(context).colorScheme.error)
-                      : null,
-                ),
-              ),
-          ],
-        );
+  Widget build(BuildContext context) {
+    if (useNative && usesNativePresentation) {
+      final button = NativeToolbarButton(
+        symbol: child == null ? 'ellipsis' : null,
+        glass: child == null,
+        label: label,
+        items: items,
+        onSelected: onSelected,
+      );
+      return child == null
+          ? button
+          : Stack(
+              children: [
+                ExcludeSemantics(child: child!),
+                Positioned.fill(child: button),
+              ],
+            );
+    }
+    return PopupMenuButton<String>(
+      tooltip: label,
+      icon: child == null ? const Icon(Icons.more_horiz) : null,
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        for (final item in items)
+          PopupMenuItem(
+            value: item.id,
+            enabled: item.enabled,
+            child: Text(
+              item.title,
+              style: item.destructive
+                  ? TextStyle(color: Theme.of(context).colorScheme.error)
+                  : null,
+            ),
+          ),
+      ],
+      child: child,
+    );
+  }
 }
 
 class NativeToolbarButton extends StatefulWidget {
@@ -75,7 +90,8 @@ class NativeToolbarButton extends StatefulWidget {
     this.glass = true,
     this.symbolSize,
   });
-  final String symbol, label;
+  final String? symbol;
+  final String label;
   final String? monogram;
   final bool loading;
   final VoidCallback? onPressed;

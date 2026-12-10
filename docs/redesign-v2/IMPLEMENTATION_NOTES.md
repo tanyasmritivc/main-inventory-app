@@ -336,3 +336,14 @@ The supplied prototype opened all 59 indexed screens in both appearances in Chro
 - Flutter layout checks covered Home and chat-history recovery at 375 × 667 and 440 × 956 logical points, in light and dark, with all four app text sizes and two system scale factors. At the largest combination the history error message pushed Retry outside its available space. The recovery message and button now scroll together.
 - Flutter analysis passed. The full suite passed 1,516 tests with one skip. The layout checks cover 32 combinations on the Flutter test renderer. The iPhone SE simulator booted, but free Mac storage dropped below 1 GiB before app installation, so the new empty simulator was removed. Full simulator acceptance on the SE and 16 Pro Max is pending.
 - The shared VM still has a network-isolated QA database. The staging API configuration was absent on the shared host when checked. Durable end-to-end writes and a v2 TestFlight upload remain pending.
+
+
+### Internal build 285
+
+The FindEZ title in the main inventory chat opens a UIKit menu with Chat history, New chat, Inventory overview, and Connections. The account circle and scrolling edges use their existing UIKit controls. The avatar in the title animates while a response is in progress and uses its still image when Reduce Motion is enabled. The existing app font settings also apply to the title.
+
+The navigation regression opens all four menu actions from the chat, checks that a draft survives visiting History, choosing a Space for overview, and visiting Connections, then verifies that New chat clears it. The full Flutter suite passed 1,517 tests with one skip. Static analysis found no issues.
+
+The owner approved an internal TestFlight build after focused checks on the iPhone SE (3rd generation) and iPhone 16 Pro Max simulators. The full 59-screen walkthrough, VoiceOver and performance on physical hardware, and live scan/save/chat verification remain open. Simulator tests used disposable fixtures.
+
+Each simulator passed all 24 focused checks. These covered native blur and the account circle in light and dark, Home and chat-history layout at four app text sizes and two system scales, the three stock actions, chat title navigation, saved sign-in recovery, and test-notification feedback. The navigation and notification fixtures use disposable data and simulated service replies.

@@ -32,7 +32,12 @@ void main() {
   }
   group('documents_page', audit0.main);
   group('onboarding_page', audit1.main);
-  group('onboarding_launch', audit2.main);
+  group('onboarding_launch', () {
+    // This fixture taps the sign-out confirmation through the Flutter tree.
+    setUp(() => debugNativePresentationOverride = false);
+    tearDown(() => debugNativePresentationOverride = null);
+    audit2.main();
+  });
   group('organization_place_flow', audit3.main);
   group('inventory_directory_actions', audit4.main);
   // These suites assert Flutter sheet/dialog descendants. UIKit account and
@@ -43,7 +48,11 @@ void main() {
     audit5.main();
   });
   group('restock_planner', audit6.main);
-  group('notifications_page', audit7.main);
+  group('notifications_page', () {
+    setUp(() => debugNativePresentationOverride = false);
+    tearDown(() => debugNativePresentationOverride = null);
+    audit7.main();
+  });
   group('memory_page', () {
     setUp(() => debugNativePresentationOverride = false);
     tearDown(() => debugNativePresentationOverride = null);

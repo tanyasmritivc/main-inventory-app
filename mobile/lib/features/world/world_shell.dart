@@ -1176,6 +1176,7 @@ class _WorldShellState extends State<WorldShell> {
                                 enabled: _chatFocused,
                                 child: ChatPage(
                                   inboxChat: true,
+                                  onOpenInventory: () => _tool('Overview'),
                                   onSetupDone: _markSetup,
                                   registerImportSummary: (show) =>
                                       _showImportSummary = show,

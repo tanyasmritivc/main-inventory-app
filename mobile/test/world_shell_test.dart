@@ -24,6 +24,8 @@ import 'package:mobile/features/world/retained_tab_transition.dart';
 import 'package:mobile/features/world/world_action_card.dart';
 import 'package:mobile/features/world/world_composer.dart';
 import 'package:mobile/features/chat/chat_capture_card.dart';
+import 'package:mobile/features/chat/assistant_connections_page.dart';
+import 'package:mobile/features/chat/chat_history_sheet.dart';
 import 'package:mobile/features/workspaces/organization_pill.dart';
 import 'support/hierarchy_fixture.dart';
 import 'package:mobile/features/world/user_context.dart';
@@ -1017,6 +1019,60 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
+  testWidgets('chat title opens its four destinations and preserves drafts', (
+    tester,
+  ) async {
+    final fallback = fixture.respond;
+    fixture.respond = (r) {
+      if (r.path.endsWith('/conversations')) return [];
+      if (r.path.endsWith('/spaces')) {
+        return {
+          'inventories': [
+            {
+              'inventory_id': 'inv',
+              'spaces': [
+                {'space_id': 'shelf', 'name': 'Shelf 4'},
+              ],
+            },
+          ],
+        };
+      }
+      return fallback(r);
+    };
+    await mount(tester);
+    await openInboxChat(tester);
+    final field = find.byType(TextField).first;
+    await tester.enterText(field, 'Draft for my shelf');
+    await tester.pump();
+    Future<void> select(String label) async {
+      await tester.tap(find.byTooltip('Chat options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PopupMenuItem<String>, label));
+      await tester.pumpAndSettle();
+    }
+
+    await select('Chat history');
+    expect(find.byType(ChatHistorySheet), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ChatHistorySheet))).pop();
+    await tester.pumpAndSettle();
+    await select('Inventory overview');
+    expect(find.text('Choose a Space'), findsOneWidget);
+    expect(find.text('Shelf 4'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Choose a Space'))).pop();
+    await tester.pumpAndSettle();
+    await select('Connections');
+    expect(find.byType(AssistantConnectionsPage), findsOneWidget);
+    Navigator.of(tester.element(find.byType(AssistantConnectionsPage))).pop();
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'Draft for my shelf',
+    );
+    await select('New chat');
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('History search filters titles and opens the selected chat', (
     tester,
   ) async {
