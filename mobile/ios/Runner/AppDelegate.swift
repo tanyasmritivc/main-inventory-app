@@ -42,6 +42,7 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let registrar = engineBridge.applicationRegistrar
+    registrar.register(InboxRowFactory(messenger: registrar.messenger()), withId: "com.findez.app/inbox-row")
     registrar.register(ChatMenuFactory(messenger: registrar.messenger()), withId: "com.findez.app/chat-menu")
     registrar.register(NativeScanProgressFactory(messenger: registrar.messenger()), withId: "com.findez.app/scan-progress")
     registrar.register(ScrollMaterialFactory(), withId: "com.findez.app/scroll-material")

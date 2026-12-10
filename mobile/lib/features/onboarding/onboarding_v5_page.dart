@@ -9,11 +9,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth/auth_page.dart';
 import 'onboarding_v5_store.dart';
 
-const _ink = Color(0xFF0B0B0C);
-const _secondary = Color(0xFF5F5F5F);
-const _tertiary = Color(0xFF9B9B9B);
-const _line = Color(0xFFEBEBEB);
-const _soft = Color(0xFFF4F4F4);
 const onboardingCurve = Cubic(.32, .72, 0, 1);
 
 class _Choice {
@@ -210,6 +205,16 @@ class OnboardingV5Page extends StatefulWidget {
 
 class _OnboardingV5PageState extends State<OnboardingV5Page>
     with SingleTickerProviderStateMixin {
+  bool get _dark => MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+  Color get _ink => _dark ? const Color(0xFFF4F4F5) : const Color(0xFF0B0B0C);
+  Color get _surface => _dark ? const Color(0xFF1C1C1E) : Colors.white;
+  Color get _secondary =>
+      _dark ? const Color(0xFFB7B7BD) : const Color(0xFF5F5F5F);
+  Color get _tertiary =>
+      _dark ? const Color(0xFFA5A5AC) : const Color(0xFF696970);
+  Color get _line => _dark ? const Color(0xFF38383C) : const Color(0xFFEBEBEB);
+  Color get _soft => _dark ? const Color(0xFF2A2A2D) : const Color(0xFFF4F4F4);
+
   late final _store = widget.store ?? OnboardingV5Store();
   late final AnimationController _motion = AnimationController(
     vsync: this,
@@ -387,7 +392,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
   Text _text(
     String value, {
     double size = 15,
-    Color color = _ink,
+    Color? color,
     FontWeight weight = FontWeight.w400,
     TextAlign? align,
   }) => Text(
@@ -397,7 +402,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
       fontFamily: 'CupertinoSystemText',
       fontSize: size,
       fontWeight: weight,
-      color: color,
+      color: color ?? _ink,
       height: size >= 32
           ? 1.08
           : size >= 26
@@ -452,9 +457,9 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
     child: OutlinedButton(
       onPressed: action,
       style: OutlinedButton.styleFrom(
-        backgroundColor: black ? _ink : Colors.white,
-        foregroundColor: black ? Colors.white : _ink,
-        disabledForegroundColor: black ? Colors.white : _ink,
+        backgroundColor: black ? _ink : _surface,
+        foregroundColor: black ? _surface : _ink,
+        disabledForegroundColor: black ? _surface : _ink,
         side: BorderSide(color: black ? _ink : _line),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
@@ -484,7 +489,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                 child: busy
                     ? CircularProgressIndicator(
                         strokeWidth: 1.5,
-                        color: black ? Colors.white : _ink,
+                        color: black ? _surface : _ink,
                       )
                     : const SizedBox.shrink(),
               ),
@@ -509,7 +514,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
             child: IconButton.filled(
               tooltip: 'Back',
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: _surface,
                 foregroundColor: _ink,
               ),
               onPressed: auth.busy || _finishing
@@ -568,16 +573,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
 
   Widget _choice(_Choice choice, int question) {
     final key = _keys[question];
-    final selection =
-        _answers[key] ??
-        (key == 'keep_track'
-            ? const {
-                'home': 'home',
-                'workshop': 'tools',
-                'robotics': 'robotics',
-                'lab': 'lab',
-              }[_answers['use_case']]
-            : null);
+    final selection = _answers[key];
     final selected = selection == choice.value;
     final other = selection != null && !selected;
     final pills = _keys[question] == 'heard_from';
@@ -604,7 +600,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                     : 12,
               ),
               decoration: BoxDecoration(
-                color: pills && selected ? _ink : Colors.white,
+                color: pills && selected ? _ink : _surface,
                 border: Border.all(
                   color: selected ? _ink : _line,
                   width: selected ? 1.5 : 1,
@@ -615,7 +611,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                   ? _text(
                       choice.title,
                       size: 14,
-                      color: selected ? Colors.white : _ink,
+                      color: selected ? _surface : _ink,
                       weight: FontWeight.w400,
                     )
                   : Row(
@@ -634,7 +630,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                             child: Icon(
                               choice.icon,
                               size: 20,
-                              color: selected ? Colors.white : _ink,
+                              color: selected ? _surface : _ink,
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -749,13 +745,13 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                         },
                         child: Text.rich(
                           TextSpan(
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'CupertinoSystemText',
                               fontSize: 13,
                               color: _secondary,
                             ),
-                            children: const [
-                              TextSpan(text: 'Already have an account? '),
+                            children: [
+                              const TextSpan(text: 'Already have an account? '),
                               TextSpan(
                                 text: 'Sign in',
                                 style: TextStyle(
@@ -951,7 +947,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
       final value = _answers[_keys[q]];
       final choices = _choices[q].where((c) => c.value == value);
       if (choices.isEmpty) continue;
-      if (rows.isNotEmpty) rows.add(const Divider(height: 1, color: _line));
+      if (rows.isNotEmpty) rows.add(Divider(height: 1, color: _line));
       rows.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 13),
@@ -979,7 +975,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
       key: const ValueKey('onboarding-summary'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .75),
+        color: _surface.withValues(alpha: .75),
         border: Border.all(color: _line),
         borderRadius: BorderRadius.circular(22),
       ),
@@ -996,30 +992,28 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
     }
     return Theme(
       data: ThemeData(
-        brightness: Brightness.light,
+        brightness: _dark ? Brightness.dark : Brightness.light,
         fontFamily: 'CupertinoSystemText',
         platform: Theme.of(context).platform,
-        colorScheme: const ColorScheme.light(
-          primary: _ink,
-          secondary: _ink,
-          surface: Colors.white,
-        ),
-        scaffoldBackgroundColor: Colors.white,
+        colorScheme:
+            (_dark ? const ColorScheme.dark() : const ColorScheme.light())
+                .copyWith(primary: _ink, secondary: _ink, surface: _surface),
+        scaffoldBackgroundColor: _surface,
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(foregroundColor: _ink),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: Colors.white,
+          fillColor: _surface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _line),
+            borderSide: BorderSide(color: _line),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: _ink,
-            foregroundColor: Colors.white,
+            foregroundColor: _surface,
           ),
         ),
       ),
@@ -1033,7 +1027,9 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
         },
         presentationBuilder: (context, auth) =>
             AnnotatedRegion<SystemUiOverlayStyle>(
-              value: SystemUiOverlayStyle.dark,
+              value: _dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark,
               child: PopScope(
                 canPop: _step == 0,
                 onPopInvokedWithResult: (didPop, _) {
@@ -1112,13 +1108,16 @@ class _DrawnCheck extends StatelessWidget {
     tween: Tween(begin: 0, end: selected ? 1 : 0),
     duration: Duration(milliseconds: reduced ? 0 : 450),
     curve: onboardingCurve,
-    builder: (_, t, _) =>
-        CustomPaint(size: Size.square(size), painter: _CheckPainter(t)),
+    builder: (_, t, _) => CustomPaint(
+      size: Size.square(size),
+      painter: _CheckPainter(t, Theme.of(context).colorScheme),
+    ),
   );
 }
 
 class _CheckPainter extends CustomPainter {
-  _CheckPainter(this.t);
+  _CheckPainter(this.t, this.colors);
+  final ColorScheme colors;
   final double t;
   @override
   void paint(Canvas canvas, Size size) {
@@ -1126,13 +1125,13 @@ class _CheckPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       size.width / 2 - 1,
-      Paint()..color = Color.lerp(Colors.white, _ink, t)!,
+      Paint()..color = Color.lerp(colors.surface, colors.primary, t)!,
     );
     canvas.drawCircle(
       center,
       size.width / 2 - 1,
       Paint()
-        ..color = Color.lerp(const Color(0xFFD7D7D7), _ink, t)!
+        ..color = Color.lerp(colors.outlineVariant, colors.primary, t)!
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
@@ -1144,7 +1143,7 @@ class _CheckPainter extends CustomPainter {
     canvas.drawPath(
       metric.extractPath(0, metric.length * t),
       Paint()
-        ..color = Colors.white
+        ..color = colors.surface
         ..style = PaintingStyle.stroke
         ..strokeWidth = size.width > 30 ? 2.5 : 1.7
         ..strokeCap = StrokeCap.round
@@ -1153,7 +1152,7 @@ class _CheckPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CheckPainter old) => old.t != t;
+  bool shouldRepaint(_CheckPainter old) => old.t != t || old.colors != colors;
 }
 
 class _Backdrop extends StatelessWidget {
@@ -1170,6 +1169,8 @@ class _Backdrop extends StatelessWidget {
   ];
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final canvas = dark ? const Color(0xFF101012) : Colors.white;
     final p = positions[const [0, 1, 1, 2, 2, 3, 4, 5, 5][step]];
     final d = Duration(milliseconds: reduced ? 0 : 1400);
     return ExcludeSemantics(
@@ -1177,8 +1178,10 @@ class _Backdrop extends StatelessWidget {
         child: LayoutBuilder(
           builder: (_, bounds) => Stack(
             children: [
-              const Positioned.fill(
-                child: ColoredBox(color: Color(0xFFFAFAFA)),
+              Positioned.fill(
+                child: ColoredBox(
+                  color: dark ? canvas : const Color(0xFFFAFAFA),
+                ),
               ),
               for (var i = 0; i < 3; i++)
                 AnimatedPositioned(
@@ -1209,11 +1212,13 @@ class _Backdrop extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: [
-                            const Color(0xFFC9C9C9),
-                            const Color(0xFFC6C6C6),
-                            const Color(0xFFCFCFCF),
-                          ][i],
+                          color: dark
+                              ? const Color(0xFF29292D)
+                              : [
+                                  const Color(0xFFC9C9C9),
+                                  const Color(0xFFC6C6C6),
+                                  const Color(0xFFCFCFCF),
+                                ][i],
                         ),
                       ),
                     ),
@@ -1230,7 +1235,7 @@ class _Backdrop extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Colors.white.withValues(alpha: 0), Colors.white],
+                      colors: [canvas.withValues(alpha: 0), canvas],
                       stops: const [.55, 1],
                     ),
                   ),
@@ -1249,7 +1254,7 @@ class _GrainPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final random = math.Random(5);
-    final paint = Paint()..color = _ink.withValues(alpha: .018);
+    final paint = Paint()..color = Colors.black.withValues(alpha: .018);
     for (var i = 0; i < 3500; i++) {
       canvas.drawCircle(
         Offset(

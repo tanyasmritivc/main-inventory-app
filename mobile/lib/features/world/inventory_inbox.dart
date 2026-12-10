@@ -1,5 +1,7 @@
 export 'inventory_object.dart';
 import 'inventory_object.dart';
+import 'inbox_chat_row.dart';
+import '../chat/chat_history_sheet.dart' show historyTime;
 import '../../core/api_client.dart' show ConversationSummary;
 import 'user_context.dart';
 import 'dart:async';
@@ -81,6 +83,11 @@ class InventoryOptions extends StatelessWidget {
                 ),
               };
               return ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                horizontalTitleGap: 16,
                 leading: InventoryObject(asset, 44),
                 title: Text(title),
                 subtitle: Text(subtitle),
@@ -101,6 +108,7 @@ class InventoryOptions extends StatelessWidget {
       ],
     ];
     return Card(
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(children: welcome ? tiles : tiles.take(2).toList()),
     );
@@ -119,6 +127,9 @@ class InventoryInbox extends StatelessWidget {
     required this.onHistory,
     required this.onOverview,
     required this.onRefresh,
+    this.controller,
+    this.primaryChat,
+    this.onDeleteChat,
     this.lastMessage,
     this.lastTime,
     this.error,
@@ -128,6 +139,9 @@ class InventoryInbox extends StatelessWidget {
     required this.onStockAction,
     required this.canEditStock,
   });
+  final ScrollController? controller;
+  final ConversationSummary? primaryChat;
+  final Future<void> Function(ConversationSummary)? onDeleteChat;
   final ValueChanged<StockSuggestion> onStockAction;
   final bool canEditStock;
   final String organization;
@@ -143,7 +157,11 @@ class InventoryInbox extends StatelessWidget {
   final DateTime? lastTime;
   @override
   Widget build(BuildContext context) {
-    final time = lastTime;
+    final linkStyle = TextButton.styleFrom(
+      foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      textStyle: Theme.of(context).textTheme.bodySmall,
+      minimumSize: const Size(44, 44),
+    );
     final setupCount = FirstSpaceAction.values
         .where((a) => done.contains(a.name))
         .length;
@@ -165,11 +183,12 @@ class InventoryInbox extends StatelessWidget {
       child: RefreshIndicator(
         onRefresh: onRefresh,
         child: ListView(
+          controller: controller,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
-            16,
-            MediaQuery.paddingOf(context).top + 76,
-            16,
+            20,
+            MediaQuery.paddingOf(context).top + 78,
+            20,
             MediaQuery.paddingOf(context).bottom + 112,
           ),
           children: [
@@ -205,74 +224,43 @@ class InventoryInbox extends StatelessWidget {
                     : null,
               ),
             ],
-            const _Heading('Chats'),
-            ListTile(
-              key: const ValueKey('open-inbox-chat'),
-              leading: const InventoryObject('avatar', 48),
-              title: const Text('FindEZ'),
-              subtitle: Text(
-                lastMessage ?? 'Talk to your inventory',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: time == null
-                  ? null
-                  : Text(
-                      MaterialLocalizations.of(
-                        context,
-                      ).formatShortDate(time.toLocal()),
-                    ),
+            const SizedBox(height: 20),
+            InboxChatRow(
+              primary: true,
+              id: primaryChat?.id,
+              title: 'FindEZ',
+              preview:
+                  lastMessage?.replaceAll('**', '').trim() ??
+                  'Talk to your inventory',
+              time: lastTime == null ? '' : historyTime(lastTime!),
               onTap: onChat,
+              onDelete: primaryChat == null || onDeleteChat == null
+                  ? null
+                  : () => onDeleteChat!(primaryChat!),
             ),
             for (final chat in otherChats)
-              ListTile(
-                key: ValueKey('inbox-thread-${chat.id}'),
-                leading: const ColorFiltered(
-                  colorFilter: ColorFilter.matrix(<double>[
-                    .2126,
-                    .7152,
-                    .0722,
-                    0,
-                    0,
-                    .2126,
-                    .7152,
-                    .0722,
-                    0,
-                    0,
-                    .2126,
-                    .7152,
-                    .0722,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    1,
-                    0,
-                  ]),
-                  child: InventoryObject('avatar', 48),
-                ),
-                title: Text(
-                  chat.title.isEmpty ? 'Conversation' : chat.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Text(
-                  MaterialLocalizations.of(
-                    context,
-                  ).formatShortDate(chat.updatedAt.toLocal()),
-                ),
+              InboxChatRow(
+                key: ValueKey(chat.id),
+                id: chat.id,
+                title: chat.title.isEmpty ? 'Conversation' : chat.title,
+                time: historyTime(chat.updatedAt),
                 onTap: () => onOpenThread(chat.id),
+                onDelete: onDeleteChat == null
+                    ? null
+                    : () => onDeleteChat!(chat),
               ),
+            const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.center,
               children: [
                 if (hasStock == true)
                   TextButton(
+                    style: linkStyle,
                     onPressed: onOverview,
                     child: const Text('My inventory'),
                   ),
                 TextButton(
+                  style: linkStyle,
                   onPressed: onHistory,
                   child: const Text('Chat history'),
                 ),
@@ -312,6 +300,7 @@ class _InventorySummary extends StatelessWidget {
         ? 'Your inventory'
         : '${numbers.formatDecimal(count)} ${count == 1 ? "item" : "items"}';
     return Card(
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -323,7 +312,12 @@ class _InventorySummary extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(organization, style: text.bodyMedium),
+                    Text(
+                      organization,
+                      style: text.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     InventoryTitle(title, style: text.titleLarge),
                     if (locations != null) ...[
@@ -352,7 +346,7 @@ class _InventorySummary extends StatelessWidget {
               const SizedBox(width: 8),
               InventoryObject(
                 'bin',
-                MediaQuery.textScalerOf(context).scale(16) > 24 ? 48 : 76,
+                MediaQuery.textScalerOf(context).scale(16) > 24 ? 68 : 100,
               ),
             ],
           ),
@@ -367,7 +361,7 @@ class _Heading extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+    padding: const EdgeInsets.fromLTRB(0, 22, 0, 9),
     child: Semantics(
       header: true,
       child: Text(
@@ -396,7 +390,7 @@ class InventoryWelcome extends StatefulWidget {
 }
 
 class _InventoryWelcomeState extends State<InventoryWelcome> {
-  int visible = 1;
+  int visible = 0;
   Timer? timer;
   @override
   void didChangeDependencies() {
@@ -404,8 +398,11 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
     if (MediaQuery.disableAnimationsOf(context)) {
       timer?.cancel();
       visible = 5;
+    } else if (!TickerMode.valuesOf(context).enabled) {
+      timer?.cancel();
+      timer = null;
     } else if (timer == null && visible < 5) {
-      timer = Timer.periodic(const Duration(milliseconds: 620), (t) {
+      timer = Timer.periodic(const Duration(milliseconds: 750), (t) {
         setState(() => visible++);
         if (visible >= 5) t.cancel();
       });
@@ -432,26 +429,44 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < visible; i++)
-          if (i == 3)
-            InventoryOptions(onAction: widget.onAction, welcome: true)
-          else if (i == 4 && widget.onSamples != null)
-            TextButton(
-              onPressed: widget.onSamples,
-              child: const Text('Just looking? Try sample stuff'),
-            )
-          else
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Text(
-                  lines[i],
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
+          TweenAnimationBuilder<double>(
+            key: ValueKey(i),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 320),
+            tween: Tween(begin: 0, end: 1),
+            curve: Curves.easeOutCubic,
+            builder: (_, value, child) => Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, 10 * (1 - value)),
+                child: child,
               ),
             ),
+            child: i == 3
+                ? InventoryOptions(onAction: widget.onAction, welcome: true)
+                : i == 4 && widget.onSamples != null
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.inventory_2_outlined, size: 17),
+                      onPressed: widget.onSamples,
+                      label: const Text('Just looking? Try sample stuff'),
+                    ),
+                  )
+                : Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        lines[i],
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
         if (visible < 5)
           Semantics(
             label: 'FindEZ is typing',

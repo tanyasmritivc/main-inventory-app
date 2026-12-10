@@ -65,6 +65,8 @@ class ChatPage extends StatefulWidget {
     this.welcome,
     this.onSetupDone,
     this.onResumeReady,
+    this.registerForgetChat,
+    this.registerInboxBack,
     this.registerImportSummary,
     this.onInventoryMutated,
     this.initialMessage,
@@ -98,6 +100,8 @@ class ChatPage extends StatefulWidget {
   final Widget? welcome;
   final ValueChanged<FirstSpaceAction>? onSetupDone;
   final void Function(Future<bool> Function(String))? onResumeReady;
+  final void Function(ValueChanged<String>)? registerForgetChat;
+  final void Function(VoidCallback)? registerInboxBack;
   final bool contextual;
   final String? worldHeading;
   final VoidCallback? onFirstSpaceStart;
@@ -115,7 +119,7 @@ class ChatPage extends StatefulWidget {
   final VoidCallback? onOpenInventory;
   final bool inPageView;
   final void Function(VoidCallback)? onRegisterReset;
-  final void Function(VoidCallback)? onRegisterOpenHistory;
+  final void Function(Future<void> Function())? onRegisterOpenHistory;
   final void Function(VoidCallback)? onRegisterScan;
   final void Function(bool Function())? onRegisterAnnouncementIdle;
   final void Function(bool hasMessages)? onChatStateChanged;
@@ -2529,6 +2533,10 @@ class _ChatPageState extends State<ChatPage>
       );
       _scrollToBottom();
     });
+    widget.registerInboxBack?.call(_returnToHome);
+    widget.registerForgetChat?.call((id) {
+      if (mounted && id == _currentConversationId) _resetChat();
+    });
     widget.onResumeReady?.call(_loadConversation);
     widget.onRegisterReset?.call(_resetChat);
     widget.onRegisterOpenHistory?.call(_openHistory);
@@ -3557,19 +3565,26 @@ class _ChatPageState extends State<ChatPage>
                     if (_previewPhoto != null &&
                         _previewDraft == null &&
                         bounds.maxHeight > 200)
-                      ScanPhotoFrame(
-                        image: _previewPhoto!,
-                        scanning: _scanningPreview,
-                        regions: _scanningPreview ? _scanRegions : const [],
-                        height: _scanningPreview
-                            ? math.min(
-                                300,
-                                math.max(64, bounds.maxHeight - 200),
-                              )
-                            : math.min(
-                                128,
-                                math.max(48, bounds.maxHeight - 330),
-                              ),
+                      ConstrainedBox(
+                        // The frame animates its height while the keyboard and
+                        // replies can shrink this viewport immediately.
+                        constraints: BoxConstraints(
+                          maxHeight: bounds.maxHeight - 80,
+                        ),
+                        child: ScanPhotoFrame(
+                          image: _previewPhoto!,
+                          scanning: _scanningPreview,
+                          regions: _scanningPreview ? _scanRegions : const [],
+                          height: _scanningPreview
+                              ? math.min(
+                                  300,
+                                  math.max(64, bounds.maxHeight - 200),
+                                )
+                              : math.min(
+                                  128,
+                                  math.max(48, bounds.maxHeight - 330),
+                                ),
+                        ),
                       ),
                     if (_scanningPreview)
                       Flexible(
@@ -3936,7 +3951,7 @@ class _ChatPageState extends State<ChatPage>
               if (_photo != null) _photoPreview(),
               WorldComposer(
                 hintOverride: widget.inboxChat
-                    ? 'Say something…'
+                    ? 'Talk to your inventory'
                     : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,
@@ -4253,7 +4268,7 @@ class _ChatPageState extends State<ChatPage>
               if (_photo != null) _photoPreview(),
               WorldComposer(
                 hintOverride: widget.inboxChat
-                    ? 'Say something…'
+                    ? 'Talk to your inventory'
                     : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,
@@ -4360,7 +4375,7 @@ class _ChatPageState extends State<ChatPage>
             if (_voice.active || _voice.errorText != null)
               WorldComposer(
                 hintOverride: widget.inboxChat
-                    ? 'Say something…'
+                    ? 'Talk to your inventory'
                     : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,

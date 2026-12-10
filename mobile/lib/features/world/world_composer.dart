@@ -1,3 +1,5 @@
+import '../../core/ui/native_menu_button.dart';
+import '../../core/ui/native_presentation.dart';
 import '../../core/app_theme.dart';
 import 'smooth_typing_hint.dart';
 import '../chat/voice_composer_session.dart';
@@ -8,7 +10,7 @@ import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// A quiet, two-row composer. All capture and voice behavior belongs to Chat.
+/// A compact chat composer. All capture and voice behavior belongs to Chat.
 class WorldComposer extends StatefulWidget {
   const WorldComposer({
     super.key,
@@ -201,9 +203,7 @@ class _WorldComposerState extends State<WorldComposer>
                 )
               : ConstrainedBox(
                   key: const ValueKey('voice-composer-idle'),
-                  constraints: BoxConstraints(
-                    minHeight: widget.compact ? 104 : 136,
-                  ),
+                  constraints: BoxConstraints(minHeight: 48),
                   child: _idleComposer(context),
                 ),
         );
@@ -228,12 +228,86 @@ class _WorldComposerState extends State<WorldComposer>
       letterSpacing: 0,
       height: 1.4,
     );
-    final keyboardVisible =
+    final keyboardShown =
         View.of(context).viewInsets.bottom > 0 ||
         MediaQuery.viewInsetsOf(context).bottom > 0;
+    final lines = widget.compact ? (keyboardShown ? 1 : 2) : 4;
+    final field = usesNativePresentation && widget.hintOverride != null
+        ? CupertinoTextField(
+            controller: widget.controller,
+            focusNode: widget.focusNode,
+            onChanged: widget.onChanged,
+            placeholder: widget.hintOverride,
+            placeholderStyle: hintStyle,
+            decoration: null,
+            style: TextStyle(
+              fontFamily: 'CupertinoSystemText',
+              fontSize: 16,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+            minLines: 1,
+            maxLines: lines,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            onTapOutside: (_) => widget.focusNode.unfocus(),
+          )
+        : TextField(
+            controller: widget.controller,
+            focusNode: widget.focusNode,
+            onChanged: widget.onChanged,
+            minLines: 1,
+            maxLines: lines,
+            textInputAction: TextInputAction.newline,
+            keyboardType: TextInputType.multiline,
+            onTapOutside: (_) => widget.focusNode.unfocus(),
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0,
+              height: 1.4,
+            ),
+            decoration: InputDecoration(
+              hintText:
+                  widget.hintOverride ??
+                  (!_showHint
+                      ? (widget.compact
+                            ? 'Ask FindEZ…'
+                            : 'Describe your inventory…')
+                      : null),
+              hint: !_showHint
+                  ? null
+                  : Semantics(
+                      label: widget.compact
+                          ? 'Ask FindEZ'
+                          : 'Describe your inventory',
+                      child: ExcludeSemantics(
+                        child: AnimatedBuilder(
+                          animation: _typing,
+                          builder: (context, _) => DefaultTextStyle(
+                            style: hintStyle,
+                            child: SmoothTypingHint(
+                              text: _ideas[_idea],
+                              visibleCharacters:
+                                  _typing.value * _ideas[_idea].length,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+              hintMaxLines: widget.hintOverride == null ? 1 : 2,
+              hintStyle: hintStyle,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              isDense: true,
+              contentPadding: EdgeInsets.zero,
+            ),
+          );
     return _ComposerSurface(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 10, 10),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -264,75 +338,34 @@ class _WorldComposerState extends State<WorldComposer>
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-            TextField(
-              controller: widget.controller,
-              focusNode: widget.focusNode,
-              onChanged: widget.onChanged,
-              minLines: widget.compact ? 1 : 2,
-              maxLines: widget.compact ? (keyboardVisible ? 1 : 2) : 4,
-              textInputAction: TextInputAction.newline,
-              keyboardType: TextInputType.multiline,
-              onTapOutside: (_) => widget.focusNode.unfocus(),
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-                letterSpacing: 0,
-                height: 1.4,
-              ),
-              decoration: InputDecoration(
-                hintText:
-                    widget.hintOverride ??
-                    (!_showHint
-                        ? (widget.compact
-                              ? 'Ask FindEZ…'
-                              : 'Describe your inventory…')
-                        : null),
-                hint: !_showHint
-                    ? null
-                    : Semantics(
-                        label: widget.compact
-                            ? 'Ask FindEZ'
-                            : 'Describe your inventory',
-                        child: ExcludeSemantics(
-                          child: AnimatedBuilder(
-                            animation: _typing,
-                            builder: (context, _) => DefaultTextStyle(
-                              style: hintStyle,
-                              child: SmoothTypingHint(
-                                text: _ideas[_idea],
-                                visibleCharacters:
-                                    _typing.value * _ideas[_idea].length,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                hintMaxLines: widget.hintOverride == null ? 1 : 2,
-                hintStyle: hintStyle,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ),
-            SizedBox(height: widget.compact ? 12 : 14),
             Row(
               children: [
-                IconButton(
-                  key: widget.attachmentKey,
-                  tooltip: widget.menuOpen
-                      ? 'Close attachment menu'
-                      : 'Capture or attach',
-                  onPressed: widget.onAttach,
-                  icon: Icon(
-                    widget.menuOpen
-                        ? CupertinoIcons.xmark
-                        : CupertinoIcons.plus,
-                    size: 19,
+                if (usesNativePresentation && widget.onAttach != null)
+                  SizedBox.square(
+                    dimension: 44,
+                    key: widget.attachmentKey,
+                    child: NativeToolbarButton(
+                      symbol: widget.menuOpen ? 'xmark' : 'plus',
+                      label: widget.menuOpen
+                          ? 'Close attachment menu'
+                          : 'Capture or attach',
+                      onPressed: widget.onAttach,
+                    ),
+                  )
+                else
+                  IconButton(
+                    key: widget.attachmentKey,
+                    tooltip: widget.menuOpen
+                        ? 'Close attachment menu'
+                        : 'Capture or attach',
+                    onPressed: widget.onAttach,
+                    icon: Icon(
+                      widget.menuOpen
+                          ? CupertinoIcons.xmark
+                          : CupertinoIcons.plus,
+                      size: 19,
+                    ),
                   ),
-                ),
                 if (widget.onFirstCamera != null)
                   TrialCameraPulse(
                     child: IconButton(
@@ -347,7 +380,7 @@ class _WorldComposerState extends State<WorldComposer>
                       icon: const Icon(Icons.camera_alt_outlined, size: 20),
                     ),
                   ),
-                const Spacer(),
+                Expanded(child: field),
                 if (widget.focusNode.hasFocus)
                   IconButton(
                     tooltip: 'Hide keyboard',
@@ -380,7 +413,6 @@ class _WorldComposerState extends State<WorldComposer>
                 if (widget.onSend != null ||
                     widget.busy ||
                     widget.onStop != null) ...[
-                  const SizedBox(width: 8),
                   IconButton.filled(
                     tooltip: widget.onStop != null
                         ? 'Stop response'
@@ -439,7 +471,7 @@ class _ComposerSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final highContrast = MediaQuery.highContrastOf(context);
-    final radius = BorderRadius.all(Radius.circular(active ? 26 : 20));
+    final radius = BorderRadius.all(Radius.circular(active ? 26 : 28));
     final surface = DecoratedBox(
       decoration: BoxDecoration(
         color:

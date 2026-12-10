@@ -1,3 +1,4 @@
+import CoreImage
 import Flutter
 import UIKit
 
@@ -731,5 +732,115 @@ private final class NativePhotoSourceController: UIViewController {
       stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
       stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
     ])
+  }
+}
+
+// Each Home row participates in the outer Flutter scroll view. UIKit owns its
+// horizontal swipe, VoiceOver actions and selection highlight.
+final class InboxRowFactory: NSObject, FlutterPlatformViewFactory {
+  private let messenger: FlutterBinaryMessenger
+  init(messenger: FlutterBinaryMessenger) { self.messenger = messenger }
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol { FlutterStandardMessageCodec.sharedInstance() }
+  func create(withFrame frame: CGRect, viewIdentifier id: Int64, arguments args: Any?) -> FlutterPlatformView {
+    InboxRowView(frame: frame, id: id, messenger: messenger, args: args)
+  }
+}
+
+private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDelegate, UITableViewDataSource {
+  private let table: UITableView
+  private let channel: FlutterMethodChannel
+  private var data: [String: Any]
+  private static let renderer = CIContext()
+  private static let art = NSCache<NSString, UIImage>()
+
+  init(frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger, args: Any?) {
+    table = UITableView(frame: frame, style: .plain)
+    data = args as? [String: Any] ?? [:]
+    channel = FlutterMethodChannel(name: "com.findez.app/inbox-row/\(id)", binaryMessenger: messenger)
+    super.init()
+    table.backgroundColor = .clear
+    table.separatorStyle = .none
+    table.alwaysBounceVertical = false
+    table.showsVerticalScrollIndicator = false
+    table.contentInsetAdjustmentBehavior = .never
+    table.delegate = self
+    table.dataSource = self
+    update(data)
+    channel.setMethodCallHandler { [weak self] call, reply in
+      guard call.method == "update", let model = call.arguments as? [String: Any] else { reply(FlutterMethodNotImplemented); return }
+      self?.update(model)
+      reply(nil)
+    }
+  }
+  private func update(_ model: [String: Any]) {
+    data = model
+    table.overrideUserInterfaceStyle = data["dark"] as? Bool == true ? .dark : .light
+    table.reloadData()
+  }
+  func view() -> UIView { table }
+  func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 1 }
+  func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat { max(44, tableView.bounds.height) }
+
+  private func artwork(dark: Bool, primary: Bool) -> UIImage? {
+    let mode = dark ? "dark" : "light"
+    let cacheKey = "\(mode)-\(primary)" as NSString
+    if let image = Self.art.object(forKey: cacheKey) { return image }
+    let asset = FlutterDartProject.lookupKey(forAsset: "assets/inventory/avatar_\(mode)_still.png")
+    guard let image = UIImage(named: asset) else { return nil }
+    var source = image
+    if !primary, let input = CIImage(image: image) {
+      let gray = input.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0])
+      if let cg = Self.renderer.createCGImage(gray, from: input.extent) { source = UIImage(cgImage: cg) }
+    }
+    let target = CGSize(width: 48, height: 48)
+    let rendered = UIGraphicsImageRenderer(size: target).image { _ in
+      source.draw(in: CGRect(origin: .zero, size: target))
+    }
+    Self.art.setObject(rendered, forKey: cacheKey)
+    return rendered
+  }
+  func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+    cell.backgroundColor = .clear
+    let dark = data["dark"] as? Bool == true
+    let primary = data["primary"] as? Bool == true
+    let titleSize = CGFloat((data["titleSize"] as? NSNumber)?.doubleValue ?? 16)
+    let detailSize = CGFloat((data["detailSize"] as? NSNumber)?.doubleValue ?? 13)
+    var content = cell.defaultContentConfiguration()
+    content.image = artwork(dark: dark, primary: primary)
+    content.imageProperties.maximumSize = CGSize(width: 48, height: 48)
+    content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 4)
+    content.imageToTextPadding = 10
+    content.text = data["title"] as? String
+    content.textProperties.font = .systemFont(ofSize: titleSize)
+    content.textProperties.numberOfLines = 2
+    content.secondaryText = data["preview"] as? String
+    content.secondaryTextProperties.font = .systemFont(ofSize: detailSize)
+    content.secondaryTextProperties.color = .secondaryLabel
+    content.secondaryTextProperties.numberOfLines = 2
+    cell.contentConfiguration = content
+    if let value = data["time"] as? String, !value.isEmpty {
+      let time = UILabel()
+      time.text = value
+      time.font = .systemFont(ofSize: detailSize)
+      time.textColor = .secondaryLabel
+      time.sizeToFit()
+      cell.accessoryView = time
+    }
+    cell.accessibilityTraits.insert(.button)
+    return cell
+  }
+  func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+    tableView.deselectRow(at: indexPath, animated: true)
+    channel.invokeMethod("open", arguments: nil)
+  }
+  func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+    guard data["deletable"] as? Bool == true else { return nil }
+    let action = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, finish in
+      finish(false)
+      self?.channel.invokeMethod("delete", arguments: nil)
+    }
+    action.image = UIImage(systemName: "trash")
+    return UISwipeActionsConfiguration(actions: [action])
   }
 }

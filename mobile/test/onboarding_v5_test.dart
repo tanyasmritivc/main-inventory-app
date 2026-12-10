@@ -197,6 +197,39 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     await captureFrame(t, 'signup-result');
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'inventory choices start unselected in system ${brightness.name} mode',
+      (t) async {
+        t.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+        await launch(t, reduced: true);
+        await tap(t, 'Get started');
+        await tap(t, 'Robotics team');
+        expect(
+          Theme.of(
+            t.element(find.text('What do you keep track of most?')),
+          ).brightness,
+          brightness,
+        );
+        final choices = find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.selected != null,
+        );
+        expect(choices, findsWidgets);
+        for (final semantics in t.widgetList<Semantics>(choices)) {
+          expect(semantics.properties.selected, isFalse);
+        }
+        await tap(t, 'Parts, tools and equipment');
+        await t.tap(find.byTooltip('Back'));
+        await settle(t);
+        final selected = t
+            .widgetList<Semantics>(choices)
+            .where((w) => w.properties.selected == true);
+        expect(selected, hasLength(1));
+        expect((await OnboardingV5Store().read())['keep_track'], 'tools');
+      },
+    );
+  }
   testWidgets(
     'all questions persist, back retains selection and summary matches',
     (t) async {

@@ -272,6 +272,7 @@ class _MyAppState extends State<MyApp> {
       child: AnimatedBuilder(
         animation: _appearance,
         builder: (context, _) => MaterialApp(
+          scrollBehavior: const _AppScrollBehavior(),
           navigatorKey: _navigatorKey,
           navigatorObservers: [announcementRoutes],
           scaffoldMessengerKey: _messengerKey,
@@ -659,4 +660,13 @@ class _AuthGateState extends State<LaunchAuthGate> {
       },
     );
   }
+}
+
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      getPlatform(context) == TargetPlatform.iOS
+      ? const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics())
+      : super.getScrollPhysics(context);
 }

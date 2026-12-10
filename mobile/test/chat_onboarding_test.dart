@@ -758,6 +758,13 @@ void main() {
         tester.widget<ChatPage>(find.byType(ChatPage)).initialSource,
         isNull,
       );
+      for (
+        var tick = 0;
+        tick < 40 && find.text('Snap a shelf').evaluate().isEmpty;
+        tick++
+      ) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('Snap a shelf'), findsOneWidget);
       expect(find.text('Snap a shelf to add your first items'), findsOneWidget);
       expect(transport.writes, isEmpty);

@@ -67,7 +67,27 @@ class WorldShell extends StatefulWidget {
   State<WorldShell> createState() => _WorldShellState();
 }
 
-class _WorldShellState extends State<WorldShell> {
+class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
+  final _homeScroll = ScrollController(keepScrollOffset: false);
+  ValueChanged<String>? _forgetChat;
+  VoidCallback? _backFromChat;
+  int _inboxRevision = 0;
+  void _restoreHome() {
+    if (_homeScroll.hasClients) _homeScroll.jumpTo(0);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_chatFocused && _tab == 0) {
+      _restoreHome();
+    }
+  }
+
+  void _selectTab(int index) {
+    if (index == 0) _restoreHome();
+    setState(() => _tab = index);
+  }
+
   late final AccountRefresh _accountRefresh;
   late ApiClient _chatApi;
   late ProfileStore _profile;
@@ -88,6 +108,7 @@ class _WorldShellState extends State<WorldShell> {
 
   Future<void> _loadInbox(ApiClient api) async {
     final generation = _loadGeneration;
+    final revision = ++_inboxRevision;
     final owner = api.accountId;
     if (owner == null) return;
     final prefs = await SharedPreferences.getInstance();
@@ -119,6 +140,7 @@ class _WorldShellState extends State<WorldShell> {
       final last = conversations.firstOrNull;
       if (!mounted ||
           generation != _loadGeneration ||
+          revision != _inboxRevision ||
           !identical(api, _chatApi)) {
         return;
       }
@@ -137,12 +159,53 @@ class _WorldShellState extends State<WorldShell> {
       )).messages.lastOrNull?.content;
       if (mounted &&
           generation == _loadGeneration &&
+          revision == _inboxRevision &&
           identical(api, _chatApi)) {
         setState(() => _lastMessage = message);
       }
     } catch (_) {
       // Chat history remains available with its own retry and error UI.
     }
+  }
+
+  Future<void> _deleteChat(ConversationSummary chat) async {
+    final api = _chatApi;
+    if (!await showAppConfirmation(
+      context,
+      title: 'Delete chat?',
+      message: chat.title,
+    )) {
+      return;
+    }
+    if (!mounted || !identical(api, _chatApi)) return;
+    await _guard(() async {
+      api.assertCurrentContext();
+      await api.deleteConversation(chat.id);
+      if (!mounted || !identical(api, _chatApi)) return;
+      api.assertCurrentContext();
+      _forgetChat?.call(chat.id);
+      setState(() {
+        if (_lastChat?.id == chat.id) {
+          _lastMessage = null;
+          _visitedChat = false;
+        }
+        _conversations = _conversations
+            .where((row) => row.id != chat.id)
+            .toList();
+      });
+      await _loadInbox(api);
+    });
+  }
+
+  void _closeInboxChat() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _restoreHome();
+    setState(() {
+      _visitedChat = true;
+      _chatFocused = false;
+      _welcome = false;
+    });
+    unawaited(_load());
   }
 
   Future<void> _markSetup(FirstSpaceAction action) =>
@@ -216,7 +279,16 @@ class _WorldShellState extends State<WorldShell> {
   bool Function()? _chatIdle;
   int _activeOperations = 0;
   bool _loadedNavigation = false;
-  VoidCallback? _history, _scan;
+  Future<void> Function()? _history;
+  VoidCallback? _scan;
+  Future<void> _showHistory() async {
+    final scope = _chatApi;
+    await _history?.call();
+    if (!mounted || !identical(scope, _chatApi)) return;
+    _restoreHome();
+    await _loadInbox(scope);
+  }
+
   Map<String, dynamic>? _directory;
   List<Map<String, dynamic>>? _spaceGroups;
   final _spaceHints = <String, Map<String, ({String? bin, String? item})>>{};
@@ -230,6 +302,7 @@ class _WorldShellState extends State<WorldShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _accountRefresh = AccountRefresh(
       refresh: _load,
       isActive: () =>
@@ -291,6 +364,9 @@ class _WorldShellState extends State<WorldShell> {
     _setup = {};
     _conversations = [];
     _lastMessage = null;
+    _restoreHome();
+    _forgetChat = null;
+    _backFromChat = null;
     _resumeChat = null;
     _showImportSummary = null;
     _history = null;
@@ -347,6 +423,8 @@ class _WorldShellState extends State<WorldShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _homeScroll.dispose();
     _accountRefresh.dispose();
     _loadGeneration++;
     widget.session.removeListener(_changed);
@@ -364,7 +442,10 @@ class _WorldShellState extends State<WorldShell> {
         builder: (_) => _userContext(WorldStyle(child: page)),
       ),
     );
-    if (mounted) unawaited(_load());
+    if (mounted) {
+      _restoreHome();
+      unawaited(_load());
+    }
   }
 
   Future<void> _openWorld() async {
@@ -533,10 +614,13 @@ class _WorldShellState extends State<WorldShell> {
       context,
       api: widget.session.api,
       profile: _profile,
-      onOpenHistory: () => _history?.call(),
+      onOpenHistory: _showHistory,
       onOpenWorld: _openWorld,
     );
-    if (mounted) await _profile.load(force: true);
+    if (mounted) {
+      _restoreHome();
+      await _profile.load(force: true);
+    }
   }
 
   Future<void> _openChatResource(Map<String, dynamic> value) => _guard(
@@ -1027,7 +1111,7 @@ class _WorldShellState extends State<WorldShell> {
             const Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FindEZWordmark(width: 118),
+                child: FindEZWordmark(width: 136, home: true),
               ),
             ),
             SizedBox.square(
@@ -1122,11 +1206,15 @@ class _WorldShellState extends State<WorldShell> {
                     _InboxChatPages(
                       key: ValueKey('chat-pages-$_world'),
                       focused: _chatFocused,
+                      onBack: () => _backFromChat?.call(),
                       inbox: Stack(
                         children: [
                           Positioned.fill(
                             child: _inboxEdges.track(
                               InventoryInbox(
+                                controller: _homeScroll,
+                                primaryChat: _lastChat,
+                                onDeleteChat: _deleteChat,
                                 organization: widget.session.organizationName,
                                 items: _directory?['has_items'] == false
                                     ? 0
@@ -1172,7 +1260,7 @@ class _WorldShellState extends State<WorldShell> {
                                     : describeError(
                                         (_error ?? _spacesError)!,
                                       ).$1,
-                                onHistory: () => _history?.call(),
+                                onHistory: _showHistory,
                                 onOverview: () => _tool('Overview'),
                                 onRefresh: _load,
                               ),
@@ -1201,6 +1289,9 @@ class _WorldShellState extends State<WorldShell> {
                           onSetupDone: _markSetup,
                           registerImportSummary: (show) =>
                               _showImportSummary = show,
+                          registerInboxBack: (callback) =>
+                              _backFromChat = callback,
+                          registerForgetChat: (forget) => _forgetChat = forget,
                           onResumeReady: (callback) => _resumeChat = callback,
                           welcome: _welcome && _directory?['has_items'] == false
                               ? InventoryWelcome(
@@ -1240,16 +1331,7 @@ class _WorldShellState extends State<WorldShell> {
                           onRegisterOpenHistory: (callback) {
                             _history = callback;
                           },
-                          onBack: () {
-                            if (mounted) {
-                              setState(() {
-                                _visitedChat = true;
-                                _chatFocused = false;
-                                _welcome = false;
-                              });
-                              unawaited(_load());
-                            }
-                          },
+                          onBack: _closeInboxChat,
                           onCaptureAction: _capture,
                           onOpenDestination: _openChatResource,
                           onInventoryMutated: () {
@@ -1306,8 +1388,7 @@ class _WorldShellState extends State<WorldShell> {
                                     key: ValueKey('world-tabs-$_world'),
                                     selected: _tab,
                                     onScan: _showAddItems,
-                                    onSelected: (index) =>
-                                        setState(() => _tab = index),
+                                    onSelected: _selectTab,
                                   )
                                 : LiquidSurface(
                                     radius: 40,
@@ -1419,10 +1500,10 @@ class _WorldShellState extends State<WorldShell> {
                                                           onPressed:
                                                               entry.$1 == -1
                                                               ? _showAddItems
-                                                              : () => setState(
-                                                                  () => _tab =
+                                                              : () =>
+                                                                    _selectTab(
                                                                       entry.$1,
-                                                                ),
+                                                                    ),
                                                           style:
                                                               IconButton.styleFrom(
                                                                 minimumSize:
@@ -1464,65 +1545,125 @@ class _WorldShellState extends State<WorldShell> {
   }
 }
 
-// Both pages stay mounted so a return preserves the conversation and Home scroll.
-class _InboxChatPages extends StatelessWidget {
+// Keep each page mounted for drafts, while the leading-edge gesture drives the slide.
+class _InboxChatPages extends StatefulWidget {
   const _InboxChatPages({
     super.key,
     required this.focused,
+    required this.onBack,
     required this.inbox,
     required this.chat,
   });
   final bool focused;
+  final VoidCallback onBack;
   final Widget inbox, chat;
+  @override
+  State<_InboxChatPages> createState() => _InboxChatPagesState();
+}
+
+class _InboxChatPagesState extends State<_InboxChatPages>
+    with SingleTickerProviderStateMixin {
+  late final slide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+    value: widget.focused ? 1 : 0,
+  );
+  bool get reduced =>
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.accessibleNavigationOf(context) ||
+      NativeMotionPreferences.instance.value.reduceMotion ||
+      NativeMotionPreferences.instance.value.preferCrossFade;
+  @override
+  void didUpdateWidget(_InboxChatPages oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focused != widget.focused) _settle();
+  }
+
+  void _settle() {
+    final target = widget.focused ? 1.0 : 0.0;
+    if (reduced) {
+      slide.value = target;
+    } else {
+      slide.animateTo(target, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    slide.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final direction = Directionality.of(context) == TextDirection.ltr
         ? 1.0
         : -1.0;
-    final canvas = Theme.of(context).scaffoldBackgroundColor;
-    return ValueListenableBuilder<MotionPreferences>(
-      valueListenable: NativeMotionPreferences.instance,
-      builder: (context, preferences, _) {
-        final reduce =
-            preferences.reduceMotion ||
-            preferences.preferCrossFade ||
-            MediaQuery.disableAnimationsOf(context) ||
-            MediaQuery.accessibleNavigationOf(context);
-        return TweenAnimationBuilder<double>(
-          tween: Tween<double>(end: focused ? 1 : 0),
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
-          child: ColoredBox(color: canvas, child: chat),
-          builder: (context, progress, conversation) => ClipRect(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Offstage(
-                  offstage: progress == 1,
-                  child: IgnorePointer(
-                    ignoring: focused,
-                    child: ExcludeSemantics(excluding: focused, child: inbox),
+    return LayoutBuilder(
+      builder: (context, bounds) => ClipRect(
+        child: AnimatedBuilder(
+          animation: slide,
+          child: ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: widget.chat,
+          ),
+          builder: (context, chat) => Stack(
+            fit: StackFit.expand,
+            children: [
+              Offstage(
+                offstage: slide.value == 1,
+                child: IgnorePointer(
+                  ignoring: widget.focused,
+                  child: ExcludeSemantics(
+                    excluding: widget.focused,
+                    child: widget.inbox,
                   ),
                 ),
-                Offstage(
-                  offstage: progress == 0,
-                  child: IgnorePointer(
-                    ignoring: !focused,
-                    child: ExcludeSemantics(
-                      excluding: !focused,
-                      child: FractionalTranslation(
-                        translation: Offset(direction * (1 - progress), 0),
-                        child: conversation,
-                      ),
+              ),
+              Offstage(
+                offstage: slide.value == 0,
+                child: IgnorePointer(
+                  ignoring: !widget.focused,
+                  child: ExcludeSemantics(
+                    excluding: !widget.focused,
+                    child: FractionalTranslation(
+                      translation: Offset(direction * (1 - slide.value), 0),
+                      child: chat,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+              if (widget.focused &&
+                  Theme.of(context).platform == TargetPlatform.iOS)
+                PositionedDirectional(
+                  start: 0,
+                  width: 20,
+                  top: 0,
+                  bottom: 0,
+                  child: GestureDetector(
+                    excludeFromSemantics: true,
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragStart: (_) => slide.stop(),
+                    onHorizontalDragUpdate: (event) {
+                      slide.value -=
+                          direction * event.delta.dx / bounds.maxWidth;
+                    },
+                    onHorizontalDragCancel: _settle,
+                    onHorizontalDragEnd: (event) {
+                      final velocity = direction * (event.primaryVelocity ?? 0);
+                      if (velocity > 650 ||
+                          (velocity >= -650 && slide.value < .65)) {
+                        widget.onBack();
+                      } else {
+                        _settle();
+                      }
+                    },
+                  ),
+                ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

@@ -869,7 +869,7 @@ void main() {
       expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
       expect(heading.style?.letterSpacing, 0);
       await openInboxChat(tester);
-      expect(find.text('Say something…'), findsOneWidget);
+      expect(find.text('Talk to your inventory'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'My tools');
       expect(
         tester
@@ -1236,6 +1236,64 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets(
+    'edge-back follows the drag, can cancel and returns Home to its top inset',
+    (tester) async {
+      await mount(tester, size: const Size(375, 600));
+      await openInboxChat(tester);
+      final gesture = await tester.startGesture(const Offset(3, 320));
+      await gesture.moveBy(const Offset(20, 0));
+      await gesture.moveBy(const Offset(45, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(WorldComposer)).dx, greaterThan(35));
+      await tester.pump(const Duration(milliseconds: 500));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Back'), findsOneWidget);
+      await tester.dragFrom(const Offset(3, 320), const Offset(235, 0));
+      await tester.pumpAndSettle();
+      final list = tester.widget<ListView>(
+        find.descendant(
+          of: find.byType(InventoryInbox),
+          matching: find.byType(ListView),
+        ),
+      );
+      expect(list.controller!.offset, 0);
+      expect(find.byTooltip('Back'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets('Home swipe deletes only the confirmed chat', (tester) async {
+    final fallback = fixture.respond;
+    final ids = ['main', 'photo'];
+    fixture.respond = (request) {
+      if (request.path.endsWith('/conversations')) {
+        return [
+          for (final id in ids) {'id': id, 'title': id},
+        ];
+      }
+      if (request.method == 'DELETE' && request.path.endsWith('/photo')) {
+        ids.remove('photo');
+        return {};
+      }
+      return fallback(request);
+    };
+    await mount(tester);
+    final row = find.byKey(const ValueKey('inbox-thread-photo'));
+    for (final confirm in [false, true]) {
+      await revealInboxRow(tester, row);
+      await tester.drag(row, const Offset(-270, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete chat?'), findsOneWidget);
+      await tester.tap(find.text(confirm ? 'Delete' : 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(ids, confirm ? ['main'] : ['main', 'photo']);
+    }
+    expect(row, findsNothing);
+    expect(fixture.requests.where((r) => r.method == 'DELETE'), hasLength(1));
   });
 
   testWidgets('History search filters titles and opens the selected chat', (
