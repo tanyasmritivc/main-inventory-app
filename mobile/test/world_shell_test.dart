@@ -223,7 +223,7 @@ void main() {
             );
             expect(
               tester.widget<Text>(stock).style!.fontSize,
-              theme.textTheme.headlineMedium!.fontSize,
+              theme.textTheme.titleLarge!.fontSize,
             );
             final stockRect = tester.getRect(
               find.ancestor(of: stock, matching: find.byType(Card)).first,
@@ -903,7 +903,7 @@ void main() {
         MediaQuery.textScalerOf(
           tester.element(find.byType(WorldComposer)),
         ).scale(17),
-        closeTo(19.04, .001),
+        closeTo(17.68, .001),
       );
       expect(tester.takeException(), isNull);
       await worldAuditCapture?.call('typography-${brightness.name}');

@@ -144,7 +144,7 @@ class _SuggestionRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: theme.textTheme.titleMedium),
+                  Text(title, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 3),
                   Text(
                     detail,
@@ -401,7 +401,7 @@ class _InventorySummary extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    InventoryTitle(title, style: text.headlineMedium),
+                    InventoryTitle(title, style: text.titleLarge),
                     if (locations != null) ...[
                       const SizedBox(height: 4),
                       Text(

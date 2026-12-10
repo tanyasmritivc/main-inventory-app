@@ -1,3 +1,7 @@
+## December 10 · Restore default text size, build 299
+
+The app-wide Default setting again scales system text by 1.04. Home uses its earlier item-count and suggestion-title sizes with the wider cards. The Space header still scrolls with the list. All 101 targeted appearance, Home and Space scrolling tests passed.
+
 ## December 10 · Space detail header and scrolling, build 298
 
 The detail screen keeps a slim navigation toolbar visible. The title, counts, segments and search scroll away with the items. Orders and Projects are in Space options, and categories are in Sort and filter. A thin Cupertino scroll indicator follows vertical scrolling on iOS. The iPhone 17 Pro simulator displayed the updated Sample Workshop screen. Static analysis and 46 targeted tests passed, including small reverse drags, indicator fade and tab changes in light and dark appearances.
