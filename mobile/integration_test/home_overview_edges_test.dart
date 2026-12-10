@@ -81,7 +81,7 @@ void main() {
           find.ancestor(of: prompt, matching: find.byType(Card)).first,
         );
         expect(
-          tester.getTopLeft(find.text('Suggested by FindEZ')).dx,
+          tester.getTopLeft(find.text('Suggested')).dx,
           closeTo(panel.left + 16, .01),
         );
         expect(tester.getBottomRight(prompt).dy, lessThan(panel.bottom - 10));

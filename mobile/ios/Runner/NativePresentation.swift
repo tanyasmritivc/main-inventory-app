@@ -851,9 +851,10 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     let detailSize = CGFloat((data["detailSize"] as? NSNumber)?.doubleValue ?? 13)
     var content = cell.defaultContentConfiguration()
     content.textProperties.color = NativeAppearanceColors.primary
+    content.axesPreservingSuperviewLayoutMargins = []
     content.image = artwork(dark: dark, primary: primary)
     content.imageProperties.maximumSize = CGSize(width: 48, height: 48)
-    content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 4)
+    content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 4)
     content.imageToTextPadding = 10
     content.text = data["title"] as? String
     content.textProperties.font = .systemFont(ofSize: titleSize)

@@ -215,9 +215,13 @@ class InventoryInbox extends StatelessWidget {
   final DateTime? lastTime;
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondaryStyle = theme.textTheme.bodySmall!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final linkStyle = TextButton.styleFrom(
-      foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-      textStyle: Theme.of(context).textTheme.bodySmall,
+      foregroundColor: secondaryStyle.color,
+      textStyle: secondaryStyle,
       minimumSize: const Size(44, 44),
     );
     final setupCount = FirstSpaceAction.values
@@ -227,7 +231,6 @@ class InventoryInbox extends StatelessWidget {
       context,
     ).stockSuggestion(canEdit: canEditStock);
     final hasSuggestion = suggestion != null && !done.contains(suggestion.name);
-    final theme = Theme.of(context);
     return ListTileTheme.merge(
       titleTextStyle: theme.textTheme.bodyMedium,
       subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
@@ -243,86 +246,107 @@ class InventoryInbox extends StatelessWidget {
         child: ListView(
           controller: controller,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            20,
-            MediaQuery.paddingOf(context).top + 78,
-            20,
-            MediaQuery.paddingOf(context).bottom + 112,
+          padding: EdgeInsets.only(
+            top: MediaQuery.paddingOf(context).top + 78,
+            bottom: MediaQuery.paddingOf(context).bottom + 112,
           ),
           children: [
-            if (error != null)
-              ListTile(
-                title: Text(error!),
-                trailing: TextButton(
-                  onPressed: onRefresh,
-                  child: const Text('Retry'),
-                ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (error != null)
+                    ListTile(
+                      title: Text(error!),
+                      trailing: TextButton(
+                        onPressed: onRefresh,
+                        child: const Text('Retry'),
+                      ),
+                    ),
+                  _InventorySummary(
+                    organization: organization,
+                    items: items,
+                    spaces: spaces,
+                    empty: hasStock == false,
+                    setupCount: setupCount,
+                    onTap: hasStock == false ? onChat : onOverview,
+                  ),
+                  if (setupCount < 3 || hasSuggestion) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+                      child: Semantics(
+                        header: true,
+                        child: Text('Suggested', style: secondaryStyle),
+                      ),
+                    ),
+                    InventoryOptions(
+                      onAction: onAction,
+                      done: done,
+                      stockAction: hasSuggestion
+                          ? _SuggestionRow(
+                              asset: suggestion.artwork,
+                              title: suggestion.title,
+                              detail: suggestion.detail,
+                              directional: true,
+                              onTap: () => onStockAction(suggestion),
+                            )
+                          : null,
+                    ),
+                  ],
+                ],
               ),
-            _InventorySummary(
-              organization: organization,
-              items: items,
-              spaces: spaces,
-              empty: hasStock == false,
-              setupCount: setupCount,
-              onTap: hasStock == false ? onChat : onOverview,
             ),
-            if (setupCount < 3 || hasSuggestion) ...[
-              const _Heading('Suggested by FindEZ'),
-              InventoryOptions(
-                onAction: onAction,
-                done: done,
-                stockAction: hasSuggestion
-                    ? _SuggestionRow(
-                        asset: suggestion.artwork,
-                        title: suggestion.title,
-                        detail: suggestion.detail,
-                        directional: true,
-                        onTap: () => onStockAction(suggestion),
-                      )
-                    : null,
+            // The 48-point avatar has 8 points of transparent leading artwork.
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 20, 20, 8),
+              child: Column(
+                children: [
+                  InboxChatRow(
+                    primary: true,
+                    id: primaryChat?.id,
+                    title: 'FindEZ',
+                    preview:
+                        lastMessage?.replaceAll('**', '').trim() ??
+                        'Talk to your inventory',
+                    time: lastTime == null ? '' : historyTime(lastTime!),
+                    onTap: onChat,
+                    onDelete: primaryChat == null || onDeleteChat == null
+                        ? null
+                        : () => onDeleteChat!(primaryChat!),
+                  ),
+                  for (final chat in otherChats)
+                    InboxChatRow(
+                      key: ValueKey(chat.id),
+                      id: chat.id,
+                      title: chat.title.isEmpty ? 'Conversation' : chat.title,
+                      time: historyTime(chat.updatedAt),
+                      onTap: () => onOpenThread(chat.id),
+                      onDelete: onDeleteChat == null
+                          ? null
+                          : () => onDeleteChat!(chat),
+                    ),
+                ],
               ),
-            ],
-            const SizedBox(height: 20),
-            InboxChatRow(
-              primary: true,
-              id: primaryChat?.id,
-              title: 'FindEZ',
-              preview:
-                  lastMessage?.replaceAll('**', '').trim() ??
-                  'Talk to your inventory',
-              time: lastTime == null ? '' : historyTime(lastTime!),
-              onTap: onChat,
-              onDelete: primaryChat == null || onDeleteChat == null
-                  ? null
-                  : () => onDeleteChat!(primaryChat!),
             ),
-            for (final chat in otherChats)
-              InboxChatRow(
-                key: ValueKey(chat.id),
-                id: chat.id,
-                title: chat.title.isEmpty ? 'Conversation' : chat.title,
-                time: historyTime(chat.updatedAt),
-                onTap: () => onOpenThread(chat.id),
-                onDelete: onDeleteChat == null
-                    ? null
-                    : () => onDeleteChat!(chat),
-              ),
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.center,
-              children: [
-                if (hasStock == true)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  if (hasStock == true)
+                    TextButton(
+                      style: linkStyle,
+                      onPressed: onOverview,
+                      child: const Text('My inventory'),
+                    ),
                   TextButton(
                     style: linkStyle,
-                    onPressed: onOverview,
-                    child: const Text('My inventory'),
+                    onPressed: onHistory,
+                    child: const Text('Chat history'),
                   ),
-                TextButton(
-                  style: linkStyle,
-                  onPressed: onHistory,
-                  child: const Text('Chat history'),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -412,26 +436,6 @@ class _InventorySummary extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.title);
-  final String title;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-    child: Semantics(
-      header: true,
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontSize:
-              (Theme.of(context).textTheme.bodySmall?.fontSize ?? 13) * .78,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-    ),
-  );
 }
 
 class InventoryWelcome extends StatefulWidget {

@@ -202,14 +202,11 @@ void main() {
             expect(find.text('Needs you.'), findsNothing);
             expect(find.text('1 space so far'), findsOneWidget);
             expect(find.text('0 of 3 done'), findsOneWidget);
-            final label = find.text('Suggested by FindEZ');
+            final label = find.text('Suggested');
             final theme = Theme.of(tester.element(label));
             final style = tester.widget<Text>(label).style!;
             expect(style.color, theme.colorScheme.onSurfaceVariant);
-            expect(
-              style.fontSize,
-              closeTo(theme.textTheme.bodySmall!.fontSize! * .78, .001),
-            );
+            expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
             final prompt = find.text(
               'Where can I find M4x40mm Half Threaded Screw?',
             );
@@ -572,12 +569,12 @@ void main() {
       expect(find.byTooltip('Spaces'), findsNothing);
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(find.text('Suggested by FindEZ'), findsOneWidget);
+      expect(find.text('Suggested'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('inbox-welcome:${fixture.account}'), isTrue);
       await mount(tester);
-      expect(find.text('Suggested by FindEZ'), findsOneWidget);
+      expect(find.text('Suggested'), findsOneWidget);
       expect(find.textContaining("I'm FindEZ."), findsNothing);
     },
   );
@@ -1037,7 +1034,7 @@ void main() {
     expect(add.dy, ask.dy);
     expect(spaces.dy, ask.dy);
     expect(find.byTooltip('More'), findsNothing);
-    final heading = find.text('Suggested by FindEZ');
+    final heading = find.text('Suggested');
     await tester.tap(find.byTooltip('Spaces'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -1156,7 +1153,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ask'));
     await tester.pumpAndSettle();
-    expect(find.text('Suggested by FindEZ'), findsOneWidget);
+    expect(find.text('Suggested'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

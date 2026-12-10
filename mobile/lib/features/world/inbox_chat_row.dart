@@ -58,7 +58,7 @@ class InboxChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(0, 4, 6, 4),
       leading: inboxAvatar(primary, 48),
       title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: preview == null
