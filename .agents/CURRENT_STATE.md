@@ -1,3 +1,20 @@
+## December 10 — first-send chat recovery
+
+The live API now validates tool identities after assembling the streamed fragments.
+An empty gateway tool slot alongside public text is ignored. An incomplete batch
+is rejected before dispatch. Following a stream interruption, the current model
+step can resume with buffered output and the existing tool receipts. If the
+gateway still cannot complete the text, a verified draft created during this
+turn can supply the review prompt. Other failures continue to surface normally.
+
+44 focused tests passed. Three older gateway tests also failed on the original
+baseline. On the live review account a single “i have 3 screws” request returned
+a persisted reply and one unsaved three-screw draft. A separate inventory lookup
+also returned a persisted reply on its first send. API and database health
+checks passed. The deployment backups on the API host are
+`/home/ubuntu/findez-firstsend-lMBv2e5a/backup` and
+`/home/ubuntu/findez-chat-round-Voa8ImYY/backup` in deployment order.
+
 ## November 22 · Native public demo requests
 
 The light, two-screen `/book-demo` form validates contact details before opening the qualification questions. Only the final submit calls the API. The form submits the visitor's role, organization type, team size, referral source, selected interests, Other description, CAD software and problem statement along with contact details. The API saves supplied answers in the existing JSON details field and includes them in the team's notification. Requests from older forms and mail retries for existing records remain supported. The

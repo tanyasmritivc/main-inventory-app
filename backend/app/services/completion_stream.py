@@ -149,11 +149,24 @@ def completion_events(response, *, report_activity=False, thinking_message='Thin
                     if delta:
                         yield {'type': 'delta', 'delta': delta}
         normalized = format_chat_reply(public_text_prefix(''.join(parts), final=True))
-        if not calls and len(normalized) > len(emitted):
+        # Some gateways attach an empty tool slot to an ordinary text answer.
+        # Inspect fully assembled slots so late identity fragments still work.
+        complete_calls = []
+        ids = set()
+        for _, entry in sorted(calls.items()):
+            call_id, name = entry['id'], entry['name']
+            if not call_id and not name and entry['arguments'].strip() in ('', '{}'):
+                continue
+            if not call_id.strip() or not name.strip() or call_id in ids:
+                raise CompletionStreamError('invalid_tool_call', 'Incomplete or duplicate model tool identity')
+            ids.add(call_id)
+            complete_calls.append(SimpleNamespace(id=call_id, function=SimpleNamespace(
+                name=name, arguments=entry['arguments'])))
+        if calls and not complete_calls and not normalized.strip():
+            raise CompletionStreamError('invalid_tool_call', 'The model returned an empty tool request')
+        if not complete_calls and len(normalized) > len(emitted):
             yield {'type': 'delta', 'delta': normalized[len(emitted):]}
-        yield {'type': 'completion', 'content': normalized, 'tool_calls': [
-            SimpleNamespace(id=value['id'], function=SimpleNamespace(name=value['name'], arguments=value['arguments']))
-            for _, value in sorted(calls.items())]}
+        yield {'type': 'completion', 'content': normalized, 'tool_calls': complete_calls}
     finally:
         close = getattr(response, 'close', None)
         if close:

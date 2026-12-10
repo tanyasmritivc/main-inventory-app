@@ -198,7 +198,8 @@ def test_invalid_buffered_recovery_still_fails_closed():
 
 
 @pytest.mark.parametrize('buffered_available', [True, False])
-def test_interrupted_reply_after_first_draft_keeps_one_draft(buffered_available):
+@pytest.mark.parametrize('interrupt', ['transport', 'incomplete_call'])
+def test_interrupted_reply_after_first_draft_keeps_one_draft(buffered_available, interrupt):
     import httpx
     from app.services import chat_capture
     from app.services.agent_gateway_client import GatewayStreamError, _as_namespace as ns
@@ -214,6 +215,9 @@ def test_interrupted_reply_after_first_draft_keeps_one_draft(buffered_available)
                 'tool_calls': [{'id': 'c1', 'function': {'name': 'world_draft_items',
                                 'arguments': '{"items":[{"name":"Screws","quantity":3}]}'}}]}}]})])
         if kwargs['stream']:
+            if interrupt == 'incomplete_call':
+                return iter([ns({'choices': [{'delta': {'tool_calls': [
+                    {'function': {'arguments': '{}'}}]}}]})])
             raise GatewayStreamError('Model stream interrupted')
         assert any(row.get('tool_call_id') == 'c1' for row in kwargs['messages'])
         if not buffered_available:

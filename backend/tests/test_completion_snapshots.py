@@ -61,3 +61,30 @@ def test_final_full_array_does_not_duplicate_a_nonzero_stream_index():
         ns({'choices':[{'message':{'tool_calls':[call]}}]})])))
     assert len(result[-1]['tool_calls'])==1
     assert result[-1]['tool_calls'][0].id=='read'
+
+
+def test_answer_with_empty_gateway_tool_slot_is_delivered_as_text():
+    empty = {'id': '', 'function': {'name': '', 'arguments': '{}'}}
+    events = list(completion_events(iter([event('Your draft ', tool_calls=[empty]),
+                                         event('is ready.')])))
+    assert events[-1] == {'type': 'completion', 'content': 'Your draft is ready.', 'tool_calls': []}
+    assert ''.join(e['delta'] for e in events[:-1]) == 'Your draft is ready.'
+
+
+@pytest.mark.parametrize('calls', [
+    [{'function': {'arguments': '{}'}}],
+    [{'function': {'name': 'world_search', 'arguments': '{}'}}],
+    [{'id': 'read', 'function': {'arguments': '{}'}}],
+    [{'id': 'read', 'function': {'name': 'world_search', 'arguments': '{}'}}] * 2,
+])
+def test_malformed_tool_batches_cannot_enter_conversation_history(calls):
+    with pytest.raises(CompletionStreamError) as failure:
+        list(completion_events(event(None, 'message', tool_calls=calls)))
+    assert failure.value.code == 'invalid_tool_call'
+
+
+def test_gateway_can_supply_the_tool_identity_after_the_arguments():
+    chunks = [event(None, tool_calls=[{'function': {'arguments': '{}'}}]),
+              event(None, tool_calls=[{'id': 'read', 'function': {'name': 'world_directory'}}])]
+    call, = list(completion_events(iter(chunks)))[-1]['tool_calls']
+    assert (call.id, call.function.name, call.function.arguments) == ('read', 'world_directory', '{}')

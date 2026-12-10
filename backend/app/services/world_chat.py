@@ -669,7 +669,7 @@ def stream_turn(actor, world, message, history, conversation_id, photo_evidence=
                 reason = error.code if isinstance(error, CompletionStreamError) else 'transport_or_generation'
                 logger.warning('World generation interrupted reason=%s budget=%d retry_available=%s',
                                reason, generation_limit, retry_available)
-                transient = isinstance(error, (GatewayStreamError, httpx.TransportError)) or (
+                transient = reason == 'invalid_tool_call' or isinstance(error, (GatewayStreamError, httpx.TransportError)) or (
                     isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (502, 503, 504))
                 if transient and not buffered_protocol_recovery:
                     # Resume at this model step with its existing tool results. Repeating
