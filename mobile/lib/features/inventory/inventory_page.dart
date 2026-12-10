@@ -837,6 +837,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       );
     }
 
+    final topInset = MediaQuery.paddingOf(context).top;
     final hasRootTabs = usesNativeBottomTabs && widget.onRootTab != null;
     return Scaffold(
       extendBody: true,
@@ -870,20 +871,25 @@ class _LocationItemsPageState extends State<LocationItemsPage>
               ),
             ),
       backgroundColor: AppTheme.bg(context),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildSpaceAppBar(),
-            Expanded(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: SafeArea(
+              top: false,
+              bottom: false,
               child: _spaceScrollIndicator(
                 NestedScrollView(
                   key: _spaceScrollKey,
-                  headerSliverBuilder: (context, _) => [
+                  headerSliverBuilder: (_, _) => [
                     SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          SizedBox(height: topInset),
+                          _buildSpaceAppBar(),
                           _buildItemsHeader(context),
                           _tabControls(review: _onReviewPage),
                           const SizedBox(height: 12),
@@ -904,8 +910,19 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: ScrollGlass(
+                tint: false,
+                child: SizedBox(height: topInset + 6),
+              ),
+            ),
+          ),
+        ],
       ),
       floatingActionButton: hasRootTabs || _onReviewPage || !_canEdit
           ? null

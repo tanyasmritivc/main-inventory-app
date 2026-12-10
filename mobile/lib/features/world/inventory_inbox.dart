@@ -297,9 +297,8 @@ class InventoryInbox extends StatelessWidget {
                 ],
               ),
             ),
-            // The 48-point avatar has 8 points of transparent leading artwork.
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(2, 20, 10, 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 16, 4),
               child: Column(
                 children: [
                   InboxChatRow(

@@ -56,25 +56,30 @@ class InboxChatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context);
+    final lines = scale.scale(16) > 20 ? 2 : 1;
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(0, 4, 6, 4),
-      leading: inboxAvatar(primary, 48),
-      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      contentPadding: const EdgeInsetsDirectional.only(end: 6),
+      minTileHeight: preview == null ? 46 : 54,
+      minVerticalPadding: 4,
+      minLeadingWidth: 36,
+      leading: inboxAvatar(primary, 36),
+      title: Text(title, maxLines: lines, overflow: TextOverflow.ellipsis),
       subtitle: preview == null
           ? null
-          : Text(preview!, maxLines: 2, overflow: TextOverflow.ellipsis),
+          : Text(preview!, maxLines: lines, overflow: TextOverflow.ellipsis),
       trailing: time.isEmpty ? null : Text(time),
       onTap: onTap,
     );
     if (usesNativePresentation) {
       final theme = Theme.of(context);
-      final scale = MediaQuery.textScalerOf(context);
       final args = <String, Object>{
         'title': title,
         'preview': preview ?? '',
         'time': time,
         'primary': primary,
+        'lines': lines,
         'deletable': onDelete != null,
         'dark': theme.brightness == Brightness.dark,
         'titleSize': scale.scale(theme.textTheme.bodyMedium?.fontSize ?? 16),

@@ -1,3 +1,7 @@
+## December 10 · Home conversations and full-screen Space scrolling, build 300
+
+Home conversations use a 20-point leading inset, 36-point avatars, compact rows and one-line previews at standard text sizes. Native iOS rows keep their swipe actions. On Space detail the toolbar scrolls away with the rest of the header. Items extend behind a full-width UIKit material at the status bar. The floating tabs and fading scroll indicator remain available. Verified Home and a scrolled Sample Workshop on iPhone 17 Pro Simulator. Static analysis and 81 targeted tests passed.
+
 ## December 10 · Restore default text size, build 299
 
 The app-wide Default setting again scales system text by 1.04. Home uses its earlier item-count and suggestion-title sizes with the wider cards. The Space header still scrolls with the list. All 101 targeted appearance, Home and Space scrolling tests passed.

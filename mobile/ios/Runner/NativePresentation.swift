@@ -835,7 +835,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
       let gray = input.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0])
       if let cg = Self.renderer.createCGImage(gray, from: input.extent) { source = UIImage(cgImage: cg) }
     }
-    let target = CGSize(width: 48, height: 48)
+    let target = CGSize(width: 36, height: 36)
     let rendered = UIGraphicsImageRenderer(size: target).image { _ in
       source.draw(in: CGRect(origin: .zero, size: target))
     }
@@ -853,16 +853,18 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     content.textProperties.color = NativeAppearanceColors.primary
     content.axesPreservingSuperviewLayoutMargins = []
     content.image = artwork(dark: dark, primary: primary)
-    content.imageProperties.maximumSize = CGSize(width: 48, height: 48)
+    content.imageProperties.maximumSize = CGSize(width: 36, height: 36)
     content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 4)
     content.imageToTextPadding = 10
     content.text = data["title"] as? String
     content.textProperties.font = .systemFont(ofSize: titleSize)
-    content.textProperties.numberOfLines = 2
-    content.secondaryText = data["preview"] as? String
+    let lines = data["lines"] as? Int ?? 1
+    content.textProperties.numberOfLines = lines
+    let preview = data["preview"] as? String
+    content.secondaryText = preview?.isEmpty == false ? preview : nil
     content.secondaryTextProperties.font = .systemFont(ofSize: detailSize)
     content.secondaryTextProperties.color = NativeAppearanceColors.secondary
-    content.secondaryTextProperties.numberOfLines = 2
+    content.secondaryTextProperties.numberOfLines = lines
     cell.contentConfiguration = content
     if let value = data["time"] as? String, !value.isEmpty {
       let time = UILabel()

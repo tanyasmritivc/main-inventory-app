@@ -207,11 +207,12 @@ void main() {
               reason: 'Small reverse drags must not reveal $label',
             );
           }
-          expect(find.byTooltip('Space options').hitTestable(), findsOneWidget);
+          expect(find.byTooltip('Space options').hitTestable(), findsNothing);
           expect(find.byType(CupertinoScrollbar), findsOneWidget);
           // Return to the top without triggering pull-to-refresh on the review tab.
           outer.jumpTo(0);
           await tester.pumpAndSettle();
+          expect(find.byTooltip('Space options').hitTestable(), findsOneWidget);
           for (final label in labels) {
             expect(
               find.text(label, findRichText: true).hitTestable(),
