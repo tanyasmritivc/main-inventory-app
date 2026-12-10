@@ -178,7 +178,7 @@ function Archive({
                 inventoryId,
               );
             return (
-              <article className="ask-message" key={m.id}>
+              <article className={m.role === "user" ? "ask-message is-user" : "ask-message"} key={m.id}>
                 <strong>{m.role === "user" ? "You" : "FindEZ"}</strong>
                 {photo && (
                   <Image

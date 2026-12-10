@@ -92,7 +92,7 @@ export function AppThemeDocument() {
     document.documentElement.classList.toggle("dark", dark);
     if (themed) document.documentElement.dataset.appTheme = value.resolvedTheme;
     else delete document.documentElement.dataset.appTheme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0d0d0f" : "#ffffff");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#121212" : "#ffffff");
   }, [pathname, ready, value.resolvedTheme]);
   return null;
 }

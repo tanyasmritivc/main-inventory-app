@@ -5,7 +5,7 @@ html[data-app-theme] {
   --art-slate: radial-gradient(90% 80% at 10% 0%, rgba(151,166,177,.95) 0%, transparent 88%), radial-gradient(80% 90% at 100% 100%, #222236 0%, transparent 88%), radial-gradient(70% 70% at 55% 55%, rgba(116,129,147,.9) 0%, transparent 90%), linear-gradient(150deg, #7D8A99 0%, #5B6680 48%, #3A4260 100%);
   --art-terracotta: radial-gradient(90% 80% at 0% 10%, rgba(211,177,158,.95) 0%, transparent 88%), radial-gradient(80% 90% at 100% 100%, #757067 0%, transparent 88%), radial-gradient(70% 70% at 50% 60%, rgba(171,93,68,.9) 0%, transparent 90%), linear-gradient(150deg, #C08A6E 0%, #AB6A4C 50%, #8C735C 100%);
 }
-html[data-app-theme=dark] { --warning-ink:#d0b373; --primary-fill:#f3f3f2; --primary-ink:#0b0b0c; --composer-fill:var(--surf); --composer-send:var(--primary-fill); --composer-send-ink:var(--primary-ink); }
+html[data-app-theme=dark] { --warning-ink:#d0b373;  }
 html[data-app-theme] .g-plum { background:var(--art-plum); }
 html[data-app-theme] .g-moss { background:var(--art-sage); }
 html[data-app-theme] .g-slate { background:var(--art-slate); }
@@ -35,8 +35,8 @@ html[data-app-theme] .app-frame.app-frame .ask-title { font-family:var(--font-ap
 html[data-app-theme] .app-frame.app-frame .ask-chat.is-empty { justify-content:center; padding:32px 0; gap:0; }
 html[data-app-theme] .app-frame .ask-chat.is-empty > .ask-title { animation:refresh-rise .9s var(--motion-ease) both; }
 html[data-app-theme] .app-frame .ask-chat.is-empty > .ask-composer { animation:refresh-rise .9s var(--motion-ease) .12s both; }
-html[data-app-theme] .app-frame.app-frame .ask-composer-box { position:relative; isolation:isolate; padding:18px 20px 12px; border-radius:20px; border:1px solid var(--line2); box-shadow:0 8px 28px #0b0b0c08; background:var(--surf); }
-html[data-app-theme] .app-frame.app-frame .ask-composer-box::before { content:""; position:absolute; inset:-1px; border:1px solid transparent; border-radius:inherit; pointer-events:none; background:conic-gradient(from var(--refresh-edge-angle),transparent 0 82%,#b1a5b340 90%,transparent 98%) border-box; mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0); mask-composite:exclude; animation:refresh-edge 14s linear infinite; }
+html[data-app-theme] .app-frame.app-frame .ask-composer-box { position:relative; isolation:isolate; padding:18px 20px 12px; border-radius:20px; border:1px solid var(--line2); box-shadow:0 8px 28px #0b0b0c08; background:var(--composer-fill); }
+html[data-app-theme=light] .app-frame.app-frame .ask-composer-box::before { content:""; position:absolute; inset:-1px; border:1px solid transparent; border-radius:inherit; pointer-events:none; background:conic-gradient(from var(--refresh-edge-angle),transparent 0 82%,#b1a5b340 90%,transparent 98%) border-box; mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0); mask-composite:exclude; animation:refresh-edge 14s linear infinite; }
 html[data-app-theme] .app-frame .ask-composer-box:focus-within::before { animation-play-state:paused; }
 html[data-app-theme] .app-frame .ask-composer-box textarea.workspace-input { font-size:15px; min-height:44px; }
 html[data-app-theme] .app-frame .ask-composer-box button[aria-label="Add to chat"] svg { transition:transform .3s var(--motion-ease); }

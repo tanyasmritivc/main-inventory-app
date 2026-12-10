@@ -71,7 +71,7 @@ export default function RootLayout({
     <html lang="en" className={`${jakarta.variable} ${mono.variable} ${inter.variable} ${tight.variable}`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#ffffff" />
-        <style>{`html { background: #ffffff; } html.dark { background: #0d0d0f; }`}</style>
+        <style>{`html { background: #ffffff; } html.dark { background: #121212; }`}</style>
         <script dangerouslySetInnerHTML={{ __html: APP_THEME_INIT_SCRIPT }} />
       </head>
       <body className={`${jakarta.className} antialiased`}>

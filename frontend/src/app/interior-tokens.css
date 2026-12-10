@@ -50,19 +50,19 @@ html[data-app-theme] {
   color-scheme:light; background:var(--bg); color:var(--text);
 }
 html[data-app-theme="dark"] {
-  --bg:#0d0d0f; --side:#0d0d0f; --surf:#141416; --surf2:#1b1b1e;
-  --hover:#1a1a1d; --active:#1f1f23; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
-  --text:#f4f4f5; --text2:#a1a1a6; --text3:#6b6b70; --muted-text:#929298; --placeholder:#929298;
-  --primary-fill:linear-gradient(180deg,#2e2e33,#1f1f23); --primary-ink:#f4f4f5;
-  --primary-shadow:inset 0 1px 0 #ffffff24,inset 0 0 0 1px #ffffff1a,0 1px 2px #00000080;
-  --panel-fill:linear-gradient(180deg,#161618,#121214); --panel-highlight:inset 0 1px 0 #ffffff0b;
-  --field-fill:#0f0f11; --card-shadow:0 16px 40px #00000059; --popover-shadow:0 24px 60px #00000073;
-  --overlay:rgba(0,0,0,.55); --glow:rgba(255,255,255,.05); --focus-color:rgba(244,244,245,.4);
-  --danger:#e5484d; --danger-ring:#e5484d66; --shine-base:#8e8e94; --shine-light:#fff;
-  --composer-fill:linear-gradient(180deg,#19191c,#131315);
-  --composer-shadow:inset 0 1px 0 #ffffff0f,0 0 0 1px #ffffff17,0 30px 70px #0000008c;
-  --composer-send:linear-gradient(180deg,#f4f4f5,#d4d4d8); --composer-send-ink:#0b0b0c;
-  --composer-hairline:linear-gradient(180deg,#ffffff38,#ffffff05 45%,#ffffff0f);
+  --bg:#121212; --side:#1b1b1b; --surf:#1b1b1b; --surf2:#2c2c2e;
+  --hover:#2c2c2e; --active:#323234; --line:#3a3a3c; --line2:var(--line);
+  --text:#f5f5f7; --text2:#929296; --text3:var(--text2);
+  --muted-text:var(--text2); --placeholder:var(--text2); --timestamp:#77777c;
+  --ai-bubble:#2c2c2e; --user-bubble:var(--text); --user-ink:#171717;
+  --primary-fill:var(--text); --primary-ink:var(--user-ink); --primary-shadow:none;
+  --panel-fill:var(--surf); --panel-highlight:none;
+  --field-fill:#323234; --card-shadow:none; --popover-shadow:0 8px 24px #00000030;
+  --overlay:rgba(0,0,0,.55); --glow:transparent; --focus-color:rgba(245,245,247,.55);
+  --danger:#e5484d; --danger-ring:#e5484d66; --shine-base:#929296; --shine-light:var(--text);
+  --composer-fill:var(--field-fill); --composer-shadow:none;
+  --composer-send:var(--primary-fill); --composer-send-ink:var(--primary-ink);
+  --composer-hairline:none;
   color-scheme:dark;
 }
 
@@ -130,7 +130,7 @@ html[data-app-theme] :is(.text-action,.settings-text-button,a.text-link,p a):hov
 /* Existing shell navigation, order and collapse behavior remain intact. */
 html[data-app-theme] .app-frame { background:var(--bg); font-family:var(--font-main); color:var(--text); --desktop-sidebar:266px; }
 html[data-app-theme] .app-frame .app-main { background:var(--bg); padding-top:64px; }
-html[data-app-theme="dark"] .app-frame .app-main { background-image:radial-gradient(900px 420px at 50% -120px,rgba(255,255,255,.035),transparent 70%); }
+html[data-app-theme="dark"] .app-frame .app-main { background:var(--bg); }
 html[data-app-theme] .app-frame .app-sidebar { background:var(--side); border-color:var(--line); }
 html[data-app-theme] .app-frame .app-sidebar-brand { height:64px; min-height:64px; padding:14px 20px; }
 html[data-app-theme] .app-frame .app-sidebar-brand a { font-family:var(--font-jakarta),sans-serif; font-weight:600; font-size:20px; }
@@ -171,6 +171,14 @@ html[data-app-theme] .app-frame .ask-submit { border-radius:var(--radius-pill); 
 html[data-app-theme] .ask-message { color:var(--text); background:transparent; border:0; }
 html[data-app-theme] .app-frame .ask-message.is-user { background:transparent; border:0; border-radius:0; padding:0; margin-block:0 24px; }
 html[data-app-theme] .app-frame .ask-message.is-user .ask-body { background:var(--surf2); border:1px solid var(--line); border-radius:18px 18px 6px 18px; padding:12px 16px; }
+html[data-app-theme="dark"] .ask-message .ask-body {
+  width:fit-content; max-width:100%; overflow-wrap:anywhere;
+  padding:12px 16px; border-radius:18px; background:var(--ai-bubble); color:var(--text);
+}
+html[data-app-theme="dark"] .app-frame .ask-message.is-user .ask-body {
+  background:var(--user-bubble); color:var(--user-ink); border-color:transparent;
+}
+html[data-app-theme="dark"] .ask-message time { color:var(--timestamp); }
 html[data-app-theme] .app-frame .ask-message > strong { margin-bottom:6px; }
 html[data-app-theme] .app-frame .ask-message:not(.is-user) { padding:0 0 24px; }
 html[data-app-theme] .ask-message a { color:var(--text); }
