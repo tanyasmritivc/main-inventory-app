@@ -10,6 +10,7 @@ import '../../core/ui/photo_scan_hint.dart';
 import '../../core/api_client.dart' show ScanEvidence;
 import 'extraction_progress_panel.dart' show scanProgressValue;
 import 'scan_region.dart';
+import '../world/inventory_object.dart';
 
 @visibleForTesting
 bool? debugNativeScanProgressOverride;
@@ -199,7 +200,24 @@ class _NativeScanProgressState extends State<NativeScanProgress> {
   }
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final binSize = (bounds.maxHeight * .15).clamp(72.0, 112.0);
+      final showBin =
+          bounds.maxHeight >= 480 &&
+          !widget.complete &&
+          widget.onRetry == null &&
+          MediaQuery.textScalerOf(context).scale(16) <= 24;
+      return Column(
+        children: [
+          Expanded(child: _scanSurface(context)),
+          if (showBin) InventoryObject('bin', binSize),
+        ],
+      );
+    },
+  );
+
+  Widget _scanSurface(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(26),
       boxShadow: Theme.of(context).brightness == Brightness.light

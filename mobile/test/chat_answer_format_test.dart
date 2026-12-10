@@ -35,6 +35,22 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(Table), findsOneWidget);
+          final horizontal = find.ancestor(
+            of: find.byType(Table),
+            matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+            ),
+          );
+          expect(horizontal, findsOneWidget);
+          if (scale > 2) {
+            expect(
+              tester
+                  .state<ScrollableState>(horizontal)
+                  .position
+                  .maxScrollExtent,
+              greaterThan(0),
+            );
+          }
           final weights = <String, FontWeight?>{};
           void inspect(InlineSpan span, [FontWeight? inherited]) {
             final weight = span.style?.fontWeight ?? inherited;

@@ -10,6 +10,7 @@ import '../../core/ui/scroll_glass.dart';
 import '../chat/inventory_chat_button.dart';
 import '../../core/account_refresh.dart';
 import '../../core/ui/native_menu_button.dart';
+import '../../core/ui/liquid_surface.dart';
 import '../review/review_queue_page.dart';
 import '../workspaces/resource_removal.dart';
 import 'package:mobile/core/private_image.dart';
@@ -989,56 +990,79 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       actionsPadding: const EdgeInsetsDirectional.only(end: 10),
       leading: BackButton(onPressed: () => Navigator.of(context).pop(_changed)),
       actions: [
-        NotificationBell(api: widget.api),
-        if (_canEdit && usesNativeBottomTabs && widget.onRootTab != null)
-          IconButton(
-            tooltip: 'Add to Space',
-            icon: const Icon(CupertinoIcons.plus, size: 20),
-            onPressed: _showSpaceAdd,
+        LiquidSurface(
+          quiet: true,
+          shadow: false,
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NotificationBell(api: widget.api),
+                if (_canEdit &&
+                    usesNativeBottomTabs &&
+                    widget.onRootTab != null)
+                  IconButton(
+                    tooltip: 'Add to Space',
+                    icon: const Icon(CupertinoIcons.plus, size: 20),
+                    onPressed: _showSpaceAdd,
+                  ),
+                AppMenuButton(
+                  label: 'Space options',
+                  onSelected: _onFabItemTap,
+                  items: [
+                    if (_hasOrderSpace)
+                      const AppMenuItem('Orders', 'Orders', 'cart'),
+                    const AppMenuItem('Project Kits', 'Projects', 'folder'),
+                    if (_hasOrderSpace && _canEdit)
+                      const AppMenuItem(
+                        'Import orders',
+                        'Import orders',
+                        'square.and.arrow.down',
+                      ),
+                    if (_canEdit)
+                      const AppMenuItem(
+                        'Import Spreadsheet',
+                        'Import Spreadsheet',
+                        'tablecells',
+                      ),
+                    if (_canEdit &&
+                        (widget.api.inventoryContext == null ||
+                            widget.api.inventoryContext!.isPersonal))
+                      const AppMenuItem(
+                        'Share Space',
+                        'Share Space',
+                        'square.and.arrow.up',
+                      ),
+                    if (widget.api.inventoryContext == null)
+                      const AppMenuItem(
+                        'Join Space',
+                        'Join Space',
+                        'person.badge.plus',
+                      ),
+                    if (widget.spaceId != null)
+                      const AppMenuItem(
+                        'Print item labels',
+                        'Print item labels',
+                        'printer',
+                      ),
+                    const AppMenuItem(
+                      'Print Bin Label',
+                      'Print Bin Label',
+                      'qrcode',
+                    ),
+                    if (widget.api.inventoryContext == null ||
+                        widget.api.inventoryContext!.isPersonal)
+                      const AppMenuItem('Members', 'Members', 'person.2'),
+                  ],
+                  child: const SizedBox.square(
+                    dimension: 44,
+                    child: Icon(CupertinoIcons.ellipsis, size: 20),
+                  ),
+                ),
+              ],
+            ),
           ),
-        AppMenuButton(
-          label: 'Space options',
-          onSelected: _onFabItemTap,
-          items: [
-            if (_hasOrderSpace) const AppMenuItem('Orders', 'Orders', 'cart'),
-            const AppMenuItem('Project Kits', 'Projects', 'folder'),
-            if (_hasOrderSpace && _canEdit)
-              const AppMenuItem(
-                'Import orders',
-                'Import orders',
-                'square.and.arrow.down',
-              ),
-            if (_canEdit)
-              const AppMenuItem(
-                'Import Spreadsheet',
-                'Import Spreadsheet',
-                'tablecells',
-              ),
-            if (_canEdit &&
-                (widget.api.inventoryContext == null ||
-                    widget.api.inventoryContext!.isPersonal))
-              const AppMenuItem(
-                'Share Space',
-                'Share Space',
-                'square.and.arrow.up',
-              ),
-            if (widget.api.inventoryContext == null)
-              const AppMenuItem(
-                'Join Space',
-                'Join Space',
-                'person.badge.plus',
-              ),
-            if (widget.spaceId != null)
-              const AppMenuItem(
-                'Print item labels',
-                'Print item labels',
-                'printer',
-              ),
-            const AppMenuItem('Print Bin Label', 'Print Bin Label', 'qrcode'),
-            if (widget.api.inventoryContext == null ||
-                widget.api.inventoryContext!.isPersonal)
-              const AppMenuItem('Members', 'Members', 'person.2'),
-          ],
         ),
       ],
       backgroundColor: Colors.transparent,

@@ -1,3 +1,9 @@
+## December 10 · Space action capsule, scan artwork and chat tables, build 301
+
+Space notifications, add and options share a rounded toolbar group. The iPhone scan progress screen reuses the Home bin artwork when there is vertical space, with a still image for Reduce Motion. The chat composer relies on its existing activity control during photo picking. Markdown tables use content-sized columns and horizontal scrolling, with a maximum column width for long descriptions.
+
+Static analysis and 157 focused widget tests passed. The native scan integration test passed on iPhone 17 Pro Simulator with the sample workbench photo, including Reduce Motion and scan completion.
+
 ## December 10 · Home conversations and full-screen Space scrolling, build 300
 
 Home conversations use a 20-point leading inset, 36-point avatars, compact rows and one-line previews at standard text sizes. Native iOS rows keep their swipe actions. On Space detail the toolbar scrolls away with the rest of the header. Items extend behind a full-width UIKit material at the status bar. The floating tabs and fading scroll indicator remain available. Verified Home and a scrolled Sample Workshop on iPhone 17 Pro Simulator. Static analysis and 81 targeted tests passed.

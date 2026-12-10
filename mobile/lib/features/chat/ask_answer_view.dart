@@ -4,6 +4,7 @@ import 'chat_progress.dart';
 import 'package:mobile/core/private_image.dart';
 import '../../core/app_theme.dart';
 import 'dart:typed_data';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -15,6 +16,21 @@ import '../../core/chat_item_action.dart';
 
 import '../../core/ask_answer.dart';
 import 'package:mobile/core/ui/app_text.dart';
+
+// flutter_markdown horizontally scrolls intrinsic-width tables. Cap prose
+// columns so a single long description still wraps within a readable measure.
+class _ChatColumnWidth extends IntrinsicColumnWidth {
+  const _ChatColumnWidth(this.limit);
+  final double limit;
+
+  @override
+  double minIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) =>
+      math.min(limit, super.minIntrinsicWidth(cells, containerWidth));
+
+  @override
+  double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) =>
+      math.min(limit, super.maxIntrinsicWidth(cells, containerWidth));
+}
 
 class AskQuestionCard extends StatelessWidget {
   const AskQuestionCard({
@@ -271,6 +287,15 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                         ? 14
                         : 10,
                     listIndent: 20,
+                    tableColumnWidth: _ChatColumnWidth(
+                      MediaQuery.textScalerOf(context).scale(240),
+                    ),
+                    tableCellsPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    tableVerticalAlignment: TableCellVerticalAlignment.top,
+                    tablePadding: const EdgeInsets.only(bottom: 4),
                   ),
                 ),
               ),

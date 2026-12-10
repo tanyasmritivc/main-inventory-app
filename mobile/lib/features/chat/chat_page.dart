@@ -4530,8 +4530,6 @@ class _ChatPageState extends State<ChatPage>
           footer: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (_pickingPhoto && !_scanningPreview)
-                const LinearProgressIndicator(),
               if (_photo != null) _photoPreview(),
               WorldComposer(
                 hintOverride: widget.inboxChat
