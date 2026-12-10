@@ -1,3 +1,4 @@
+import ImageIO
 import CoreImage
 import Flutter
 import UIKit
@@ -464,6 +465,30 @@ private final class NativeListController: UITableViewController, UISearchResults
   override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { (visibleSections[section]["rows"] as? [[String: Any]] ?? []).count }
   override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { visibleSections[section]["title"] as? String }
   override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { visibleSections[section]["footer"] as? String }
+  private static let artworkCache = NSCache<NSURL, UIImage>()
+  private static func loadArtwork(_ url: URL, scale: CGFloat, completion: @escaping (UIImage) -> Void) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      if let cached = artworkCache.object(forKey: url as NSURL) {
+        DispatchQueue.main.async { completion(cached) }
+        return
+      }
+      guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
+      let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceThumbnailMaxPixelSize: ceil(44 * scale), kCGImageSourceShouldCacheImmediately: true]
+      var frames = [UIImage]()
+      var duration = 0.0
+      for index in 0..<CGImageSourceGetCount(source) {
+        guard let frame = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else { return }
+        frames.append(UIImage(cgImage: frame, scale: scale, orientation: .up))
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+        let webp = properties?[kCGImagePropertyWebPDictionary] as? [CFString: Any]
+        duration += webp?[kCGImagePropertyWebPUnclampedDelayTime] as? Double ?? 1.0 / 24.0
+      }
+      guard let image = UIImage.animatedImage(with: frames, duration: duration) else { return }
+      artworkCache.setObject(image, forKey: url as NSURL)
+      DispatchQueue.main.async { completion(image) }
+    }
+  }
   override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let data = row(indexPath)
     let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
@@ -482,6 +507,24 @@ private final class NativeListController: UITableViewController, UISearchResults
     content.textProperties.color = data["destructive"] as? Bool == true ? .systemRed : NativeAppearanceColors.primary
     if traitCollection.userInterfaceStyle != .dark { content.secondaryTextProperties.color = NativeAppearanceColors.secondary }
     if let symbol = data["symbol"] as? String { content.image = UIImage(systemName: symbol); content.imageProperties.tintColor = NativeAppearanceColors.secondary }
+    if let art = data["inventoryArtwork"] as? String {
+      let mode = traitCollection.userInterfaceStyle == .dark ? "dark" : "light"
+      let asset = FlutterDartProject.lookupKey(forAsset: "assets/inventory/\(art)_\(mode)")
+      content.image = UIImage(named: asset + "_still.png")?.withRenderingMode(.alwaysOriginal)
+      let size = CGSize(width: 44, height: 44)
+      content.imageProperties.maximumSize = size
+      content.imageProperties.reservedLayoutSize = size
+      content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 12)
+      if !UIAccessibility.isReduceMotionEnabled, let url = Bundle.main.url(forResource: asset, withExtension: "webp") {
+        let scale = traitCollection.displayScale
+        Self.loadArtwork(url, scale: scale) { [weak cell] image in
+          guard let cell, !UIAccessibility.isReduceMotionEnabled,
+                var config = cell.contentConfiguration as? UIListContentConfiguration else { return }
+          config.image = image
+          cell.contentConfiguration = config
+        }
+      }
+    }
     if data["announcementPlan"] as? Bool == true {
       content.textProperties.font = appFont(16, style: .body, weight: .medium)
       content.secondaryTextProperties.font = appFont(13, style: .subheadline)

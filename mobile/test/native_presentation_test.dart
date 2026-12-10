@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile/features/world/first_space.dart';
 import 'package:mobile/features/scan/spreadsheet_destination_sheet.dart';
 import 'package:mobile/features/chat/extraction_details_sheet.dart';
 import 'package:flutter/material.dart';
@@ -100,6 +101,31 @@ void main() {
     );
     return context;
   }
+
+  testWidgets(
+    'Add stuff uses the native sheet and returns each choice or dismissal',
+    (tester) async {
+      final context = await mount(tester);
+      for (final choice in <FirstSpaceAction?>[
+        ...FirstSpaceAction.values,
+        null,
+      ]) {
+        final selected = showFirstSpaceSheet(context);
+        await tester.pumpAndSettle();
+        expect(presented['kind'], 'addStuff');
+        final rows = presented['sections'][0]['rows'] as List;
+        expect(rows.map((r) => r['inventoryArtwork']), [
+          'camera',
+          'bubble',
+          'sheets',
+        ]);
+        expect(find.byType(BackdropFilter), findsNothing);
+        completion.complete(choice == null ? null : {'action': choice.name});
+        await tester.pumpAndSettle();
+        expect(await selected, choice);
+      }
+    },
+  );
 
   testWidgets(
     'native spreadsheet picker returns the exact editable destination',

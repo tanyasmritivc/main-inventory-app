@@ -47,7 +47,6 @@ Future<String?> _showNativeSourceMenu(
   bool questionsOnly,
   bool allowSpaceImport,
 ) async {
-  final allowed = <String>{};
   final size =
       (AppearanceScope.maybeOf(context)?.textSize ?? AppTextSize.standard)
           .factor;
@@ -73,40 +72,48 @@ Future<String?> _showNativeSourceMenu(
     'document': 'doc.text',
     'connections': 'link',
   };
-  Map<String, dynamic> page(String key) {
-    final rows = <Map<String, dynamic>>[];
+  final page = questionsOnly ? 'attach' : initialPage;
+  final allowed = <String>{};
+  List<Map<String, dynamic>> rows(String group) {
+    final result = <Map<String, dynamic>>[];
     for (final choice in _SourceMenuState.pageChoices(
-      key,
+      group,
       questionsOnly,
       allowSpaceImport,
     )) {
-      if (!choice.$4) allowed.add(choice.$1);
-      rows.add({
+      if (choice.$4) continue;
+      allowed.add(choice.$1);
+      result.add({
         'id': choice.$1,
         'title': choice.$3,
         'symbol': symbols[choice.$1],
-        if (choice.$4) 'children': page(choice.$1),
+        if (choice.$1 == 'auto_extract')
+          'subtitle': 'Turn a photo into inventory',
+        if (choice.$1 == 'file') 'subtitle': 'PDFs and documents',
       });
     }
-    return {
-      'pageID': key,
-      'title': titles[key],
-      'search': false,
-      'empty': 'No options',
-      'textSizeFactor': size,
-      'sections': [
-        {
-          'rows': rows,
-          if (!questionsOnly && (key == 'root' || key == 'attach'))
-            'footer': '$photoScanTiming $photoScanTip',
-        },
-      ],
-    };
+    return result;
   }
 
+  final sections = [
+    {
+      'rows': rows(page),
+      if (!questionsOnly && (page == 'root' || page == 'attach'))
+        'footer': '$photoScanTiming $photoScanTip',
+    },
+    if (page == 'root')
+      for (final group in ['attach', 'inventory', 'context'])
+        {'title': titles[group], 'rows': rows(group)},
+  ];
   final result = await NativePresentation.show(
     context,
-    model: page(questionsOnly ? 'attach' : initialPage),
+    model: {
+      'pageID': page,
+      'title': titles[page],
+      'search': false,
+      'textSizeFactor': size,
+      'sections': sections,
+    },
   );
   if (!context.mounted) return null;
   if (result?['error'] is String) {

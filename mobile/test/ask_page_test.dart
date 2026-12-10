@@ -286,6 +286,7 @@ Widget _page(
   _AskApi api, {
   String? initialMessage,
   VoiceRecorder? voiceRecorder,
+  bool inboxChat = false,
   TextScaler scaler = TextScaler.noScaling,
   Future<AskPhoto?> Function(bool camera)? photoPicker,
   Brightness brightness = Brightness.dark,
@@ -306,6 +307,7 @@ Widget _page(
   home: Scaffold(
     body: ChatPage(
       api: api,
+      inboxChat: inboxChat,
       inPageView: true,
       initialMessage: initialMessage,
       photoPicker: photoPicker,
@@ -348,6 +350,42 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('inbox camera and hold-to-transcribe survive the composer swap', (
+    tester,
+  ) async {
+    final api = _AskApi(world: true);
+    final photos = <bool>[];
+    await tester.pumpWidget(
+      _page(
+        api,
+        inboxChat: true,
+        voiceRecorder: Recorder(),
+        photoPicker: (camera) async {
+          photos.add(camera);
+          return null;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Attach camera photo'));
+    await tester.pumpAndSettle();
+    expect(photos, [true]);
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byTooltip('Tap to speak')),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Listening'), findsOneWidget);
+    await hold.up();
+    await tester.pump();
+    expect(find.text('Sending · tap text to edit'), findsOneWidget);
+    expect(api.commands, isEmpty);
+    await tester.tap(find.byKey(const Key('voice-transcript')));
+    await tester.pump(const Duration(seconds: 3));
+    expect(api.commands, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('voice editing sends through chat and labels the message', (
     tester,
   ) async {

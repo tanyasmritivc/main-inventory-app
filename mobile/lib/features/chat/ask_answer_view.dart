@@ -9,6 +9,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'streaming_text_fade.dart';
 import 'chat_item_action_card.dart';
 import '../../core/api_client.dart';
+import '../../core/inventory_cache.dart';
 import '../../core/chat_item_action.dart';
 
 import '../../core/ask_answer.dart';
@@ -155,9 +156,10 @@ class AskAnswerView extends StatefulWidget {
     this.api,
     this.onActionResult,
     this.refined = false,
+    this.chatBubble = false,
   });
   final String answer;
-  final bool refined;
+  final bool refined, chatBubble;
   final AskAnswerContext? contextData;
   final bool isLoading;
   final bool animateChunks;
@@ -181,9 +183,85 @@ class _AskAnswerViewState extends State<AskAnswerView> {
     final secondary = AppTheme.adaptive(context, Color(0xFF85858E));
     final data = widget.contextData;
     final markdownTheme = MarkdownStyleSheet.fromTheme(Theme.of(context));
-    return Column(
+    final resultItems =
+        widget.chatBubble && data?.rows.isNotEmpty == true && widget.api != null
+        ? {
+            for (final item in InventoryCache.forContext(widget.api!.cacheKey))
+              item.itemId: item,
+          }
+        : const <String, InventoryItem>{};
+    final reply = Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (widget.answer.trim().isEmpty && widget.isLoading)
+          ChatProgress(message: widget.pendingMessage)
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: StreamingTextFade(
+              enabled:
+                  widget.animateChunks &&
+                  !MediaQuery.disableAnimationsOf(context),
+              child: MarkdownBody(
+                data: widget.answer,
+                onTapLink: (text, href, title) {
+                  for (final link
+                      in data?.resourceLinks ?? <AskResourceLink>[]) {
+                    if (href == link.href) {
+                      widget.onOpenResource?.call(link);
+                      return;
+                    }
+                  }
+                },
+                selectable: !widget.isLoading,
+                softLineBreak: true,
+                // Generated images must not trigger arbitrary third-party requests.
+                sizedImageBuilder: (_) => const SizedBox.shrink(),
+                styleSheet: MarkdownStyleSheet(
+                  h1: markdownTheme.h1?.copyWith(fontWeight: FontWeight.w600),
+                  h2: markdownTheme.h2?.copyWith(fontWeight: FontWeight.w600),
+                  h3: markdownTheme.h3?.copyWith(fontWeight: FontWeight.w600),
+                  h4: markdownTheme.h4?.copyWith(fontWeight: FontWeight.w600),
+                  h5: markdownTheme.h5?.copyWith(fontWeight: FontWeight.w600),
+                  h6: markdownTheme.h6?.copyWith(fontWeight: FontWeight.w600),
+                  code: const TextStyle(fontFamily: 'CupertinoSystemText'),
+                  p: AppTypography.styleOf(
+                    context,
+                    TextStyle(
+                      color: primary,
+                      fontSize: widget.refined ? 16 : 17,
+                      height: 1.5,
+                      letterSpacing: 0,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  strong: AppTypography.styleOf(
+                    context,
+                    TextStyle(
+                      color: primary,
+                      fontSize: widget.refined ? 16 : 17,
+                    ),
+                  ).copyWith(fontWeight: FontWeight.w600),
+                  listBullet: AppTypography.styleOf(
+                    context,
+                    TextStyle(
+                      color: primary,
+                      fontSize: widget.refined ? 16 : 17,
+                      height: 1.5,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  blockSpacing: widget.chatBubble
+                      ? 8
+                      : widget.refined
+                      ? 14
+                      : 10,
+                  listIndent: 20,
+                ),
+              ),
+            ),
+          ),
         if (data != null && data.sources.isNotEmpty) ...[
           Semantics(
             button: true,
@@ -192,19 +270,22 @@ class _AskAnswerViewState extends State<AskAnswerView> {
               borderRadius: BorderRadius.circular(6),
               onTap: () => setState(() => _expanded = !_expanded),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-                child: AppText(
-                  'What it read',
-                  style: TextStyle(
-                    color: primary,
-                    fontSize: 15,
-                    decoration: TextDecoration.underline,
-                    decorationColor: AppTheme.foreground(
-                      context,
-                      Color(0xFF3A3A40),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _expanded ? Icons.arrow_drop_down : Icons.arrow_right,
+                      size: 16,
+                      color: secondary,
                     ),
-                    decorationThickness: 1.2,
-                  ),
+                    Flexible(
+                      child: AppText(
+                        'What it read',
+                        style: TextStyle(color: secondary, fontSize: 13),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -267,72 +348,40 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                 ],
               ),
             ),
-          const SizedBox(height: 12),
         ],
-        if (widget.answer.trim().isEmpty && widget.isLoading)
-          ChatProgress(message: widget.pendingMessage)
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: StreamingTextFade(
-              enabled:
-                  widget.animateChunks &&
-                  !MediaQuery.disableAnimationsOf(context),
-              child: MarkdownBody(
-                data: widget.answer,
-                onTapLink: (text, href, title) {
-                  for (final link
-                      in data?.resourceLinks ?? <AskResourceLink>[]) {
-                    if (href == link.href) {
-                      widget.onOpenResource?.call(link);
-                      return;
-                    }
-                  }
-                },
-                selectable: !widget.isLoading,
-                softLineBreak: true,
-                // Generated images must not trigger arbitrary third-party requests.
-                sizedImageBuilder: (_) => const SizedBox.shrink(),
-                styleSheet: MarkdownStyleSheet(
-                  h1: markdownTheme.h1?.copyWith(fontWeight: FontWeight.w600),
-                  h2: markdownTheme.h2?.copyWith(fontWeight: FontWeight.w600),
-                  h3: markdownTheme.h3?.copyWith(fontWeight: FontWeight.w600),
-                  h4: markdownTheme.h4?.copyWith(fontWeight: FontWeight.w600),
-                  h5: markdownTheme.h5?.copyWith(fontWeight: FontWeight.w600),
-                  h6: markdownTheme.h6?.copyWith(fontWeight: FontWeight.w600),
-                  code: const TextStyle(fontFamily: 'CupertinoSystemText'),
-                  p: AppTypography.styleOf(
-                    context,
-                    TextStyle(
-                      color: primary,
-                      fontSize: widget.refined ? 16 : 17,
-                      height: 1.5,
-                      letterSpacing: 0,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  strong: AppTypography.styleOf(
-                    context,
-                    TextStyle(
-                      color: primary,
-                      fontSize: widget.refined ? 16 : 17,
-                    ),
-                  ).copyWith(fontWeight: FontWeight.w600),
-                  listBullet: AppTypography.styleOf(
-                    context,
-                    TextStyle(
-                      color: primary,
-                      fontSize: widget.refined ? 16 : 17,
-                      height: 1.5,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                  blockSpacing: widget.refined ? 14 : 10,
-                  listIndent: 20,
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.chatBubble &&
+            (widget.isLoading ||
+                widget.answer.trim().isNotEmpty ||
+                data?.sources.isNotEmpty == true))
+          LayoutBuilder(
+            builder: (context, constraints) => Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Container(
+                key: const Key('findez-reply-bubble'),
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * .88,
                 ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xff1d1d1f)
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: reply,
               ),
             ),
-          ),
+          )
+        else
+          reply,
         if (!widget.isLoading &&
             data != null &&
             widget.onOpenResource != null &&
@@ -407,7 +456,21 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                         thickness: 1,
                         color: AppTheme.adaptive(context, Color(0xFF29292E)),
                       ),
-                    _ResultRow(row: data.rows[index]),
+                    if (widget.chatBubble)
+                      _ChatStockRow(
+                        row: data.rows[index],
+                        item: resultItems[data.rows[index].id],
+                        link: data.resourceLinks
+                            .where(
+                              (link) =>
+                                  link.kind == 'item' &&
+                                  link.id == data.rows[index].id,
+                            )
+                            .firstOrNull,
+                        onOpen: widget.onOpenResource,
+                      )
+                    else
+                      _ResultRow(row: data.rows[index]),
                   ],
                 ],
               ),
@@ -423,6 +486,110 @@ class _AskAnswerViewState extends State<AskAnswerView> {
             ),
         ],
       ],
+    );
+  }
+}
+
+class _ChatStockRow extends StatelessWidget {
+  const _ChatStockRow({
+    required this.row,
+    required this.item,
+    required this.link,
+    required this.onOpen,
+  });
+  final AskResultRow row;
+  final InventoryItem? item;
+  final AskResourceLink? link;
+  final ValueChanged<AskResourceLink>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final qty = row.availableQuantity;
+    final threshold = item?.reorderThreshold;
+    final low =
+        row.status == 'low' ||
+        row.status == 'missing' ||
+        (item?.reorderEnabled == true &&
+            threshold != null &&
+            qty != null &&
+            qty <= threshold);
+    final detail = [
+      if (row.location.isNotEmpty && row.location.toLowerCase() != 'unsorted')
+        row.location
+      else
+        'Recorded location not set',
+      if (row.requiredQuantity != null) 'Required: ${row.requiredQuantity}',
+      if (row.matchBasis != null) row.matchBasis!,
+    ].join(' · ');
+    const fallback = Icon(Icons.inventory_2_outlined, size: 20);
+    final image = item?.imageUrl;
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: ShapeDecoration(
+        shape: const StadiumBorder(),
+        color: low
+            ? (dark ? const Color(0xff40301f) : const Color(0xffffecd0))
+            : colors.surfaceContainerHighest,
+      ),
+      child: Text(
+        qty == null ? 'Quantity unknown' : '$qty left',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: low
+              ? (dark ? const Color(0xffffc56e) : const Color(0xff734500))
+              : colors.onSurfaceVariant,
+        ),
+      ),
+    );
+    final largeType = MediaQuery.textScalerOf(context).scale(15) > 20;
+    return InkWell(
+      onTap: link != null && onOpen != null ? () => onOpen!(link!) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Container(
+                width: 40,
+                height: 40,
+                color: colors.surfaceContainerHighest,
+                child: image == null || image.isEmpty
+                    ? fallback
+                    : PrivateImage(
+                        image,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => fallback,
+                      ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(row.name, style: Theme.of(context).textTheme.titleSmall),
+                  Text(
+                    detail,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  if (largeType) chip,
+                ],
+              ),
+            ),
+            if (!largeType) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
+                child: chip,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

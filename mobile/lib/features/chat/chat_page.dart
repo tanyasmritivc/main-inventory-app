@@ -2394,7 +2394,7 @@ class _ChatPageState extends State<ChatPage>
         widget.onInventoryMutated?.call();
         unawaited(_prefetchInventorySnapshot());
         final question = answerContext?.question;
-        if (question != null && _queuedFollowUps.isEmpty) {
+        if (question != null && !_inlineQuestions && _queuedFollowUps.isEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted &&
                 requestGeneration == _requestGeneration &&
@@ -3721,7 +3721,12 @@ class _ChatPageState extends State<ChatPage>
     _completePresentation(index, null, canonical: text);
   }
 
-  Future<void> _answerQuestion(ChatQuestion question) async {
+  bool get _inlineQuestions => widget.inboxChat || widget.contextual;
+
+  Future<void> _answerQuestion(
+    ChatQuestion question, {
+    String? selected,
+  }) async {
     if (_sending || _questionOpen || _answeredQuestions.contains(question.id)) {
       return;
     }
@@ -3729,7 +3734,7 @@ class _ChatPageState extends State<ChatPage>
     _questionOpen = true;
     _focusNode.unfocus();
     try {
-      final reply = await showChatQuestion(context, question);
+      final reply = selected ?? await showChatQuestion(context, question);
       if (!mounted ||
           generation != _requestGeneration ||
           _sending ||
@@ -3761,6 +3766,7 @@ class _ChatPageState extends State<ChatPage>
         ),
       AskAnswerView(
         key: ValueKey('answer-${message.timestamp}'),
+        chatBubble: widget.inboxChat || widget.contextual,
         refined: widget.worldHeading != null || widget.contextual,
         answer: isTyping
             ? _renderableStreamingMarkdown(message.content)
@@ -3785,22 +3791,40 @@ class _ChatPageState extends State<ChatPage>
       ),
       if (!isTyping &&
           !message.failed &&
-          message.content.trim().isNotEmpty &&
           message.answerContext?.question != null &&
           identical(message, _session.messages.last) &&
           !_answeredQuestions.contains(message.answerContext!.question!.id))
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _sending
-                ? null
-                : () => unawaited(
-                    _answerQuestion(message.answerContext!.question!),
-                  ),
-            icon: const Icon(Icons.tune, size: 18),
-            label: const Text('Choose an answer'),
+        if (_inlineQuestions)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: ChatQuestionOptions(
+              question: message.answerContext!.question!,
+              onReply: (reply) => unawaited(
+                _answerQuestion(
+                  message.answerContext!.question!,
+                  selected: reply,
+                ),
+              ),
+            ),
+          )
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _sending
+                  ? null
+                  : () => unawaited(
+                      _answerQuestion(message.answerContext!.question!),
+                    ),
+              icon: const Icon(Icons.tune, size: 18),
+              label: const Text('Choose an answer'),
+            ),
           ),
-        ),
       if (!isTyping &&
           message.answerContext?.chatCapture != null &&
           _currentConversationId != null &&
@@ -3955,6 +3979,9 @@ class _ChatPageState extends State<ChatPage>
                     : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,
+                onCamera: widget.inboxChat || widget.contextual
+                    ? () => unawaited(_selectChatSource('camera'))
+                    : null,
                 onFirstCamera: _cameraHint && !_sending && !_pickingPhoto
                     ? _firstCamera
                     : null,
@@ -3971,7 +3998,7 @@ class _ChatPageState extends State<ChatPage>
                     : _worldAttachmentMenu,
                 onVoice: _sending ? null : _toggleListening,
                 onVoiceStart: _sending ? null : () => unawaited(_startVoice()),
-                onVoiceEnd: () => _voice.send(),
+                onVoiceEnd: () => unawaited(_voice.capture.release()),
                 onVoiceCancel: _voice.cancel,
                 voiceSession: _voice,
                 onStop: _sending ? _stopResponse : null,
@@ -4028,6 +4055,32 @@ class _ChatPageState extends State<ChatPage>
       );
     },
   );
+
+  Widget _daySeparator(int timestamp) {
+    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    final today = DateTime.now();
+    final local = MaterialLocalizations.of(context);
+    final label = DateUtils.isSameDay(date, today)
+        ? local.currentDateLabel
+        : local.formatMediumDate(date);
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.only(top: 6, bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: ShapeDecoration(
+          color: colors.onSurface.withValues(alpha: .06),
+          shape: const StadiumBorder(),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
 
   Widget _messageEntrance(_ChatMessage message, Widget child) {
     if (!message.isStreaming && !message.failed && message.content.isNotEmpty) {
@@ -4230,6 +4283,15 @@ class _ChatPageState extends State<ChatPage>
                 !keyboardVisible)
               _buildEmptyState(),
             for (final (i, message) in _session.messages.indexed) ...[
+              if ((widget.inboxChat || widget.contextual) &&
+                  (i == 0 ||
+                      !DateUtils.isSameDay(
+                        DateTime.fromMillisecondsSinceEpoch(message.timestamp),
+                        DateTime.fromMillisecondsSinceEpoch(
+                          _session.messages[i - 1].timestamp,
+                        ),
+                      )))
+                _daySeparator(message.timestamp),
               ..._summariesAt(i),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -4272,6 +4334,9 @@ class _ChatPageState extends State<ChatPage>
                     : _firstChatHint && widget.onFirstSpaceStart != null
                     ? 'I have 22 bearings in the pit cart, bin A1'
                     : null,
+                onCamera: widget.inboxChat || widget.contextual
+                    ? () => unawaited(_selectChatSource('camera'))
+                    : null,
                 onFirstCamera: _cameraHint && !_sending && !_pickingPhoto
                     ? _firstCamera
                     : null,
@@ -4290,7 +4355,7 @@ class _ChatPageState extends State<ChatPage>
                     : _worldAttachmentMenu,
                 onVoice: _sending ? null : _toggleListening,
                 onVoiceStart: _sending ? null : () => unawaited(_startVoice()),
-                onVoiceEnd: () => _voice.send(),
+                onVoiceEnd: () => unawaited(_voice.capture.release()),
                 onVoiceCancel: _voice.cancel,
                 voiceSession: _voice,
                 onStop: _sending ? _stopResponse : null,

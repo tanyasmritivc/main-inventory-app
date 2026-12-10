@@ -181,6 +181,13 @@ void main() {
         }
 
         expectNoSearch(model);
+        expect((model['sections'] as List).map((section) => section['title']), [
+          null,
+          'Attach',
+          'Inventory tools',
+          'Add context',
+        ]);
+        expect(model['sections'][1]['rows'][1]['id'], 'camera');
         expect(leaves(model), unorderedEquals(actions));
         expect(model['sections'][0]['footer'], contains('Overly crowded'));
         expect(find.text('Auto Extract'), findsNothing); // UIKit owns the menu.

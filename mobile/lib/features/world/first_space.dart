@@ -7,6 +7,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../core/appearance_controller.dart';
+import '../../core/ui/native_presentation.dart';
 import '../inventory/space_directory.dart';
 
 const _lightInk = Color(0xff0a0a0b);
@@ -337,8 +339,57 @@ class FirstSpaceDirectory extends StatelessWidget {
 Future<FirstSpaceAction?> showFirstSpaceSheet(
   BuildContext context, {
   UserContext? profile,
-}) {
+}) async {
   final user = profile ?? UserContext.of(context);
+  final destination = user.spaceName?.trim();
+  final addHint = destination == null || destination.isEmpty
+      ? 'Describe what you want to add'
+      : 'Add 20 zip ties to $destination';
+  final choices = [
+    (
+      FirstSpaceAction.extract,
+      'Snap a shelf',
+      'camera',
+      'Find and count items in a photo',
+    ),
+    (FirstSpaceAction.chat, 'Just tell FindEZ', 'bubble', addHint),
+    (FirstSpaceAction.spreadsheet, user.importTitle, 'sheets', user.importHint),
+  ];
+  if (usesNativePresentation) {
+    final result = await NativePresentation.show(
+      context,
+      model: {
+        'kind': 'addStuff',
+        'title': 'Add stuff',
+        'textSizeFactor':
+            (AppearanceScope.maybeOf(context)?.textSize ?? AppTextSize.standard)
+                .factor,
+        'sections': [
+          {
+            'rows': [
+              for (final (action, title, artwork, detail) in choices)
+                {
+                  'id': action.name,
+                  'title': title,
+                  'subtitle': detail,
+                  'inventoryArtwork': artwork,
+                  'disclosure': true,
+                },
+            ],
+          },
+        ],
+      },
+    );
+    if (!context.mounted) return null;
+    if (result?['error'] case final String error) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
+    }
+    return FirstSpaceAction.values
+        .where((action) => action.name == result?['action'])
+        .firstOrNull;
+  }
   final reduce = MediaQuery.disableAnimationsOf(context);
   return showGeneralDialog<FirstSpaceAction>(
     context: context,
@@ -399,8 +450,12 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(
         return AnimatedBuilder(
           animation: animation,
           builder: (_, child) => Transform.translate(
-            offset: Offset(0, 24 * (1 - Curves.easeOutCubic.transform(animation.value))),
-            child: child),
+            offset: Offset(
+              0,
+              24 * (1 - Curves.easeOutCubic.transform(animation.value)),
+            ),
+            child: child,
+          ),
           child: panel,
         );
       }
@@ -491,25 +546,9 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(
                               ],
                             ),
                             const SizedBox(height: 16),
-                            tile(
-                              FirstSpaceAction.extract,
-                              'Snap a shelf',
-                              'camera',
-                              'Find and count items in a photo',
-                            ),
-                            const SizedBox(height: 10),
-                            tile(
-                              FirstSpaceAction.chat,
-                              'Just tell FindEZ',
-                              'bubble',
-                              user.example,
-                            ),
-                            tile(
-                              FirstSpaceAction.spreadsheet,
-                              user.importTitle,
-                              'sheets',
-                              user.importHint,
-                            ),
+                            for (final (action, title, artwork, detail)
+                                in choices)
+                              tile(action, title, artwork, detail),
                           ],
                         ),
                       ),

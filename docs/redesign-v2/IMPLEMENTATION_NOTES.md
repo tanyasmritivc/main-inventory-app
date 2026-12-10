@@ -370,3 +370,11 @@ Static analysis passed. The mobile suite passed 1,523 tests with one skip. The f
 The four [inventory profiles](verification/profiles/) now also cover the Spaces directory and opening a saved empty Space. The same Space identifier opens after navigating from the directory. The detail keeps its organization’s bin illustration and vocabulary. All eight profile cases passed in light and dark on the Pro Max simulator and Flutter test renderer. The Pro Max also passed the document, restock and organization interaction checks after correcting the narrow simulated viewports. On the SE, 50 focused tests passed and one host-only linker-source check was skipped. Two more SE checks passed for native edge blur and the account control.
 
 The owner approved internal build 288 after focused verification. The full per-screen comparison, accessibility matrix, physical-device VoiceOver and performance, and authenticated staging scan, save and chat checks remain open.
+
+## Build 290 Add sheet and chat
+
+The center Add button presents a UIKit page sheet on iOS. The system owns its backdrop, grabber and dismissal. The three rows use the existing themed inventory artwork and return the selected action to the calling screen.
+
+The inbox transcript groups messages by local date. FindEZ replies have a rounded background, an expandable source list and separate stock rows when the response includes inventory results. Clarifying choices appear inline. The composer includes a camera shortcut and uses “Talk to your inventory” in the inbox. Releasing a voice recording starts transcription and gives the user time to edit or cancel before sending. The native attachment sheet groups actions under Attach, Inventory tools and Add context according to the current chat’s permissions.
+
+Focused UIKit checks on an iPhone SE (3rd generation) in light mode and an iPhone 17 Pro Max in dark mode selected each Add action, dismissed the sheet by dragging, opened a fixture conversation and opened Add to chat. The camera and voice checks used a test picker and recorder. Live camera, microphone and backend acceptance remain pending.

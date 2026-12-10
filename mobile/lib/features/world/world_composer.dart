@@ -17,6 +17,7 @@ class WorldComposer extends StatefulWidget {
     this.attachmentKey,
     this.hintOverride,
     this.onFirstCamera,
+    this.onCamera,
     this.sourceChips,
     this.menuOpen = false,
     this.onSourceSelected,
@@ -38,7 +39,7 @@ class WorldComposer extends StatefulWidget {
   });
   final GlobalKey? attachmentKey;
   final String? hintOverride;
-  final VoidCallback? onFirstCamera;
+  final VoidCallback? onFirstCamera, onCamera;
   final Widget? sourceChips;
   final bool menuOpen;
   final ValueChanged<String>? onSourceSelected;
@@ -57,6 +58,9 @@ class WorldComposer extends StatefulWidget {
 class _WorldComposerState extends State<WorldComposer>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   Timer? _timer;
+  int? _voicePointer;
+  bool _holdingVoice = false;
+
   late final AnimationController _typing;
   bool _showHint = false;
   int _idea = 0;
@@ -172,49 +176,67 @@ class _WorldComposerState extends State<WorldComposer>
     final voice = widget.voiceSession;
     if (voice == null) return _idleComposer(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
-    return AnimatedBuilder(
-      animation: voice,
-      builder: (context, _) {
-        final content = AnimatedSwitcher(
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 350),
-          switchInCurve: voiceCurve,
-          switchOutCurve: voiceCurve,
-          layoutBuilder: (current, previous) => Stack(
-            alignment: Alignment.topCenter,
-            children: [
-              ...previous.map(
-                (child) => Positioned.fill(
-                  child: OverflowBox(
-                    minHeight: 0,
-                    maxHeight: double.infinity,
-                    alignment: Alignment.topCenter,
-                    child: IgnorePointer(child: child),
+    // The recording panel replaces the mic while the finger is still down.
+    // Observe release above both panels so a long hold can finish transcription.
+    return Listener(
+      onPointerUp: (event) {
+        if (_holdingVoice && event.pointer == _voicePointer) {
+          _holdingVoice = false;
+          widget.onVoiceEnd?.call();
+        }
+      },
+      onPointerCancel: (event) {
+        if (_holdingVoice && event.pointer == _voicePointer) {
+          _holdingVoice = false;
+          widget.onVoiceCancel?.call();
+        }
+      },
+      child: AnimatedBuilder(
+        animation: voice,
+        builder: (context, _) {
+          final content = AnimatedSwitcher(
+            duration: reduced
+                ? Duration.zero
+                : const Duration(milliseconds: 350),
+            switchInCurve: voiceCurve,
+            switchOutCurve: voiceCurve,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                ...previous.map(
+                  (child) => Positioned.fill(
+                    child: OverflowBox(
+                      minHeight: 0,
+                      maxHeight: double.infinity,
+                      alignment: Alignment.topCenter,
+                      child: IgnorePointer(child: child),
+                    ),
                   ),
                 ),
-              ),
-              if (current != null) current,
-            ],
-          ),
-          child: voice.active
-              ? _ComposerSurface(
-                  key: const ValueKey('voice-composer-active'),
-                  active: true,
-                  child: VoiceComposerPanel(session: voice),
-                )
-              : ConstrainedBox(
-                  key: const ValueKey('voice-composer-idle'),
-                  constraints: BoxConstraints(minHeight: 48),
-                  child: _idleComposer(context),
-                ),
-        );
-        if (reduced) return content;
-        return AnimatedSize(
-          duration: const Duration(milliseconds: 600),
-          curve: voiceCurve,
-          alignment: Alignment.topCenter,
-          child: content,
-        );
-      },
+                if (current != null) current,
+              ],
+            ),
+            child: voice.active
+                ? _ComposerSurface(
+                    key: const ValueKey('voice-composer-active'),
+                    active: true,
+                    child: VoiceComposerPanel(session: voice),
+                  )
+                : ConstrainedBox(
+                    key: const ValueKey('voice-composer-idle'),
+                    constraints: BoxConstraints(minHeight: 48),
+                    child: _idleComposer(context),
+                  ),
+          );
+          if (reduced) return content;
+          return AnimatedSize(
+            duration: const Duration(milliseconds: 600),
+            curve: voiceCurve,
+            alignment: Alignment.topCenter,
+            child: content,
+          );
+        },
+      ),
     );
   }
 
@@ -366,6 +388,7 @@ class _WorldComposerState extends State<WorldComposer>
                       size: 19,
                     ),
                   ),
+                Expanded(child: field),
                 if (widget.onFirstCamera != null)
                   TrialCameraPulse(
                     child: IconButton(
@@ -379,37 +402,55 @@ class _WorldComposerState extends State<WorldComposer>
                       ),
                       icon: const Icon(Icons.camera_alt_outlined, size: 20),
                     ),
+                  )
+                else if (widget.onCamera != null)
+                  IconButton(
+                    tooltip: 'Attach camera photo',
+                    onPressed: widget.busy || widget.onStop != null
+                        ? null
+                        : widget.onCamera,
+                    icon: const Icon(CupertinoIcons.camera, size: 20),
                   ),
-                Expanded(child: field),
                 if (widget.focusNode.hasFocus)
                   IconButton(
                     tooltip: 'Hide keyboard',
                     onPressed: widget.focusNode.unfocus,
                     icon: const Icon(Icons.keyboard_hide_outlined, size: 21),
                   ),
-                Tooltip(
-                  message: widget.listening
-                      ? 'Send voice message'
-                      : 'Tap to speak',
-                  triggerMode: TooltipTriggerMode.manual,
-                  child: GestureDetector(
-                    onLongPressStart: widget.onVoiceStart == null
-                        ? null
-                        : (_) => widget.onVoiceStart!(),
-                    onLongPressEnd: widget.onVoiceEnd == null
-                        ? null
-                        : (_) => widget.onVoiceEnd!(),
-                    child: IconButton(
-                      onPressed: widget.onVoice,
-                      icon: Icon(
-                        widget.listening
-                            ? CupertinoIcons.mic_fill
-                            : CupertinoIcons.mic,
-                        size: 21,
+                if (widget.onSend == null &&
+                    !widget.busy &&
+                    widget.onStop == null)
+                  Tooltip(
+                    message: widget.listening
+                        ? 'Send voice message'
+                        : 'Tap to speak',
+                    triggerMode: TooltipTriggerMode.manual,
+                    child: Listener(
+                      onPointerDown: (event) => _voicePointer = event.pointer,
+                      child: GestureDetector(
+                        onLongPressStart: widget.onVoiceStart == null
+                            ? null
+                            : (_) {
+                                _holdingVoice = true;
+                                widget.onVoiceStart!();
+                              },
+                        onLongPressEnd:
+                            widget.voiceSession != null ||
+                                widget.onVoiceEnd == null
+                            ? null
+                            : (_) => widget.onVoiceEnd!(),
+                        child: IconButton(
+                          onPressed: widget.onVoice,
+                          icon: Icon(
+                            widget.listening
+                                ? CupertinoIcons.mic_fill
+                                : CupertinoIcons.waveform,
+                            size: 21,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
                 if (widget.onSend != null ||
                     widget.busy ||
                     widget.onStop != null) ...[
