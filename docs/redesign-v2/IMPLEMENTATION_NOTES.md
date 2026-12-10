@@ -367,4 +367,6 @@ The screenshot walkthrough opens ten routes, captures light and dark, and exerci
 
 Static analysis passed. The mobile suite passed 1,523 tests with one skip. The four compact Documents layout cases also passed on the Pro Max simulator at 320 logical points with 1.0 and 2.6 text scaling in both appearances. These checks use a logical viewport and synthetic data.
 
-The release checklist remains open for the other screen and state comparisons, the complete accessibility and text-size matrix and authenticated staging checks. Build 287 is the most recent Apple upload recorded here.
+The four [inventory profiles](verification/profiles/) now also cover the Spaces directory and opening a saved empty Space. The same Space identifier opens after navigating from the directory. The detail keeps its organization’s bin illustration and vocabulary. All eight profile cases passed in light and dark on the Pro Max simulator and Flutter test renderer. The Pro Max also passed the document, restock and organization interaction checks after correcting the narrow simulated viewports. On the SE, 50 focused tests passed and one host-only linker-source check was skipped. Two more SE checks passed for native edge blur and the account control.
+
+The owner approved internal build 288 after focused verification. The full per-screen comparison, accessibility matrix, physical-device VoiceOver and performance, and authenticated staging scan, save and chat checks remain open.

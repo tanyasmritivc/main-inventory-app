@@ -8,7 +8,7 @@ Build 286 uses the app title and caption sizes on Home. Stock and attention card
 
 ## December 9, mobile v2 redesign in progress
 
-The revised mobile brief uses internal build 1.1.7 (287) as the fixed Home reference. Work on `feat/mobile-account-label-templates` now covers secondary routes, including recovery, document actions, import, restock, Space-specific navigation and project kits. The [implementation notes](../docs/redesign-v2/IMPLEMENTATION_NOTES.md) distinguish simulator checks from open release gates. Keep the saved Space identifiers and legacy location-only records when exercising these routes.
+Build 288 is prepared for internal TestFlight after focused simulator checks. The revised mobile brief uses internal build 1.1.7 (287) as the fixed Home reference. Work on `feat/mobile-account-label-templates` now covers secondary routes, including recovery, document actions, import, restock, Space-specific navigation and project kits. The [implementation notes](../docs/redesign-v2/IMPLEMENTATION_NOTES.md) distinguish simulator checks from open release gates. Keep the saved Space identifiers and legacy location-only records when exercising these routes.
 
 ## November 19 — Mobile 227 submitted to Apple
 

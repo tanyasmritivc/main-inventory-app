@@ -28,10 +28,12 @@ Future<void> openDirectorySpace(
   Future<ApiClient> Function()? resolveApi,
 }) async {
   assert(api != null || resolveApi != null);
+  final presentation = UserContext.of(context);
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          _DirectorySpacePage(api: api, space: space, resolveApi: resolveApi),
+      builder: (_) => presentation.wrap(
+        _DirectorySpacePage(api: api, space: space, resolveApi: resolveApi),
+      ),
     ),
   );
 }

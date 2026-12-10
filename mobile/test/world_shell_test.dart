@@ -448,6 +448,71 @@ void main() {
           expect(find.textContaining("I'm FindEZ."), findsNothing);
           await worldAuditCapture?.call('v2-$profile-chat-${mode.name}');
         }
+        // A saved empty Space also has to work after onboarding or with stock elsewhere.
+        await tester.pumpWidget(const SizedBox());
+        final previous = fixture.respond;
+        fixture.respond = (request) {
+          if (request.path.endsWith('/worlds/personal/spaces')) {
+            return {
+              'inventories': [
+                {
+                  'inventory_id': 'fixture-stock',
+                  'workspace_id': 'personal',
+                  'can_edit': true,
+                  'spaces': [
+                    if (stocked)
+                      {
+                        'id': 'receiving',
+                        'name': 'Receiving shelf',
+                        'item_count': 8,
+                      },
+                    {'id': 'empty-bin', 'name': 'Shelf B', 'item_count': 0},
+                  ],
+                },
+              ],
+            };
+          }
+          if (request.path.endsWith('/inventories/fixture-stock')) {
+            return {
+              'inventory': inventory('fixture-stock', workspace: 'personal'),
+            };
+          }
+          if (request.path.endsWith('/search_items')) {
+            return {
+              'items': [
+                if (stocked)
+                  {
+                    'item_id': 'item-a',
+                    'name': 'Shipping cartons',
+                    'quantity': 8,
+                    'space_id': 'receiving',
+                    'location': 'Receiving shelf',
+                  },
+              ],
+            };
+          }
+          return previous(request);
+        };
+        await mount(tester, brightness: mode);
+        await tester.tap(find.byTooltip('Spaces'));
+        await tester.pumpAndSettle();
+        await worldAuditCapture?.call('v2-$profile-spaces-${mode.name}');
+        await tester.tap(find.text('Shelf B'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<LocationItemsPage>(find.byType(LocationItemsPage))
+              .spaceId,
+          'empty-bin',
+        );
+        final noun = switch (profile) {
+          'products' => 'products',
+          'robotics' => 'parts',
+          'home' => 'things',
+          _ => 'stock',
+        };
+        expect(find.text('Add $noun here when you are ready.'), findsOneWidget);
+        await worldAuditCapture?.call('v2-$profile-empty-space-${mode.name}');
         await tester.pumpWidget(const SizedBox());
       });
     }

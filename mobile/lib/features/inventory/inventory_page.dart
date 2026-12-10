@@ -1,6 +1,7 @@
 import '../../core/inventory_context.dart' show spaceIdentifier;
 import 'item_variants.dart';
 import '../world/inventory_inbox.dart';
+import '../world/user_context.dart';
 import 'package:mobile/core/notification_visit.dart';
 import '../../core/ui/scroll_glass.dart';
 import '../chat/inventory_chat_button.dart';
@@ -1180,29 +1181,19 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.add_box_outlined,
-                        color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                        size: 48,
-                      ),
-                      const SizedBox(height: 16),
+                      const InventoryObject('bin', 68),
+                      const SizedBox(height: 12),
                       AppText(
                         'This space is empty',
-                        style: TextStyle(
-                          color: AppTheme.foreground(context, Colors.white),
-                          fontSize: 18,
-                          fontWeight: FontWeight.w400,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       AppText(
-                        'Add items here when you are ready.',
-                        style: TextStyle(
-                          color: AppTheme.foreground(
-                            context,
-                            Color(0x73FFFFFF),
-                          ),
-                          fontSize: 14,
+                        _canEdit
+                            ? 'Add ${UserContext.of(context).noun} here when you are ready.'
+                            : 'This Space has no ${UserContext.of(context).noun} yet.',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.textSecondary(context),
                         ),
                         textAlign: TextAlign.center,
                       ),

@@ -95,6 +95,14 @@ class UserContext extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<UserContext>() ??
       const UserContext(child: SizedBox.shrink());
 
+  UserContext wrap(Widget page) => UserContext(
+    answers: answers,
+    hasStock: hasStock,
+    spaceName: spaceName,
+    itemName: itemName,
+    child: page,
+  );
+
   String get kit {
     final choice = answers['keep_track'];
     if (const {
