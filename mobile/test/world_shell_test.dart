@@ -26,6 +26,10 @@ import 'package:mobile/features/world/world_composer.dart';
 import 'package:mobile/features/chat/chat_capture_card.dart';
 import 'package:mobile/features/workspaces/organization_pill.dart';
 import 'support/hierarchy_fixture.dart';
+import 'package:mobile/features/world/user_context.dart';
+import 'package:mobile/features/inventory/inventory_page.dart'
+    show LocationItemsPage;
+import 'package:mobile/features/checkout/checkout_page.dart';
 
 Future<void> Function(String)? worldAuditCapture;
 
@@ -55,6 +59,8 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(390, 844),
     double scale = 1,
+    AppTextSize appTextSize = AppTextSize.standard,
+    EdgeInsets safeArea = const EdgeInsets.only(top: 44, bottom: 34),
     double? keyboard,
     Brightness brightness = Brightness.light,
     bool bold = false,
@@ -85,11 +91,11 @@ void main() {
           theme: AppTheme.create(brightness),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              padding: const EdgeInsets.only(top: 44, bottom: 34),
-              viewPadding: const EdgeInsets.only(top: 44, bottom: 34),
+              padding: safeArea,
+              viewPadding: safeArea,
               textScaler: AppTextScaler(
                 TextScaler.linear(scale),
-                AppTextSize.standard.factor,
+                appTextSize.factor,
               ),
               boldText: bold,
               viewInsets: keyboard == null
@@ -149,6 +155,152 @@ void main() {
     await revealInboxRow(tester, history);
     await tester.tap(history);
     await tester.pumpAndSettle();
+  }
+
+  for (final (model, size, insets) in [
+    ('SE', const Size(375, 667), const EdgeInsets.only(top: 20)),
+    (
+      '16 Pro Max',
+      const Size(440, 956),
+      const EdgeInsets.only(top: 62, bottom: 34),
+    ),
+  ]) {
+    for (final mode in Brightness.values) {
+      for (final textSize in AppTextSize.values) {
+        testWidgets(
+          'Home controls remain reachable at $model $mode ${textSize.name}',
+          (tester) async {
+            final fallback = fixture.respond;
+            var unavailable = true;
+            fixture.respond = (r) => r.path.endsWith('/conversations')
+                ? (unavailable ? throw StateError('Offline fixture') : [])
+                : fallback(r);
+            for (final systemScale in [1.0, 3.1]) {
+              unavailable = true;
+              await mount(
+                tester,
+                size: size,
+                safeArea: insets,
+                brightness: mode,
+                appTextSize: textSize,
+                scale: systemScale,
+              );
+              final chatHistory = find.text('Chat history');
+              await revealInboxRow(tester, chatHistory);
+              expect(chatHistory.hitTestable(), findsOneWidget);
+              expect(find.byTooltip('Spaces').hitTestable(), findsOneWidget);
+              await tester.tap(chatHistory);
+              await tester.pumpAndSettle();
+              expect(find.text("Couldn't load history."), findsOneWidget);
+              unavailable = false;
+              final retry = find.widgetWithText(TextButton, 'Retry');
+              await tester.ensureVisible(retry);
+              await tester.tap(retry);
+              await tester.pumpAndSettle();
+              expect(find.text('Start your first chat'), findsOneWidget);
+              await tester.pumpWidget(const SizedBox());
+              await tester.pumpAndSettle();
+            }
+          },
+        );
+      }
+    }
+  }
+
+  for (final (need, action) in [
+    ('counts', StockSuggestion.lowStock),
+    ('shared', StockSuggestion.loans),
+    ('dupes', StockSuggestion.beforeBuying),
+  ]) {
+    testWidgets('stocked Home opens the right destination for $need', (
+      tester,
+    ) async {
+      fixture.onboarding = {'used_by': 'team', 'main_need': need};
+      await fixture.signIn(fixture.account);
+      addTearDown(() async {
+        fixture.onboarding = {};
+        await fixture.signIn(fixture.account);
+      });
+      final fallback = fixture.respond;
+      fixture.respond = (r) {
+        if (r.path.endsWith('/directory')) return {'has_items': true};
+        if (r.path.endsWith('/worlds/personal/spaces')) {
+          return {
+            'inventories': [
+              {
+                'inventory_id': 'inv',
+                'workspace_id': 'personal',
+                'can_edit': true,
+                'spaces': [
+                  {'space_id': 'shelf', 'name': 'Shelf 4', 'item_count': 2},
+                ],
+              },
+            ],
+          };
+        }
+        if (r.path.endsWith('/inventories/inv')) {
+          return {'inventory': inventory('inv', workspace: 'personal')};
+        }
+        if (r.path.endsWith('/search_items')) {
+          return {
+            'items': [
+              {
+                'item_id': 'a',
+                'name': 'Bottle',
+                'space_id': 'shelf',
+                'location': 'Old shelf',
+              },
+              {'item_id': 'b', 'name': 'Box', 'location': 'Shelf 4'},
+              {
+                'item_id': 'c',
+                'name': 'Other item',
+                'space_id': 'other',
+                'location': 'Shelf 4',
+              },
+            ],
+          };
+        }
+        return fallback(r);
+      };
+      await mount(tester);
+      final row = find.text(action.title);
+      await revealInboxRow(tester, row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      if (action == StockSuggestion.beforeBuying) {
+        expect(
+          tester
+              .widgetList<TextField>(find.byType(TextField))
+              .map((f) => f.controller?.text),
+          contains('Do we already have '),
+        );
+      } else {
+        await tester.tap(find.text('Shelf 4'));
+        await tester.pumpAndSettle();
+        if (action == StockSuggestion.loans) {
+          expect(find.byType(CheckoutPage), findsOneWidget);
+        } else {
+          final opened = tester.widget<LocationItemsPage>(
+            find.byType(LocationItemsPage),
+          );
+          expect(opened.spaceId, 'shelf');
+          expect(opened.openLowQuantity, isTrue);
+          expect(
+            opened.items.map((i) => i.itemId),
+            unorderedEquals(['a', 'b']),
+          );
+          expect(find.text('Low quantity'), findsWidgets);
+        }
+      }
+      expect(
+        fixture.requests.where(
+          (r) => r.method != 'GET' && !r.path.endsWith('/search_items'),
+        ),
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
   }
 
   for (final mode in Brightness.values) {

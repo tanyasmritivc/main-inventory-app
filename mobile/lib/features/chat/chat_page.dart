@@ -67,6 +67,8 @@ class ChatPage extends StatefulWidget {
     this.registerImportSummary,
     this.onInventoryMutated,
     this.initialMessage,
+    this.initialDraft,
+    this.onMessageSent,
     this.onProfileTap,
     this.onScanTap,
     this.onOpenInventory,
@@ -105,7 +107,8 @@ class ChatPage extends StatefulWidget {
   final VoiceRecorder? voiceRecorder;
   final ApiClient api;
   final VoidCallback? onInventoryMutated;
-  final String? initialMessage;
+  final String? initialMessage, initialDraft;
+  final VoidCallback? onMessageSent;
   final VoidCallback? onProfileTap;
   final VoidCallback? onScanTap;
   final VoidCallback? onOpenInventory;
@@ -2202,6 +2205,7 @@ class _ChatPageState extends State<ChatPage>
 
     if (!mounted) return;
     unawaited(HapticFeedback.lightImpact());
+    widget.onMessageSent?.call();
     final requestGeneration = ++_requestGeneration;
 
     _phaseTimer1?.cancel();
@@ -2470,7 +2474,13 @@ class _ChatPageState extends State<ChatPage>
             !widget.contextual
         ? _ChatSession()
         : _ChatSession._internal();
-    _controller = TextEditingController();
+    final draft = widget.initialDraft ?? '';
+    _controller = TextEditingController.fromValue(
+      TextEditingValue(
+        text: draft,
+        selection: TextSelection.collapsed(offset: draft.length),
+      ),
+    );
     WidgetsBinding.instance.addObserver(this);
     unawaited(_loadCameraHint());
     if (widget.initialSource != null) _sources.add(widget.initialSource!);

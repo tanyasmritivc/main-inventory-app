@@ -1,3 +1,4 @@
+import '../../core/inventory_context.dart' show spaceIdentifier;
 import 'item_variants.dart';
 import '../world/inventory_inbox.dart';
 import 'package:mobile/core/notification_visit.dart';
@@ -94,6 +95,8 @@ class LocationItemsPage extends StatefulWidget {
     required this.allItems,
     this.spaceId,
     this.readOnly = false,
+    this.openLowQuantity = false,
+    this.onAlertSaved,
   });
 
   final ApiClient api;
@@ -102,7 +105,8 @@ class LocationItemsPage extends StatefulWidget {
   final Map<String, int> thresholds;
   final List<InventoryItem> allItems;
   final String? spaceId;
-  final bool readOnly;
+  final bool readOnly, openLowQuantity;
+  final VoidCallback? onAlertSaved;
 
   @override
   State<LocationItemsPage> createState() => _LocationItemsPageState();
@@ -151,14 +155,19 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   void initState() {
     super.initState();
     _location = widget.location;
-    _spaceTabs = TabController(length: 2, vsync: this)
-      ..addListener(() {
-        final reviewing = _spaceTabs.index == 1;
-        if (mounted && _onReviewPage != reviewing) {
-          FocusScope.of(context).unfocus();
-          setState(() => _onReviewPage = reviewing);
-        }
-      });
+    _onReviewPage = _showLowQuantity = widget.openLowQuantity;
+    _spaceTabs =
+        TabController(
+          length: 2,
+          initialIndex: _onReviewPage ? 1 : 0,
+          vsync: this,
+        )..addListener(() {
+          final reviewing = _spaceTabs.index == 1;
+          if (mounted && _onReviewPage != reviewing) {
+            FocusScope.of(context).unfocus();
+            setState(() => _onReviewPage = reviewing);
+          }
+        });
     _accountRefresh = AccountRefresh(
       refresh: _refreshSpace,
       isActive: () =>
@@ -214,7 +223,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       if (!mounted) return;
       final matches = spaces.where(
         (space) => widget.spaceId != null
-            ? (space['id'] ?? space['space_id']) == widget.spaceId
+            ? spaceIdentifier(space) == widget.spaceId
             : space['name'] == _location,
       );
       if (matches.isEmpty && widget.spaceId != null) {
@@ -231,11 +240,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         _location = name;
         _syncError = null;
         _items = result.items
-            .where(
-              (item) => widget.spaceId != null && item.spaceId != null
-                  ? item.spaceId == widget.spaceId
-                  : item.location == name,
-            )
+            .where((item) => item.belongsToSpace(widget.spaceId, name))
             .toList();
       });
     } catch (error) {
@@ -614,6 +619,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         });
       },
       onThresholdChanged: (threshold) {
+        if (threshold != null) widget.onAlertSaved?.call();
         if (!mounted) return;
         final next = Map<String, int>.from(_thresholds);
         if (threshold == null) {
@@ -639,7 +645,9 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         try {
           final reload = await widget.api.searchItems(query: '');
           final locationItems =
-              reload.items.where((i) => i.spaceId == widget.spaceId).toList()
+              reload.items
+                  .where((i) => i.belongsToSpace(widget.spaceId, _location))
+                  .toList()
                 ..sort(
                   (a, b) =>
                       a.name.toLowerCase().compareTo(b.name.toLowerCase()),
@@ -695,7 +703,9 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     try {
       final reload = await widget.api.searchItems(query: '');
       final locationItems =
-          reload.items.where((item) => item.spaceId == widget.spaceId).toList()
+          reload.items
+              .where((item) => item.belongsToSpace(widget.spaceId, _location))
+              .toList()
             ..sort(
               (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
             );
@@ -737,7 +747,9 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         _changed = true;
         final reload = await widget.api.searchItems(query: '');
         final locationItems =
-            reload.items.where((i) => i.spaceId == widget.spaceId).toList()
+            reload.items
+                .where((i) => i.belongsToSpace(widget.spaceId, _location))
+                .toList()
               ..sort(
                 (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
               );

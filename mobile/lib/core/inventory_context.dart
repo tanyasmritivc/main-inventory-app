@@ -1,3 +1,11 @@
+String spaceIdentifier(Map<String, dynamic> space) {
+  for (final value in [space['id'], space['space_id']]) {
+    if (value is String && value.trim().isNotEmpty) return value;
+    if (value is num) return value.toString();
+  }
+  return '';
+}
+
 /// A server-authorized collection. IDs are navigation context, never grants.
 class InventoryContext {
   const InventoryContext({

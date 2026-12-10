@@ -41,7 +41,7 @@ void main() {
               {
                 'item_id': id,
                 'name': 'Item $id',
-                'space_id': id == 'c' ? 'other' : 's',
+                if (id != 'b') 'space_id': id == 'c' ? 'other' : 's',
                 'location': 'Garage',
               },
           ],
@@ -124,7 +124,7 @@ void main() {
         if (request.path.endsWith('/spaces')) {
           return {
             'spaces': [
-              {'id': 'g', 'name': 'Garage'},
+              {'space_id': 'g', 'name': 'Garage'},
               {'id': 'w', 'name': 'Warehouse'},
             ],
           };

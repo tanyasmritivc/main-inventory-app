@@ -1,3 +1,4 @@
+import '../../core/inventory_context.dart' show spaceIdentifier;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ class SpaceLabelsPage extends StatefulWidget {
     super.key,
     required this.api,
     this.spaceId,
+    this.locationOnly = false,
     required this.spaceName,
     this.loadTemplates = LabelLibrary.load,
   });
@@ -21,6 +23,7 @@ class SpaceLabelsPage extends StatefulWidget {
   final ApiClient api;
   final String? spaceId;
   final String spaceName;
+  final bool locationOnly;
   @override
   State<SpaceLabelsPage> createState() => _SpaceLabelsState();
 }
@@ -44,6 +47,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   static const channel = MethodChannel('com.findez.app/item-labels');
   List<_LabelRow>? items;
   bool spaceMode = false;
+  bool get scopedToSpace => widget.spaceId != null || widget.locationOnly;
   final selected = <String>{};
   bool busy = false;
   LabelLibrary? library;
@@ -74,18 +78,25 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
   Future<List<_LabelRow>> readItems() async {
     final (result, spaces) = await (
       widget.api.searchItems(query: ''),
-      widget.spaceId == null
+      !scopedToSpace
           ? widget.api.listSpaces()
           : Future.value(<Map<String, dynamic>>[]),
     ).wait;
     widget.api.assertCurrentContext();
-    final spaceIds = {
-      for (final s in spaces)
-        if (s['id'] is String && s['name'] is String)
-          (s['name'] as String).trim().toLowerCase(): s['id'] as String,
+    final namesById = {
+      for (final space in spaces)
+        if (spaceIdentifier(space).isNotEmpty && space['name'] is String)
+          spaceIdentifier(space): space['name'] as String,
+    };
+    final idsByName = {
+      for (final entry in namesById.entries)
+        entry.value.trim().toLowerCase(): entry.key,
     };
     String? spaceOf(InventoryItem i) =>
-        i.spaceId ?? spaceIds[i.location.trim().toLowerCase()];
+        i.spaceId ??
+        (scopedToSpace
+            ? widget.spaceId
+            : idsByName[i.location.trim().toLowerCase()]);
     if (spaceMode) {
       final grouped = <String, List<InventoryItem>>{};
       for (final i in result.items) {
@@ -93,35 +104,35 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
         if (id != null) (grouped[id] ??= []).add(i);
       }
       return [
-        for (final s in spaces)
-          if (s['id'] is String && s['name'] is String)
-            _LabelRow(
-              s['id'],
-              s['id'],
-              s['name'],
-              LabelContent(labelUrl('space', s['name']), {
-                'name': s['name'],
-                'space': s['name'],
-                'quantity': '${grouped[s['id']]?.length ?? 0}',
-              }),
-              [
-                s['name'],
-                for (final i in grouped[s['id']] ?? <InventoryItem>[])
-                  i.category,
-              ].join(' '),
-            ),
+        for (final space in namesById.entries)
+          _LabelRow(
+            space.key,
+            space.key,
+            space.value,
+            LabelContent(labelUrl('space', space.value), {
+              'name': space.value,
+              'space': space.value,
+              'quantity': '${grouped[space.key]?.length ?? 0}',
+            }),
+            [
+              space.value,
+              for (final i in grouped[space.key] ?? <InventoryItem>[])
+                i.category,
+            ].join(' '),
+          ),
       ];
     }
     return [
       for (final i in result.items)
-        if (widget.spaceId == null || i.spaceId == widget.spaceId)
+        if (!scopedToSpace ||
+            i.belongsToSpace(widget.spaceId, widget.spaceName))
           _LabelRow(
             i.itemId,
             spaceOf(i),
             i.displayName,
             LabelContent.item(
               i,
-              widget.spaceId != null ? widget.spaceName : i.location,
+              scopedToSpace ? widget.spaceName : i.location,
               labelUrl('item', i.itemId),
             ),
             [
@@ -188,7 +199,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                 chosen.every((i) => i.spaceId == chosen.first.spaceId)
             ? chosen.first.spaceId
             : null);
-    final targetName = widget.spaceId != null
+    final targetName = scopedToSpace
         ? widget.spaceName
         : sample?.content.values['space'];
     final next = await editLabel(
@@ -390,7 +401,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
             (compact.isNotEmpty && part.contains(compact));
       });
     }).toList();
-    final selectable = widget.spaceId == null ? visible : rows;
+    final selectable = !scopedToSpace ? visible : rows;
     final all =
         selectable.isNotEmpty &&
         selectable.every((i) => selected.contains(i.id));
@@ -427,7 +438,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                           widget.spaceName,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        if (widget.spaceId == null)
+                        if (!scopedToSpace)
                           SegmentedButton<bool>(
                             segments: const [
                               ButtonSegment(value: false, label: Text('Items')),
@@ -525,16 +536,14 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                         ],
                         if (!busy && items != null && rows.isEmpty)
                           Text(
-                            widget.spaceId != null
+                            scopedToSpace
                                 ? 'This Space has no items to label.'
                                 : 'No labels available.',
                           ),
                         if (rows.isNotEmpty)
                           CheckboxListTile(
                             title: Text(
-                              widget.spaceId == null
-                                  ? 'Select all'
-                                  : 'Entire Space',
+                              !scopedToSpace ? 'Select all' : 'Entire Space',
                             ),
                             subtitle: Text(
                               '${selected.length} of ${rows.length} selected',

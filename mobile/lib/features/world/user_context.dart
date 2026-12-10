@@ -1,5 +1,19 @@
+import '../../core/inventory_context.dart' show spaceIdentifier;
 import 'package:flutter/widgets.dart';
 import '../../core/api_client.dart' show InventoryItem;
+
+enum StockSuggestion {
+  lowStock(
+    'Set low-stock alerts',
+    'Choose a Space to review quantities',
+    'bin',
+  ),
+  loans('Track who has what', 'Open the check-out tracker', 'bin'),
+  beforeBuying('Ask before you buy', 'Check what you already have', 'bubble');
+
+  const StockSuggestion(this.title, this.detail, this.artwork);
+  final String title, detail, artwork;
+}
 
 /// Presentation preferences for the active organization. A Space ID or a user's
 /// ability to see or edit it is always resolved by the existing scoped client.
@@ -62,8 +76,8 @@ class UserContext extends InheritedWidget {
     }
     final hints = <String, ({String? bin, String? item})>{};
     for (final space in spaces) {
-      final id = space['id'] ?? space['space_id'];
-      if (id is! String || id.isEmpty) continue;
+      final id = spaceIdentifier(space);
+      if (id.isEmpty) continue;
       final items = [...?byId[id], ...?byName[space['name']]];
       if (items.isEmpty || space['item_count'] != items.length) continue;
       hints[id] = (
@@ -101,6 +115,22 @@ class UserContext extends InheritedWidget {
       'robotics' => 'robotics',
       'lab' => 'lab',
       _ => 'mixed',
+    };
+  }
+
+  StockSuggestion? stockSuggestion({required bool canEdit}) {
+    if (!hasStock) return null;
+    return switch (answers['main_need']) {
+      'counts' when canEdit => StockSuggestion.lowStock,
+      'shared'
+          when const {
+            'team',
+            'org',
+            'household',
+          }.contains(answers['used_by']) =>
+        StockSuggestion.loans,
+      'dupes' => StockSuggestion.beforeBuying,
+      _ => null,
     };
   }
 

@@ -37,10 +37,12 @@ class InventoryOptions extends StatelessWidget {
     required this.onAction,
     this.done = const {},
     this.welcome = false,
+    this.stockAction,
   });
   final ValueChanged<FirstSpaceAction> onAction;
   final Set<String> done;
   final bool welcome;
+  final Widget? stockAction;
   @override
   Widget build(BuildContext context) {
     final user = UserContext.of(context);
@@ -55,52 +57,51 @@ class InventoryOptions extends StatelessWidget {
             FirstSpaceAction.chat,
             FirstSpaceAction.spreadsheet,
           ];
-    final visible = welcome
-        ? order
-        : order.where((a) => !done.contains(a.name)).take(2);
+    final tiles = <Widget>[
+      for (final (index, action) in order.indexed) ...[
+        if (welcome || !done.contains(action.name))
+          Builder(
+            builder: (context) {
+              final (asset, title, subtitle) = switch (action) {
+                FirstSpaceAction.extract => (
+                  'camera',
+                  'Snap a shelf',
+                  "One photo, I'll list everything",
+                ),
+                FirstSpaceAction.spreadsheet => (
+                  'sheets',
+                  user.importTitle,
+                  user.importHint,
+                ),
+                FirstSpaceAction.chat => (
+                  'bubble',
+                  welcome ? 'Just tell me' : 'Tell FindEZ what you have',
+                  user.example,
+                ),
+              };
+              return ListTile(
+                leading: InventoryObject(asset, 44),
+                title: Text(title),
+                subtitle: Text(subtitle),
+                trailing: welcome
+                    ? const Icon(Icons.chevron_right)
+                    : Text(
+                        done.contains(action.name) ? 'Done' : '•',
+                        style: TextStyle(
+                          color: inventoryBlue(context),
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                onTap: () => onAction(action),
+              );
+            },
+          ),
+        if (index == 0 && stockAction != null) stockAction!,
+      ],
+    ];
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final action in visible)
-            Builder(
-              builder: (context) {
-                final (asset, title, subtitle) = switch (action) {
-                  FirstSpaceAction.extract => (
-                    'camera',
-                    'Snap a shelf',
-                    "One photo, I'll list everything",
-                  ),
-                  FirstSpaceAction.spreadsheet => (
-                    'sheets',
-                    user.importTitle,
-                    user.importHint,
-                  ),
-                  FirstSpaceAction.chat => (
-                    'bubble',
-                    welcome ? 'Just tell me' : 'Tell FindEZ what you have',
-                    user.example,
-                  ),
-                };
-                return ListTile(
-                  leading: InventoryObject(asset, 44),
-                  title: Text(title),
-                  subtitle: Text(subtitle),
-                  trailing: welcome
-                      ? const Icon(Icons.chevron_right)
-                      : Text(
-                          done.contains(action.name) ? 'Done' : '•',
-                          style: TextStyle(
-                            color: inventoryBlue(context),
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                  onTap: () => onAction(action),
-                );
-              },
-            ),
-        ],
-      ),
+      child: Column(children: welcome ? tiles : tiles.take(2).toList()),
     );
   }
 }
@@ -123,7 +124,11 @@ class InventoryInbox extends StatelessWidget {
     required this.hasStock,
     required this.otherChats,
     required this.onOpenThread,
+    required this.onStockAction,
+    required this.canEditStock,
   });
+  final ValueChanged<StockSuggestion> onStockAction;
+  final bool canEditStock;
   final String organization;
   final int? items, spaces;
   final bool? hasStock;
@@ -138,6 +143,13 @@ class InventoryInbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final time = lastTime;
+    final setupCount = FirstSpaceAction.values
+        .where((a) => done.contains(a.name))
+        .length;
+    final suggestion = UserContext.of(
+      context,
+    ).stockSuggestion(canEdit: canEditStock);
+    final hasSuggestion = suggestion != null && !done.contains(suggestion.name);
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
@@ -181,7 +193,7 @@ class InventoryInbox extends StatelessWidget {
                           ? "Let's fill your inventory"
                           : stockTitle,
                       detail: hasStock == false
-                          ? 'Setup ${done.length} of 3'
+                          ? 'Setup $setupCount of 3'
                           : organization,
                       onTap: hasStock == false ? onChat : onOverview,
                       artwork: const InventoryObject('bin', 64),
@@ -201,8 +213,22 @@ class InventoryInbox extends StatelessWidget {
               );
             },
           ),
-          if (done.length < 3) const _Heading('Suggested by FindEZ'),
-          if (done.length < 3) InventoryOptions(onAction: onAction, done: done),
+          if (setupCount < 3 || hasSuggestion) ...[
+            const _Heading('Suggested by FindEZ'),
+            InventoryOptions(
+              onAction: onAction,
+              done: done,
+              stockAction: hasSuggestion
+                  ? ListTile(
+                      leading: InventoryObject(suggestion.artwork, 44),
+                      title: Text(suggestion.title),
+                      subtitle: Text(suggestion.detail),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => onStockAction(suggestion),
+                    )
+                  : null,
+            ),
+          ],
           const _Heading('Chats'),
           ListTile(
             key: const ValueKey('open-inbox-chat'),

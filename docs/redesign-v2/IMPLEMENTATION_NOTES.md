@@ -312,6 +312,8 @@ Each row retains the existing action described in the supplied inventory. Source
 
 ## Needs backend
 
+The deployed organization directory returns item totals per inventory. It does not include organization-wide counts for low stock, active checkouts, or restock plans. Home links to the scoped overview for details. A compact authorized summary response would let Home show those totals without loading each inventory separately.
+
 Space preservation requires no backend change. Existing onboarding answers use account-bound, free-form user metadata. The new questions can use this same mobile persistence and sync path.
 
 ## Verification
@@ -325,4 +327,12 @@ The supplied prototype opened all 59 indexed screens in both appearances in Chro
 - Flutter analysis passed. The full mobile suite passed 1,497 tests with one skip. Another 85 simulator checks passed across the Space directory and its actions, item details, onboarding and appearance. The printed-label scanner regression covers an unresolved label, a retry, and returning to the scanner without a write.
 - The suite covers retaining a saved sign-in after cancelling sign-out, keeping sample inventory unsaved on cancellation, and retaining Space identities across directories and refreshes. A returning account can open another empty organization and get its own first-visit welcome once. Personal keeps its pre-upgrade welcome preference. Durable API writes are pending on a staging service with its own authentication and storage.
 - The shared VM has a restored QA database with Docker networking disabled. A read-only query found 25 saved Spaces, four without ID-linked items, and 336 items whose location is stored by name alone. This describes the QA copy. The inspected host has one running Supabase authentication stack, and no separate staging API configuration was found.
-- The complete two-device, text-size, and per-screen acceptance matrix is still open. Outstanding design work includes Home priorities based on the selected help topic, detailed alert counts, and the remaining secondary-screen comparisons. The release baseline is 1.1.7 (284).
+- The complete two-device, text-size, and per-screen acceptance matrix is still open. Outstanding design work includes detailed alert counts and the remaining secondary-screen comparisons. The release baseline is 1.1.7 (284).
+
+### Space membership, Home shortcuts, and accessible history
+
+- Location-only items now remain visible after a photo save, barcode save, spreadsheet import, and Space refresh. When a record has a Space ID, it stays with that ID even if another Space has the same name. The directory, overview links, and label picker accept both saved identifier spellings. Label tests print a saved-ID record and a legacy record together while excluding an identically named location with a different ID.
+- On a stocked Home screen, the selected onboarding goal determines the second suggestion. Low-stock alerts open the selected writable Space with Needs attention and Low quantity selected. Loan tracking opens the chosen inventory's tracker. The duplicate-purchase shortcut opens an editable chat draft. Opening the draft sends no chat message and changes no inventory.
+- Flutter layout checks covered Home and chat-history recovery at 375 × 667 and 440 × 956 logical points, in light and dark, with all four app text sizes and two system scale factors. At the largest combination the history error message pushed Retry outside its available space. The recovery message and button now scroll together.
+- Flutter analysis passed. The full suite passed 1,516 tests with one skip. The layout checks cover 32 combinations on the Flutter test renderer. The iPhone SE simulator booted, but free Mac storage dropped below 1 GiB before app installation, so the new empty simulator was removed. Full simulator acceptance on the SE and 16 Pro Max is pending.
+- The shared VM still has a network-isolated QA database. The staging API configuration was absent on the shared host when checked. Durable end-to-end writes and a v2 TestFlight upload remain pending.

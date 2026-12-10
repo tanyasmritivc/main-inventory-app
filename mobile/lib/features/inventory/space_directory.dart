@@ -1,3 +1,5 @@
+import '../../core/inventory_context.dart';
+export '../../core/inventory_context.dart' show spaceIdentifier;
 import '../world/user_context.dart';
 import '../world/inventory_object.dart';
 import '../../core/app_theme.dart';
@@ -19,9 +21,6 @@ import '../notifications/notification_bell.dart';
 import '../workspaces/resource_removal.dart';
 import '../world/world_style.dart';
 import 'inventory_page.dart';
-
-String spaceIdentifier(Map<String, dynamic> space) =>
-    (space['id'] ?? space['space_id'] ?? '').toString();
 
 Future<void> openDirectorySpace(
   BuildContext context,
@@ -67,13 +66,9 @@ class _DirectorySpacePageState extends State<_DirectorySpacePage> {
       child: LocationItemsPage(
         api: api,
         location: name,
-        spaceId: id,
+        spaceId: id.isEmpty ? null : id,
         items: result.items
-            .where(
-              (item) => item.spaceId != null
-                  ? item.spaceId == id
-                  : item.location == name,
-            )
+            .where((item) => item.belongsToSpace(id, name))
             .toList(),
         allItems: result.items,
         thresholds: thresholds,

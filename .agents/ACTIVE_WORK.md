@@ -4,7 +4,7 @@ Branch `feat/mobile-account-label-templates` continues from FindEZ 1.1.7 (284).
 The mobile checkpoint includes adaptive Home and welcome chat, the two additional
 single-choice onboarding questions, scroll-aware UIKit chrome, and regression
 coverage for persisted and legacy Spaces. [Feature map and verification](../docs/redesign-v2/IMPLEMENTATION_NOTES.md)
-records the remaining screen, device and staging checks. The shared VM has an
+records the remaining screen, device and staging checks. Home now offers stock alerts, loan tracking or a draft question based on the selected goal. The latest suite passed 1,516 tests with one skip, including checks for legacy Space membership after refresh and printing. The shared VM has an
 isolated QA database. The signed-in staging service and its dedicated
 configuration are still needed for end-to-end inventory writes.
 

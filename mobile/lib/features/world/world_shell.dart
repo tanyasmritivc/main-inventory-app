@@ -142,14 +142,55 @@ class _WorldShellState extends State<WorldShell> {
     }
   }
 
-  Future<void> _markSetup(FirstSpaceAction action) async {
+  Future<void> _markSetup(FirstSpaceAction action) =>
+      _markSuggestion(action.name);
+
+  Future<void> _markSuggestion(String action) async {
     final owner = _chatApi.accountId;
-    if (owner == null || _setup.contains(action.name)) return;
+    if (owner == null || _setup.contains(action)) return;
     final key = 'inbox-steps:$owner:$_world';
-    setState(() => _setup = {..._setup, action.name});
+    setState(() => _setup = {..._setup, action});
     final steps = _setup.toList();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(key, steps);
+  }
+
+  Future<void> _openStockSuggestion(StockSuggestion action) async {
+    if (_activeOperations > 0) return;
+    await _guard(() async {
+      final scope = _chatApi;
+      void markDone() {
+        if (mounted && identical(scope, _chatApi)) {
+          unawaited(_markSuggestion(action.name));
+        }
+      }
+
+      if (action == StockSuggestion.beforeBuying) {
+        await _push(
+          ChatPage(
+            api: scope,
+            initialDraft: 'Do we already have ',
+            onMessageSent: markDone,
+            onOpenDestination: _openChatResource,
+          ),
+        );
+        return;
+      }
+      final choice = await _chooseSpace(
+        writable: action == StockSuggestion.lowStock,
+      );
+      if (choice == null || !mounted || !identical(scope, _chatApi)) return;
+      if (action == StockSuggestion.loans) {
+        await _push(CheckoutPage(api: choice.api, onLoaded: markDone));
+      } else {
+        await _openSpace(
+          choice.api,
+          choice.space,
+          lowQuantity: true,
+          onAlertSaved: markDone,
+        );
+      }
+    });
   }
 
   void _startInboxAction(FirstSpaceAction action) {
@@ -360,6 +401,7 @@ class _WorldShellState extends State<WorldShell> {
   Future<({ApiClient api, Map<String, dynamic> space})?> _chooseSpace({
     bool writable = false,
   }) async {
+    final currentApi = _chatApi;
     final choices = <Map<String, dynamic>>[
       for (final group in _spaceGroups ?? <Map<String, dynamic>>[])
         if (!writable || group['can_edit'] == true)
@@ -393,6 +435,8 @@ class _WorldShellState extends State<WorldShell> {
       ),
     );
     if (choice == null || !mounted) return null;
+    if (!identical(currentApi, _chatApi)) return null;
+    currentApi.assertCurrentContext();
     final api = await _inventory(choice['group']);
     if (!mounted) return null;
     return (api: api, space: Map<String, dynamic>.from(choice['space']));
@@ -532,26 +576,30 @@ class _WorldShellState extends State<WorldShell> {
     },
   );
 
-  Future<void> _openSpace(ApiClient api, Map<String, dynamic> space) async {
+  Future<void> _openSpace(
+    ApiClient api,
+    Map<String, dynamic> space, {
+    bool lowQuantity = false,
+    VoidCallback? onAlertSaved,
+  }) async {
     final result = await api.searchItems(query: '');
     final thresholds = await LowStockPrefs.loadAll();
     if (!mounted) return;
     api.assertCurrentContext();
     final name = space['name'].toString();
+    final id = spaceIdentifier(space);
     await _push(
       LocationItemsPage(
         api: api,
         location: name,
         items: result.items
-            .where(
-              (item) => item.spaceId != null
-                  ? item.spaceId == space['id']
-                  : item.location == name,
-            )
+            .where((item) => item.belongsToSpace(id, name))
             .toList(),
         allItems: result.items,
         thresholds: thresholds,
-        spaceId: space['id']?.toString(),
+        spaceId: id.isEmpty ? null : id,
+        openLowQuantity: lowQuantity,
+        onAlertSaved: onAlertSaved,
         readOnly: !api.canEdit,
       ),
     );
@@ -817,10 +865,12 @@ class _WorldShellState extends State<WorldShell> {
           }
           final choice = await _chooseSpace();
           if (choice != null && mounted) {
+            final id = spaceIdentifier(choice.space);
             await _push(
               SpaceLabelsPage(
                 api: choice.api,
-                spaceId: choice.space['id'].toString(),
+                spaceId: id.isEmpty ? null : id,
+                locationOnly: id.isEmpty,
                 spaceName: choice.space['name'].toString(),
               ),
             );
@@ -1094,6 +1144,12 @@ class _WorldShellState extends State<WorldShell> {
                                     _resumeChat?.call(id);
                                   },
                                   done: _setup,
+                                  canEditStock:
+                                      _spaceGroups?.any(
+                                        (g) => g['can_edit'] == true,
+                                      ) ??
+                                      false,
+                                  onStockAction: _openStockSuggestion,
                                   onAction: _startInboxAction,
                                   onChat: () {
                                     final resume = !_visitedChat;

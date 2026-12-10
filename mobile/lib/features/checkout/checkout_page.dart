@@ -12,7 +12,8 @@ import 'package:mobile/core/ui/app_text.dart';
 
 class CheckoutPage extends StatefulWidget {
   final ApiClient api;
-  const CheckoutPage({required this.api, super.key});
+  final VoidCallback? onLoaded;
+  const CheckoutPage({required this.api, this.onLoaded, super.key});
   @override
   State<CheckoutPage> createState() => _CheckoutPageState();
 }
@@ -53,14 +54,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
         _checkouts = checkouts;
         _loading = false;
       });
+      widget.onLoaded?.call();
     } catch (e) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = friendlyApiError(
-            e,
-            fallback: 'Could not load loans.',
-          );
+          _error = friendlyApiError(e, fallback: 'Could not load loans.');
         });
       }
     }
