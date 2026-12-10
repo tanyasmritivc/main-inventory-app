@@ -42,14 +42,13 @@ void main() {
             ),
           );
           expect(horizontal, findsOneWidget);
-          if (scale > 2) {
-            expect(
-              tester
-                  .state<ScrollableState>(horizontal)
-                  .position
-                  .maxScrollExtent,
-              greaterThan(0),
-            );
+          final position = tester.state<ScrollableState>(horizontal).position;
+          if (scale > 2) expect(position.maxScrollExtent, greaterThan(0));
+          if (position.maxScrollExtent > 0) {
+            await tester.ensureVisible(horizontal);
+            await tester.drag(horizontal, const Offset(-160, 0));
+            await tester.pumpAndSettle();
+            expect(position.pixels, greaterThan(0));
           }
           final weights = <String, FontWeight?>{};
           void inspect(InlineSpan span, [FontWeight? inherited]) {
