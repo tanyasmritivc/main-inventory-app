@@ -301,8 +301,6 @@ import UserNotifications
 }
 
 
-// A real UIKit menu anchored to the composer plus button. The OS controls
-// spacing, material, submenu navigation, VoiceOver and outside-tap dismissal.
 // Flutter owns the scrollable content. UIKit samples that live content behind
 // the floating controls using its adaptive material, with opposite edge masks.
 private final class ScrollMaterialFactory: NSObject, FlutterPlatformViewFactory {
@@ -311,7 +309,7 @@ private final class ScrollMaterialFactory: NSObject, FlutterPlatformViewFactory 
   }
 
   func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
-    ScrollMaterialView(frame: frame, settings: args as? [String: Bool] ?? [:])
+    ScrollMaterialView(frame: frame, settings: args as? [String: Any] ?? [:])
   }
 }
 
@@ -320,14 +318,24 @@ private final class ScrollMaterialView: UIView, FlutterPlatformView {
   private let fade = CAGradientLayer()
   private let style: UIBlurEffect.Style
 
-  init(frame: CGRect, settings: [String: Bool]) {
-    style = settings["tint"] == true ? .systemMaterial : .systemThinMaterial
+  private let darkCanvas: UIColor?
+
+  init(frame: CGRect, settings: [String: Any]) {
+    style = settings["tint"] as? Bool == true ? .systemMaterial : .systemThinMaterial
+    if let color = settings["darkCanvas"] as? NSNumber {
+      let rgb = color.uint32Value
+      darkCanvas = UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
+                           green: CGFloat((rgb >> 8) & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    } else {
+      darkCanvas = nil
+    }
     super.init(frame: frame)
-    overrideUserInterfaceStyle = settings["dark"] == true ? .dark : .light
+    overrideUserInterfaceStyle = darkCanvas == nil ? .light : .dark
     isUserInteractionEnabled = false
     accessibilityElementsHidden = true
     addSubview(material)
-    let top = settings["top"] != false
+    let top = settings["top"] as? Bool != false
     fade.startPoint = CGPoint(x: 0.5, y: top ? 0 : 1)
     fade.endPoint = CGPoint(x: 0.5, y: top ? 1 : 0)
     fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
@@ -346,9 +354,13 @@ private final class ScrollMaterialView: UIView, FlutterPlatformView {
   }
 
   @objc private func updateMaterial() {
-    if UIAccessibility.isReduceTransparencyEnabled {
+    let opaque = UIAccessibility.isReduceTransparencyEnabled
+    // Tint the effect's content so the same edge mask fades both tint and blur.
+    // Matching the page canvas prevents a gray band over an empty dark list.
+    material.contentView.backgroundColor = opaque ? .clear : darkCanvas?.withAlphaComponent(0.65)
+    if opaque {
       material.effect = nil
-      material.backgroundColor = .systemBackground
+      material.backgroundColor = darkCanvas ?? .systemBackground
       material.layer.mask = nil
     } else {
       material.backgroundColor = .clear
@@ -360,6 +372,8 @@ private final class ScrollMaterialView: UIView, FlutterPlatformView {
   func view() -> UIView { self }
 }
 
+// A real UIKit menu anchored to the composer plus button. The OS controls
+// spacing, material, submenu navigation, VoiceOver and outside-tap dismissal.
 private final class ChatMenuFactory: NSObject, FlutterPlatformViewFactory {
   let messenger: FlutterBinaryMessenger
   init(messenger: FlutterBinaryMessenger) { self.messenger = messenger }

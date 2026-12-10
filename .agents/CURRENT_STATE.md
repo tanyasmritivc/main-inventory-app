@@ -1,3 +1,7 @@
+## December 9 · Dark-mode scrolling material, build 283
+
+The iPhone header and footer now tint their native material with the dark page’s canvas color. The edge test samples both a charcoal surface and high-contrast stock rows to check brightness, translucency, and blur in both appearances.
+
 ## December 9 · Native iPhone scrolling material, build 282
 
 iPhone scroll chrome uses a UIKit visual effect behind the existing controls. Both edges follow the app appearance and the system Reduce Transparency setting. The simulator regression in `mobile/integration_test/native_scroll_material_test.dart` compares rendered contrast at both edges to the center and exercises taps and scrolling in both appearances.

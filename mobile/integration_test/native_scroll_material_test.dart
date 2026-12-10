@@ -12,9 +12,13 @@ class _Stripes extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = Colors.black;
     canvas.drawColor(Colors.white, BlendMode.src);
-    for (double x = 0; x < size.width; x += 8) {
+    for (double x = 0; x < size.width * .6; x += 8) {
       canvas.drawRect(Rect.fromLTWH(x, 0, 4, size.height), paint);
     }
+    canvas.drawRect(
+      Rect.fromLTWH(size.width * .6, 0, size.width * .4, size.height),
+      Paint()..color = const Color(0xff0e0e10),
+    );
   }
 
   @override
@@ -31,7 +35,12 @@ void main() {
         var taps = 0;
         await tester.pumpWidget(
           MaterialApp(
-            theme: ThemeData(brightness: brightness),
+            theme: ThemeData(
+              brightness: brightness,
+              scaffoldBackgroundColor: brightness == Brightness.dark
+                  ? const Color(0xff0e0e10)
+                  : Colors.white,
+            ),
             home: Scaffold(
               body: Stack(
                 children: [
@@ -102,6 +111,42 @@ void main() {
 
         final middle = contrast(image.height ~/ 2);
         final inset = (55 * ratio).round();
+        int meanRed(int x, int y) {
+          var sum = 0;
+          final width = (48 * ratio).round();
+          for (var i = 0; i < width; i++) {
+            sum += pixels.getUint8((y * image.width + x + i) * 4);
+          }
+          return sum ~/ width;
+        }
+
+        for (final y in [inset, image.height - inset]) {
+          final overStripes = meanRed((24 * ratio).round(), y);
+          final overCanvas = meanRed((image.width * .72).round(), y);
+          if (brightness == Brightness.dark) {
+            expect(
+              overCanvas,
+              lessThanOrEqualTo(24),
+              reason: 'Dark canvas stays charcoal',
+            );
+            expect(
+              overStripes,
+              lessThan(70),
+              reason: 'Bright rows stay subdued',
+            );
+            expect(
+              overStripes - overCanvas,
+              greaterThan(12),
+              reason: 'Edge remains translucent',
+            );
+          } else {
+            expect(
+              overStripes,
+              greaterThan(150),
+              reason: 'Light mode uses the light material',
+            );
+          }
+        }
         expect(middle, greaterThan(200));
         expect(contrast(inset), lessThan(middle ~/ 2), reason: 'Top edge');
         expect(

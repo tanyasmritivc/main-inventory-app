@@ -19,9 +19,11 @@ class ScrollGlass extends StatelessWidget {
   final bool tint;
   @override
   Widget build(BuildContext context) {
-    final background = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.background
-        : Colors.white;
+    final theme = Theme.of(context);
+    final darkCanvas = theme.brightness == Brightness.dark
+        ? theme.scaffoldBackgroundColor.toARGB32()
+        : null;
+    final background = darkCanvas != null ? AppColors.background : Colors.white;
     return Stack(
       children: [
         Positioned.fill(
@@ -29,14 +31,14 @@ class ScrollGlass extends StatelessWidget {
             child: !kIsWeb && Platform.isIOS
                 ? ExcludeSemantics(
                     child: UiKitView(
-                      key: ValueKey((top, tint, Theme.of(context).brightness)),
+                      key: ValueKey((top, tint, darkCanvas)),
                       viewType: 'com.findez.app/scroll-material',
                       hitTestBehavior: PlatformViewHitTestBehavior.transparent,
                       creationParamsCodec: const StandardMessageCodec(),
                       creationParams: {
                         'top': top,
                         'tint': tint,
-                        'dark': Theme.of(context).brightness == Brightness.dark,
+                        if (darkCanvas != null) 'darkCanvas': darkCanvas,
                       },
                     ),
                   )
