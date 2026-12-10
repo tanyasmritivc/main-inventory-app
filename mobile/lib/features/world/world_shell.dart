@@ -87,6 +87,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   void _selectTab(int index) {
     if (index == 0) _restoreHome();
     setState(() => _tab = index);
+    if (index == 1) unawaited(_loadSpacePreviews());
   }
 
   late final AccountRefresh _accountRefresh;
@@ -322,7 +323,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
 
   Map<String, dynamic>? _directory;
   List<Map<String, dynamic>>? _spaceGroups;
-  final _spaceHints = <String, Map<String, ({String? bin, String? item})>>{};
+  final _spaceHints = <String, Map<String, SpacePreview>>{};
   String? _exampleItem;
   Object? _spacesError;
   Object? _error;
@@ -426,6 +427,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
               _refreshSpaceHints();
               _spacesError = null;
             });
+            if (_tab == 1) unawaited(_loadSpacePreviews());
             unawaited(_loadInbox(_chatApi));
           }
         } catch (error) {
@@ -776,38 +778,61 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       }
     }
     final first = _firstSpace && !_searchingSpaces;
+    final spaceCount = _spaceGroups?.fold<int>(
+      0,
+      (n, group) => n + placeRows(group['spaces']).length,
+    );
     final entries = <Widget>[
+      const InventoryTitle('Spaces'),
+      if (spaceCount != null)
+        Text(
+          '${widget.session.organizationName} · $spaceCount ${spaceCount == 1 ? "space" : "spaces"}',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      const SizedBox(height: 16),
       if (_directory?['supports_supplier_orders'] == true &&
           widget.session.organizationId != null)
-        ListTile(
-          leading: const Icon(Icons.receipt_long_outlined),
-          title: const Text('Orders'),
-          onTap: () => _guard(() async {
-            final session = widget.session;
-            final org = _world;
-            final account = session.api.accountId;
-            final orders = OrganizationOrders(
-              api: _chatApi,
-              organizationId: org,
-              chooseSpace: () => _chooseSpace(writable: true),
-            );
-            await Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => ListenableBuilder(
-                  listenable: session,
-                  builder: (_, _) =>
-                      session.organizationId == org &&
-                          session.api.accountId == account
-                      ? orders
-                      : const Scaffold(
-                          body: Center(
-                            child: Text('Organization changed. Reopen Orders.'),
-                          ),
-                        ),
-                ),
-              ),
-            );
-          }),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(CupertinoIcons.cart),
+              subtitle: const Text('Supplier orders across spaces'),
+              trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+              title: const Text('Orders'),
+              onTap: () => _guard(() async {
+                final session = widget.session;
+                final org = _world;
+                final account = session.api.accountId;
+                final orders = OrganizationOrders(
+                  api: _chatApi,
+                  organizationId: org,
+                  chooseSpace: () => _chooseSpace(writable: true),
+                );
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ListenableBuilder(
+                      listenable: session,
+                      builder: (_, _) =>
+                          session.organizationId == org &&
+                              session.api.accountId == account
+                          ? orders
+                          : const Scaffold(
+                              body: Center(
+                                child: Text(
+                                  'Organization changed. Reopen Orders.',
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
         ),
       if (_searchingSpaces)
         LiquidSurface(
@@ -858,11 +883,12 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
               '${row['group']['inventory_id']}:${spaceIdentifier(row['space'])}',
             ),
             space: row['space'],
-            binKit:
+            onRootTab: _selectTab,
+            accountId: () => widget.session.accountId,
+            preview:
                 _spaceHints[row['group']['inventory_id']]?[spaceIdentifier(
-                      row['space'],
-                    )]
-                    ?.bin,
+                  row['space'],
+                )],
             subtitle: row['group']['can_edit'] == true ? '' : 'View only',
             resolveApi: () => _inventory(row['group']),
             onChanged: _load,
@@ -886,6 +912,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
               !_searchingSpaces &&
               _directory?['can_create_space'] == true)
             Card(
+              margin: EdgeInsets.zero,
               child: ListTile(
                 leading: const Icon(CupertinoIcons.plus),
                 title: Text(
@@ -1067,6 +1094,36 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     return answers is Map ? answers : const {};
   }
 
+  int? _previewGeneration;
+  Future<void> _loadSpacePreviews() async {
+    final groups = _spaceGroups;
+    final generation = _loadGeneration;
+    if (groups == null || generation == _previewGeneration) return;
+    _previewGeneration = generation;
+    for (final group in groups) {
+      if (!mounted || generation != _loadGeneration) return;
+      final id = group['inventory_id'];
+      final spaces = placeRows(group['spaces']);
+      if (id is! String || !spaces.any((s) => s['item_count'] != 0)) continue;
+      try {
+        final api = await _inventory(group);
+        final result = await api.searchItems(query: '');
+        final thresholds = await LowStockPrefs.loadAll();
+        if (!mounted || generation != _loadGeneration) return;
+        api.assertCurrentContext();
+        setState(
+          () => _spaceHints[id] = UserContext.spaceHints(
+            result.items,
+            spaces,
+            thresholds: thresholds,
+          ),
+        );
+      } catch (_) {
+        // The directory still has its authoritative item count and fallback art.
+      }
+    }
+  }
+
   void _refreshSpaceHints() {
     _spaceHints.clear();
     _exampleItem = null;
@@ -1109,27 +1166,20 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     final leading = Align(
       heightFactor: 1,
       alignment: Alignment.centerLeft,
-      child: index != 0
-          ? Text(
-              'Spaces',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w600),
-            )
-          : OrganizationPill(
-              api: widget.session.api,
-              id: widget.session.organizationId,
-              name: widget.session.organizationName,
-              glass: true,
-              accountName: _profile.name,
-              onAccount: _account,
-              labelStyle: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                letterSpacing: 0,
-              ),
-              onSelected: widget.session.selectOrganization,
-            ),
+      child: OrganizationPill(
+        api: widget.session.api,
+        id: widget.session.organizationId,
+        name: widget.session.organizationName,
+        glass: true,
+        accountName: _profile.name,
+        onAccount: _account,
+        labelStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+          letterSpacing: 0,
+        ),
+        onSelected: widget.session.selectOrganization,
+      ),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
@@ -1157,7 +1207,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             const SizedBox(width: 8),
             leading,
           ] else
-            Expanded(child: leading),
+            const Spacer(),
           if (index == 1) ...[
             IconButton(
               tooltip: _searchingSpaces

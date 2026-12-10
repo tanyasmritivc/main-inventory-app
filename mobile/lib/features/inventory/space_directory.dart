@@ -1,3 +1,4 @@
+import 'space_icon_picker.dart';
 import '../../core/inventory_context.dart';
 export '../../core/inventory_context.dart' show spaceIdentifier;
 import '../world/user_context.dart';
@@ -26,13 +27,19 @@ Future<void> openDirectorySpace(
   ApiClient? api,
   Map<String, dynamic> space, {
   Future<ApiClient> Function()? resolveApi,
+  ValueChanged<int>? onRootTab,
 }) async {
   assert(api != null || resolveApi != null);
   final presentation = UserContext.of(context);
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => presentation.wrap(
-        _DirectorySpacePage(api: api, space: space, resolveApi: resolveApi),
+        _DirectorySpacePage(
+          api: api,
+          space: space,
+          resolveApi: resolveApi,
+          onRootTab: onRootTab,
+        ),
       ),
     ),
   );
@@ -43,8 +50,10 @@ class _DirectorySpacePage extends StatefulWidget {
     required this.api,
     required this.space,
     this.resolveApi,
+    this.onRootTab,
   });
   final ApiClient? api;
+  final ValueChanged<int>? onRootTab;
   final Future<ApiClient> Function()? resolveApi;
   final Map<String, dynamic> space;
   @override
@@ -74,6 +83,7 @@ class _DirectorySpacePageState extends State<_DirectorySpacePage> {
         allItems: result.items,
         thresholds: thresholds,
         readOnly: !api.canEdit,
+        onRootTab: widget.onRootTab,
       ),
     );
   }
@@ -151,7 +161,9 @@ class SpaceDirectoryTile extends StatefulWidget {
     super.key,
     required this.space,
     required this.subtitle,
-    this.binKit,
+    this.preview,
+    this.onRootTab,
+    required this.accountId,
     required this.resolveApi,
     required this.onChanged,
   });
@@ -214,7 +226,9 @@ class SpaceDirectoryTile extends StatefulWidget {
 
   final Map<String, dynamic> space;
   final String subtitle;
-  final String? binKit;
+  final SpacePreview? preview;
+  final ValueChanged<int>? onRootTab;
+  final String? Function() accountId;
   final Future<ApiClient> Function() resolveApi;
   final Future<void> Function() onChanged;
   @override
@@ -223,6 +237,7 @@ class SpaceDirectoryTile extends StatefulWidget {
 
 class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
   final _anchor = GlobalKey();
+  final _icon = GlobalKey<SpaceIconButtonState>();
   bool _busy = false;
   String get name => widget.space['name'].toString();
   String get id => spaceIdentifier(widget.space);
@@ -244,7 +259,12 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
   }
 
   Future<void> _open(ApiClient api) async {
-    await openDirectorySpace(context, api, widget.space);
+    await openDirectorySpace(
+      context,
+      api,
+      widget.space,
+      onRootTab: widget.onRootTab,
+    );
     if (mounted) await widget.onChanged();
   }
 
@@ -261,6 +281,8 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
               {'id': 'open', 'title': 'Open Space', 'symbol': 'folder'},
               if (api.canEdit && id.isNotEmpty)
                 {'id': 'rename', 'title': 'Rename', 'symbol': 'pencil'},
+              if (id.isNotEmpty)
+                {'id': 'icon', 'title': 'Choose icon', 'symbol': 'photo'},
               if (api.canDeleteSpace && id.isNotEmpty)
                 {
                   'id': 'delete',
@@ -286,6 +308,11 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
                   value: 'rename',
                   child: _MenuLabel(CupertinoIcons.pencil, 'Rename'),
                 ),
+              if (id.isNotEmpty)
+                const PopupMenuItem(
+                  value: 'icon',
+                  child: _MenuLabel(CupertinoIcons.photo, 'Choose icon'),
+                ),
               if (api.canDeleteSpace && id.isNotEmpty) ...[
                 const PopupMenuDivider(),
                 PopupMenuItem(
@@ -304,6 +331,8 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
     api.assertCurrentContext();
     if (action == 'open') {
       await _open(api);
+    } else if (action == 'icon') {
+      await _icon.currentState?.chooseIcon();
     } else if (action == 'rename') {
       final newName = await _askSpaceName(context, name: name);
       if (!mounted || newName == null || newName == name) return;
@@ -329,38 +358,117 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
   @override
   Widget build(BuildContext context) {
     final photo = widget.space['image_url'];
-    final updated = DateTime.tryParse(
-      widget.space['updated_at']?.toString() ?? '',
-    );
-    final low = widget.space['low_stock_count'];
+    final low = widget.space['low_stock_count'] ?? widget.preview?.low;
     final count = widget.space['item_count'];
     final countLabel = count is num && count.isFinite && count >= 0
         ? '$count ${count == 1 ? 'item' : 'items'}'
         : 'Item count unavailable';
-    final subtitle = [
-      countLabel,
-      if (updated != null)
-        'updated ${MaterialLocalizations.of(context).formatShortDate(updated.toLocal())}',
+    final units =
+        widget.preview?.units ??
+        widget.space['unit_count'] ??
+        (count == 0 ? 0 : null);
+    final photos = <String>{
+      if (photo is String && photo.isNotEmpty) photo,
+      ...?widget.preview?.photos,
+    }.toList();
+    final badges = [
       if (low is num && low > 0) '$low running low',
       if (widget.subtitle.isNotEmpty) widget.subtitle,
-    ].join(' · ');
+      if (widget.space['is_shared'] == true) 'Shared',
+    ];
+    Widget bin() => InventoryObject('bin', 60, kit: widget.preview?.bin);
+    Widget image(String url) => PrivateImage(
+      url,
+      width: double.infinity,
+      height: double.infinity,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => bin(),
+    );
     return _SpaceCard(
       outlineKey: ValueKey('space-outline-$id'),
-      leading: photo is String && photo.isNotEmpty
-          ? ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: PrivateImage(
-                photo,
-                width: 48,
-                height: 48,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    InventoryObject('bin', 48, kit: widget.binKit),
+      leading: SizedBox.square(
+        dimension: 60,
+        child: SpaceIconButton(
+          key: _icon,
+          spaceId: id,
+          spaceName: name,
+          accountId: widget.accountId,
+          automaticArtwork: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: photos.length >= 4
+                ? Column(
+                    children: [
+                      for (final start in [0, 2])
+                        Expanded(
+                          child: Row(
+                            children: [
+                              for (final url in photos.skip(start).take(2))
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(.5),
+                                    child: image(url),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  )
+                : photos.isEmpty
+                ? bin()
+                : image(photos.first),
+          ),
+        ),
+      ),
+      title: Text(name, style: Theme.of(context).textTheme.titleMedium),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              countLabel,
+              if (units is num) '$units ${units == 1 ? 'unit' : 'units'}',
+            ].join(' · '),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppTheme.textSecondary(context),
+            ),
+          ),
+          if (badges.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 3,
+                children: [
+                  for (final badge in badges)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface2(context),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          badge,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: badge.endsWith('running low')
+                                    ? (AppTheme.isDark(context)
+                                          ? const Color(0xffefbf78)
+                                          : const Color(0xff855008))
+                                    : AppTheme.textSecondary(context),
+                              ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            )
-          : InventoryObject('bin', 48, kit: widget.binKit),
-      title: Text(name),
-      subtitle: Text(subtitle),
+            ),
+        ],
+      ),
       trailing: IconButton(
         key: _anchor,
         tooltip: 'Options for $name',
@@ -383,6 +491,7 @@ class _SpaceDirectoryTileState extends State<SpaceDirectoryTile> {
                 null,
                 widget.space,
                 resolveApi: widget.resolveApi,
+                onRootTab: widget.onRootTab,
               );
               if (mounted) await widget.onChanged();
             }),
@@ -394,7 +503,7 @@ class _SpaceCard extends StatelessWidget {
   const _SpaceCard({
     this.outlineKey,
     this.outline,
-    this.fill = Colors.transparent,
+    this.fill,
     required this.leading,
     required this.title,
     required this.subtitle,
@@ -403,29 +512,37 @@ class _SpaceCard extends StatelessWidget {
   });
   final Key? outlineKey;
   final Color? outline;
-  final Color fill;
+  final Color? fill;
   final Widget leading, title, subtitle, trailing;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Material(
     key: outlineKey,
-    color: fill,
+    color: fill ?? AppTheme.surface(context),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
       side: BorderSide(color: outline ?? AppTheme.border(context)),
     ),
     clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-      leading: leading,
-      title: title,
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: subtitle,
-      ),
-      trailing: trailing,
+    child: InkWell(
       onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, const SizedBox(height: 3), subtitle],
+              ),
+            ),
+            trailing,
+          ],
+        ),
+      ),
     ),
   );
 }
@@ -516,7 +633,7 @@ class InventorySpacesPage extends StatefulWidget {
 
 class _InventorySpacesPageState extends State<InventorySpacesPage> {
   List<Map<String, dynamic>>? _spaces;
-  Map<String, ({String? bin, String? item})> _hints = {};
+  Map<String, SpacePreview> _hints = {};
   Object? _error;
   String _query = '';
   int _generation = 0;
@@ -543,6 +660,23 @@ class _InventorySpacesPageState extends State<InventorySpacesPage> {
               );
         _error = null;
       });
+      if (rows.any((s) => s['item_count'] != 0)) {
+        try {
+          final result = await widget.api.searchItems(query: '');
+          final thresholds = await LowStockPrefs.loadAll();
+          if (!mounted || generation != _generation) return;
+          widget.api.assertCurrentContext();
+          setState(
+            () => _hints = UserContext.spaceHints(
+              result.items,
+              rows,
+              thresholds: thresholds,
+            ),
+          );
+        } catch (_) {
+          // Item previews are optional. Keep the authorized directory available.
+        }
+      }
     } catch (error) {
       if (mounted && generation == _generation) setState(() => _error = error);
     }
@@ -624,7 +758,8 @@ class _InventorySpacesPageState extends State<InventorySpacesPage> {
                       child: SpaceDirectoryTile(
                         key: ValueKey(spaceIdentifier(space)),
                         space: space,
-                        binKit: _hints[spaceIdentifier(space)]?.bin,
+                        accountId: () => widget.api.accountId,
+                        preview: _hints[spaceIdentifier(space)],
                         subtitle: '',
                         resolveApi: () async => widget.api,
                         onChanged: _load,

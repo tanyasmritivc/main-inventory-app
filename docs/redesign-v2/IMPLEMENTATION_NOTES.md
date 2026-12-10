@@ -2,6 +2,12 @@
 
 The original redesign baseline was FindEZ 1.1.7 (284). The revised brief uses 1.1.7 (287) as the Home reference. The supplied feature inventory describes build 281. Screen numbers below refer to the prototype index. Release checks are pending unless a result is explicitly recorded.
 
+## Spaces and items on iPhone · build 294
+
+Prototype screens 35, 37 and 40 now drive the directory, Space inventory and item sheet. Space cards use scoped item quantities and photo previews where available. The Space page groups stock status, search, filters and item rows. The item sheet groups stock controls, four quick actions and editable details. Existing Space IDs, legacy location membership and permission checks continue to determine what opens.
+
+The mobile suite passed 1,529 tests with one skip. On iPhone 17 Pro the walkthrough opened Sample Workshop, inspected an item and dismissed it by dragging. Seven Pro Max simulator cases passed for inventory and review navigation, scoped menu actions, search and empty or populated layouts in both appearances. The menu route tests use the Flutter presentation harness.
+
 ## Space identity
 
 The approved design keeps saved Space IDs, inventory scope, permissions, and legacy location-only items. Empty saved Spaces belong in the directory even when the item query returns no rows. Sharing, printed labels and navigation continue to use their existing identifiers.

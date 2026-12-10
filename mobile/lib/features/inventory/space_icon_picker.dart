@@ -82,6 +82,7 @@ class SpaceIconButton extends StatefulWidget {
     required this.spaceName,
     this.namespace = 'space',
     this.fallbackIcon,
+    this.automaticArtwork,
     this.preferences,
     this.accountId,
   });
@@ -90,14 +91,15 @@ class SpaceIconButton extends StatefulWidget {
   final String spaceName;
   final String namespace;
   final IconData? fallbackIcon;
+  final Widget? automaticArtwork;
   final SpaceIconPreferences? preferences;
   final String? Function()? accountId;
 
   @override
-  State<SpaceIconButton> createState() => _SpaceIconButtonState();
+  State<SpaceIconButton> createState() => SpaceIconButtonState();
 }
 
-class _SpaceIconButtonState extends State<SpaceIconButton> {
+class SpaceIconButtonState extends State<SpaceIconButton> {
   late SpaceIconController _controller;
   StreamSubscription<AuthState>? _authSub;
   bool _pickerOpen = false;
@@ -147,7 +149,7 @@ class _SpaceIconButtonState extends State<SpaceIconButton> {
     }
   }
 
-  Future<void> _chooseIcon() async {
+  Future<void> chooseIcon() async {
     if (_pickerOpen) return;
     _pickerOpen = true;
     HapticFeedback.selectionClick();
@@ -181,17 +183,24 @@ class _SpaceIconButtonState extends State<SpaceIconButton> {
     listenable: _controller,
     builder: (context, _) => IconButton(
       tooltip: 'Change icon for ${widget.spaceName}',
-      onPressed: widget.spaceId.trim().isEmpty ? null : _chooseIcon,
+      onPressed: widget.spaceId.trim().isEmpty ? null : chooseIcon,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-      icon: Icon(
-        _iconFor(
-          _controller.accountIsCurrent ? _controller.selectedIconId : null,
-          widget.fallbackIcon ?? automaticSpaceIcon(widget.spaceName),
-        ),
-        size: 22,
-        color: AppTheme.textSecondary(context),
-      ),
+      icon:
+          widget.automaticArtwork != null &&
+              (!_controller.accountIsCurrent ||
+                  _controller.selectedIconId == null)
+          ? widget.automaticArtwork!
+          : Icon(
+              _iconFor(
+                _controller.accountIsCurrent
+                    ? _controller.selectedIconId
+                    : null,
+                widget.fallbackIcon ?? automaticSpaceIcon(widget.spaceName),
+              ),
+              size: 22,
+              color: AppTheme.textSecondary(context),
+            ),
     ),
   );
 }

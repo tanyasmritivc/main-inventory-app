@@ -16,8 +16,10 @@ class NativeBottomTabs extends StatefulWidget {
     required this.selected,
     required this.onSelected,
     this.onScan,
+    this.notifyReselection = false,
   });
   final int selected;
+  final bool notifyReselection;
   final ValueChanged<int> onSelected;
   final VoidCallback? onScan;
   @override
@@ -79,7 +81,7 @@ class _NativeBottomTabsState extends State<NativeBottomTabs> {
           if (call.method != 'selected') return;
           final index = call.arguments;
           if (index is int && index >= 0 && index < 2) {
-            if (index != _selected) {
+            if (index != _selected || widget.notifyReselection) {
               _selected = index;
               widget.onSelected(index);
             }

@@ -303,6 +303,8 @@ void main() {
           ];
         await _open(tester, api, permission: 'view', brightness: brightness);
         expect(find.text('1 of 2'), findsOneWidget);
+        await tester.ensureVisible(find.byType(PageView));
+        await tester.pumpAndSettle();
         await tester.drag(find.byType(PageView), const Offset(-300, 0));
         await tester.pumpAndSettle();
         expect(find.text('2 of 2'), findsOneWidget);
@@ -556,6 +558,8 @@ void main() {
     'item-info exit moves downward without a height-restoration jump',
     (tester) async {
       await _open(tester, _Api());
+      await tester.ensureVisible(_handle);
+      await tester.pump();
       await tester.dragFrom(tester.getCenter(_handle), const Offset(0, 350));
       await tester.pump();
       var previousTop = tester.getTopLeft(_scroll).dy;
@@ -832,6 +836,8 @@ void main() {
           ),
         ];
       await _open(tester, api);
+      await tester.ensureVisible(find.byType(PageView));
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(PageView), const Offset(-300, 0));
       await tester.pumpAndSettle();
       expect(find.text('2 of 2'), findsOneWidget);
@@ -935,7 +941,7 @@ void main() {
   );
 
   testWidgets(
-    'personal and Team-space info buttons open the swipe-dismiss panel, not the editor',
+    'personal and Team-space item rows open the swipe-dismiss panel, not the editor',
     (tester) async {
       for (final readOnly in [false, true]) {
         final api = _Api();
@@ -955,7 +961,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.info_outline).first);
+        await tester.tap(find.text(item.displayName).hitTestable().first);
         await tester.pumpAndSettle();
         expect(_scroll, findsOneWidget);
         expect(find.text('Edit item'), findsNothing);
@@ -968,7 +974,7 @@ void main() {
   );
 
   testWidgets(
-    'joined and shared-space info buttons open the same swipe-dismiss panel',
+    'joined and shared-space item rows open the same swipe-dismiss panel',
     (tester) async {
       for (final permission in ['edit', 'view']) {
         final api = _Api();
@@ -984,7 +990,12 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.info_outline).first);
+        await tester.tap(
+          find
+              .text(InventoryItem.fromJson(api.data).displayName)
+              .hitTestable()
+              .first,
+        );
         await tester.pumpAndSettle();
         expect(_scroll, findsOneWidget);
         expect(find.text('Edit item'), findsNothing);

@@ -1,3 +1,7 @@
+## December 10 · Spaces and item screens, build 294
+
+The iPhone directory, individual Space, shared inventory and item sheet now use the supplied v2 layouts. Directory preview reads use the authorized inventory client. The simulator walkthrough opened an existing Space and item without editing inventory.
+
 ## December 9 · Native account circle, build 284
 
 The top-right Ask account switcher now uses a circular UIKit button with the current organization initial and native loading indicator. It follows the app appearance and opens the existing organization and profile menu.

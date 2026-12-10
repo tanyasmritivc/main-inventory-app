@@ -59,6 +59,7 @@ void main() {
         ],
       );
       expect(hints['a']?.bin, 'electronics');
+      expect(hints['a']?.units, 12);
       expect(hints['b'], isNull);
       expect(
         UserContext.dominantBin([

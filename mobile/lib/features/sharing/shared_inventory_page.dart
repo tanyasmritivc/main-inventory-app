@@ -1,4 +1,5 @@
-import 'package:mobile/core/private_image.dart';
+import '../world/inventory_inbox.dart' show InventoryTitle;
+import '../inventory/inventory_item_thumbnail.dart';
 import 'package:mobile/core/ui/glass_control.dart';
 import 'dart:async';
 import 'dart:ui';
@@ -659,7 +660,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
   Widget _buildPinnedHeader() {
     final pills = _sortedCategoryPills();
     return Container(
-      color: AppTheme.adaptive(context, Colors.black),
+      color: AppTheme.bg(context),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -855,19 +856,8 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            if (imageUrl.isNotEmpty) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: PrivateImage(
-                  imageUrl,
-                  width: 52,
-                  height: 52,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-              const SizedBox(width: 12),
-            ],
+            InventoryItemThumbnail(imageUrl),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -903,35 +893,11 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
               ),
               const SizedBox(width: 8),
             ],
-            AppText(
-              'Qty ${invItem.quantity}',
-              style: TextStyle(
-                color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(width: 12),
-            GestureDetector(
-              onTap: () => _showItemDetail(item),
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: AppTheme.adaptive(context, const Color(0xFF171717)),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(
-                    color: AppTheme.adaptiveBorder(
-                      context,
-                      const Color(0x14FFFFFF),
-                    ),
-                    width: 0.5,
-                  ),
-                ),
-                child: Icon(
-                  Icons.info_outline,
-                  color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                  size: 14,
-                ),
+            Semantics(
+              label: 'Quantity ${invItem.quantity}',
+              child: Text(
+                '${invItem.quantity}',
+                style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
           ],
@@ -1019,53 +985,19 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
         ),
       );
     }
-    final children = <Widget>[];
-    for (final cat in filteredCats) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(left: 32, top: 20, bottom: 6),
-          child: AppText(
-            cat.toUpperCase(),
-            style: TextStyle(
-              color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-              fontSize: 10,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0,
+    final children = <Widget>[
+      for (final category in filteredCats)
+        for (final item in filteredGroups[category]!)
+          Card(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 9),
+            color: AppTheme.surface(context),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
+            clipBehavior: Clip.antiAlias,
+            child: _buildItemRow(item),
           ),
-        ),
-      );
-      children.add(
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppTheme.adaptive(context, const Color(0xFF171717)),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppTheme.adaptiveBorder(context, const Color(0x14FFFFFF)),
-              width: 0.5,
-            ),
-          ),
-          clipBehavior: Clip.hardEdge,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (int i = 0; i < filteredGroups[cat]!.length; i++) ...[
-                _buildItemRow(filteredGroups[cat]![i]),
-                if (i < filteredGroups[cat]!.length - 1)
-                  Divider(
-                    height: 1,
-                    thickness: 0.5,
-                    indent: 16,
-                    endIndent: 16,
-                    color: AppTheme.adaptive(context, Color(0x14FFFFFF)),
-                  ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
+    ];
     children.add(const SizedBox(height: 80));
     return SliverList(delegate: SliverChildListDelegate(children));
   }
@@ -1422,47 +1354,23 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
     }
     return CustomScrollView(
       slivers: [
-        if (widget.permission == 'view')
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppTheme.adaptive(context, const Color(0xFF171717)),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppTheme.adaptiveBorder(
-                      context,
-                      const Color(0x14FFFFFF),
-                    ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InventoryTitle(widget.shareName),
+                Text(
+                  "${_items.length} ${_items.length == 1 ? 'item' : 'items'} · ${_items.fold<int>(0, (n, i) => n + ((i['quantity'] as num?)?.toInt() ?? 0))} units · ${widget.permission == 'edit' ? 'Can edit' : 'View only'}",
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary(context),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.visibility_outlined,
-                      color: AppTheme.foreground(context, Color(0x73FFFFFF)),
-                      size: 16,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: AppText(
-                        "You're viewing a shared inventory. Contact the owner to make changes.",
-                        style: TextStyle(
-                          color: AppTheme.foreground(
-                            context,
-                            Color(0x73FFFFFF),
-                          ),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ),
           ),
+        ),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -2063,25 +1971,18 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.adaptive(context, Colors.black),
+      backgroundColor: AppTheme.bg(context),
       floatingActionButton: _currentTab == 0 && widget.permission == 'edit'
           ? _buildSpeedDial()
           : null,
       appBar: AppBar(
-        backgroundColor: AppTheme.adaptive(context, Colors.black),
+        backgroundColor: AppTheme.bg(context),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         iconTheme: IconThemeData(
           color: AppTheme.foreground(context, Colors.white),
         ),
-        title: AppText(
-          widget.shareName,
-          style: TextStyle(
-            color: AppTheme.foreground(context, Colors.white),
-            fontSize: 17,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
+        title: _currentTab == 0 ? null : Text(widget.shareName),
         actions: [
           if (MediaQuery.textScalerOf(context).scale(14) <= 21 &&
               MediaQuery.sizeOf(context).width >= 360)
@@ -2295,10 +2196,10 @@ class _SharedBarcodeScannerPageState extends State<_SharedBarcodeScannerPage> {
   Widget build(BuildContext context) {
     final controller = _controller;
     return Scaffold(
-      backgroundColor: AppTheme.adaptive(context, Colors.black),
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const AppText('Scan Barcode'),
-        backgroundColor: AppTheme.adaptive(context, Colors.black),
+        backgroundColor: AppTheme.bg(context),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),

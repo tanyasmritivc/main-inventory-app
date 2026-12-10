@@ -1103,7 +1103,10 @@ void main() {
     expect(find.text('Search Spaces'), findsOneWidget);
     expect(find.text('Workbench'), findsOneWidget);
     expect(find.byType(OrganizationPill), findsNothing);
-    expect(tester.getTopLeft(find.text('Spaces')).dy, lessThan(110));
+    expect(
+      tester.getTopLeft(find.text('Spaces.', findRichText: true)).dy,
+      lessThan(tester.getTopLeft(find.text('Workbench')).dy),
+    );
     await worldAuditCapture?.call('spaces');
     await tester.enterText(find.byType(TextField).last, 'drawers');
     await tester.pumpAndSettle();

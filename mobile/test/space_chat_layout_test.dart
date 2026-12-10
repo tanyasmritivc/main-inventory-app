@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/api_client.dart';
 import 'package:mobile/core/app_theme.dart';
 import 'package:mobile/core/inventory_context.dart';
+import 'package:mobile/core/ui/native_presentation.dart';
 import 'package:mobile/features/inventory/inventory_page.dart';
 import 'package:mobile/features/inventory/space_labels_page.dart';
 import 'package:mobile/features/world/space_order_import.dart';
@@ -15,6 +16,9 @@ void main() {
   setUpAll(fixture.initialize);
   tearDownAll(() => Supabase.instance.dispose());
   Future<void> openSpace(WidgetTester tester, {bool viewer = false}) async {
+    // These menu tests target Flutter popups. UIKit menus live outside the widget tree.
+    debugNativePresentationOverride = false;
+    addTearDown(() => debugNativePresentationOverride = null);
     fixture.respond = (request) {
       if (request.path.endsWith('/review-items')) {
         expectSync(request.path, '/inventories/inv/review-items');
@@ -221,11 +225,28 @@ void main() {
             expect(find.text('Screws'), findsNothing);
             expect(find.text('Washers'), findsOneWidget);
           }
+          await tester.tap(find.byType(TextField));
+          await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), '');
+          await tester.pumpAndSettle();
           await tester.testTextInput.receiveAction(TextInputAction.search);
           await tester.pumpAndSettle();
           expect(find.byType(TextField), findsOneWidget);
-          if (!empty) expect(find.text('Screws'), findsOneWidget);
+          if (!empty) {
+            // iOS animates keyboard dismissal after sending its search action.
+            await tester.pump(const Duration(milliseconds: 400));
+            await tester.scrollUntilVisible(
+              find.text('Screws'),
+              100,
+              scrollable: find
+                  .descendant(
+                    of: find.byKey(const PageStorageKey('space-items')),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            expect(find.text('Screws'), findsOneWidget);
+          }
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
         },

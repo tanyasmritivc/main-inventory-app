@@ -108,9 +108,7 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester) async {
-    await tester.ensureVisible(find.text('Add Item'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Item'));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
   }
 
@@ -182,11 +180,19 @@ void main() {
   );
 
   testWidgets(
-    'empty Space Add Item opens three capture choices without a write',
+    'empty Space Add Item opens an editor in that Space without a write',
     (tester) async {
       await mount(tester);
-      await open(tester);
-      expectChoices();
+      final add = find.widgetWithText(OutlinedButton, 'Add Item');
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ItemEditorSheet>(find.byType(ItemEditorSheet))
+            .initialLocation,
+        'Garage',
+      );
       expect(fixture.requests.where((r) => r.method != 'GET'), isEmpty);
     },
   );

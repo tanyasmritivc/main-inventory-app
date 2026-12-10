@@ -121,7 +121,7 @@ void main() {
       expect(find.text('PN-F156'), findsOneWidget);
       await tester.tap(find.byTooltip('Sort and filter'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Tools'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Tools').hitTestable());
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();

@@ -1,3 +1,6 @@
+import '../world/native_bottom_tabs.dart';
+import '../../core/ui/native_presentation.dart';
+import 'inventory_item_thumbnail.dart';
 import '../../core/inventory_context.dart' show spaceIdentifier;
 import 'item_variants.dart';
 import '../world/inventory_inbox.dart';
@@ -97,6 +100,7 @@ class LocationItemsPage extends StatefulWidget {
     this.spaceId,
     this.readOnly = false,
     this.openLowQuantity = false,
+    this.onRootTab,
     this.onAlertSaved,
   });
 
@@ -107,6 +111,7 @@ class LocationItemsPage extends StatefulWidget {
   final List<InventoryItem> allItems;
   final String? spaceId;
   final bool readOnly, openLowQuantity;
+  final ValueChanged<int>? onRootTab;
   final VoidCallback? onAlertSaved;
 
   @override
@@ -277,26 +282,12 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       );
       return;
     }
-    final ok = await showDialog<bool>(
-      useRootNavigator: false,
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Delete item?'),
-        content: AppText(item.name),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const AppText('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const AppText('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showAppConfirmation(
+      context,
+      title: 'Delete item?',
+      message: item.name,
     );
-    if (ok != true) return;
-
+    if (!ok || !mounted) return;
     try {
       await widget.api.deleteItem(itemId: item.itemId);
       await LowStockPrefs.setThreshold(itemId: item.itemId, threshold: null);
@@ -325,9 +316,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   }
 
   Widget _buildItemRow(InventoryItem item, {String? variant}) {
-    final threshold = _thresholds[item.itemId];
-    final isLow =
-        threshold != null && threshold >= 0 && item.quantity <= threshold;
+    final isLow = _isLowQuantity(item);
     final borrower = _borrowers?[item.itemId];
     final imageUrl = (item.imageUrl ?? '').trim();
     // Short row swipes keep their item actions. A swipe across the row
@@ -390,17 +379,8 @@ class _LocationItemsPageState extends State<LocationItemsPage>
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                if (imageUrl.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: PrivateImage(
-                      imageUrl,
-                      width: 52,
-                      height: 52,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
+                if (variant == null) ...[
+                  InventoryItemThumbnail(imageUrl),
                   const SizedBox(width: 12),
                 ],
                 Expanded(
@@ -422,21 +402,14 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                               : 'Out with $borrower',
                           style: TextStyle(color: inventoryBlue(context)),
                         ),
-                      const SizedBox(height: 3),
-                      AppText(
-                        [
-                          if (item.displayDescription != null)
-                            item.displayDescription!,
-                          item.category,
-                        ].join(' · '),
-                        style: TextStyle(
-                          color: AppTheme.foreground(
-                            context,
-                            Color(0x4DFFFFFF),
+                      if (variant == null && item.category.isNotEmpty)
+                        AppText(
+                          [if (variant == null) item.category].join(' · '),
+                          style: TextStyle(
+                            color: AppTheme.textSecondary(context),
+                            fontSize: 13,
                           ),
-                          fontSize: 13,
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -457,19 +430,12 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                       ),
                     ),
                   ),
-                AppText(
-                  'Qty ${item.quantity}',
-                  style: TextStyle(
-                    fontFamily: 'CupertinoSystemText',
-                    color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
-                    fontSize: 13,
+                Semantics(
+                  label: 'Quantity ${item.quantity}',
+                  child: Text(
+                    '${item.quantity}',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  tooltip: 'Details for ${item.displayName}',
-                  onPressed: () => _showProductInfo(context, item),
-                  icon: const Icon(Icons.info_outline, size: 20),
                 ),
               ],
             ),
@@ -607,6 +573,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       api: widget.api,
       permission: !_canEdit ? 'view' : 'edit',
       initialThreshold: existingThr,
+      onDelete: _canEdit ? _deleteItem : null,
       spaceName: _location,
       onItemUpdated: (updated) {
         if (!mounted) return;
@@ -782,7 +749,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       );
     }
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
       sliver: SliverList.builder(
         itemCount: groups.length,
         itemBuilder: (context, index) {
@@ -793,20 +760,38 @@ class _LocationItemsPageState extends State<LocationItemsPage>
               (index == 0 || _spaceSearchQuery.isNotEmpty);
           if (rows.length == 1) {
             return Card(
+              margin: const EdgeInsets.only(bottom: 9),
+              color: AppTheme.surface(context),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
               clipBehavior: Clip.antiAlias,
               child: _buildItemRow(rows.single),
             );
           }
           final low = rows.where(_isLowQuantity).length;
           return Card(
+            margin: const EdgeInsets.only(bottom: 9),
+            color: AppTheme.surface(context),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(_variantIcon(group.name)),
+                  leading: InventoryItemThumbnail(
+                    rows
+                            .firstWhere(
+                              (i) => i.imageUrl?.isNotEmpty == true,
+                              orElse: () => rows.first,
+                            )
+                            .imageUrl ??
+                        '',
+                  ),
                   title: Text(group.name),
                   subtitle: Text(
-                    '${rows.length} sizes · ${rows.fold<int>(0, (n, i) => n + i.quantity)} on hand · $low low',
+                    '${rows.length} sizes · ${rows.fold<int>(0, (n, i) => n + i.quantity)} on hand${low > 0 ? ' · $low low' : ''}',
                   ),
                   trailing: Icon(open ? Icons.expand_less : Icons.expand_more),
                   onTap: () => setState(() => _expandedVariants[key] = !open),
@@ -822,22 +807,6 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     );
   }
 
-  IconData _variantIcon(String name) {
-    final n = name.toLowerCase();
-    if (n.contains('gear') || n.contains('pulley')) {
-      return Icons.settings_outlined;
-    }
-    if (n.contains('belt')) return Icons.link;
-    if (n.contains('screw') || n.contains('bolt')) {
-      return Icons.hardware_outlined;
-    }
-    if (n.contains('nut')) return Icons.hexagon_outlined;
-    if (n.contains('washer') || n.contains('bearing')) {
-      return Icons.radio_button_unchecked;
-    }
-    return Icons.inventory_2_outlined;
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_removed) {
@@ -849,14 +818,38 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       );
     }
 
+    final hasRootTabs = usesNativeBottomTabs && widget.onRootTab != null;
     return Scaffold(
       extendBody: true,
-      bottomNavigationBar: IgnorePointer(
-        child: ScrollGlass(
-          top: false,
-          child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
-        ),
-      ),
+      bottomNavigationBar:
+          hasRootTabs && MediaQuery.viewInsetsOf(context).bottom == 0
+          ? ScrollGlass(
+              top: false,
+              tint: false,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                  child: NativeBottomTabs(
+                    selected: 1,
+                    notifyReselection: true,
+                    onScan: _canEdit ? _showSpaceAdd : null,
+                    onSelected: (index) {
+                      Navigator.of(context).pop(_changed);
+                      widget.onRootTab!(index);
+                    },
+                  ),
+                ),
+              ),
+            )
+          : IgnorePointer(
+              child: ScrollGlass(
+                top: false,
+                child: SizedBox(
+                  height: 24 + MediaQuery.paddingOf(context).bottom,
+                ),
+              ),
+            ),
       backgroundColor: AppTheme.bg(context),
       body: SafeArea(
         bottom: false,
@@ -891,7 +884,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
           ],
         ),
       ),
-      floatingActionButton: _onReviewPage || !_canEdit
+      floatingActionButton: hasRootTabs || _onReviewPage || !_canEdit
           ? null
           : _buildSpeedDial(),
     );
@@ -911,10 +904,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildSpaceAppBar(review: review),
-                if (review)
-                  _buildReviewSelector()
-                else
-                  ..._buildItemsHeader(context),
+                ..._buildItemsHeader(context, review: review),
               ],
             ),
           ),
@@ -938,31 +928,17 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   Widget _buildSpaceAppBar({required bool review}) {
     final bar = AppBar(
       primary: false,
-      title: InventoryTitle(_location),
-      bottom: PreferredSize(
-        preferredSize: Size.fromHeight(48 + (_syncError == null ? 0 : 44)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_syncError != null)
-              SizedBox(height: 44, child: Text(_syncError!)),
-            TabBar(
-              controller: _spaceTabs,
-              tabs: const [
-                Tab(text: 'All items'),
-                Tab(text: 'Needs attention'),
-              ],
-            ),
-          ],
-        ),
-      ),
-      centerTitle: true,
       leading: BackButton(onPressed: () => Navigator.of(context).pop(_changed)),
       actions: [
         NotificationBell(api: widget.api),
+        if (_canEdit && usesNativeBottomTabs && widget.onRootTab != null)
+          IconButton.filledTonal(
+            tooltip: 'Add to Space',
+            icon: const Icon(CupertinoIcons.plus, size: 20),
+            onPressed: _showSpaceAdd,
+          ),
         AppMenuButton(
           label: 'Space options',
-          useNative: false,
           onSelected: _onFabItemTap,
           items: [
             if (_hasOrderSpace && _canEdit)
@@ -1011,91 +987,156 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     return SizedBox(height: bar.preferredSize.height, child: bar);
   }
 
-  List<Widget> _buildItemsHeader(BuildContext context) {
+  List<Widget> _buildItemsHeader(BuildContext context, {required bool review}) {
     final itemCount = _items.length;
     final units = _totalCount();
     final low = _items.where(_isLowQuantity).length;
+    final checkedOut = _items
+        .where((item) => _borrowers?.containsKey(item.itemId) == true)
+        .length;
+    final categories = _sortedCategoryPills();
+    final scheme = Theme.of(context).colorScheme;
     return [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            InventoryTitle(_location),
+            const SizedBox(height: 4),
             Text(
               '$itemCount ${itemCount == 1 ? "item" : "items"} · '
-              '$units ${units == 1 ? "unit" : "units"}',
+              '$units ${units == 1 ? "unit" : "units"}${_canEdit ? '' : ' · View only'}',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
             Wrap(
               spacing: 8,
               children: [
-                ActionChip(
-                  label: Text('$low running low'),
-                  onPressed: () {
-                    setState(() => _showLowQuantity = true);
-                    _spaceTabs.animateTo(1);
-                  },
-                ),
-                if (_borrowers != null)
-                  Chip(
-                    label: Text(
-                      '${_items.where((item) => _borrowers!.containsKey(item.itemId)).length} checked out',
-                    ),
+                if (low > 0)
+                  ActionChip(
+                    label: Text('$low running low'),
+                    onPressed: () {
+                      setState(() => _showLowQuantity = true);
+                      _spaceTabs.animateTo(1);
+                    },
                   ),
+                if (checkedOut > 0)
+                  Chip(label: Text('$checkedOut checked out')),
                 if (_hasOrderSpace)
                   ActionChip(
                     label: const Text('Orders'),
                     onPressed: _openOrders,
                   ),
+                ActionChip(
+                  label: const Text('Projects'),
+                  onPressed: _openProjectKits,
+                ),
               ],
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _spaceSearchController,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
-                      hintText: 'Search or ask about $_location',
-                    ),
-                    textInputAction: TextInputAction.search,
-                    onChanged: (q) => setState(() => _spaceSearchQuery = q),
-                    onSubmitted: (q) {
-                      FocusScope.of(context).unfocus();
-                      if (widget.api.inventoryContext != null &&
-                          RegExp(
-                            r'^(where|which|what|who|how|when|can|do|does|is|are)\b|\?$',
-                            caseSensitive: false,
-                          ).hasMatch(q.trim())) {
-                        InventoryChatButton(
-                          api: widget.api,
-                          spaceId: widget.spaceId,
-                          spaceName: _location,
-                        ).open(context, initialMessage: q.trim());
-                      }
-                    },
+            if (_syncError != null) Text(_syncError!),
+            SizedBox(
+              width: double.infinity,
+              child: CupertinoSlidingSegmentedControl<int>(
+                groupValue: review ? 1 : 0,
+                backgroundColor: AppTheme.surface2(context),
+                thumbColor: AppTheme.surface(context),
+                onValueChanged: (value) {
+                  if (value != null) _spaceTabs.animateTo(value);
+                },
+                children: const {
+                  0: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 7),
+                    child: Text('All items', textAlign: TextAlign.center),
                   ),
-                ),
-                if (widget.api.inventoryContext != null)
-                  IconButton(
-                    tooltip: 'Ask FindEZ',
-                    icon: const Icon(Icons.chat_bubble_outline),
-                    onPressed: () =>
-                        InventoryChatButton(
-                          api: widget.api,
-                          spaceId: widget.spaceId,
-                          spaceName: _location,
-                        ).open(
-                          context,
-                          initialMessage: _spaceSearchController.text.trim(),
+                  1: Text('Needs attention', textAlign: TextAlign.center),
+                },
+              ),
+            ),
+            if (review)
+              _buildReviewSelector()
+            else ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _spaceSearchController,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(CupertinoIcons.search, size: 17),
+                        filled: true,
+                        fillColor: AppTheme.surface2(context),
+                        hintText: 'Search or ask about $_location',
+                        hintStyle: Theme.of(context).textTheme.bodySmall,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(24),
                         ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      textInputAction: TextInputAction.search,
+                      onChanged: (q) => setState(() => _spaceSearchQuery = q),
+                      onSubmitted: (q) {
+                        FocusScope.of(context).unfocus();
+                        if (widget.api.inventoryContext != null &&
+                            RegExp(
+                              r'^(where|which|what|who|how|when|can|do|does|is|are)\b|\?$',
+                              caseSensitive: false,
+                            ).hasMatch(q.trim())) {
+                          InventoryChatButton(
+                            api: widget.api,
+                            spaceId: widget.spaceId,
+                            spaceName: _location,
+                          ).open(context, initialMessage: q.trim());
+                        }
+                      },
+                    ),
                   ),
-                IconButton(
-                  tooltip: 'Sort and filter',
-                  icon: const Icon(Icons.tune),
-                  onPressed: _showFilters,
+                  if (widget.api.inventoryContext != null)
+                    IconButton(
+                      tooltip: 'Ask FindEZ',
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      onPressed: () =>
+                          InventoryChatButton(
+                            api: widget.api,
+                            spaceId: widget.spaceId,
+                            spaceName: _location,
+                          ).open(
+                            context,
+                            initialMessage: _spaceSearchController.text.trim(),
+                          ),
+                    ),
+                  IconButton(
+                    tooltip: 'Sort and filter',
+                    icon: const Icon(Icons.tune),
+                    onPressed: _showFilters,
+                  ),
+                ],
+              ),
+              if (categories.length > 1)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final category in categories)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 6),
+                          child: ChoiceChip(
+                            showCheckmark: false,
+                            visualDensity: VisualDensity.compact,
+                            label: Text(category),
+                            selected: category == _selectedCategory,
+                            onSelected: (_) => _onCategoryPillTapped(category),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+            ],
           ],
         ),
       ),
@@ -1199,29 +1240,21 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                       ),
                       if (_canEdit) ...[
                         const SizedBox(height: 24),
-                        GestureDetector(
-                          onTap: _toggleFab,
-                          child: GlassControl(
-                            radius: 99,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.transparent,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: AppText(
-                                'Add Item',
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary(context),
-                                  fontWeight: FontWeight.w400,
-                                  fontSize: 14,
-                                ),
-                              ),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _uploadImage,
+                              icon: const Icon(CupertinoIcons.camera),
+                              label: const AppText('Scan photo'),
                             ),
-                          ),
+                            OutlinedButton.icon(
+                              onPressed: _addItemToSpace,
+                              icon: const Icon(CupertinoIcons.plus),
+                              label: const AppText('Add Item'),
+                            ),
+                          ],
                         ),
                       ],
                     ],
@@ -1256,6 +1289,82 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     ],
   );
 
+  Future<void> _addItemToSpace() async {
+    if (!_canEdit) return;
+    final api = widget.api;
+    final locations = {
+      _location,
+      ...widget.allItems
+          .map((item) => item.location.trim())
+          .where((name) => name.isNotEmpty),
+    };
+    final result = await showModalBottomSheet<ItemEditorResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ItemEditorSheet(
+        initialLocation: _location,
+        availableLocations: locations.toList()..sort(),
+      ),
+    );
+    if (result == null || !mounted || !_canEdit || widget.api != api) return;
+    String feedback;
+    try {
+      final item = await api.addItem(item: result.add);
+      _changed = true;
+      feedback = 'Item added';
+      if (result.threshold != null) {
+        try {
+          await LowStockPrefs.setThreshold(
+            itemId: item.itemId,
+            threshold: result.threshold,
+            api: api,
+          );
+        } catch (_) {
+          feedback = 'Item added. Open its details to set the low-stock alert.';
+        }
+      }
+      if (mounted) await _refreshSpace();
+    } catch (_) {
+      feedback =
+          'Could not confirm the save. Refresh this Space before trying again.';
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(feedback)));
+    }
+  }
+
+  Future<void> _showSpaceAdd() async {
+    if (!_canEdit) return;
+    if (!usesNativePresentation) {
+      _toggleFab();
+      return;
+    }
+    final choice = await showNativeChoices(
+      context,
+      title: 'Add to $_location',
+      rows: [
+        {'id': 'Add Item', 'title': 'Add item', 'symbol': 'plus'},
+        {'id': 'Scan Photo', 'title': 'Scan photo', 'symbol': 'camera'},
+        {
+          'id': 'Scan Barcode',
+          'title': 'Scan barcode',
+          'symbol': 'barcode.viewfinder',
+        },
+        {
+          'id': 'Import Spreadsheet',
+          'title': 'Import a sheet',
+          'symbol': 'tablecells',
+        },
+        if (_hasOrderSpace)
+          {'id': 'Import orders', 'title': 'Import orders', 'symbol': 'cart'},
+      ],
+    );
+    if (mounted && choice != null) _onFabItemTap(choice);
+  }
+
   void _toggleFab() {
     setState(() => _fabOpen = !_fabOpen);
     if (MediaQuery.disableAnimationsOf(context) ||
@@ -1275,6 +1384,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
           icon: Icons.receipt_long_outlined,
           label: 'Import orders',
         ),
+      const _FabItem(icon: Icons.add, label: 'Add Item'),
       const _FabItem(icon: Icons.camera_alt_outlined, label: 'Scan Photo'),
       _FabItem(icon: Icons.qr_code_scanner, label: 'Scan Barcode'),
       _FabItem(icon: Icons.table_chart_outlined, label: 'Import Spreadsheet'),
@@ -1359,6 +1469,8 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     setState(() => _fabOpen = false);
     _fabController.value = 0;
     switch (label) {
+      case 'Add Item':
+        unawaited(_addItemToSpace());
       case 'Scan Photo':
         unawaited(_uploadImage());
       case 'Print item labels':

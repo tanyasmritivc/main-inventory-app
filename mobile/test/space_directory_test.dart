@@ -195,8 +195,9 @@ void main() {
       spaces[0]['item_count'] = 0;
       spaces[1].remove('item_count');
       await mount(tester, scale: 2);
-      expect(find.text('0 items · View only'), findsOneWidget);
-      expect(find.text('Item count unavailable · View only'), findsOneWidget);
+      expect(find.text('0 items · 0 units'), findsOneWidget);
+      expect(find.text('Item count unavailable'), findsOneWidget);
+      expect(find.text('View only'), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
@@ -294,6 +295,7 @@ void main() {
     'Space opens before access request finishes and Back stays responsive',
     (tester) async {
       await mount(tester);
+      f.requests.clear(); // Measure the action after directory previews finish.
       delayed = Completer<void>();
       await tester.tap(find.text('Workbench'));
       await tester.pumpAndSettle();
@@ -415,7 +417,13 @@ void main() {
       expect(find.byType(MainShell), findsNothing);
       expect(find.text('personal / Tools'), findsNothing);
       expect(find.text('Personal'), findsOneWidget);
-      expect(f.requests.any((r) => r.path.endsWith('/search_items')), false);
+      expect(
+        f.requests
+            .where((r) => r.path.endsWith('/search_items'))
+            .map((r) => r.path),
+        ['/inventories/inv-a/search_items'],
+      );
+      f.requests.clear();
       // Native storage/network fixture futures can complete after animations
       // settle. Wait for the data before capturing or tapping the Space.
       for (
@@ -468,6 +476,7 @@ void main() {
   }
   testWidgets('Cancelled removal sends no write', (tester) async {
     await mount(tester);
+    f.requests.clear(); // Measure the action after directory previews finish.
     await menu(tester);
     await tester.tap(find.text('Delete Space'));
     await tester.pumpAndSettle();
@@ -497,6 +506,7 @@ void main() {
     ) async {
       role = value;
       await mount(tester);
+      f.requests.clear(); // Measure the action after directory previews finish.
       await menu(tester);
       expect(find.text('Open Space'), findsOneWidget);
       expect(
@@ -512,6 +522,7 @@ void main() {
     tester,
   ) async {
     await mount(tester, world: false);
+    f.requests.clear(); // Measure the action after directory previews finish.
     await menu(tester);
     current = false;
     await tester.tap(find.text('Rename'));
@@ -546,6 +557,7 @@ void main() {
   });
   testWidgets('New Space stays in the selected inventory', (tester) async {
     await mount(tester, world: false);
+    f.requests.clear(); // Measure the action after directory previews finish.
     await tester.tap(find.text('New Space'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -556,7 +568,9 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Parts bins'), findsOneWidget);
-    final request = f.requests.where((r) => r.method == 'POST').single;
+    final request = f.requests
+        .where((r) => r.method == 'POST' && !r.path.endsWith('/search_items'))
+        .single;
     expect(request.path, '/inventories/inv-a/spaces');
     expect(request.data, {'name': 'Parts bins'});
     await tester.pumpWidget(const SizedBox());

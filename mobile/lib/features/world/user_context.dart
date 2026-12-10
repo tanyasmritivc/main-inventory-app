@@ -2,6 +2,14 @@ import '../../core/inventory_context.dart' show spaceIdentifier;
 import 'package:flutter/widgets.dart';
 import '../../core/api_client.dart' show InventoryItem;
 
+typedef SpacePreview = ({
+  String? bin,
+  String? item,
+  int units,
+  int low,
+  List<String> photos,
+});
+
 enum StockSuggestion {
   lowStock(
     'Set low-stock alerts',
@@ -60,10 +68,11 @@ class UserContext extends InheritedWidget {
 
   /// Derive display hints once per directory refresh from that inventory's
   /// cache. Keep saved IDs distinct from legacy name-only associations.
-  static Map<String, ({String? bin, String? item})> spaceHints(
+  static Map<String, SpacePreview> spaceHints(
     Iterable<InventoryItem> inventory,
-    Iterable<Map<String, dynamic>> spaces,
-  ) {
+    Iterable<Map<String, dynamic>> spaces, {
+    Map<String, int> thresholds = const {},
+  }) {
     final byId = <String, List<InventoryItem>>{};
     final byName = <String, List<InventoryItem>>{};
     for (final item in inventory) {
@@ -74,7 +83,7 @@ class UserContext extends InheritedWidget {
         (byName[item.location] ??= []).add(item);
       }
     }
-    final hints = <String, ({String? bin, String? item})>{};
+    final hints = <String, SpacePreview>{};
     for (final space in spaces) {
       final id = spaceIdentifier(space);
       if (id.isEmpty) continue;
@@ -82,6 +91,24 @@ class UserContext extends InheritedWidget {
       if (items.isEmpty || space['item_count'] != items.length) continue;
       hints[id] = (
         bin: dominantBin(items),
+        low: items
+            .where(
+              (i) =>
+                  i.quantity <=
+                  ((i.reorderEnabled
+                          ? i.reorderThreshold
+                          : thresholds[i.itemId]) ??
+                      0),
+            )
+            .length,
+        units: items.fold<int>(0, (total, item) => total + item.quantity),
+        photos: items
+            .map((item) => item.imageUrl?.trim())
+            .whereType<String>()
+            .where((url) => url.isNotEmpty)
+            .toSet()
+            .take(4)
+            .toList(),
         item: items
             .map((i) => i.name.trim())
             .where((v) => v.isNotEmpty)

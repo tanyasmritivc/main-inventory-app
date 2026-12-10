@@ -46,6 +46,7 @@ Future<void> showItemDetailSheet(
   NotificationVisit? visit,
   ValueChanged<int?>? onThresholdChanged,
   ValueChanged<InventoryItem>? onItemUpdated,
+  Future<void> Function(InventoryItem)? onDelete,
 }) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -63,6 +64,7 @@ Future<void> showItemDetailSheet(
       spaceName: spaceName,
       onThresholdChanged: onThresholdChanged,
       onItemUpdated: onItemUpdated,
+      onDelete: onDelete,
       visit: visit,
     ),
   );
@@ -78,6 +80,7 @@ class _ItemDetailSheet extends StatefulWidget {
     this.initialThreshold,
     this.onThresholdChanged,
     this.onItemUpdated,
+    this.onDelete,
     this.visit,
   });
 
@@ -90,6 +93,7 @@ class _ItemDetailSheet extends StatefulWidget {
   final ValueChanged<int?>? onThresholdChanged;
   final NotificationVisit? visit;
   final ValueChanged<InventoryItem>? onItemUpdated;
+  final Future<void> Function(InventoryItem)? onDelete;
 
   @override
   State<_ItemDetailSheet> createState() => _ItemDetailSheetState();
@@ -1917,6 +1921,35 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
     );
   }
 
+  Widget _quickAction(String label, IconData icon, VoidCallback? action) =>
+      Material(
+        color: AppTheme.surface(context),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: action,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 19,
+                  color: action == null ? AppTheme.textMuted(context) : null,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
   Widget _buildContent(
     BuildContext context,
     ScrollController scrollController,
@@ -1925,9 +1958,13 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
     final variant = variantParts(item.name);
     final canEdit = widget.permission == 'edit';
 
+    final photo = _photos.isEmpty ? item.imageUrl : _photos.first.imageUrl;
+    final quantityStyle = Theme.of(
+      context,
+    ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w600);
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.adaptive(context, Color(0xFF0A0A0A)),
+        color: AppTheme.bg(context),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(24),
           topRight: Radius.circular(24),
@@ -1950,14 +1987,6 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (widget.visit?.canMarkReviewed == true)
-              TextButton(
-                onPressed: () {
-                  widget.visit?.record('record_reviewed');
-                  unawaited(_requestClose());
-                },
-                child: const Text('Mark reviewed'),
-              ),
             // Drag handle
             Semantics(
               label: 'Dismiss item details',
@@ -1975,232 +2004,258 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                 ),
               ),
             ),
-            ListTile(
-              leading: _photos.isEmpty
-                  ? IconButton(
-                      tooltip: 'Add an item photo',
-                      icon: const Icon(Icons.add_a_photo_outlined),
-                      onPressed: canEdit ? _addPhoto : null,
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: PrivateImage(
-                        _photos.first.imageUrl,
-                        width: 50,
-                        height: 50,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            const Icon(Icons.photo_outlined),
-                      ),
-                    ),
-              title: Text(
-                variant?.$1 ?? item.displayName,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              subtitle: Text(
-                [
-                  if (variant != null) variant.$2,
-                  if (item.location.isNotEmpty) item.location,
-                ].join(' · '),
-              ),
-            ),
-            _photoGallery(canEdit: canEdit),
-            const SizedBox(height: 18),
-
-            Card(
-              child: ListTile(
-                title: const Text('On hand'),
-                subtitle: Text(
-                  '${item.quantity}',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                trailing: canEdit
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Decrease quantity',
-                            onPressed:
-                                item.quantity > 0 &&
-                                    !_fieldSaving &&
-                                    _editingField == null
-                                ? () => _stepQuantity(-1)
-                                : null,
-                            icon: const Icon(Icons.remove),
-                          ),
-                          IconButton.filled(
-                            tooltip: 'Increase quantity',
-                            onPressed:
-                                item.quantity < 100000 &&
-                                    !_fieldSaving &&
-                                    _editingField == null
-                                ? () => _stepQuantity(1)
-                                : null,
-                            icon: const Icon(Icons.add),
-                          ),
-                        ],
-                      )
-                    : null,
-              ),
-            ),
-            // ── Alert threshold ───────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(16, 0, 12, 14),
+              child: Row(
                 children: [
-                  const SizedBox(height: 20),
-                  AppText(
-                    'Alert me at or below',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Color(0x99FFFFFF)),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 0,
+                  Container(
+                    width: 64,
+                    height: 64,
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface2(context),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: photo == null || photo.isEmpty
+                        ? IconButton(
+                            tooltip: 'Add an item photo',
+                            onPressed: canEdit ? _addPhoto : null,
+                            icon: Icon(
+                              canEdit
+                                  ? Icons.add_a_photo_outlined
+                                  : Icons.inventory_2_outlined,
+                            ),
+                          )
+                        : PrivateImage(
+                            photo,
+                            width: 64,
+                            height: 64,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.photo_outlined),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          variant?.$1 ?? item.displayName,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Text(
+                          [
+                            if (variant != null) variant.$2,
+                            if (item.location.isNotEmpty) item.location,
+                          ].join(' · '),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: AppTheme.textSecondary(context),
+                              ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppTheme.adaptive(
-                        context,
-                        const Color(0xFF171717),
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppTheme.adaptiveBorder(
-                          context,
-                          const Color(0x14FFFFFF),
-                        ),
-                        width: 0.5,
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
-                    ),
-                    child: TextField(
-                      key: const ValueKey('item-detail-threshold'),
-                      controller: _thresholdCtrl,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) =>
-                          FocusManager.instance.primaryFocus?.unfocus(),
-                      readOnly: !canEdit || _closing,
-                      style: AppTypography.bodyStyleOf(
-                        context,
-                        TextStyle(
-                          color: AppTheme.foreground(context, Colors.white),
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        filled: false,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                        ),
-                        prefixIcon: canEdit
-                            ? IconButton(
-                                tooltip: 'Decrease alert threshold',
-                                icon: const Icon(Icons.remove),
-                                onPressed: () => _stepThreshold(-1),
-                              )
-                            : null,
-                        suffixIcon: canEdit
-                            ? IconButton(
-                                tooltip: 'Increase alert threshold',
-                                icon: const Icon(Icons.add),
-                                onPressed: () => _stepThreshold(1),
-                              )
-                            : null,
-                        hintText: 'Quantity threshold',
-                        hintStyle: AppTypography.bodyStyleOf(
-                          context,
-                          TextStyle(
-                            color: AppTheme.foreground(
-                              context,
-                              Color(0x99FFFFFF),
-                            ),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      onChanged: canEdit
-                          ? (_) => _scheduleThresholdSave()
-                          : null,
-                    ),
+                  IconButton(
+                    tooltip: 'Close item details',
+                    icon: const Icon(Icons.close, size: 20),
+                    onPressed: _requestClose,
                   ),
                 ],
               ),
             ),
-
-            const SizedBox(height: 24),
-
-            Wrap(
-              alignment: WrapAlignment.center,
-              children: [
-                if (canEdit)
-                  FutureBuilder<List<Map<String, dynamic>>>(
-                    future: _checkoutsFuture,
-                    builder: (context, snapshot) {
-                      final active = snapshot.data
-                          ?.where((c) => c['is_active'] == true)
-                          .firstOrNull;
-                      final id = active?['checkout_id'] as String?;
-                      return TextButton.icon(
-                        onPressed:
-                            _checkingOut ||
-                                _returnSaving ||
-                                snapshot.connectionState != ConnectionState.done
-                            ? null
-                            : id == null
-                            ? _showCheckoutDialog
-                            : () => _returnCheckout(id),
-                        icon: const Icon(Icons.swap_horiz),
-                        label: Text(id == null ? 'Check out' : 'Check in'),
-                      );
-                    },
-                  ),
-                if (canEdit && widget.shareId == null)
-                  TextButton.icon(
-                    onPressed: () => planRestock(context, widget.api, {
-                      item.itemId:
-                          ((_parsedThreshold() ?? item.quantity) +
-                                  1 -
-                                  item.quantity)
-                              .clamp(1, 100000),
-                    }),
-                    icon: const Icon(Icons.shopping_cart_outlined),
-                    label: const Text('Reorder'),
-                  ),
-                TextButton.icon(
-                  onPressed: () => _labelTools.currentState?.printCard(),
-                  icon: const Icon(Icons.print_outlined),
-                  label: const Text('Label'),
-                ),
-                if (widget.api.inventoryContext != null &&
-                    widget.shareId == null)
-                  TextButton.icon(
-                    onPressed: () =>
-                        InventoryChatButton(
-                          api: widget.api,
-                          spaceId: item.spaceId,
-                          spaceName: item.location,
-                        ).open(
-                          context,
-                          initialMessage:
-                              'What do we know about ${item.displayName}?',
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 4),
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'On hand',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: AppTheme.textSecondary(context),
+                                  ),
+                            ),
+                            Text('${item.quantity}', style: quantityStyle),
+                          ],
                         ),
-                    icon: const Icon(Icons.chat_outlined),
-                    label: const Text('Ask'),
+                      ),
+                      if (canEdit) ...[
+                        IconButton.filledTonal(
+                          tooltip: 'Decrease quantity',
+                          onPressed:
+                              item.quantity > 0 &&
+                                  !_fieldSaving &&
+                                  _editingField == null
+                              ? () => _stepQuantity(-1)
+                              : null,
+                          icon: const Icon(Icons.remove),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton.filled(
+                          tooltip: 'Increase quantity',
+                          onPressed:
+                              item.quantity < 100000 &&
+                                  !_fieldSaving &&
+                                  _editingField == null
+                              ? () => _stepQuantity(1)
+                              : null,
+                          icon: Icon(
+                            Icons.add,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-              ],
+                  const Divider(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Alert me at or below',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      if (canEdit)
+                        IconButton(
+                          tooltip: 'Decrease alert threshold',
+                          icon: const Icon(Icons.remove, size: 16),
+                          onPressed: () => _stepThreshold(-1),
+                        ),
+                      SizedBox(
+                        width: 55,
+                        child: TextField(
+                          key: const ValueKey('item-detail-threshold'),
+                          controller: _thresholdCtrl,
+                          readOnly: !canEdit || _closing,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          textAlign: TextAlign.center,
+                          onSubmitted: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                          onChanged: canEdit
+                              ? (_) => _scheduleThresholdSave()
+                              : null,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                          decoration: const InputDecoration(
+                            hintText: '—',
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                            filled: false,
+                          ),
+                        ),
+                      ),
+                      if (canEdit)
+                        IconButton(
+                          tooltip: 'Increase alert threshold',
+                          icon: const Icon(Icons.add, size: 16),
+                          onPressed: () => _stepThreshold(1),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final actions = <Widget>[
+                    if (canEdit)
+                      FutureBuilder<List<Map<String, dynamic>>>(
+                        future: _checkoutsFuture,
+                        builder: (context, snapshot) {
+                          final active = snapshot.data
+                              ?.where((c) => c['is_active'] == true)
+                              .firstOrNull;
+                          final id = active?['checkout_id'] as String?;
+                          return _quickAction(
+                            id == null ? 'Check out' : 'Check in',
+                            Icons.swap_horiz,
+                            _checkingOut ||
+                                    _returnSaving ||
+                                    snapshot.connectionState !=
+                                        ConnectionState.done
+                                ? null
+                                : id == null
+                                ? _showCheckoutDialog
+                                : () => _returnCheckout(id),
+                          );
+                        },
+                      ),
+                    if (canEdit && widget.shareId == null)
+                      _quickAction(
+                        'Reorder',
+                        Icons.shopping_cart_outlined,
+                        () => planRestock(context, widget.api, {
+                          item.itemId:
+                              ((_parsedThreshold() ?? item.quantity) +
+                                      1 -
+                                      item.quantity)
+                                  .clamp(1, 100000),
+                        }),
+                      ),
+                    _quickAction(
+                      'Label',
+                      Icons.print_outlined,
+                      () => _labelTools.currentState?.printCard(),
+                    ),
+                    if (widget.api.inventoryContext != null &&
+                        widget.shareId == null)
+                      _quickAction(
+                        'Ask',
+                        Icons.chat_outlined,
+                        () =>
+                            InventoryChatButton(
+                              api: widget.api,
+                              spaceId: item.spaceId,
+                              spaceName: item.location,
+                            ).open(
+                              context,
+                              initialMessage:
+                                  'What do we know about ${item.displayName}?',
+                            ),
+                      ),
+                  ];
+                  final columns =
+                      MediaQuery.textScalerOf(context).scale(14) > 21 ? 2 : 4;
+                  final width =
+                      (constraints.maxWidth - (columns - 1) * 6) / columns;
+                  return Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final action in actions)
+                        SizedBox(width: width, child: action),
+                    ],
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+              child: Text(
+                'Details',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.textSecondary(context),
+                ),
+              ),
             ),
             // ── Info rows ─────────────────────────────────────────────
             Padding(
@@ -3014,6 +3069,14 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
               ),
             ),
 
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+              child: Text(
+                'Photos',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            _photoGallery(canEdit: canEdit),
             // ── Documents ─────────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -3283,6 +3346,26 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
               ),
             ],
 
+            if (widget.visit?.canMarkReviewed == true)
+              TextButton(
+                onPressed: () {
+                  widget.visit?.record('record_reviewed');
+                  unawaited(_requestClose());
+                },
+                child: const Text('Mark reviewed'),
+              ),
+            if (canEdit && widget.onDelete != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final remove = widget.onDelete!;
+                    if (await _requestClose()) await remove(_item);
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete item'),
+                ),
+              ),
             // ── Close ─────────────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
