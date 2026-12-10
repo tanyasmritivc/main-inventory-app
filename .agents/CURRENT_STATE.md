@@ -1,3 +1,7 @@
+## December 9 · Native account circle, build 284
+
+The top-right Ask account switcher now uses a circular UIKit button with the current organization initial and native loading indicator. It follows the app appearance and opens the existing organization and profile menu.
+
 ## December 9 · Dark-mode scrolling material, build 283
 
 The iPhone header and footer now tint their native material with the dark page’s canvas color. The edge test samples both a charcoal surface and high-contrast stock rows to check brightness, translucency, and blur in both appearances.

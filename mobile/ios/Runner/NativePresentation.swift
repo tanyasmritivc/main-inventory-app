@@ -600,6 +600,22 @@ private final class NativeControl: NSObject, FlutterPlatformView {
       configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
         pointSize: min(28, max(12, CGFloat(size.doubleValue))), weight: .regular)
     }
+    if let monogram = data["monogram"] as? String {
+      if #unavailable(iOS 26.0) {
+        configuration = .gray()
+        configuration.cornerStyle = .capsule
+        configuration.baseForegroundColor = .label
+      }
+      configuration.contentInsets = .zero
+      configuration.image = nil
+      configuration.showsActivityIndicator = data["loading"] as? Bool == true
+      if !configuration.showsActivityIndicator {
+        var title = AttributedString(monogram)
+        title.font = .preferredFont(forTextStyle: .headline)
+        configuration.attributedTitle = title
+      }
+      button.titleLabel?.adjustsFontSizeToFitWidth = true
+    }
     button.configuration = configuration
     button.accessibilityLabel = data["label"] as? String
     button.isEnabled = data["enabled"] as? Bool == true

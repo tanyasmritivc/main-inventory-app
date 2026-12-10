@@ -62,7 +62,9 @@ class AppMenuButton extends StatelessWidget {
 class NativeToolbarButton extends StatefulWidget {
   const NativeToolbarButton({
     super.key,
-    required this.symbol,
+    this.symbol = 'ellipsis',
+    this.monogram,
+    this.loading = false,
     required this.label,
     this.onPressed,
     this.items = const [],
@@ -71,6 +73,8 @@ class NativeToolbarButton extends StatefulWidget {
     this.symbolSize,
   });
   final String symbol, label;
+  final String? monogram;
+  final bool loading;
   final VoidCallback? onPressed;
   final List<AppMenuItem> items;
   final ValueChanged<String>? onSelected;
@@ -84,6 +88,8 @@ class _NativeToolbarButtonState extends State<NativeToolbarButton> {
   MethodChannel? channel;
   Map<String, dynamic> get config => {
     'symbol': widget.symbol,
+    if (widget.monogram != null) 'monogram': widget.monogram,
+    'loading': widget.loading,
     'label': widget.label,
     'glass': widget.glass,
     if (widget.symbolSize != null) 'symbolSize': widget.symbolSize,

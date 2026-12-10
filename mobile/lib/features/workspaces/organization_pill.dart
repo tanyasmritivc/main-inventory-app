@@ -4,6 +4,8 @@ import '../../core/api_client.dart';
 import '../../core/app_theme.dart';
 import '../../core/api_error.dart';
 import '../../core/place_session.dart';
+import '../../core/ui/native_menu_button.dart';
+import '../../core/ui/native_presentation.dart';
 import '../sharing/review_invitation_page.dart';
 import '../sharing/invitation_navigation.dart';
 
@@ -293,12 +295,24 @@ class _OrganizationPillState extends State<OrganizationPill> {
   @override
   Widget build(BuildContext context) {
     if (widget.glass && widget.onAccount != null) {
+      final initial = widget.name.isEmpty
+          ? '?'
+          : widget.name.characters.first.toUpperCase();
+      final label = 'Switch organization. Current: ${widget.name}';
+      if (usesNativePresentation) {
+        return NativeToolbarButton(
+          monogram: initial,
+          label: label,
+          onPressed: _busy ? null : _open,
+          loading: _loading,
+        );
+      }
       final colors = Theme.of(context).colorScheme;
       return Semantics(
         button: true,
         enabled: !_busy,
         onTap: _busy ? null : _open,
-        label: 'Switch organization. Current: ${widget.name}',
+        label: label,
         child: ExcludeSemantics(
           child: IconButton(
             tooltip: 'Switch organization',
@@ -313,12 +327,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 1.5),
                   )
-                : Text(
-                    widget.name.isEmpty
-                        ? '?'
-                        : widget.name.characters.first.toUpperCase(),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                : Text(initial, style: Theme.of(context).textTheme.titleMedium),
           ),
         ),
       );
