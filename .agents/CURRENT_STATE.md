@@ -1,3 +1,7 @@
+## December 10 · Space tab motion, build 295
+
+Space detail keeps the title, actions, counts and segmented control in a shared vertically scrolling header. Only the results page slides horizontally. Tapping either segment and swiping between pages use the same pager. The iPhone 17 Pro simulator verified the header bounds during both directions of motion in light and dark appearance, along with header reveal and lazy list scrolling. The iPhone 17 Pro Max simulator verified row swipes and the low-quantity filter.
+
 ## December 10 · Spaces and item screens, build 294
 
 The iPhone directory, individual Space, shared inventory and item sheet now use the supplied v2 layouts. Directory preview reads use the authorized inventory client. The simulator walkthrough opened an existing Space and item without editing inventory.

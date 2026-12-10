@@ -40,12 +40,12 @@ class ReviewQueuePage extends StatefulWidget {
     required this.api,
     this.onInventoryMutated,
     this.location,
-    this.headerSliver,
+    this.embedded = false,
   });
 
   final ApiClient api;
   final String? location;
-  final Widget? headerSliver;
+  final bool embedded;
   final VoidCallback? onInventoryMutated;
 
   @override
@@ -132,14 +132,10 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
     final queue = RefreshIndicator(
       onRefresh: _load,
       child: CustomScrollView(
-        key: widget.headerSliver == null
-            ? null
-            : const PageStorageKey('space-review'),
+        key: widget.embedded ? const PageStorageKey('space-review') : null,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (widget.headerSliver case final header?)
-            header
-          else
+          if (!widget.embedded)
             const SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
@@ -150,7 +146,7 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
         ],
       ),
     );
-    if (widget.headerSliver != null) return queue;
+    if (widget.embedded) return queue;
     return UtilityPage(
       title: 'Review',
       floatingActionButton: InventoryChatButton(api: widget.api),

@@ -135,7 +135,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   late final CurvedAnimation _fabAnimation;
   late final TextEditingController _joinCodeCtrl;
   String _selectedCategory = 'All';
-  final ScrollController _listScrollController = ScrollController();
+  final _spaceScrollKey = GlobalKey<NestedScrollViewState>();
   final _expandedVariants = <(String, String), bool>{};
   String _spaceSearchQuery = '';
 
@@ -152,7 +152,6 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     _fabAnimation.dispose();
     _fabController.dispose();
     _joinCodeCtrl.dispose();
-    _listScrollController.dispose();
     _spaceSearchController.dispose();
     super.dispose();
   }
@@ -562,7 +561,10 @@ class _LocationItemsPageState extends State<LocationItemsPage>
 
   void _onCategoryPillTapped(String cat) {
     setState(() => _selectedCategory = cat);
-    if (_listScrollController.hasClients) _listScrollController.jumpTo(0);
+    final scroll = _spaceScrollKey.currentState;
+    if (scroll != null && scroll.innerController.hasClients) {
+      scroll.innerController.jumpTo(0);
+    }
   }
 
   void _showProductInfo(BuildContext context, InventoryItem item) {
@@ -855,10 +857,15 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         bottom: false,
         child: Stack(
           children: [
-            TabBarView(
-              controller: _spaceTabs,
-              physics: _fabOpen ? const NeverScrollableScrollPhysics() : null,
-              children: [_buildItemsPage(context), _buildSpaceReviewPage()],
+            NestedScrollView(
+              key: _spaceScrollKey,
+              floatHeaderSlivers: true,
+              headerSliverBuilder: (context, _) => [_spaceHeader()],
+              body: TabBarView(
+                controller: _spaceTabs,
+                physics: _fabOpen ? const NeverScrollableScrollPhysics() : null,
+                children: [_buildItemsPage(context), _buildSpaceReviewPage()],
+              ),
             ),
             // Feather the safe-area edge as controls and cards pass underneath.
             Positioned(
@@ -890,8 +897,8 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     );
   }
 
-  // Float over the list on return so revealing the header never moves a row.
-  Widget _spaceHeader({required bool review}) {
+  // Both tabs share this vertical header. Only the results enter the horizontal pager.
+  Widget _spaceHeader() {
     final color = AppTheme.bg(context);
     return SliverFloatingHeader(
       snapMode: FloatingHeaderSnapMode.overlay,
@@ -903,8 +910,9 @@ class _LocationItemsPageState extends State<LocationItemsPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildSpaceAppBar(review: review),
-                ..._buildItemsHeader(context, review: review),
+                _buildSpaceAppBar(),
+                _buildItemsHeader(context),
+                _tabControls(review: _onReviewPage),
               ],
             ),
           ),
@@ -925,7 +933,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     );
   }
 
-  Widget _buildSpaceAppBar({required bool review}) {
+  Widget _buildSpaceAppBar() {
     final bar = AppBar(
       primary: false,
       leading: BackButton(onPressed: () => Navigator.of(context).pop(_changed)),
@@ -987,160 +995,165 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     return SizedBox(height: bar.preferredSize.height, child: bar);
   }
 
-  List<Widget> _buildItemsHeader(BuildContext context, {required bool review}) {
+  Widget _buildItemsHeader(BuildContext context) {
     final itemCount = _items.length;
     final units = _totalCount();
     final low = _items.where(_isLowQuantity).length;
     final checkedOut = _items
         .where((item) => _borrowers?.containsKey(item.itemId) == true)
         .length;
-    final categories = _sortedCategoryPills();
     final scheme = Theme.of(context).colorScheme;
-    return [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InventoryTitle(_location),
-            const SizedBox(height: 4),
-            Text(
-              '$itemCount ${itemCount == 1 ? "item" : "items"} · '
-              '$units ${units == 1 ? "unit" : "units"}${_canEdit ? '' : ' · View only'}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InventoryTitle(_location),
+          const SizedBox(height: 4),
+          Text(
+            '$itemCount ${itemCount == 1 ? "item" : "items"} · '
+            '$units ${units == 1 ? "unit" : "units"}${_canEdit ? '' : ' · View only'}',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (low > 0)
+                ActionChip(
+                  label: Text('$low running low'),
+                  onPressed: () {
+                    setState(() => _showLowQuantity = true);
+                    _spaceTabs.animateTo(1);
+                  },
+                ),
+              if (checkedOut > 0) Chip(label: Text('$checkedOut checked out')),
+              if (_hasOrderSpace)
+                ActionChip(label: const Text('Orders'), onPressed: _openOrders),
+              ActionChip(
+                label: const Text('Projects'),
+                onPressed: _openProjectKits,
+              ),
+            ],
+          ),
+          if (_syncError != null) Text(_syncError!),
+          SizedBox(
+            width: double.infinity,
+            child: CupertinoSlidingSegmentedControl<int>(
+              groupValue: _onReviewPage ? 1 : 0,
+              backgroundColor: AppTheme.surface2(context),
+              thumbColor: AppTheme.surface(context),
+              onValueChanged: (value) {
+                if (value != null) _spaceTabs.animateTo(value);
+              },
+              children: const {
+                0: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 7),
+                  child: Text('All items', textAlign: TextAlign.center),
+                ),
+                1: Text('Needs attention', textAlign: TextAlign.center),
+              },
             ),
-            Wrap(
-              spacing: 8,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabControls({required bool review}) {
+    final categories = _sortedCategoryPills();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (review)
+            _buildReviewSelector()
+          else ...[
+            const SizedBox(height: 10),
+            Row(
               children: [
-                if (low > 0)
-                  ActionChip(
-                    label: Text('$low running low'),
-                    onPressed: () {
-                      setState(() => _showLowQuantity = true);
-                      _spaceTabs.animateTo(1);
+                Expanded(
+                  child: TextField(
+                    controller: _spaceSearchController,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(CupertinoIcons.search, size: 17),
+                      filled: true,
+                      fillColor: AppTheme.surface2(context),
+                      hintText: 'Search or ask about $_location',
+                      hintStyle: Theme.of(context).textTheme.bodySmall,
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide.none,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide.none,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    textInputAction: TextInputAction.search,
+                    onChanged: (q) => setState(() => _spaceSearchQuery = q),
+                    onSubmitted: (q) {
+                      FocusScope.of(context).unfocus();
+                      if (widget.api.inventoryContext != null &&
+                          RegExp(
+                            r'^(where|which|what|who|how|when|can|do|does|is|are)\b|\?$',
+                            caseSensitive: false,
+                          ).hasMatch(q.trim())) {
+                        InventoryChatButton(
+                          api: widget.api,
+                          spaceId: widget.spaceId,
+                          spaceName: _location,
+                        ).open(context, initialMessage: q.trim());
+                      }
                     },
                   ),
-                if (checkedOut > 0)
-                  Chip(label: Text('$checkedOut checked out')),
-                if (_hasOrderSpace)
-                  ActionChip(
-                    label: const Text('Orders'),
-                    onPressed: _openOrders,
+                ),
+                if (widget.api.inventoryContext != null)
+                  IconButton(
+                    tooltip: 'Ask FindEZ',
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    onPressed: () =>
+                        InventoryChatButton(
+                          api: widget.api,
+                          spaceId: widget.spaceId,
+                          spaceName: _location,
+                        ).open(
+                          context,
+                          initialMessage: _spaceSearchController.text.trim(),
+                        ),
                   ),
-                ActionChip(
-                  label: const Text('Projects'),
-                  onPressed: _openProjectKits,
+                IconButton(
+                  tooltip: 'Sort and filter',
+                  icon: const Icon(Icons.tune),
+                  onPressed: _showFilters,
                 ),
               ],
             ),
-            if (_syncError != null) Text(_syncError!),
-            SizedBox(
-              width: double.infinity,
-              child: CupertinoSlidingSegmentedControl<int>(
-                groupValue: review ? 1 : 0,
-                backgroundColor: AppTheme.surface2(context),
-                thumbColor: AppTheme.surface(context),
-                onValueChanged: (value) {
-                  if (value != null) _spaceTabs.animateTo(value);
-                },
-                children: const {
-                  0: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 7),
-                    child: Text('All items', textAlign: TextAlign.center),
-                  ),
-                  1: Text('Needs attention', textAlign: TextAlign.center),
-                },
-              ),
-            ),
-            if (review)
-              _buildReviewSelector()
-            else ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _spaceSearchController,
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(CupertinoIcons.search, size: 17),
-                        filled: true,
-                        fillColor: AppTheme.surface2(context),
-                        hintText: 'Search or ask about $_location',
-                        hintStyle: Theme.of(context).textTheme.bodySmall,
-                        border: OutlineInputBorder(
-                          borderSide: BorderSide.none,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide.none,
-                          borderRadius: BorderRadius.circular(24),
+            if (categories.length > 1)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final category in categories)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 6),
+                        child: ChoiceChip(
+                          showCheckmark: false,
+                          visualDensity: VisualDensity.compact,
+                          label: Text(category),
+                          selected: category == _selectedCategory,
+                          onSelected: (_) => _onCategoryPillTapped(category),
                         ),
                       ),
-                      textInputAction: TextInputAction.search,
-                      onChanged: (q) => setState(() => _spaceSearchQuery = q),
-                      onSubmitted: (q) {
-                        FocusScope.of(context).unfocus();
-                        if (widget.api.inventoryContext != null &&
-                            RegExp(
-                              r'^(where|which|what|who|how|when|can|do|does|is|are)\b|\?$',
-                              caseSensitive: false,
-                            ).hasMatch(q.trim())) {
-                          InventoryChatButton(
-                            api: widget.api,
-                            spaceId: widget.spaceId,
-                            spaceName: _location,
-                          ).open(context, initialMessage: q.trim());
-                        }
-                      },
-                    ),
-                  ),
-                  if (widget.api.inventoryContext != null)
-                    IconButton(
-                      tooltip: 'Ask FindEZ',
-                      icon: const Icon(Icons.chat_bubble_outline),
-                      onPressed: () =>
-                          InventoryChatButton(
-                            api: widget.api,
-                            spaceId: widget.spaceId,
-                            spaceName: _location,
-                          ).open(
-                            context,
-                            initialMessage: _spaceSearchController.text.trim(),
-                          ),
-                    ),
-                  IconButton(
-                    tooltip: 'Sort and filter',
-                    icon: const Icon(Icons.tune),
-                    onPressed: _showFilters,
-                  ),
-                ],
-              ),
-              if (categories.length > 1)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final category in categories)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 6),
-                          child: ChoiceChip(
-                            showCheckmark: false,
-                            visualDensity: VisualDensity.compact,
-                            label: Text(category),
-                            selected: category == _selectedCategory,
-                            onSelected: (_) => _onCategoryPillTapped(category),
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-            ],
+              ),
           ],
-        ),
+        ],
       ),
-    ];
+    );
   }
 
   Future<void> _showFilters() async {
@@ -1210,10 +1223,9 @@ class _LocationItemsPageState extends State<LocationItemsPage>
         color: AppTheme.bg(context),
         child: CustomScrollView(
           key: const PageStorageKey('space-items'),
-          controller: _listScrollController,
+          primary: true,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
-            _spaceHeader(review: false),
             // Empty state or items list
             if (_items.isEmpty)
               SliverFillRemaining(
@@ -1574,12 +1586,10 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     final lowItems = _showLowQuantity
         ? _items.where(_isLowQuantity).toList()
         : const <InventoryItem>[];
-    final header = _spaceHeader(review: true);
     return _showLowQuantity
         ? CustomScrollView(
             key: const PageStorageKey('space-low-quantity'),
             slivers: [
-              header,
               if (lowItems.isNotEmpty && _canEdit)
                 SliverToBoxAdapter(
                   child: TextButton.icon(
@@ -1614,7 +1624,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
             ],
           )
         : ReviewQueuePage(
-            headerSliver: header,
+            embedded: true,
             key: ValueKey(_location),
             api: widget.api,
             location: _location,
