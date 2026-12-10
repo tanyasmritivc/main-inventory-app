@@ -23,7 +23,7 @@ class AppTheme {
 
     final scheme = brightness == Brightness.dark
         ? const ColorScheme.dark(
-            primary: BrandColors.paper,
+            primary: AppColors.primaryText,
             onPrimary: BrandColors.ink,
             primaryContainer: AppColors.surface2,
             onPrimaryContainer: BrandColors.paper,
@@ -36,9 +36,9 @@ class AppTheme {
             tertiaryContainer: AppColors.surface2,
             onTertiaryContainer: BrandColors.paper,
             surface: AppColors.surface,
-            onSurface: BrandColors.paper,
+            onSurface: AppColors.primaryText,
             onSurfaceVariant: AppColors.muted,
-            surfaceContainer: AppColors.surface2,
+            surfaceContainer: AppColors.surface,
             surfaceContainerHigh: AppColors.surface2,
             outline: AppColors.muted,
             outlineVariant: AppColors.border,
@@ -156,7 +156,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: adapt(AppColors.surface),
+        fillColor: brightness == Brightness.dark ? AppColors.composer : surface,
         prefixIconColor: adapt(AppColors.muted),
         hintStyle: TextStyle(color: adapt(AppColors.hint)),
         labelStyle: TextStyle(color: adapt(AppColors.muted)),
@@ -397,14 +397,14 @@ class AppTheme {
   static const Color lightHint = Color(0xFF70757D);
 
   // Dark neutral counterparts of the same monochrome brand.
-  static const Color darkBg = BrandColors.night;
+  static const Color darkBg = AppColors.background;
   static const Color darkSurface = AppColors.surface;
   static const Color darkSurface2 = AppColors.surface2;
   static const Color darkBorder = AppColors.border;
   static const Color darkBorderHover = Color(0x33FFFFFF);
-  static const Color darkTextPrimary = Color(0xFFFFFFFF);
-  static const Color darkTextSecondary = Color(0xFFAEAEB2);
-  static const Color darkTextMuted = Color(0xFFA0A0A6);
+  static const Color darkTextPrimary = AppColors.primaryText;
+  static const Color darkTextSecondary = AppColors.muted;
+  static const Color darkTextMuted = AppColors.muted;
   static const Color darkHint = darkTextMuted;
 
   // Shared semantic colors and neutral action fill.
@@ -520,6 +520,7 @@ class AppTheme {
     }
     if (color.a > 0 &&
         (rgb == 0xFFFFFF ||
+            rgb == 0xF5F5F7 ||
             rgb == 0xF2F2F7 ||
             rgb == 0xF2F2F2 ||
             rgb == 0xF1F1F3)) {
@@ -537,6 +538,7 @@ class AppTheme {
     final alpha = (argb >> 24) & 0xFF;
     Color withAlpha(Color value) => value.withAlpha(alpha);
     if (rgb == 0xFFFFFF ||
+        rgb == 0xF5F5F7 ||
         rgb == 0xF2F2F7 ||
         rgb == 0xF2F2F2 ||
         rgb == 0xF1F1F3 ||
@@ -547,6 +549,7 @@ class AppTheme {
     switch (rgb) {
       case 0x8C8D92:
         return withAlpha(dark ? darkHint : lightHint);
+      case 0x121212:
       case 0x090909:
       case 0x09090B:
       case 0x0A0A0A:
@@ -564,10 +567,12 @@ class AppTheme {
       case 0x18181A:
       case 0x19191B:
       case 0x1C1C1E:
+      case 0x1B1B1B:
       case 0x262626:
         return withAlpha(dark ? darkSurface : lightSurface);
       case 0x202020:
       case 0x242426:
+      case 0x323234:
       case 0x303030:
       case 0x262629:
       case 0x29292E:
@@ -575,6 +580,7 @@ class AppTheme {
       case 0x2C2C2E:
       case 0x3A3A40:
         return withAlpha(dark ? darkSurface2 : lightSurface2);
+      case 0x3A3A3C:
       case 0x363638:
         return withAlpha(dark ? darkBorder : lightBorder);
       case 0x4A4A4D:
@@ -591,6 +597,7 @@ class AppTheme {
       case 0x999999:
       case 0x9999A2:
       case 0xA1A1AA:
+      case 0x929296:
       case 0xAEAEB2:
       case 0xB8B8BD:
       case 0xB8B8C0:

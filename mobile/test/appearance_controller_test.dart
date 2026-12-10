@@ -252,14 +252,22 @@ void main() {
 
   test('brand palette resolves neutral roles without recoloring media', () {
     for (final color in [
-      Colors.white,
+      AppColors.primaryText,
       AppColors.surface,
       AppColors.accent,
       AppColors.danger,
-      const Color(0x4DFFFFFF),
+      const Color(0x4DF5F5F7),
     ]) {
       expect(AppTheme.resolve(Brightness.dark, color), color);
     }
+    expect(
+      AppTheme.resolve(Brightness.dark, Colors.white),
+      AppColors.primaryText,
+    );
+    expect(
+      AppTheme.resolve(Brightness.dark, const Color(0x4DFFFFFF)),
+      AppColors.primaryText.withAlpha(0x4D),
+    );
     expect(
       AppTheme.create(Brightness.dark).scaffoldBackgroundColor,
       AppColors.background,

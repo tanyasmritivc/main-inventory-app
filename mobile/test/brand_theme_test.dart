@@ -36,7 +36,7 @@ void main() {
       expect(
         theme.colorScheme.primary,
         brightness == Brightness.dark
-            ? BrandColors.paper
+            ? const Color(0xFFF5F5F7)
             : AppTheme.lightTextPrimary,
       );
       expect(

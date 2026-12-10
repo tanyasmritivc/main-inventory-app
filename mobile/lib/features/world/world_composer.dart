@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_colors.dart';
 import '../../core/ui/native_menu_button.dart';
 import '../../core/ui/native_presentation.dart';
 import '../../core/app_theme.dart';
@@ -243,7 +244,7 @@ class _WorldComposerState extends State<WorldComposer>
   Widget _idleComposer(BuildContext context) {
     final hintStyle = TextStyle(
       color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF9B9BA1)
+          ? AppColors.muted
           : const Color(0xFF737780),
       fontSize: 14,
       fontWeight: FontWeight.w400,
@@ -515,11 +516,7 @@ class _ComposerSurface extends StatelessWidget {
     final radius = BorderRadius.all(Radius.circular(active ? 26 : 28));
     final surface = DecoratedBox(
       decoration: BoxDecoration(
-        color:
-            (dark
-                    ? Color(active ? 0xFF1C1C1E : 0xFF262626)
-                    : AppTheme.lightSurface)
-                .withValues(alpha: !dark || active || highContrast ? 1 : .78),
+        color: dark ? AppColors.composer : AppTheme.lightSurface,
         boxShadow: active && !dark
             ? [
                 const BoxShadow(
@@ -541,7 +538,7 @@ class _ComposerSurface extends StatelessWidget {
       ),
       child: child,
     );
-    if (active) return surface;
+    if (active || dark) return surface;
     return ClipRRect(
       borderRadius: radius,
       child: highContrast || active

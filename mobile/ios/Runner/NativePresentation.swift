@@ -3,12 +3,12 @@ import CoreImage
 import Flutter
 import UIKit
 
-// Opaque light roles match Flutter; UIKit retains its existing dark roles.
+// Shared appearance roles for native controls and their Flutter surroundings.
 enum NativeAppearanceColors {
-  static let canvas = UIColor { $0.userInterfaceStyle == .dark ? .systemGroupedBackground : UIColor(red: 246/255, green: 247/255, blue: 249/255, alpha: 1) }
-  static let separator = UIColor { $0.userInterfaceStyle == .dark ? .separator : UIColor(red: 230/255, green: 232/255, blue: 236/255, alpha: 1) }
-  static let secondary = UIColor { $0.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(red: 112/255, green: 117/255, blue: 125/255, alpha: 1) }
-  static let primary = UIColor { $0.userInterfaceStyle == .dark ? .label : UIColor(red: 32/255, green: 34/255, blue: 38/255, alpha: 1) }
+  static let canvas = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 18/255, green: 18/255, blue: 18/255, alpha: 1) : UIColor(red: 246/255, green: 247/255, blue: 249/255, alpha: 1) }
+  static let separator = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 58/255, green: 58/255, blue: 60/255, alpha: 1) : UIColor(red: 230/255, green: 232/255, blue: 236/255, alpha: 1) }
+  static let secondary = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 146/255, green: 146/255, blue: 150/255, alpha: 1) : UIColor(red: 112/255, green: 117/255, blue: 125/255, alpha: 1) }
+  static let primary = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 245/255, green: 245/255, blue: 247/255, alpha: 1) : UIColor(red: 32/255, green: 34/255, blue: 38/255, alpha: 1) }
 }
 import CoreText
 
@@ -850,6 +850,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     let titleSize = CGFloat((data["titleSize"] as? NSNumber)?.doubleValue ?? 16)
     let detailSize = CGFloat((data["detailSize"] as? NSNumber)?.doubleValue ?? 13)
     var content = cell.defaultContentConfiguration()
+    content.textProperties.color = NativeAppearanceColors.primary
     content.image = artwork(dark: dark, primary: primary)
     content.imageProperties.maximumSize = CGSize(width: 48, height: 48)
     content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 4)
@@ -859,14 +860,14 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     content.textProperties.numberOfLines = 2
     content.secondaryText = data["preview"] as? String
     content.secondaryTextProperties.font = .systemFont(ofSize: detailSize)
-    content.secondaryTextProperties.color = .secondaryLabel
+    content.secondaryTextProperties.color = NativeAppearanceColors.secondary
     content.secondaryTextProperties.numberOfLines = 2
     cell.contentConfiguration = content
     if let value = data["time"] as? String, !value.isEmpty {
       let time = UILabel()
       time.text = value
       time.font = .systemFont(ofSize: detailSize)
-      time.textColor = .secondaryLabel
+      time.textColor = dark && !UIAccessibility.isDarkerSystemColorsEnabled ? UIColor(red: 119/255, green: 119/255, blue: 124/255, alpha: 1) : .secondaryLabel
       time.sizeToFit()
       cell.accessoryView = time
     }

@@ -3,16 +3,21 @@ import 'package:flutter/material.dart';
 import 'brand_colors.dart';
 
 class AppColors {
-  static const background = BrandColors.night;
-  static const surface = Color(0xFF262626);
-  static const surface2 = Color(0xFF303030);
+  static const background = Color(0xFF121212);
+  static const surface = Color(0xFF1B1B1B);
+  static const surface2 = Color(0xFF2C2C2E);
+  static const composer = Color(0xFF323234);
+  static const assistantBubble = surface2;
+  static const outgoingBubble = primaryText;
+  static const outgoingInk = Color(0xFF171717);
+  static const timestamp = Color(0xFF77777C);
   static const chip = surface2;
   static const swipe = Color(0x1AFFFFFF);
 
-  static const border = Color(0xFF363638);
+  static const border = Color(0xFF3A3A3C);
   static const accent = Color(0xFFE6E6E9);
-  static const primaryText = BrandColors.paper;
-  static const muted = Color(0xFFAEAEB2);
+  static const primaryText = Color(0xFFF5F5F7);
+  static const muted = Color(0xFF929296);
   static const hint = BrandColors.inkMuted;
 
   // Semantic colors. These meanings are stable across every feature.

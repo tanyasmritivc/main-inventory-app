@@ -70,7 +70,7 @@ class _UtilityPageState extends State<UtilityPage> {
         ),
         child: Scaffold(
           backgroundColor: AppTheme.isDark(context)
-              ? const Color(0xFF0E0E10)
+              ? AppTheme.darkBg
               : const Color(0xFFF2F2F4),
           floatingActionButton: widget.floatingActionButton,
           body: Stack(

@@ -18,7 +18,7 @@ class ContentCard extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1C1C1E) : AppTheme.lightSurface,
+        color: dark ? AppTheme.darkSurface : AppTheme.lightSurface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: !dark

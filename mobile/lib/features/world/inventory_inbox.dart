@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_colors.dart';
 export 'inventory_object.dart';
 import 'inventory_object.dart';
 import 'inbox_chat_row.dart';
@@ -517,6 +518,9 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
                     ),
                   )
                 : Card(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.assistantBubble
+                        : null,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Text(

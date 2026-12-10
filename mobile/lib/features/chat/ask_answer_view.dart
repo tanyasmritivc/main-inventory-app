@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_colors.dart';
 import 'voice_composer_session.dart' show voiceTime;
 import 'chat_progress.dart';
 import 'package:mobile/core/private_image.dart';
@@ -45,7 +46,9 @@ class AskQuestionCard extends StatelessWidget {
           width: compact ? null : double.infinity,
           padding: EdgeInsets.all(compact ? 14 : 16),
           decoration: BoxDecoration(
-            color: inbox
+            color: AppTheme.isDark(context)
+                ? AppColors.outgoingBubble
+                : inbox
                 ? Theme.of(context).colorScheme.onSurface
                 : AppTheme.adaptive(context, const Color(0xFF171719)),
             borderRadius: BorderRadius.circular(compact ? 24 : 16),
@@ -93,7 +96,9 @@ class AskQuestionCard extends StatelessWidget {
                 style: AppTypography.styleOf(
                   context,
                   TextStyle(
-                    color: inbox
+                    color: AppTheme.isDark(context)
+                        ? AppColors.outgoingInk
+                        : inbox
                         ? Theme.of(context).colorScheme.surface
                         : AppTheme.foreground(context, const Color(0xFFF2F2F2)),
                     fontSize: compact ? 16 : 17,
@@ -107,7 +112,9 @@ class AskQuestionCard extends StatelessWidget {
                 Icon(
                   Icons.done_all,
                   size: 14,
-                  color: Theme.of(context).colorScheme.surface,
+                  color: AppTheme.isDark(context)
+                      ? AppColors.outgoingInk
+                      : Theme.of(context).colorScheme.surface,
                   semanticLabel: 'Answered',
                 ),
               if (voiceDuration != null) ...[
@@ -372,7 +379,7 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                 ),
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xff1d1d1f)
+                      ? AppColors.assistantBubble
                       : Colors.white,
                   borderRadius: BorderRadius.circular(22),
                 ),

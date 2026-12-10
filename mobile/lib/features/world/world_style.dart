@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_colors.dart';
 import '../../core/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../../core/ui/app_typography.dart';
@@ -11,8 +12,8 @@ class WorldStyle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF5F5F6) : const Color(0xff0b0b0c);
-    final muted = dark ? const Color(0xFFA8A8A8) : AppTheme.lightTextSecondary;
+    final ink = dark ? AppColors.primaryText : const Color(0xff0b0b0c);
+    final muted = dark ? AppColors.muted : AppTheme.lightTextSecondary;
     TextStyle text(
       double size, {
       FontWeight weight = FontWeight.w400,
@@ -43,10 +44,10 @@ class WorldStyle extends StatelessWidget {
       child: Theme(
         data: theme.copyWith(
           scaffoldBackgroundColor: dark
-              ? const Color(0xff0e0e10)
+              ? AppColors.background
               : const Color(0xfff2f2f4),
           cardTheme: CardThemeData(
-            color: dark ? const Color(0xff1c1c1f) : Colors.white,
+            color: dark ? AppColors.surface : Colors.white,
             elevation: dark ? 0 : 1,
             shadowColor: Colors.black12,
             shape: RoundedRectangleBorder(
@@ -83,9 +84,7 @@ class WorldStyle extends StatelessWidget {
             border: border,
             enabledBorder: border,
             focusedBorder: border.copyWith(borderSide: BorderSide(color: ink)),
-            fillColor: dark
-                ? ink.withValues(alpha: .035)
-                : AppTheme.lightSurface,
+            fillColor: dark ? AppColors.composer : AppTheme.lightSurface,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 18,
               vertical: 14,
@@ -100,7 +99,7 @@ class WorldStyle extends StatelessWidget {
             ),
           ),
           popupMenuTheme: PopupMenuThemeData(
-            color: dark ? const Color(0xFF262626) : AppTheme.lightSurface,
+            color: dark ? AppColors.surface : AppTheme.lightSurface,
             surfaceTintColor: Colors.transparent,
             textStyle: text(16),
             elevation: 12,
@@ -109,22 +108,20 @@ class WorldStyle extends StatelessWidget {
             ),
           ),
           bottomSheetTheme: theme.bottomSheetTheme.copyWith(
-            backgroundColor: dark
-                ? const Color(0xFF262626)
-                : AppTheme.lightSurface,
+            backgroundColor: dark ? AppColors.surface : AppTheme.lightSurface,
             surfaceTintColor: Colors.transparent,
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
           ),
           dividerTheme: DividerThemeData(
-            color: dark ? ink.withValues(alpha: .09) : AppTheme.border(context),
+            color: dark ? AppColors.border : AppTheme.border(context),
             thickness: dark ? .5 : 1,
             space: 24,
           ),
         ),
         child: ColoredBox(
-          color: dark ? const Color(0xff0e0e10) : const Color(0xfff2f2f4),
+          color: dark ? AppColors.background : const Color(0xfff2f2f4),
           child: child,
         ),
       ),

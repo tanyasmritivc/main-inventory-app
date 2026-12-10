@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/api_client.dart';
@@ -229,7 +230,11 @@ class _MessageActionsState extends State<MessageActions> {
                 context,
               ).formatTimeOfDay(TimeOfDay.fromDateTime(date)),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color:
+                    Theme.of(context).brightness == Brightness.dark &&
+                        !MediaQuery.highContrastOf(context)
+                    ? AppColors.timestamp
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
