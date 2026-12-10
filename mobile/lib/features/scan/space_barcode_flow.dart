@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../core/ui/native_presentation.dart';
+import '../../core/ui/glass_control.dart';
 import 'open_scanned_item.dart';
 import '../../core/label_link.dart';
 import 'label_link_page.dart';
@@ -82,56 +84,7 @@ Future<void> runSpaceBarcodeFlow({
   final name = (lookup.name ?? '').trim();
   final isUnknown = name.isEmpty || name.toLowerCase().startsWith('unknown');
   if (isUnknown) {
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AppTheme.adaptive(context, const Color(0xFF1C1C1E)),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(
-                'Unknown barcode',
-                style: TextStyle(
-                  color: AppTheme.foreground(ctx, Colors.white),
-                  fontSize: 21,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              const SizedBox(height: 8),
-              AppText(
-                'Photograph the product label so FindEZ can read its manufacturer and part number.',
-                style: TextStyle(
-                  color: AppTheme.foreground(ctx, Color(0x99FFFFFF)),
-                  fontSize: 15,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.pop(ctx, 'label'),
-                  icon: const Icon(Icons.document_scanner_outlined),
-                  label: const AppText('Scan Product Label'),
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => Navigator.pop(ctx, 'manual'),
-                  child: const AppText('Enter details manually'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final action = await _chooseUnknownBarcodeAction(context);
     if (!context.mounted) return;
     if (action == 'label') {
       await runUploadPhotoFlow(
@@ -236,6 +189,80 @@ Future<void> runSpaceBarcodeFlow({
   }
 }
 
+Future<String?> _chooseUnknownBarcodeAction(BuildContext context) async {
+  if (usesNativePresentation) {
+    final result = await NativePresentation.show(
+      context,
+      model: const {
+        'kind': 'actionSheet',
+        'title': 'Unknown barcode',
+        'message':
+            'Photograph the product label so FindEZ can read its manufacturer and part number.',
+        'actions': [
+          {'id': 'label', 'title': 'Scan Product Label'},
+          {'id': 'manual', 'title': 'Enter details manually'},
+        ],
+      },
+    );
+    if (context.mounted && result?['error'] is String) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(result!['error'] as String)));
+    }
+    return result?['action'] as String?;
+  }
+  return showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: AppTheme.adaptive(context, const Color(0xFF1C1C1E)),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppText(
+              'Unknown barcode',
+              style: TextStyle(
+                color: AppTheme.foreground(ctx, Colors.white),
+                fontSize: 21,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppText(
+              'Photograph the product label so FindEZ can read its manufacturer and part number.',
+              style: TextStyle(
+                color: AppTheme.foreground(ctx, Color(0x99FFFFFF)),
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, 'label'),
+                icon: const Icon(Icons.document_scanner_outlined),
+                label: const AppText('Scan Product Label'),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () => Navigator.pop(ctx, 'manual'),
+                child: const AppText('Enter details manually'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _SpaceBarcodeScannerPage extends StatefulWidget {
   const _SpaceBarcodeScannerPage();
 
@@ -263,20 +290,51 @@ class _SpaceBarcodeScannerPageState extends State<_SpaceBarcodeScannerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.adaptive(context, Colors.black),
-      appBar: AppBar(
-        title: const AppText('Scan Barcode'),
-        backgroundColor: AppTheme.adaptive(context, Colors.black),
-      ),
-      body: MobileScanner(
-        controller: _controller,
-        onDetect: (capture) {
-          if (_returned || capture.barcodes.isEmpty) return;
-          final value = capture.barcodes.first.rawValue?.trim();
-          if (value == null || value.isEmpty) return;
-          _returned = true;
-          Navigator.of(context).pop(value);
-        },
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Semantics(
+            label: 'Scan barcode. Center the barcode inside the frame.',
+            child: MobileScanner(
+              controller: _controller,
+              onDetect: (capture) {
+                if (_returned || capture.barcodes.isEmpty) return;
+                final value = capture.barcodes.first.rawValue?.trim();
+                if (value == null || value.isEmpty) return;
+                _returned = true;
+                Navigator.of(context).pop(value);
+              },
+            ),
+          ),
+          const IgnorePointer(
+            child: Center(
+              child: FractionallySizedBox(
+                widthFactor: .72,
+                child: AspectRatio(
+                  aspectRatio: 1.65,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.fromBorderSide(
+                        BorderSide(color: Colors.white, width: 2),
+                      ),
+                      borderRadius: BorderRadius.all(Radius.circular(18)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: GlassControl(radius: 30, child: BackButton()),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

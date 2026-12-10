@@ -116,6 +116,22 @@ final class NativePresentation: NSObject, UIAdaptivePresentationControllerDelega
       navigation.sheetPresentationController?.detents = [.medium(), .large()]
       navigation.sheetPresentationController?.prefersGrabberVisible = true
       controller = navigation
+    } else if data["kind"] as? String == "actionSheet" {
+      let sheet = UIAlertController(title: data["title"] as? String,
+        message: data["message"] as? String, preferredStyle: .actionSheet)
+      for item in data["actions"] as? [[String: String]] ?? [] {
+        guard let id = item["id"], let title = item["title"] else { continue }
+        sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+          self?.finish(["action": id])
+        })
+      }
+      sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in self?.finish(nil) })
+      if let popover = sheet.popoverPresentationController {
+        popover.sourceView = parent.view
+        popover.sourceRect = CGRect(x: parent.view.bounds.midX, y: parent.view.bounds.maxY - 1, width: 1, height: 1)
+        popover.permittedArrowDirections = []
+      }
+      controller = sheet
     } else if data["kind"] as? String == "alert" {
       let alert = makeAlert(data) { [weak self] value in self?.finish(value) }
       controller = alert
@@ -167,15 +183,28 @@ final class NativePresentation: NSObject, UIAdaptivePresentationControllerDelega
         completion(value)
       }
     if data["input"] as? Bool == true {
+      let minimum = data["minimum"] as? Int
+      let maximum = data["maximum"] as? Int
+      func valid(_ raw: String?) -> Bool {
+        let text = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let minimum = minimum, let maximum = maximum else { return !text.isEmpty }
+        guard let number = Int(text) else { return false }
+        return number >= minimum && number <= maximum
+      }
       alert.addTextField { field in
         field.placeholder = data["placeholder"] as? String
         field.text = data["initial"] as? String
-        field.autocapitalizationType = .sentences
+        field.accessibilityLabel = field.placeholder
+        if minimum != nil {
+          field.keyboardType = .numberPad
+        } else {
+          field.autocapitalizationType = .sentences
+        }
         field.addAction(UIAction { [weak field, weak save] _ in
-          save?.isEnabled = !(field?.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+          save?.isEnabled = valid(field?.text)
         }, for: .editingChanged)
       }
-      save.isEnabled = !(alert.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+      save.isEnabled = valid(alert.textFields?.first?.text)
     }
     alert.addAction(save)
     if data["destructive"] as? Bool != true { alert.preferredAction = save }

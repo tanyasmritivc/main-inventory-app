@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'dart:convert';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
@@ -179,13 +180,12 @@ class _ConnectorReviewPageState extends State<ConnectorReviewPage> {
     final shown = bom ?? rows;
     return PopScope(
       canPop: !busy,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(isBom ? 'Review parts list' : 'Review import'),
-        ),
+      child: UtilityPage(
+        title: isBom ? 'Review parts list' : 'Review import',
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            UtilityHeading(isBom ? 'Review parts list' : 'Review import'),
             Text(
               source['filename'].toString(),
               style: Theme.of(context).textTheme.titleMedium,

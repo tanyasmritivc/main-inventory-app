@@ -1,6 +1,6 @@
 # Mobile redesign implementation notes
 
-The runtime baseline is FindEZ 1.1.7 (284). The supplied feature inventory describes build 281. Screen numbers below refer to the prototype index. Release checks are pending unless a result is explicitly recorded.
+The original redesign baseline was FindEZ 1.1.7 (284). The revised brief uses 1.1.7 (287) as the Home reference. The supplied feature inventory describes build 281. Screen numbers below refer to the prototype index. Release checks are pending unless a result is explicitly recorded.
 
 ## Space identity
 
@@ -347,3 +347,24 @@ The navigation regression opens all four menu actions from the chat, checks that
 The owner approved an internal TestFlight build after focused checks on the iPhone SE (3rd generation) and iPhone 16 Pro Max simulators. The full 59-screen walkthrough, VoiceOver and performance on physical hardware, and live scan/save/chat verification remain open. Simulator tests used disposable fixtures.
 
 Each simulator passed all 24 focused checks. These covered native blur and the account circle in light and dark, Home and chat-history layout at four app text sizes and two system scales, the three stock actions, chat title navigation, saved sign-in recovery, and test-notification feedback. The navigation and notification fixtures use disposable data and simulated service replies.
+
+## Secondary screens after build 287
+
+The December 9 revised brief applies to the destinations outside Home. The supplied prototype index opened all 59 entries in each appearance. Its four Home reference images are excluded from visual redesign acceptance.
+
+| Screen or route | Change and verification |
+|---|---|
+| 05 Password recovery, 07 Verify email | Recovery uses the floating back control and scrollable title. Verification uses a centered bubble and theme text roles. Existing password validation, confirmation, resend and change-address flows stay available. |
+| 28 Space extraction, 33 Spreadsheet import, 34 Parts-list review | Scrolling titles clear floating controls. The import uploader keeps its existing back-navigation lock. |
+| 30 Barcode scanner | The live camera fills the viewport behind a framing guide and floating Back button. An unrecognized barcode offers Scan Product Label, Enter details manually and Cancel in a UIKit action sheet. The existing lookup and active Space determine the destination. |
+| 35 Inventory-specific Space list, 43 Review invitation, Team Sharing, Inventory access | Floating controls use the existing route callbacks. Saved Space IDs, empty Space rows, permissions and account scoping still come from the original services. The inventory-specific list is a separate route from the main Spaces tab. |
+| 46 Restock planner | The To buy, On order and Tracked stock segments select views of the same saved plan. Moving an entry between lists follows the entry. On iOS, the item options and removal confirmation use UIKit. The native number field accepts only a count in the existing range. |
+| 47 Check-out tracker, 48 Print labels | Tracker and label selection use the same secondary-page presentation. Loan deadlines display a local date and time. Near-term and overdue loans use the theme’s attention and error colors. Scope, QR payloads, printing and loan mutations use their existing implementation. |
+| 52 Documents and notes | Add and document actions use iOS menus. Rename and delete use native alerts. Editing options follow the original permission checks. |
+| 54 Project kits, 55 Project detail | Scrollable titles, a retry action, a readiness ring based on the existing summary, and native release and delete confirmations. |
+
+The screenshot walkthrough opens ten routes, captures light and dark, and exercises Back on each. Its fixtures contain a saved empty Space, a parts list, a loan, a document and a project kit. It uses the same Flutter screen classes as the app. It does not exercise live backend writes. The [SE screenshots](verification/secondary-se/) and [Pro Max screenshots](verification/secondary-max/) cover routes 05, 33, 34, the inventory-specific route for 35, 43, 46, 47, 52, 54 and 55. The native alert keyboard and external providers require separate interaction checks.
+
+Static analysis passed. The mobile suite passed 1,523 tests with one skip. The four compact Documents layout cases also passed on the Pro Max simulator at 320 logical points with 1.0 and 2.6 text scaling in both appearances. These checks use a logical viewport and synthetic data.
+
+The release checklist remains open for the other screen and state comparisons, the complete accessibility and text-size matrix and authenticated staging checks. Build 287 is the most recent Apple upload recorded here.

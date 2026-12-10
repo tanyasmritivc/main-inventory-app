@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mobile/core/ui/native_presentation.dart';
+import 'support/synthetic_host.dart';
 import '../test/mobile_audit_test.dart' as audit14;
 import '../test/documents_page_test.dart' as audit0;
 import '../test/onboarding_page_test.dart' as audit1;
@@ -30,7 +31,10 @@ void main() {
       debugPrint('DOCUMENTS_FRAME $path');
     };
   }
-  group('documents_page', audit0.main);
+  group('documents_page', () {
+    syntheticHostControls();
+    audit0.main();
+  });
   group('onboarding_page', audit1.main);
   group('onboarding_launch', () {
     // This fixture taps the sign-out confirmation through the Flutter tree.
@@ -38,7 +42,10 @@ void main() {
     tearDown(() => debugNativePresentationOverride = null);
     audit2.main();
   });
-  group('organization_place_flow', audit3.main);
+  group('organization_place_flow', () {
+    syntheticHostControls();
+    audit3.main();
+  });
   group('inventory_directory_actions', audit4.main);
   // These suites assert Flutter sheet/dialog descendants. UIKit account and
   // confirmation controls need separate native accessibility inspection.
@@ -47,7 +54,10 @@ void main() {
     tearDown(() => debugNativePresentationOverride = null);
     audit5.main();
   });
-  group('restock_planner', audit6.main);
+  group('restock_planner', () {
+    syntheticHostControls();
+    audit6.main();
+  });
   group('notifications_page', () {
     setUp(() => debugNativePresentationOverride = false);
     tearDown(() => debugNativePresentationOverride = null);

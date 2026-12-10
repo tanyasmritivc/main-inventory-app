@@ -4,8 +4,7 @@ import '../world/user_context.dart';
 import '../world/inventory_object.dart';
 import '../../core/app_theme.dart';
 import '../../core/private_image.dart';
-import '../../core/ui/app_colors.dart';
-import '../../core/ui/scroll_glass.dart';
+import '../../core/ui/utility_page.dart';
 import '../chat/inventory_chat_button.dart';
 import '../../core/ui/content_loading.dart';
 import 'space_texture.dart';
@@ -576,39 +575,18 @@ class _InventorySpacesPageState extends State<InventorySpacesPage> {
               ),
             )
             .toList();
-        return Scaffold(
-          extendBodyBehindAppBar: true,
-          extendBody: true,
-          bottomNavigationBar: IgnorePointer(
-            child: ScrollGlass(
-              top: false,
-              child: SizedBox(
-                height: 24 + MediaQuery.paddingOf(context).bottom,
-              ),
-            ),
-          ),
+        return UtilityPage(
+          title: 'Spaces',
+          onBack: widget.onBack,
           floatingActionButton: InventoryChatButton(api: widget.api),
-          backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.background
-              : AppTheme.lightBg,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            flexibleSpace: const ScrollGlass(child: SizedBox.expand()),
-            title: const Text('Spaces'),
-            leading: BackButton(onPressed: widget.onBack),
-            actions: [NotificationBell(api: widget.api)],
-          ),
+          actions: [NotificationBell(api: widget.api)],
           body: RefreshIndicator(
             onRefresh: _load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.paddingOf(context).top + kToolbarHeight + 20,
-                20,
-                120,
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
               children: [
+                const UtilityHeading('Spaces'),
                 if (inventory != null)
                   Text(
                     inventory.label,

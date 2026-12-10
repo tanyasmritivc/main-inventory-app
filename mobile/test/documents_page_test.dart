@@ -203,7 +203,10 @@ Future<void> _action(
   String filename,
   String action,
 ) async {
-  await tester.ensureVisible(find.byTooltip('Actions for $filename'));
+  await Scrollable.ensureVisible(
+    tester.element(find.byTooltip('Actions for $filename')),
+    alignment: .5,
+  );
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Actions for $filename'));
   await tester.pumpAndSettle();
@@ -226,10 +229,8 @@ void main() {
       testWidgets(
         '${brightness.name} Documents supports $scale text at 320pt',
         (tester) async {
-          tester.view.physicalSize = const Size(320, 568);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
+          await tester.binding.setSurfaceSize(const Size(320, 568));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
           await tester.pumpWidget(
             _page(
               _Api(),
@@ -238,10 +239,11 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('Documents'), findsOneWidget);
+          expect(find.text('Documents and notes'), findsOneWidget);
+          final menu = find.byTooltip('Actions for Workshop note');
           await tester.scrollUntilVisible(
-            find.text('Workshop note'),
-            200,
+            menu,
+            150,
             scrollable: find
                 .descendant(
                   of: find.byType(ListView),
@@ -249,8 +251,10 @@ void main() {
                 )
                 .first,
           );
+          await Scrollable.ensureVisible(tester.element(menu), alignment: .5);
+          await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          await tester.tap(find.byTooltip('Actions for Workshop note'));
+          await tester.tap(menu.hitTestable());
           await tester.pumpAndSettle();
           expect(find.text('Rename'), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -322,11 +326,26 @@ void main() {
         });
       }
       expect(find.text('PDFs'), findsOneWidget);
-      await tester.ensureVisible(find.text('Files'));
+      await tester.scrollUntilVisible(
+        find.text('Files'),
+        160,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(find.text('Files'), findsOneWidget);
       expect(find.byType(ShaderMask), findsNothing);
-      expect(find.byType(BackdropFilter), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      );
       expect(find.byTooltip('Add document'), findsOneWidget);
       expect(find.byIcon(Icons.refresh), findsNothing);
       expect(find.textContaining('image/png'), findsNothing);

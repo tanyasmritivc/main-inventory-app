@@ -7,6 +7,7 @@ import 'package:mobile/features/checkout/checkout_page.dart';
 class CheckoutApi extends ApiClient {
   CheckoutApi() : super(baseUrl: 'https://api.test');
   bool fail = true;
+  DateTime? due;
   @override
   Future<List<Map<String, dynamic>>> getActiveCheckouts() async {
     if (fail) throw StateError('private database response');
@@ -18,12 +19,43 @@ class CheckoutApi extends ApiClient {
           'location': 'Equipment cabinet',
         },
         'checked_out_by': 'Alex Example',
+        if (due != null) 'due_back_at': due!.toUtc().toIso8601String(),
       },
     ];
   }
 }
 
 void main() {
+  for (final overdue in [false, true]) {
+    testWidgets(
+      'loan due date shows local calendar date and time, overdue=$overdue',
+      (tester) async {
+        final due = DateTime.now().add(Duration(days: overdue ? -2 : 2));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: CheckoutPage(
+              api: CheckoutApi()
+                ..fail = false
+                ..due = due,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final context = tester.element(find.byType(CheckoutPage));
+        final formatter = MaterialLocalizations.of(context);
+        final time = formatter.formatTimeOfDay(
+          TimeOfDay.fromDateTime(due),
+          alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+        );
+        expect(
+          find.text(
+            '${overdue ? "Overdue" : "Due back"} · ${formatter.formatShortDate(due)} · $time',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  }
   for (final brightness in Brightness.values) {
     testWidgets(
       '${brightness.name} failed checkout load is recoverable at large text',

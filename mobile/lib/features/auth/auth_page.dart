@@ -1249,32 +1249,25 @@ class _AuthPageState extends State<AuthPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: InventoryObject('bubble', 84),
-                  ),
-                  const SizedBox(height: 24),
+                  const Center(child: InventoryObject('bubble', 120)),
+                  const SizedBox(height: 16),
                   Semantics(
                     header: true,
                     liveRegion: true,
                     child: AppText(
                       'Check your email',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 30,
-                        height: 1.15,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: colors.onSurface),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   AppText(
                     'Open the confirmation link sent to $email to finish signing up.',
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 17,
-                      height: 1.45,
-                    ),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
                   ),
                   const SizedBox(height: 28),
                   FilledButton(

@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -129,12 +130,14 @@ class _SpaceExtractionPageState extends State<SpaceExtractionPage> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) Navigator.of(context).pop(saved);
     },
-    child: Scaffold(
-      appBar: AppBar(title: Text(widget.spaceName)),
+    child: UtilityPage(
+      title: widget.spaceName,
       body: SafeArea(
+        top: false,
         child: ListView(
           padding: const EdgeInsets.all(12),
           children: [
+            UtilityHeading(widget.spaceName),
             if (draft != null && conversation != null)
               ChatCaptureCard(
                 api: world,

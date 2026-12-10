@@ -1,5 +1,7 @@
 # Screens
 
+**Home (13, 15, 16, 17) is already finished. Do not change it.**
+
 Screenshot numbers refer to `screens/light/NN-*.png` and `screens/dark/NN-*.png`. Behaviour comes from `prototype/src` (file in brackets). These rules apply to every screen:
 
 - floating chrome with edge blur on scroll;
@@ -28,16 +30,16 @@ Screenshot numbers refer to `screens/light/NN-*.png` and `screens/dark/NN-*.png`
 | 10 | Save your setup | Existing account step. |
 | 11 | You're all set | Existing screen. Its button opens the welcome conversation. |
 | 12 | Welcome chat (new org) | **Chat screen, first visit.** FindEZ messages first: "Hey {name}, I'm FindEZ.", what it will keep track of, "Your inventory is empty right now. Let's fix that." Three big option cards with 3D objects, in adaptive order. Then "Just looking? Try sample stuff". Each card works: Snap opens the camera; Import opens the Files picker; Just tell me fills the composer. |
-| 13 | Home (empty org) | Same as Home, with one tile: "Let's fill your inventory" and "Setup N of 3" with the bin; the right side stays empty. Suggested shows the first two adaptive suggestions. Chat list shows FindEZ with an unread dot. |
+| 13 | Home (empty org) | **Already done. Do not change** (PROMPT rule 1). |
 | 14 | Resume a setup | Page sheet "Pick up where you left off": the saved items, then Add it to this account, Retry sync and Skip. |
 
 ## Ask (s_home.js, s_chat.js)
 
 | # | Screen | What to build |
 |---|---|---|
-| 15 | Home | **Top:** FindEZ wordmark left; bell with badge and round org avatar (initial) right. **Tiles:** "N items in N spaces" plus the org name and the adaptive 3D bin (opens Inventory overview); "Needs you" with three big numbers (N running low in amber, N checked out, N to restock), opening Inventory overview. **Suggested:** heading, then one rounded group with up to two rows (3D object, title, "Suggested by FindEZ", "New"). **Chat list** on the background: FindEZ (3D avatar, two-line preview, time, blue unread dot), then other threads with a chat icon. **Footer:** small grey links "My inventory · Chat history" (My inventory hidden when empty). Pull to refresh. No compact title on scroll. |
-| 16 | Home load error | Error card at the top: "Couldn't load {org}", "Check your connection and try again.", Retry. |
-| 17 | What's new | Banner at the top of Home (tap opens the What's new sheet; x dismisses). The sheet has the avatar, title, text and a button. |
+| 15 | Home | **Already done. Do not change** (PROMPT rule 1). |
+| 16 | Home load error | **Already done. Do not change** (PROMPT rule 1). |
+| 17 | What's new | **Already done. Do not change** (PROMPT rule 1). |
 | 18 | Organizations | Card sheet. Orgs with initials, kind and role, and a tick on the current one. New organization (native alert with a name field). Review invitation. Profile and settings row. Switching resets both tabs to their roots and shows a toast. |
 | 19 | Notifications | Large title. Mark all read and Clear in a native … menu. Rows with an unread dot that open their destination. Swipe or … to dismiss, with Undo toast. Empty state with the bubble. Link to Notification preferences. |
 | 20 | Add stuff | Card sheet from the centre +: Snap a shelf, Just tell FindEZ ("Add 20 zip ties to Pit cart", adaptive), Import a sheet. |

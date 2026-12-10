@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import '../../core/inventory_context.dart' show spaceIdentifier;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -420,9 +421,10 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
               .whereType<LabelMap>()
               .firstOrNull,
     );
-    return Scaffold(
-      appBar: AppBar(title: const Text('Print labels')),
+    return UtilityPage(
+      title: 'Print labels',
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Expanded(
@@ -434,6 +436,7 @@ class _SpaceLabelsState extends State<SpaceLabelsPage> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        const UtilityHeading('Print labels'),
                         Text(
                           widget.spaceName,
                           style: Theme.of(context).textTheme.titleLarge,

@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import '../../core/spreadsheet_file.dart';
 import '../../core/app_theme.dart';
 import 'dart:io';
@@ -384,24 +385,22 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
     }
     return PopScope(
       canPop: _state != _ImportState.uploading,
-      child: Scaffold(
-        backgroundColor: AppTheme.adaptive(context, Colors.black),
-        appBar: AppBar(
-          title: AppText(
-            widget.kind == 'bom' ? 'Import parts list' : 'Import spreadsheet',
-          ),
-          centerTitle: true,
-          backgroundColor: AppTheme.adaptive(context, Colors.black),
-          surfaceTintColor: Colors.transparent,
-          automaticallyImplyLeading: _state != _ImportState.uploading,
-        ),
+      child: UtilityPage(
+        title: widget.kind == 'bom'
+            ? 'Import parts list'
+            : 'Import spreadsheet',
+        showBackButton: _state != _ImportState.uploading,
         body: SafeArea(
+          top: false,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: switch (_state) {
               _ImportState.choosingDestination => const SizedBox.shrink(),
               _ImportState.ready => _ReadyView(
                 key: const ValueKey('ready'),
+                title: widget.kind == 'bom'
+                    ? 'Import parts list'
+                    : 'Import spreadsheet',
                 location: widget.location,
                 errorMessage: _errorMessage,
                 onChooseFile: _pickAndImport,
@@ -423,11 +422,13 @@ class _ImportSheetPageState extends State<ImportSheetPage> {
 class _ReadyView extends StatelessWidget {
   const _ReadyView({
     super.key,
+    required this.title,
     required this.location,
     required this.errorMessage,
     required this.onChooseFile,
   });
 
+  final String title;
   final String location;
   final String? errorMessage;
   final VoidCallback onChooseFile;
@@ -435,8 +436,9 @@ class _ReadyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       children: [
+        UtilityHeading(title),
         if (location.isNotEmpty)
           AppText(
             'Save to',

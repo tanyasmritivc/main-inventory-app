@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import '../../core/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -61,27 +62,20 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const AppText('Reset password')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+    return UtilityPage(
+      title: 'Choose a new password',
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.lock_reset_rounded, size: 42),
-                const SizedBox(height: 18),
-                AppText(
-                  'Choose a new password',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
+                const UtilityHeading('Choose a new password'),
                 const SizedBox(height: 8),
                 AppText(
                   'Use a password you don’t use anywhere else.',
-                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppTheme.foreground(context, Colors.white54),
                   ),

@@ -1,6 +1,6 @@
 # Design tokens
 
-**Typography is not in this file on purpose.** Use the app's existing text styles (rule 5 in PROMPT.md). The prototype sizes are only there to show hierarchy.
+**Typography is not in this file on purpose.** Use the app's existing text styles (rule 6 in PROMPT.md). The prototype sizes are only there to show hierarchy.
 
 ## Colours (current scheme: amber + indigo)
 

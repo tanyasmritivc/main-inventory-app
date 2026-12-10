@@ -520,7 +520,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove from planner'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.tap(find.widgetWithText(TextButton, 'Remove'));
       await tester.pumpAndSettle();
       expect(find.text('0 to buy | 0 on order'), findsOneWidget);
       expect((await RestockPrefs.load()).entries, isEmpty);
@@ -730,6 +730,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('1 to buy | 1 on order'), findsOneWidget);
         expect(find.text('2 to buy'), findsOneWidget);
+        await tester.tap(find.text('On order'));
+        await tester.pumpAndSettle();
         expect(find.text('20 ordered'), findsOneWidget);
         expect(tester.takeException(), isNull);
         if (const bool.fromEnvironment('FINDEZ_VISUAL_QA')) {

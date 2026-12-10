@@ -113,13 +113,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
     return colors[name.hashCode.abs() % colors.length];
   }
 
-  bool _isOverdue(String? dueBackAt) {
-    if (dueBackAt == null) return false;
-    final dt = DateTime.tryParse(dueBackAt);
-    if (dt == null) return false;
-    return DateTime.now().isAfter(dt.toLocal());
-  }
-
   @override
   Widget build(BuildContext context) {
     return UtilityPage(
@@ -227,9 +220,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
         : (itemData['location'] as String? ?? '');
     final checkedOutBy = checkout['checked_out_by'] as String? ?? '';
     final checkedOutAt = checkout['checked_out_at'] as String?;
-    final dueBackAt = checkout['due_back_at'] as String?;
+    final due = DateTime.tryParse(
+      checkout['due_back_at'] as String? ?? '',
+    )?.toLocal();
     final checkoutId = checkout['checkout_id'] as String? ?? '';
-    final overdue = _isOverdue(dueBackAt);
+    final now = DateTime.now();
+    final overdue = due != null && due.isBefore(now);
+    final dueSoon =
+        due != null &&
+        !overdue &&
+        due.difference(now) <= const Duration(days: 1);
     final isTeammate = checkout['from_teammate'] == true;
 
     return Container(
@@ -328,21 +328,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       ),
                     ),
                   ),
-                if (dueBackAt != null)
+                if (due != null)
                   AppText(
-                    overdue
-                        ? '⚠ Overdue — was due ${_timeAgo(dueBackAt)}'
-                        : 'Due back ${_timeAgo(dueBackAt)}',
+                    '${overdue ? "Overdue" : "Due back"} · ${MaterialLocalizations.of(context).formatShortDate(due)} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(due), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}',
                     style: TextStyle(
                       color: overdue
-                          ? AppTheme.foreground(
-                              context,
-                              const Color(0xFFEF4444),
-                            )
-                          : AppTheme.foreground(
-                              context,
-                              const Color(0xFFFBBF24),
-                            ),
+                          ? Theme.of(context).colorScheme.error
+                          : dueSoon
+                          ? (AppTheme.isDark(context)
+                                ? const Color(0xFFF0B45C)
+                                : const Color(0xFF9A5B10))
+                          : AppTheme.textSecondary(context),
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
                     ),

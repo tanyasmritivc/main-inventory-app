@@ -8,11 +8,7 @@ Build 286 uses the app title and caption sizes on Home. Stock and attention card
 
 ## December 9, mobile v2 redesign in progress
 
-Branch `feat/mobile-account-label-templates` continues from FindEZ 1.1.7 (284).
-The mobile checkpoint includes adaptive Home and welcome chat, the two additional
-single-choice onboarding questions, scroll-aware UIKit chrome, and regression
-coverage for persisted and legacy Spaces. [Feature map and verification](../docs/redesign-v2/IMPLEMENTATION_NOTES.md)
-records the remaining checks. Internal build 1.1.7 (285) includes the chat title menu, adaptive Home actions, and Space preservation fixes. Analysis passed and the full mobile suite passed 1,517 tests with one skip. The iPhone SE (3rd generation) and iPhone 16 Pro Max each passed 24 focused simulator checks. The owner approved internal distribution at this point. The full 59-screen walkthrough, physical accessibility/performance pass, and live scan/save/chat checks remain pending.
+The revised mobile brief uses internal build 1.1.7 (287) as the fixed Home reference. Work on `feat/mobile-account-label-templates` now covers secondary routes, including recovery, document actions, import, restock, Space-specific navigation and project kits. The [implementation notes](../docs/redesign-v2/IMPLEMENTATION_NOTES.md) distinguish simulator checks from open release gates. Keep the saved Space identifiers and legacy location-only records when exercising these routes.
 
 ## November 19 — Mobile 227 submitted to Apple
 

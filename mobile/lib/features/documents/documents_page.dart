@@ -1,3 +1,6 @@
+import '../../core/ui/native_presentation.dart';
+import '../../core/ui/native_menu_button.dart';
+import '../../core/ui/utility_page.dart';
 import '../../core/ui/content_loading.dart';
 import '../chat/inventory_chat_button.dart';
 import '../../core/account_refresh.dart';
@@ -484,11 +487,18 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   Future<void> _renameDocument(DocumentEntry doc) async {
     final owner = _currentOwner;
-    final result = await showDialog<String>(
-      context: context,
-      builder: (_) =>
-          _RenameDocumentDialog(name: doc.displayName ?? doc.filename),
-    );
+    final name = doc.displayName ?? doc.filename;
+    final result = await (usesNativePresentation
+        ? showNativeNamePrompt(
+            context,
+            title: 'Rename document',
+            placeholder: 'Document name',
+            initial: name,
+          )
+        : showDialog<String>(
+            context: context,
+            builder: (_) => _RenameDocumentDialog(name: name),
+          ));
 
     if (result == null ||
         result.isEmpty ||
@@ -752,24 +762,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   Future<void> _deleteDocument(DocumentEntry d) async {
     final owner = _currentOwner;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Delete document?'),
-        content: AppText(d.filename),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const AppText('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const AppText('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showAppConfirmation(
+      context,
+      title: 'Delete document?',
+      message: d.filename,
     );
-    if (ok != true || !mounted || owner != _currentOwner) return;
+    if (!ok || !mounted || owner != _currentOwner) return;
 
     try {
       final storagePath = d.documentId;
@@ -861,12 +859,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 dimension: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : PopupMenuButton<String>(
-                tooltip: 'Actions for $title',
-                icon: Icon(
-                  Icons.more_horiz,
-                  color: AppTheme.foreground(context, HomeColors.secondary),
-                ),
+            : AppMenuButton(
+                label: 'Actions for $title',
                 onSelected: (value) async {
                   switch (value) {
                     case 'open':
@@ -883,29 +877,27 @@ class _DocumentsPageState extends State<DocumentsPage> {
                       await _deleteDocument(document);
                   }
                 },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'open', child: AppText('Open')),
+                items: [
+                  const AppMenuItem('open', 'Open', 'doc'),
                   if (widget.api.canEdit) ...[
-                    const PopupMenuItem(
-                      value: 'rename',
-                      child: AppText('Rename'),
+                    const AppMenuItem('rename', 'Rename', 'pencil'),
+                    const AppMenuItem(
+                      'summarize',
+                      'Summarize',
+                      'text.alignleft',
                     ),
-                    const PopupMenuItem(
-                      value: 'summarize',
-                      child: AppText('Summarize'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'link',
-                      child: AppText('Link to item'),
-                    ),
+                    const AppMenuItem('link', 'Link to item', 'link'),
                     if ((linked?['item_id'] ?? '').isNotEmpty)
-                      const PopupMenuItem(
-                        value: 'unlink',
-                        child: AppText('Remove link'),
+                      const AppMenuItem(
+                        'unlink',
+                        'Remove link',
+                        'link.badge.minus',
                       ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: AppText('Delete'),
+                    const AppMenuItem(
+                      'delete',
+                      'Delete',
+                      'trash',
+                      destructive: true,
                     ),
                   ],
                 ],
@@ -1013,54 +1005,47 @@ class _DocumentsPageState extends State<DocumentsPage> {
     final files = filtered
         .where((d) => !_isImage(d) && !_isNote(d) && !_isPdf(d))
         .toList();
-    return Scaffold(
+    return UtilityPage(
+      title: 'Documents and notes',
       floatingActionButton: InventoryChatButton(api: widget.api),
-      backgroundColor: AppTheme.adaptive(context, HomeColors.background),
-      appBar: AppBar(
-        backgroundColor: AppTheme.adaptive(context, HomeColors.background),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        title: const AppText(
-          'Documents',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
-        ),
-        actions: [
-          if (widget.api.canEdit)
-            PopupMenuButton<String>(
-              enabled: !_uploading,
-              tooltip: 'Add document',
+      actions: [
+        if (widget.api.canEdit)
+          if (_uploading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Uploading document',
+                ),
+              ),
+            )
+          else
+            AppMenuButton(
+              label: 'Add document',
+              items: const [
+                AppMenuItem('note', 'New note', 'square.and.pencil'),
+                AppMenuItem('upload', 'Upload file', 'doc.badge.plus'),
+              ],
               onSelected: (value) {
                 if (value == 'note') unawaited(_newNote());
                 if (value == 'upload') unawaited(_uploadDocument());
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'note', child: AppText('New note')),
-                PopupMenuItem(value: 'upload', child: AppText('Upload file')),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 14,
-                ),
-                child: AppText(
-                  _uploading ? 'Uploading...' : 'Add',
-                  style: TextStyle(
-                    color: AppTheme.foreground(context, HomeColors.text),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
+              child: const SizedBox.square(
+                dimension: 44,
+                child: Icon(Icons.add),
               ),
             ),
-          AccountButton(api: widget.api),
-        ],
-      ),
+        AccountButton(api: widget.api),
+      ],
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 100),
           children: [
+            const UtilityHeading('Documents and notes'),
             TextField(
               controller: _search,
               textInputAction: TextInputAction.search,

@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'invitation_page.dart';
 import 'organization_leave.dart';
 import 'dart:async';
@@ -1830,11 +1831,12 @@ class _RestrictedInventoryPageState extends State<RestrictedInventoryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const AppText('Inventory access')),
+  Widget build(BuildContext context) => UtilityPage(
+    title: 'Inventory access',
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        const UtilityHeading('Inventory access'),
         if (_busy) const LinearProgressIndicator(),
         if (_error != null) AppText(describeError(_error!).$1),
         if (_data != null) ...[

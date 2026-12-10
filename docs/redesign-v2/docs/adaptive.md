@@ -50,7 +50,10 @@ Once the user has at least 5 items, replace kit examples with examples built fro
 - **"Just tell me" card:** fills the composer with the kit example.
 - **Sample stuff offer:** shows sample items in the matching kit, for example sample products for a product brand, never robot parts for a shop.
 
-## Home
+## Home (already done, do not change)
+
+Home is finished. Do not change it to add these rules. The notes below only describe what Home already does or could do later; if Home does not do something here today, list it in the notes as a later idea instead of building it.
+
 
 - **Suggestions:** show at most two not-yet-done suggestions. Order:
   1. the import suggestion first if trackedIn is a spreadsheet, Shopify or another app; otherwise Snap a shelf;

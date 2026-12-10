@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/invitation.dart';
@@ -100,11 +101,12 @@ class _ReviewInvitationPageState extends State<ReviewInvitationPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Review invitation')),
+  Widget build(BuildContext context) => UtilityPage(
+    title: 'Review invitation',
     body: ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       children: [
+        const UtilityHeading('Review invitation'),
         TextField(
           controller: _text,
           enabled: !_busy,

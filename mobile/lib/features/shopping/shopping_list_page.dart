@@ -1,3 +1,8 @@
+import '../../core/ui/native_menu_button.dart';
+import '../../core/ui/native_presentation.dart';
+import '../../core/ui/utility_page.dart';
+import '../world/inventory_object.dart';
+import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import '../../core/ui/content_loading.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -67,7 +72,10 @@ class ShoppingListPage extends StatefulWidget {
   State<ShoppingListPage> createState() => _ShoppingListPageState();
 }
 
+enum _StockList { buying, ordered, tracked }
+
 class _ShoppingListPageState extends State<ShoppingListPage> {
+  _StockList? _selectedList;
   late final String _account;
   RestockPlan _plan = const RestockPlan({});
   List<InventoryItem> _items = const [];
@@ -163,6 +171,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       () => RestockPrefs.order(item.itemId, quantity, account: _account),
     )) {
       _orderDrafts.remove(item.itemId);
+      if (_current) setState(() => _selectedList = _StockList.ordered);
     }
   }
 
@@ -183,6 +192,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       () => RestockPrefs.planPurchase(item.itemId, quantity, account: _account),
     )) {
       _buyDrafts.remove(item.itemId);
+      if (_current) setState(() => _selectedList = _StockList.buying);
     }
   }
 
@@ -225,6 +235,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       await RestockPrefs.finishReceipt(item.itemId, account: _account);
       if (!_current) return;
       _receiptDrafts.remove(item.itemId);
+      _selectedList = null;
       _notice('Stock saved: ${updated.quantity} on hand.');
       widget.onChanged?.call();
       await _load();
@@ -250,6 +261,32 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     required int minimum,
     required String action,
   }) async {
+    if (usesNativePresentation) {
+      const maximum = 100000;
+      final answer = await NativePresentation.show(
+        context,
+        model: {
+          'kind': 'alert',
+          'title': title,
+          'message': '$description\n$label: $minimum to $maximum.',
+          'input': true,
+          'minimum': minimum,
+          'maximum': maximum,
+          'placeholder': label,
+          'initial': initial?.toString() ?? '',
+          'confirmLabel': action,
+        },
+      );
+      if (!_current) return null;
+      if (answer?['error'] is String) _notice(answer!['error'] as String);
+      final count = int.tryParse(answer?['text']?.toString() ?? '');
+      return answer?['action'] == 'confirm' &&
+              count != null &&
+              count >= minimum &&
+              count <= maximum
+          ? count
+          : null;
+    }
     return showDialog<int>(
       context: context,
       builder: (_) => _RestockCountDialog(
@@ -264,26 +301,13 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   }
 
   Future<void> _remove(InventoryItem item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Remove from restock planner?'),
-        content: AppText(
-          'Stop tracking ${item.displayName}? The inventory item stays.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const AppText('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const AppText('Remove'),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmation(
+      context,
+      title: 'Remove from restock planner?',
+      message: 'Stop tracking ${item.displayName}? The inventory item stays.',
+      confirmLabel: 'Remove',
     );
-    if (confirmed != true || !_current) return;
+    if (!confirmed || !_current) return;
     await _save(() => RestockPrefs.remove(item.itemId, account: _account));
   }
 
@@ -373,6 +397,15 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               !_plan.onOrder(i.itemId),
         )
         .toList();
+    final selected =
+        _selectedList ??
+        (buying.isNotEmpty
+            ? _StockList.buying
+            : ordered.isNotEmpty
+            ? _StockList.ordered
+            : tracked.isNotEmpty
+            ? _StockList.tracked
+            : _StockList.buying);
     final actions = <Widget>[
       IconButton(
         tooltip: 'Add item to buy',
@@ -400,6 +433,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
+                if (!widget.embedded) const UtilityHeading('Restock planner'),
                 if (widget.embedded)
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -437,47 +471,43 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                       child: AppText('View-only Space'),
                     ),
                   const SizedBox(height: 12),
-                  if (buying.isEmpty && ordered.isEmpty && _items.isNotEmpty)
-                    const AppText('Nothing to buy.'),
-                  if (buying.isNotEmpty) ...[
-                    AppText(
-                      'To buy',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w400,
-                        color: RestockStatusColors.toBuy(context),
+                  CupertinoSlidingSegmentedControl<_StockList>(
+                    groupValue: selected,
+                    onValueChanged: (value) {
+                      if (value != null) setState(() => _selectedList = value);
+                    },
+                    children: const {
+                      _StockList.buying: AppText(
+                        'To buy',
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    for (final item in buying) _card(item, onOrder: false),
-                  ],
-                  if (ordered.isNotEmpty) ...[
-                    if (buying.isNotEmpty) const SizedBox(height: 20),
-                    AppText(
-                      'On order',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w400,
-                        color: RestockStatusColors.onOrder(context),
+                      _StockList.ordered: AppText(
+                        'On order',
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    for (final item in ordered) _card(item, onOrder: true),
-                  ],
-                  if (tracked.isNotEmpty) ...[
-                    const SizedBox(height: 20),
+                      _StockList.tracked: AppText(
+                        'Tracked stock',
+                        textAlign: TextAlign.center,
+                      ),
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  if (_items.isEmpty) ...[
+                    const Center(child: InventoryObject('bin', 80)),
                     const AppText(
-                      'Tracked stock',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w400,
-                      ),
+                      'Add inventory items to plan a purchase.',
+                      textAlign: TextAlign.center,
                     ),
+                  ] else if (selected == _StockList.buying) ...[
+                    if (buying.isEmpty) const AppText('Nothing to buy.'),
+                    for (final item in buying) _card(item, onOrder: false),
+                  ] else if (selected == _StockList.ordered) ...[
+                    if (ordered.isEmpty) const AppText('Nothing on order.'),
+                    for (final item in ordered) _card(item, onOrder: true),
+                  ] else ...[
+                    if (tracked.isEmpty) const AppText('No tracked stock yet.'),
                     for (final item in tracked) _trackedCard(item),
                   ],
-                  if (_items.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: AppText('Add inventory items to plan a purchase.'),
-                    ),
                   if (_items.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
@@ -498,13 +528,10 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
           );
     return widget.embedded
         ? body
-        : Scaffold(
+        : UtilityPage(
+            title: 'Restock planner',
             floatingActionButton: InventoryChatButton(api: widget.api),
-            backgroundColor: AppTheme.bg(context),
-            appBar: AppBar(
-              title: const AppText('Restock planner'),
-              actions: actions,
-            ),
+            actions: actions,
             body: body,
           );
   }
@@ -542,52 +569,60 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                     ],
                   ),
                 ),
-                PopupMenuButton<String>(
-                  tooltip: 'Options for ${item.displayName}',
-                  enabled: !_busy,
-                  onSelected: (value) async {
-                    switch (value) {
-                      case 'edit':
-                        if (onOrder) {
-                          await _order(item);
-                        } else {
-                          await _editBuy(item);
-                        }
-                      case 'buy':
-                        await _save(
-                          () => RestockPrefs.cancelOrder(
-                            item.itemId,
-                            account: _account,
-                          ),
-                        );
-                      case 'receive':
-                        await _receive(item);
-                      case 'remove':
-                        await _remove(item);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: AppText(onOrder ? 'Edit order' : 'Edit quantity'),
-                    ),
-                    if (onOrder)
-                      const PopupMenuItem(
-                        value: 'buy',
-                        child: AppText('Move to To buy'),
+                if (_busy)
+                  const IconButton(
+                    onPressed: null,
+                    icon: Icon(Icons.more_horiz),
+                  )
+                else
+                  AppMenuButton(
+                    label: 'Options for ${item.displayName}',
+                    onSelected: (value) async {
+                      switch (value) {
+                        case 'edit':
+                          if (onOrder) {
+                            await _order(item);
+                          } else {
+                            await _editBuy(item);
+                          }
+                        case 'buy':
+                          final moved = await _save(
+                            () => RestockPrefs.cancelOrder(
+                              item.itemId,
+                              account: _account,
+                            ),
+                          );
+                          if (moved && _current) {
+                            setState(() => _selectedList = _StockList.buying);
+                          }
+                        case 'receive':
+                          await _receive(item);
+                        case 'remove':
+                          await _remove(item);
+                      }
+                    },
+                    items: [
+                      AppMenuItem(
+                        'edit',
+                        onOrder ? 'Edit order' : 'Edit quantity',
+                        'pencil',
                       ),
-                    if (!onOrder && widget.canEditStock)
-                      const PopupMenuItem(
-                        value: 'receive',
-                        child: AppText('Already received'),
+                      if (onOrder)
+                        const AppMenuItem('buy', 'Move to To buy', 'cart'),
+                      if (!onOrder && widget.canEditStock)
+                        const AppMenuItem(
+                          'receive',
+                          'Already received',
+                          'shippingbox',
+                        ),
+                      const AppMenuItem(
+                        'remove',
+                        'Remove from planner',
+                        'minus.circle',
+                        destructive: true,
                       ),
-                    const PopupMenuItem(
-                      value: 'remove',
-                      child: AppText('Remove from planner'),
-                    ),
-                  ],
-                  icon: const Icon(Icons.more_horiz),
-                ),
+                    ],
+                  ),
               ],
             ),
             if (!onOrder ||

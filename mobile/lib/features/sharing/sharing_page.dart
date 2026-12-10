@@ -1,3 +1,4 @@
+import '../../core/ui/utility_page.dart';
 import 'package:mobile/core/ui/glass_control.dart';
 import 'dart:async';
 import 'dart:ui';
@@ -184,25 +185,8 @@ class _SharingPageState extends State<SharingPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.bg(context),
-      appBar: AppBar(
-        title: AppText(
-          'Team Sharing',
-          style: TextStyle(
-            color: AppTheme.foreground(context, Colors.white),
-            fontSize: 17,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.bg(context),
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(
-          color: AppTheme.foreground(context, Colors.white),
-        ),
-      ),
+    return UtilityPage(
+      title: 'Team Sharing',
       body: _loading
           ? Center(
               child: CircularProgressIndicator(
@@ -220,6 +204,7 @@ class _SharingPageState extends State<SharingPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const UtilityHeading('Team Sharing'),
                   _sectionLabel('MY SHARES'),
                   if (_myShares.isEmpty) ...[
                     _glassCard(

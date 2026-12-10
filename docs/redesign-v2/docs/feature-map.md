@@ -1,5 +1,7 @@
 # Feature map: where every current feature lives in the redesign
 
+**Every row about the Home screen itself (section 03 Home card, tiles, Suggested, chats on Home, pull to refresh and error on Home, the What's new banner on Home) is already done. Leave Home exactly as it is.** The other section 03 rows (org sheet, Add stuff, focused conversation) still apply.
+
 Numbers match the sections in `reference/build281-current-features.txt`. "Same" means the feature works exactly as today and only gets the new visual system. Nothing here is removed. If you find a current feature that is not listed, keep it and add it to this table in `IMPLEMENTATION_NOTES.md` with its new place.
 
 | # | Current feature | New place in the redesign | Prototype screen(s) |

@@ -4,6 +4,7 @@ import 'direct_spreadsheet_import_test.dart' show TestSpreadsheetPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mobile/core/ui/native_menu_button.dart';
+import 'package:mobile/core/ui/native_presentation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/api_client.dart';
@@ -318,6 +319,57 @@ void main() {
         isEmpty,
       );
       await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'unknown barcode offers native label or manual entry and cancels without saving',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      Map<dynamic, dynamic>? model;
+      messenger.setMockMethodCallHandler(NativePresentation.channel, (
+        call,
+      ) async {
+        if (call.method == 'present') model = call.arguments as Map;
+        return null;
+      });
+      final previous = debugNativePresentationOverride;
+      debugNativePresentationOverride = true;
+      addTearDown(() {
+        debugNativePresentationOverride = previous;
+        messenger.setMockMethodCallHandler(NativePresentation.channel, null);
+      });
+      var saves = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => runSpaceBarcodeFlow(
+                context: context,
+                api: fixture.api,
+                preselectedSpace: 'Garage',
+                detectedBarcode: '123456789',
+                onItemsSaved: () async {
+                  saves++;
+                },
+              ),
+              child: const Text('Look up'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Look up'));
+      await tester.pumpAndSettle();
+      expect(model?['kind'], 'actionSheet');
+      expect(model?['actions'], [
+        {'id': 'label', 'title': 'Scan Product Label'},
+        {'id': 'manual', 'title': 'Enter details manually'},
+      ]);
+      expect(saves, 0);
+      expect(fixture.requests.map((request) => request.path), [
+        '/barcode_lookup',
+      ]);
+      expect(tester.takeException(), isNull);
     },
   );
 

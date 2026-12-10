@@ -1,7 +1,6 @@
 import '../app_theme.dart';
 import 'package:flutter/material.dart';
 import 'app_text.dart';
-import 'app_canvas.dart';
 import 'scroll_edges.dart';
 import 'scroll_glass.dart';
 import 'glass_control.dart';
@@ -13,9 +12,13 @@ class UtilityPage extends StatefulWidget {
     required this.title,
     required this.body,
     this.actions = const [],
+    this.showBackButton = true,
+    this.onBack,
     this.floatingActionButton,
   });
   final String title;
+  final bool showBackButton;
+  final VoidCallback? onBack;
   final Widget body;
   final Widget? floatingActionButton;
   final List<Widget> actions;
@@ -64,53 +67,61 @@ class _UtilityPageState extends State<UtilityPage> {
             ),
           ),
         ),
-        child: AppCanvas(
-          child: Scaffold(
-            backgroundColor: Colors.transparent,
-            floatingActionButton: widget.floatingActionButton,
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: SafeArea(
-                    top: false,
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: (n) {
-                        if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
-                          _compact.value =
-                              n.metrics.extentBefore >=
-                              MediaQuery.textScalerOf(context).scale(40) + 12;
-                        }
-                        return false;
-                      },
-                      child: _edges.track(widget.body),
-                    ),
+        child: Scaffold(
+          backgroundColor: AppTheme.isDark(context)
+              ? const Color(0xFF0E0E10)
+              : const Color(0xFFF2F2F4),
+          floatingActionButton: widget.floatingActionButton,
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: SafeArea(
+                  top: false,
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+                        _compact.value =
+                            n.metrics.extentBefore >=
+                            MediaQuery.textScalerOf(context).scale(40) + 12;
+                      }
+                      return false;
+                    },
+                    child: _edges.track(widget.body),
                   ),
                 ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: ScrollGlass(
-                    edges: _edges,
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        child: Row(
-                          children: [
-                            if (Navigator.canPop(context))
-                              const GlassControl(
-                                radius: 30,
-                                child: BackButton(),
-                              ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: ValueListenableBuilder(
-                                valueListenable: _compact,
-                                builder: (_, show, _) => show
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: ScrollGlass(
+                  edges: _edges,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          if (widget.showBackButton &&
+                              (widget.onBack != null ||
+                                  Navigator.canPop(context)))
+                            GlassControl(
+                              radius: 30,
+                              child: BackButton(onPressed: widget.onBack),
+                            ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ValueListenableBuilder(
+                              valueListenable: _compact,
+                              builder: (_, show, _) => AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                child: show
                                     ? IgnorePointer(
                                         child: ExcludeSemantics(
                                           child: AppText(
@@ -124,35 +135,35 @@ class _UtilityPageState extends State<UtilityPage> {
                                     : const SizedBox.shrink(),
                               ),
                             ),
-                            for (final action in widget.actions)
-                              Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  start: 6,
-                                ),
-                                child: GlassControl(radius: 30, child: action),
+                          ),
+                          for (final action in widget.actions)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 6,
                               ),
-                          ],
-                        ),
+                              child: GlassControl(radius: 30, child: action),
+                            ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: IgnorePointer(
-                    child: ScrollGlass(
-                      top: false,
-                      edges: _edges,
-                      child: SizedBox(
-                        height: MediaQuery.paddingOf(context).bottom + 12,
-                      ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: ScrollGlass(
+                    top: false,
+                    edges: _edges,
+                    child: SizedBox(
+                      height: MediaQuery.paddingOf(context).bottom + 12,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -173,7 +184,14 @@ class UtilityHeading extends StatelessWidget {
     ),
     child: Semantics(
       header: true,
-      child: AppText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: MediaQuery.textScalerOf(context).scale(16) >= 28 ? Theme.of(context).textTheme.titleLarge : Theme.of(context).textTheme.headlineLarge),
+      child: AppText(
+        title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: MediaQuery.textScalerOf(context).scale(16) >= 28
+            ? Theme.of(context).textTheme.titleLarge
+            : Theme.of(context).textTheme.headlineLarge,
+      ),
     ),
   );
 }

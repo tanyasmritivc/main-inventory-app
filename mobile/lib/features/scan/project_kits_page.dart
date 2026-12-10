@@ -1,3 +1,5 @@
+import '../../core/ui/native_presentation.dart';
+import '../../core/ui/utility_page.dart';
 import '../../core/ui/content_loading.dart';
 import '../chat/inventory_chat_button.dart';
 import '../../core/account_refresh.dart';
@@ -157,13 +159,8 @@ class _ProjectKitsPageState extends State<ProjectKitsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.adaptive(context, Colors.black),
-    appBar: AppBar(
-      title: const AppText('Project Kits'),
-      centerTitle: true,
-      backgroundColor: AppTheme.adaptive(context, Colors.black),
-    ),
+  Widget build(BuildContext context) => UtilityPage(
+    title: 'Project Kits',
     floatingActionButton: InventoryChatButton(
       api: widget.api,
       primary: GlassFab(
@@ -174,115 +171,86 @@ class _ProjectKitsPageState extends State<ProjectKitsPage> {
     ),
     body: RefreshIndicator(
       onRefresh: _load,
-      child: _loading
-          ? const ContentLoading()
-          : _error != null
-          ? ListView(
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+        itemCount: _loading || _error != null || _kits.isEmpty
+            ? 2
+            : _kits.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, index) {
+          if (index == 0) return const UtilityHeading('Project Kits');
+          if (_loading) return const ContentLoading();
+          if (_error != null) {
+            return Column(
               children: [
-                const SizedBox(height: 180),
-                Center(
-                  child: AppText(
-                    _error!,
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, AppColors.danger),
-                    ),
-                  ),
-                ),
+                AppText(_error!, textAlign: TextAlign.center),
+                TextButton(onPressed: _load, child: const AppText('Retry')),
               ],
-            )
-          : _kits.isEmpty
-          ? ListView(
-              children: [
-                SizedBox(height: 160),
-                Icon(
+            );
+          }
+          if (_kits.isEmpty) {
+            return const UtilityEmpty(
+              icon: Icons.inventory_2_outlined,
+              title: 'No project kits yet',
+              message:
+                  'Create a project from a parts list to track what is ready.',
+            );
+          }
+          final kit = _kits[index - 1];
+          return Card(
+            color: AppTheme.adaptive(context, const Color(0xFF171717)),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: AppTheme.adaptive(context, Color(0xFF123B63)),
+                child: Icon(
                   Icons.inventory_2_outlined,
-                  size: 64,
-                  color: AppTheme.foreground(context, Colors.white38),
+                  color: AppTheme.foreground(context, Color(0xFF6997DD)),
                 ),
-                SizedBox(height: 18),
-                Center(
-                  child: AppText(
-                    'No project kits yet',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Colors.white),
-                      fontSize: 22,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
+              ),
+              title: AppText(
+                kit.name,
+                style: TextStyle(
+                  color: AppTheme.foreground(context, Colors.white),
+                  fontWeight: FontWeight.w400,
                 ),
-                SizedBox(height: 8),
-                Center(
-                  child: AppText(
-                    'Create one from a BOM to track readiness over time.',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Colors.white54),
-                    ),
-                  ),
+              ),
+              subtitle: AppText(
+                kit.location,
+                style: TextStyle(
+                  color: AppTheme.foreground(context, Colors.white54),
                 ),
-              ],
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-              itemCount: _kits.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, index) {
-                final kit = _kits[index];
-                return Card(
-                  color: AppTheme.adaptive(context, const Color(0xFF171717)),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppTheme.adaptive(
-                        context,
-                        Color(0xFF123B63),
-                      ),
-                      child: Icon(
-                        Icons.inventory_2_outlined,
-                        color: AppTheme.foreground(context, Color(0xFF6997DD)),
+              ),
+              trailing: Icon(
+                Icons.chevron_right,
+                color: AppTheme.foreground(context, Colors.white38),
+              ),
+              onTap: () async {
+                try {
+                  final detail = await widget.api.getProjectKit(kit.id);
+                  if (!mounted) return;
+                  await Navigator.push<void>(
+                    this.context,
+                    MaterialPageRoute(
+                      builder: (_) => ProjectKitDetailPage(
+                        api: widget.api,
+                        initial: detail,
                       ),
                     ),
-                    title: AppText(
-                      kit.name,
-                      style: TextStyle(
-                        color: AppTheme.foreground(context, Colors.white),
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    subtitle: AppText(
-                      kit.location,
-                      style: TextStyle(
-                        color: AppTheme.foreground(context, Colors.white54),
-                      ),
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right,
-                      color: AppTheme.foreground(context, Colors.white38),
-                    ),
-                    onTap: () async {
-                      try {
-                        final detail = await widget.api.getProjectKit(kit.id);
-                        if (!mounted) return;
-                        await Navigator.push<void>(
-                          this.context,
-                          MaterialPageRoute(
-                            builder: (_) => ProjectKitDetailPage(
-                              api: widget.api,
-                              initial: detail,
-                            ),
-                          ),
-                        );
-                        await _load();
-                      } catch (error) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(this.context).showSnackBar(
-                            SnackBar(content: AppText(describeError(error).$1)),
-                          );
-                        }
-                      }
-                    },
-                  ),
-                );
+                  );
+                  await _load();
+                } catch (error) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(this.context).showSnackBar(
+                      SnackBar(content: AppText(describeError(error).$1)),
+                    );
+                  }
+                }
               },
             ),
+          );
+        },
+      ),
     ),
   );
 }
@@ -331,24 +299,13 @@ class _ProjectKitDetailPageState extends State<ProjectKitDetailPage> {
   }
 
   Future<void> _delete() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Delete project kit?'),
-        content: AppText('Delete ${_kit.name}? Inventory will not be changed.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const AppText('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const AppText('Delete'),
-          ),
-        ],
-      ),
+    final yes = await showAppConfirmation(
+      context,
+      title: 'Delete project kit?',
+      message: 'Delete ${_kit.name}? Inventory will not be changed.',
+      confirmLabel: 'Delete',
     );
-    if (yes != true) return;
+    if (!yes || !mounted) return;
     await widget.api.deleteProjectKit(_kit.id);
     if (mounted) Navigator.pop(context);
   }
@@ -370,26 +327,14 @@ class _ProjectKitDetailPageState extends State<ProjectKitDetailPage> {
   }
 
   Future<void> _release() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Release reservations?'),
-        content: const AppText(
+    final yes = await showAppConfirmation(
+      context,
+      title: 'Release reserved parts?',
+      message:
           'These parts will become available to other projects. Inventory quantities will not change.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const AppText('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const AppText('Release'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Release',
     );
-    if (yes != true) return;
+    if (!yes || !mounted) return;
     setState(() => _changingReservation = true);
     try {
       final kit = await widget.api.releaseProjectKitReservations(_kit.id);
@@ -406,35 +351,53 @@ class _ProjectKitDetailPageState extends State<ProjectKitDetailPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => UtilityPage(
+    title: _kit.name,
     floatingActionButton: InventoryChatButton(api: widget.api),
-    backgroundColor: AppTheme.adaptive(context, Colors.black),
-    appBar: AppBar(
-      title: AppText(_kit.name),
-      backgroundColor: AppTheme.adaptive(context, Colors.black),
-      actions: [
-        IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline)),
-      ],
-    ),
+    actions: [
+      IconButton(
+        tooltip: 'Delete project kit',
+        onPressed: _delete,
+        icon: const Icon(Icons.delete_outline),
+      ),
+    ],
     body: RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
         children: [
+          UtilityHeading(_kit.name),
           Card(
             color: AppTheme.adaptive(context, const Color(0xFF171717)),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  AppText(
-                    '${_kit.summary.readinessPercent}%',
-                    style: TextStyle(
-                      color: AppTheme.foreground(context, Colors.white),
-                      fontSize: 42,
-                      fontWeight: FontWeight.w400,
+                  SizedBox.square(
+                    dimension: MediaQuery.textScalerOf(context).scale(76),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: CircularProgressIndicator(
+                            value: (_kit.summary.readinessPercent / 100).clamp(
+                              0.0,
+                              1.0,
+                            ),
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
+                            semanticsLabel: 'Project readiness',
+                          ),
+                        ),
+                        AppText(
+                          '${_kit.summary.readinessPercent}%',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(height: 12),
                   AppText(
                     'ready in ${_kit.location}',
                     style: TextStyle(
@@ -442,13 +405,6 @@ class _ProjectKitDetailPageState extends State<ProjectKitDetailPage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  LinearProgressIndicator(
-                    value: _kit.summary.readinessPercent / 100,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(8),
-                    backgroundColor: AppTheme.adaptive(context, Colors.white12),
-                  ),
-                  const SizedBox(height: 10),
                   AppText(
                     '${_kit.summary.readyLines} ready · ${_kit.summary.partialLines} partial · ${_kit.summary.missingLines} missing',
                     style: TextStyle(

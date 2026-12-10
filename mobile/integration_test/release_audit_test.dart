@@ -1,6 +1,7 @@
 // Run the actual app widgets on iOS with synthetic identities and API fixtures.
 // This complements (and does not replace) real backend/SQL authorization tests.
 import 'dart:io';
+import 'support/synthetic_host.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:mobile/core/ui/native_presentation.dart';
@@ -69,7 +70,10 @@ void main() {
     profile.main();
   });
   group('Native profile crop', crop.main);
-  group('Native focused chat', chat.main);
+  group('Native focused chat', () {
+    syntheticHostControls();
+    chat.main();
+  });
   group('Native chat actions', () {
     // Flutter dialog assertions; actual UIKit controls are inspected separately.
     setUp(() => debugNativePresentationOverride = false);
