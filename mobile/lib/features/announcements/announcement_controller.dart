@@ -82,15 +82,6 @@ class AnnouncementController extends ChangeNotifier {
         final verified = await loadAnnouncementAccess(api);
         if (!current) return;
         access = verified;
-        if (verified['pilot'] == true) {
-          campaign = {
-            'id': 'sign-in-welcome',
-            'session_welcome': true,
-            'design': 'access',
-            'title': 'Founders Access',
-            'action': 'dismiss',
-          };
-        }
         notifyListeners();
       } catch (_) {
         attempted = false;
@@ -122,6 +113,11 @@ class AnnouncementController extends ChangeNotifier {
       final expiry = DateTime.tryParse(
         candidate['expires_at']?.toString() ?? '',
       );
+      if (candidate['id'] == 'founders-access-v1' ||
+          candidate['category'] == 'founders_access') {
+        notifyListeners();
+        return;
+      }
       if ([
             'access',
             'pricing',

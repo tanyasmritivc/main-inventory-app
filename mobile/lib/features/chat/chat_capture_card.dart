@@ -1,3 +1,4 @@
+import '../world/space_choice_sheet.dart';
 import 'extraction_details_sheet.dart';
 import '../inventory/space_directory.dart';
 import '../../core/ui/content_card.dart';
@@ -161,68 +162,28 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     ];
     setState(() => _choosing = true);
     try {
-      final choice = await showModalBottomSheet<int>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (ctx) => SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(ctx).height * .7,
+      final choice = await showSpaceChoices(
+        context,
+        title: 'Save to a Space',
+        message: choices.isEmpty
+            ? canCreate
+                  ? 'Create your first Space for these items.'
+                  : 'You need edit access to a Space to save these items.'
+            : 'Choose where to save your items.',
+        choices: [
+          if (canCreate)
+            (
+              value: -1,
+              name: 'Create new Space',
+              detail: saveOnCreate ? 'Save selected items there' : null,
             ),
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              children: [
-                Text(
-                  'Save to a Space',
-                  style: Theme.of(ctx).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  choices.isEmpty
-                      ? canCreate
-                            ? 'Create your first Space for these items.'
-                            : 'You need edit access to a Space to save these items.'
-                      : 'Choose where to save your items.',
-                ),
-                const SizedBox(height: 12),
-                if (canCreate)
-                  ListTile(
-                    leading: const Icon(Icons.add_circle_outline),
-                    title: const Text('Create new Space'),
-                    subtitle: saveOnCreate
-                        ? const Text('Save selected items there')
-                        : null,
-                    onTap: () => Navigator.pop(ctx, -1),
-                  ),
-                for (var i = 0; i < choices.length; i++)
-                  ListTile(
-                    leading: const Icon(Icons.inventory_2_outlined),
-                    title: Text(choices[i]['name'] as String),
-                    subtitle:
-                        choices
-                                    .where(
-                                      (c) => c['name'] == choices[i]['name'],
-                                    )
-                                    .length >
-                                1 &&
-                            choices[i]['group'] is String
-                        ? Text(choices[i]['group'] as String)
-                        : null,
-                    onTap: () => Navigator.pop(ctx, i),
-                  ),
-                if (choices.isEmpty && !canCreate)
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Close'),
-                  ),
-              ],
+          for (final (i, space) in choices.indexed)
+            (
+              value: i,
+              name: space['name'] as String,
+              detail: space['group'] as String?,
             ),
-          ),
-        ),
+        ],
       );
       if (!mounted || choice == null || _draft['id'] != draftId) return;
       api.assertCurrentContext();

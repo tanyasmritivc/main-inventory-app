@@ -204,14 +204,17 @@ Future<String?> showNativeChoices(
   required String title,
   required List<Map<String, dynamic>> rows,
   bool opaque = false,
+  String? message,
+  double? textSizeFactor,
 }) async {
   final selected = await NativePresentation.show(
     context,
     model: {
       'title': title,
       'opaque': opaque,
+      if (textSizeFactor != null) 'textSizeFactor': textSizeFactor,
       'sections': [
-        {'rows': rows},
+        {if (message != null) 'footer': message, 'rows': rows},
       ],
     },
   );

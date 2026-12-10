@@ -1,3 +1,5 @@
+import 'space_choice_sheet.dart';
+import '../../core/ui/navigation_motion.dart';
 import '../../core/ui/native_presentation.dart';
 import 'dart:typed_data';
 import 'dart:convert';
@@ -75,6 +77,7 @@ class _WorldShellState extends State<WorldShell> {
   final _spaceEdges = ScrollEdges();
   bool _chatFocused = false;
   bool _visitedChat = false;
+  bool _openedSecondaryThread = false;
   bool _welcome = false, _checkedWelcome = false;
   Set<String> _setup = {};
   List<ConversationSummary> _conversations = [];
@@ -282,6 +285,7 @@ class _WorldShellState extends State<WorldShell> {
     _tab = 0;
     _chatFocused = world == 'personal' && widget.initialChatSource != null;
     _visitedChat = _chatFocused;
+    _openedSecondaryThread = false;
     _welcome = false;
     _checkedWelcome = false;
     _setup = {};
@@ -418,23 +422,20 @@ class _WorldShellState extends State<WorldShell> {
       }
       return null;
     }
-    final choice = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (context) => ListView(
-        shrinkWrap: true,
-        children: [
-          const ListTile(title: Text('Choose a Space')),
-          for (final choice in choices)
-            ListTile(
-              title: Text(choice['space']['name'].toString()),
-              onTap: () => Navigator.pop(context, choice),
-            ),
-        ],
-      ),
+    final index = await showSpaceChoices(
+      context,
+      title: 'Choose a Space',
+      choices: [
+        for (final (i, row) in choices.indexed)
+          (
+            value: i,
+            name: row['space']['name'].toString(),
+            detail: row['group']['name'] as String?,
+          ),
+      ],
     );
-    if (choice == null || !mounted) return null;
+    if (index == null || !mounted) return null;
+    final choice = choices[index];
     if (!identical(currentApi, _chatApi)) return null;
     currentApi.assertCurrentContext();
     final api = await _inventory(choice['group']);
@@ -1115,141 +1116,68 @@ class _WorldShellState extends State<WorldShell> {
               Positioned.fill(
                 key: const ValueKey('world-content'),
                 child: RetainedTabTransition(
+                  animate: false,
                   index: _tab,
                   children: [
-                    Stack(
-                      children: [
-                        Positioned.fill(
-                          child: IndexedStack(
-                            index: _chatFocused ? 1 : 0,
-                            children: [
-                              _inboxEdges.track(
-                                InventoryInbox(
-                                  organization: widget.session.organizationName,
-                                  items: _directory?['has_items'] == false
-                                      ? 0
-                                      : _visibleItemCount(),
-                                  spaces: _spaceGroups?.fold<int>(
-                                    0,
-                                    (n, g) => n + placeRows(g['spaces']).length,
-                                  ),
-                                  hasStock: _directory?['has_items'] as bool?,
-                                  otherChats: _conversations
-                                      .skip(1)
-                                      .take(2)
-                                      .toList(),
-                                  onOpenThread: (id) {
-                                    _visitedChat = true;
-                                    setState(() => _chatFocused = true);
-                                    _resumeChat?.call(id);
-                                  },
-                                  done: _setup,
-                                  canEditStock:
-                                      _spaceGroups?.any(
-                                        (g) => g['can_edit'] == true,
-                                      ) ??
-                                      false,
-                                  onStockAction: _openStockSuggestion,
-                                  onAction: _startInboxAction,
-                                  onChat: () {
-                                    final resume = !_visitedChat;
-                                    _visitedChat = true;
-                                    setState(() => _chatFocused = true);
-                                    final last = _lastChat;
-                                    if (resume && last != null) {
-                                      _resumeChat?.call(last.id);
-                                    }
-                                  },
-                                  lastMessage: _lastMessage ?? _lastChat?.title,
-                                  lastTime: _lastChat?.updatedAt,
-                                  error: (_error ?? _spacesError) == null
-                                      ? null
-                                      : describeError(
-                                          (_error ?? _spacesError)!,
-                                        ).$1,
-                                  onHistory: () => _history?.call(),
-                                  onOverview: () => _tool('Overview'),
-                                  onRefresh: _load,
+                    _InboxChatPages(
+                      key: ValueKey('chat-pages-$_world'),
+                      focused: _chatFocused,
+                      inbox: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: _inboxEdges.track(
+                              InventoryInbox(
+                                organization: widget.session.organizationName,
+                                items: _directory?['has_items'] == false
+                                    ? 0
+                                    : _visibleItemCount(),
+                                spaces: _spaceGroups?.fold<int>(
+                                  0,
+                                  (n, g) => n + placeRows(g['spaces']).length,
                                 ),
+                                hasStock: _directory?['has_items'] as bool?,
+                                otherChats: _conversations
+                                    .skip(1)
+                                    .take(2)
+                                    .toList(),
+                                onOpenThread: (id) {
+                                  _openedSecondaryThread = true;
+                                  _visitedChat = true;
+                                  setState(() => _chatFocused = true);
+                                  _resumeChat?.call(id);
+                                },
+                                done: _setup,
+                                canEditStock:
+                                    _spaceGroups?.any(
+                                      (g) => g['can_edit'] == true,
+                                    ) ??
+                                    false,
+                                onStockAction: _openStockSuggestion,
+                                onAction: _startInboxAction,
+                                onChat: () {
+                                  final resume =
+                                      !_visitedChat || _openedSecondaryThread;
+                                  _openedSecondaryThread = false;
+                                  _visitedChat = true;
+                                  setState(() => _chatFocused = true);
+                                  final last = _lastChat;
+                                  if (resume && last != null) {
+                                    _resumeChat?.call(last.id);
+                                  }
+                                },
+                                lastMessage: _lastMessage ?? _lastChat?.title,
+                                lastTime: _lastChat?.updatedAt,
+                                error: (_error ?? _spacesError) == null
+                                    ? null
+                                    : describeError(
+                                        (_error ?? _spacesError)!,
+                                      ).$1,
+                                onHistory: () => _history?.call(),
+                                onOverview: () => _tool('Overview'),
+                                onRefresh: _load,
                               ),
-                              TickerMode(
-                                enabled: _chatFocused,
-                                child: ChatPage(
-                                  inboxChat: true,
-                                  onOpenInventory: () => _tool('Overview'),
-                                  onSetupDone: _markSetup,
-                                  registerImportSummary: (show) =>
-                                      _showImportSummary = show,
-                                  onResumeReady: (callback) =>
-                                      _resumeChat = callback,
-                                  welcome:
-                                      _welcome &&
-                                          _directory?['has_items'] == false
-                                      ? InventoryWelcome(
-                                          name: _profile.name,
-                                          onSamples:
-                                              _directory?['can_create_space'] ==
-                                                  true
-                                              ? () => _sampleInventory(context)
-                                              : null,
-                                          organization:
-                                              widget.session.organizationName,
-                                          onAction: _startInboxAction,
-                                        )
-                                      : null,
-                                  key: ValueKey(_world),
-                                  api: _chatApi,
-                                  onInitialSourceReady:
-                                      widget.onInitialChatReady,
-                                  initialSource: _world == 'personal'
-                                      ? widget.initialChatSource
-                                      : null,
-                                  inPageView: true,
-                                  worldHeading: _directory == null
-                                      ? 'Your physical world, remembered.'
-                                      : _directory?['has_items'] != true
-                                      ? 'Create your inventory world.'
-                                      : "Find what's in your world.",
-                                  onChatStateChanged: (value) {
-                                    if (mounted && value) {
-                                      setState(() => _chatFocused = true);
-                                    }
-                                  },
-                                  onFirstSpaceStart: _firstSpace
-                                      ? _showAddItems
-                                      : null,
-                                  registerFirstSpaceFocus: (focus) {
-                                    _focusFirstChat = focus;
-                                  },
-                                  onRegisterScan: (callback) =>
-                                      _scan = callback,
-                                  onRegisterAnnouncementIdle: (callback) =>
-                                      _chatIdle = callback,
-                                  onRegisterOpenHistory: (callback) {
-                                    _history = callback;
-                                  },
-                                  onBack: () {
-                                    if (mounted) {
-                                      setState(() {
-                                        _visitedChat = true;
-                                        _chatFocused = false;
-                                        _welcome = false;
-                                      });
-                                      unawaited(_load());
-                                    }
-                                  },
-                                  onCaptureAction: _capture,
-                                  onOpenDestination: _openChatResource,
-                                  onInventoryMutated: () {
-                                    _revision++;
-                                    unawaited(_load());
-                                  },
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                        if (!_chatFocused)
                           Positioned(
                             top: 0,
                             left: 0,
@@ -1263,7 +1191,73 @@ class _WorldShellState extends State<WorldShell> {
                               ),
                             ),
                           ),
-                      ],
+                        ],
+                      ),
+                      chat: TickerMode(
+                        enabled: _chatFocused,
+                        child: ChatPage(
+                          inboxChat: true,
+                          onOpenInventory: () => _tool('Overview'),
+                          onSetupDone: _markSetup,
+                          registerImportSummary: (show) =>
+                              _showImportSummary = show,
+                          onResumeReady: (callback) => _resumeChat = callback,
+                          welcome: _welcome && _directory?['has_items'] == false
+                              ? InventoryWelcome(
+                                  name: _profile.name,
+                                  onSamples:
+                                      _directory?['can_create_space'] == true
+                                      ? () => _sampleInventory(context)
+                                      : null,
+                                  organization: widget.session.organizationName,
+                                  onAction: _startInboxAction,
+                                )
+                              : null,
+                          key: ValueKey(_world),
+                          api: _chatApi,
+                          onInitialSourceReady: widget.onInitialChatReady,
+                          initialSource: _world == 'personal'
+                              ? widget.initialChatSource
+                              : null,
+                          inPageView: true,
+                          worldHeading: _directory == null
+                              ? 'Your physical world, remembered.'
+                              : _directory?['has_items'] != true
+                              ? 'Create your inventory world.'
+                              : "Find what's in your world.",
+                          onChatStateChanged: (value) {
+                            if (mounted && value) {
+                              setState(() => _chatFocused = true);
+                            }
+                          },
+                          onFirstSpaceStart: _firstSpace ? _showAddItems : null,
+                          registerFirstSpaceFocus: (focus) {
+                            _focusFirstChat = focus;
+                          },
+                          onRegisterScan: (callback) => _scan = callback,
+                          onRegisterAnnouncementIdle: (callback) =>
+                              _chatIdle = callback,
+                          onRegisterOpenHistory: (callback) {
+                            _history = callback;
+                          },
+                          onBack: () {
+                            if (mounted) {
+                              setState(() {
+                                _visitedChat = true;
+                                _chatFocused = false;
+                                _welcome = false;
+                              });
+                              unawaited(_load());
+                            }
+                          },
+                          onCaptureAction: _capture,
+                          onOpenDestination: _openChatResource,
+                          onInventoryMutated: () {
+                            _revision++;
+                            unawaited(_load());
+                          },
+                        ),
+                      ),
                     ),
                     Stack(
                       children: [
@@ -1466,6 +1460,69 @@ class _WorldShellState extends State<WorldShell> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// Both pages stay mounted so a return preserves the conversation and Home scroll.
+class _InboxChatPages extends StatelessWidget {
+  const _InboxChatPages({
+    super.key,
+    required this.focused,
+    required this.inbox,
+    required this.chat,
+  });
+  final bool focused;
+  final Widget inbox, chat;
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = Directionality.of(context) == TextDirection.ltr
+        ? 1.0
+        : -1.0;
+    final canvas = Theme.of(context).scaffoldBackgroundColor;
+    return ValueListenableBuilder<MotionPreferences>(
+      valueListenable: NativeMotionPreferences.instance,
+      builder: (context, preferences, _) {
+        final reduce =
+            preferences.reduceMotion ||
+            preferences.preferCrossFade ||
+            MediaQuery.disableAnimationsOf(context) ||
+            MediaQuery.accessibleNavigationOf(context);
+        return TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: focused ? 1 : 0),
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          child: ColoredBox(color: canvas, child: chat),
+          builder: (context, progress, conversation) => ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Offstage(
+                  offstage: progress == 1,
+                  child: IgnorePointer(
+                    ignoring: focused,
+                    child: ExcludeSemantics(excluding: focused, child: inbox),
+                  ),
+                ),
+                Offstage(
+                  offstage: progress == 0,
+                  child: IgnorePointer(
+                    ignoring: !focused,
+                    child: ExcludeSemantics(
+                      excluding: !focused,
+                      child: FractionalTranslation(
+                        translation: Offset(direction * (1 - progress), 0),
+                        child: conversation,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

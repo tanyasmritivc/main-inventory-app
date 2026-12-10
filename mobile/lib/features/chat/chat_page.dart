@@ -280,6 +280,7 @@ class _ChatPageState extends State<ChatPage>
   String? _progress;
   late final _ChatSession _session;
   int _requestGeneration = 0;
+  int _conversationLoad = 0;
   final _answeredQuestions = <String>{};
   bool _questionOpen = false;
   final List<ChatSource> _sources = [];
@@ -2693,11 +2694,13 @@ class _ChatPageState extends State<ChatPage>
   }
 
   Future<bool> _loadConversation(String id) async {
+    final load = ++_conversationLoad;
     final generation = _requestGeneration;
     final owner = Supabase.instance.client.auth.currentUser?.id;
     try {
       final result = await widget.api.getConversation(id);
       if (!mounted ||
+          load != _conversationLoad ||
           generation != _requestGeneration ||
           owner != Supabase.instance.client.auth.currentUser?.id) {
         return false;
@@ -2738,7 +2741,11 @@ class _ChatPageState extends State<ChatPage>
       _scrollToBottom();
       return true;
     } catch (e) {
-      if (!mounted || generation != _requestGeneration) return false;
+      if (!mounted ||
+          load != _conversationLoad ||
+          generation != _requestGeneration) {
+        return false;
+      }
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: AppText(describeError(e).$1)));
@@ -2916,6 +2923,7 @@ class _ChatPageState extends State<ChatPage>
 
   void _returnToHome() {
     if (widget.inboxChat) {
+      _conversationLoad++;
       _focusNode.unfocus();
       widget.onBack?.call();
       return;

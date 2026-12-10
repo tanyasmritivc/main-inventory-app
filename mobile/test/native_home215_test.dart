@@ -9,6 +9,7 @@ import 'package:mobile/features/workspaces/invitation_page.dart';
 import 'package:mobile/features/announcements/announcement_controller.dart';
 import 'package:mobile/features/announcements/announcement_host.dart';
 import 'package:mobile/features/announcements/announcement_widgets.dart';
+import 'package:mobile/features/world/space_choice_sheet.dart';
 import 'support/announcement_fixture.dart';
 import 'support/hierarchy_fixture.dart';
 
@@ -53,6 +54,40 @@ void main() {
     );
     return response.future;
   }
+
+  testWidgets(
+    'UIKit Space picker preserves duplicate names, selection and cancellation',
+    (tester) async {
+      late BuildContext launcher;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              launcher = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      for (final selection in ['1', null]) {
+        final result = showSpaceChoices(
+          launcher,
+          title: 'Choose a Space',
+          choices: const [
+            (value: 0, name: 'Shelf 4', detail: 'Warehouse'),
+            (value: 1, name: 'Shelf 4', detail: 'Workshop'),
+          ],
+        );
+        await tester.pumpAndSettle();
+        expect(model['title'], 'Choose a Space');
+        final rows = model['sections'].single['rows'] as List;
+        expect(rows.map((r) => r['subtitle']), ['Warehouse', 'Workshop']);
+        completion.complete(selection == null ? null : {'action': selection});
+        await tester.pumpAndSettle();
+        expect(await result, selection == null ? isNull : 1);
+      }
+    },
+  );
 
   test(
     'sign-in welcome uses verified access and rejects a switched account',
@@ -202,46 +237,40 @@ void main() {
       expect(find.text('Review'), findsOneWidget);
     },
   );
-  testWidgets(
-    'sign-in welcome ignores campaign suppression and stays until gesture dismissal',
-    (tester) async {
-      fixture.respond = (_) => announcementAccess;
-      final controller = AnnouncementController(
-        api: fixture.api,
-        accountId: 'actor-a',
-        platform: 'ios',
-        isCurrent: () => true,
-        welcomeAfterSignIn: true,
-      );
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorObservers: [announcementRoutes],
-          home: AnnouncementScope(
-            controller: controller,
-            child: Scaffold(
-              body: AnnouncementGate(
-                isSafe: () => false,
-                isWelcomeSafe: () => true,
-                onCapture: () {},
-                child: const Text('Home'),
-              ),
+  testWidgets('sign-in keeps verified pilot access without interrupting Home', (
+    tester,
+  ) async {
+    fixture.respond = (_) => announcementAccess;
+    final controller = AnnouncementController(
+      api: fixture.api,
+      accountId: 'actor-a',
+      platform: 'ios',
+      isCurrent: () => true,
+      welcomeAfterSignIn: true,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [announcementRoutes],
+        home: AnnouncementScope(
+          controller: controller,
+          child: Scaffold(
+            body: AnnouncementGate(
+              isSafe: () => false,
+              isWelcomeSafe: () => true,
+              onCapture: () {},
+              child: const Text('Home'),
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Founders Access'), findsOneWidget);
-      expect(find.byTooltip('Close announcement'), findsNothing);
-      expect(find.text('Got it'), findsNothing);
-      await tester.pump(const Duration(minutes: 2));
-      expect(find.byType(AnnouncementSheet), findsOneWidget);
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 5));
-      expect(find.byType(AnnouncementSheet), findsNothing);
-      expect(fixture.requests.map((r) => r.path), ['/announcements/access']);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 2));
+    expect(find.byType(AnnouncementSheet), findsNothing);
+    expect(controller.campaign, isNull);
+    expect(fixture.requests.map((r) => r.path), ['/announcements/access']);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

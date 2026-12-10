@@ -494,7 +494,7 @@ private final class NativeTabsView: NSObject, FlutterPlatformView, UITabBarDeleg
       bar.selectedItem = item
     }
   }
-  // Keep UIKit's own timing. Dart lets the highlight lead the page change.
+  // Keep UIKit's highlight timing while Flutter switches the page immediately.
   @objc private func updateMotion() {
     let speed: Float = 1
     let layer = bar.layer

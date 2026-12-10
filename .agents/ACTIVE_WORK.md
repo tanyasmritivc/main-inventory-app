@@ -1,3 +1,7 @@
+## December 9, Home and chat navigation
+
+Build 287 restores the single inventory summary, opens Home conversations with a horizontal slide, and switches Ask/Spaces immediately. Home and chat capture use UIKit for Space selection on iOS, and Founders Access no longer interrupts sign-in.
+
 ## December 9, compact mobile Home
 
 Build 286 uses the app title and caption sizes on Home. Stock and attention cards share a row at standard scale and stack for accessibility text. Both section labels use the secondary text color.

@@ -95,6 +95,7 @@ void main() {
         Object? value, {
         String method = 'selected',
         bool settle = true,
+        bool pumpFrame = true,
       }) async {
         final done = Completer<void>();
         await messenger.handlePlatformMessage(
@@ -105,9 +106,8 @@ void main() {
           (_) => done.complete(),
         );
         await done.future;
-        await tester.pump();
+        if (pumpFrame) await tester.pump();
         if (settle) {
-          await tester.pump(NativeBottomTabs.selectionLead);
           await tester.pumpAndSettle();
         }
       }
@@ -116,7 +116,7 @@ void main() {
       expect(scans, 1);
       expect(selected, 0);
       await nativeEvent(1, settle: false);
-      expect(selected, 0, reason: 'UIKit selection must lead the page');
+      expect(selected, 1, reason: 'The page follows UIKit immediately');
       update(() => dark = true);
       await tester.pump();
       expect(
@@ -124,11 +124,6 @@ void main() {
         1,
         reason: 'Unrelated rebuild must not reset the moving selection',
       );
-      await tester.pump(const Duration(milliseconds: 299));
-      expect(selected, 0);
-      await tester.pump(const Duration(milliseconds: 1));
-      await tester.pumpAndSettle();
-      expect(selected, 1);
       expect(changes, 1);
       expect(configurations.last['selected'], 1);
       for (final invalid in [-1, 2, 3, '2', null, 1]) {
@@ -147,21 +142,19 @@ void main() {
         'dark': true,
         'reduceMotion': false,
       });
-      await nativeEvent(1, settle: false);
-      await tester.pump(const Duration(milliseconds: 100));
+      await nativeEvent(1, settle: false, pumpFrame: false);
       await nativeEvent(0, settle: false);
-      await tester.pump(NativeBottomTabs.selectionLead);
-      expect(selected, 0, reason: 'Rapid return must cancel the pending page');
-      expect(changes, 1);
+      expect(selected, 0, reason: 'Rapid return follows the latest tap');
+      expect(changes, 3);
       await nativeEvent(1, settle: false);
       await nativeEvent(null, method: 'scan');
-      expect(selected, 0, reason: 'Add cannot leave a delayed tab switch');
+      expect(selected, 1, reason: 'Add leaves the selected tab active');
       expect(scans, 2);
       await nativeEvent(1, settle: false);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
       await nativeEvent(0);
-      expect(changes, 1);
+      expect(changes, 4);
       expect(tester.takeException(), isNull);
       debugDefaultTargetPlatformOverride = null;
     },

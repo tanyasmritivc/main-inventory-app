@@ -160,72 +160,64 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('stocked Home uses compact cards and scaled secondary headings', (
-    tester,
-  ) async {
-    final inbox = Scaffold(
-      body: InventoryInbox(
-        organization: 'Superpowered Jalapenos',
-        items: 298,
-        spaces: 1,
-        hasStock: true,
-        done: const {},
-        otherChats: const [],
-        canEditStock: true,
-        onAction: (_) {},
-        onChat: () {},
-        onHistory: () {},
-        onOverview: () {},
-        onRefresh: () async {},
-        onOpenThread: (_) {},
-        onStockAction: (_) {},
-      ),
-    );
-    for (final mode in Brightness.values) {
-      for (final size in AppTextSize.values) {
-        for (final systemScale in [1.0, 2.0]) {
-          await mount(
-            tester,
-            brightness: mode,
-            appTextSize: size,
-            scale: systemScale,
-            home: inbox,
-          );
-          final stock = find.textContaining('298 items');
-          final attention = find.text('Needs you.');
-          final label = find.text('Suggested by FindEZ');
-          final theme = Theme.of(tester.element(label));
-          final style = tester.widget<Text>(label).style!;
-          expect(style.color, theme.colorScheme.onSurfaceVariant);
-          expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
-          expect(
-            tester.widget<Text>(stock).style!.fontSize,
-            theme.textTheme.titleMedium!.fontSize,
-          );
-          final stockRect = tester.getRect(
-            find.ancestor(of: stock, matching: find.byType(Card)).first,
-          );
-          final otherRect = tester.getRect(
-            find.ancestor(of: attention, matching: find.byType(Card)).first,
-          );
-          if (systemScale == 1) {
-            expect(stockRect.top, otherRect.top);
-            expect(stockRect.bottom, otherRect.bottom);
-            if (size == AppTextSize.standard) {
-              expect(stockRect.height, lessThan(155));
+  testWidgets(
+    'stocked Home uses a full-width summary and scaled secondary headings',
+    (tester) async {
+      final inbox = Scaffold(
+        body: InventoryInbox(
+          organization: 'Superpowered Jalapenos',
+          items: 298,
+          spaces: 1,
+          hasStock: true,
+          done: const {},
+          otherChats: const [],
+          canEditStock: true,
+          onAction: (_) {},
+          onChat: () {},
+          onHistory: () {},
+          onOverview: () {},
+          onRefresh: () async {},
+          onOpenThread: (_) {},
+          onStockAction: (_) {},
+        ),
+      );
+      for (final mode in Brightness.values) {
+        for (final size in AppTextSize.values) {
+          for (final systemScale in [1.0, 2.0]) {
+            await mount(
+              tester,
+              brightness: mode,
+              appTextSize: size,
+              scale: systemScale,
+              home: inbox,
+            );
+            final stock = find.textContaining('298 items');
+            expect(find.text('Needs you.'), findsNothing);
+            expect(find.text('1 space so far'), findsOneWidget);
+            expect(find.text('0 of 3 done'), findsOneWidget);
+            final label = find.text('Suggested by FindEZ');
+            final theme = Theme.of(tester.element(label));
+            final style = tester.widget<Text>(label).style!;
+            expect(style.color, theme.colorScheme.onSurfaceVariant);
+            expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
+            expect(
+              tester.widget<Text>(stock).style!.fontSize,
+              theme.textTheme.titleLarge!.fontSize,
+            );
+            final stockRect = tester.getRect(
+              find.ancestor(of: stock, matching: find.byType(Card)).first,
+            );
+            expect(stockRect.width, greaterThan(340));
+            if (size == AppTextSize.standard && systemScale == 1) {
+              await worldAuditCapture?.call('compact-stock-${mode.name}');
             }
-          } else {
-            expect(otherRect.top, greaterThan(stockRect.bottom));
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox());
           }
-          if (size == AppTextSize.standard && systemScale == 1) {
-            await worldAuditCapture?.call('compact-stock-${mode.name}');
-          }
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox());
         }
       }
-    }
-  });
+    },
+  );
 
   for (final (model, size, insets) in [
     ('SE', const Size(375, 667), const EdgeInsets.only(top: 20)),
@@ -445,14 +437,9 @@ void main() {
           await tester.tap(find.byTooltip('Back'));
           await tester.pumpAndSettle();
         }
+        expect(find.text('Needs you.'), findsNothing);
         expect(
-          find.text('Needs you.'),
-          stocked ? findsOneWidget : findsNothing,
-        );
-        expect(
-          find.text(
-            stocked ? '8 items in 1 Space.' : "Let's fill your inventory.",
-          ),
+          find.text(stocked ? '8 items.' : "Let's fill your inventory."),
           findsOneWidget,
         );
         await worldAuditCapture?.call('v2-$profile-home-${mode.name}');
@@ -814,7 +801,7 @@ void main() {
         find.text("Let's fill your inventory."),
       );
       expect(heading.style?.fontWeight, FontWeight.w400);
-      expect(heading.style?.fontFamily, 'CupertinoSystemText');
+      expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
       expect(heading.style?.letterSpacing, 0);
       await openInboxChat(tester);
       expect(find.text('Say something…'), findsOneWidget);
@@ -969,8 +956,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byType(SkeletonPage), findsNothing);
-    // The prior scene remains briefly underneath the destination dissolve.
-    expect(heading.hitTestable(), findsNothing);
+    // The inactive page must stop painting on the first tab frame.
+    expect(heading, findsNothing);
     final transition = find.byType(RetainedTabTransition);
     expect(
       find
@@ -1139,6 +1126,51 @@ void main() {
     await select('New chat');
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each inbox row slides into its own conversation', (
+    tester,
+  ) async {
+    final fallback = fixture.respond;
+    fixture.respond = (request) {
+      if (request.path.endsWith('/conversations')) {
+        return [
+          {'id': 'primary', 'title': 'Inventory'},
+          {'id': 'photo', 'title': 'Photo'},
+          {'id': 'hi', 'title': 'hi'},
+        ];
+      }
+      final id = request.path.split('/').last;
+      if (['primary', 'photo', 'hi'].contains(id)) {
+        return {
+          'conversation': {'id': id, 'title': id},
+          'messages': [
+            {'id': 'q-$id', 'role': 'user', 'content': 'Message from $id'},
+          ],
+        };
+      }
+      return fallback(request);
+    };
+    await mount(tester);
+    for (final id in ['photo', 'hi', 'primary']) {
+      final primary = id == 'primary';
+      final row = find.byKey(
+        ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
+      );
+      await revealInboxRow(tester, row);
+      final leading = tester.widget<ListTile>(row).leading!;
+      expect(leading, primary ? isA<InventoryObject>() : isA<ColorFiltered>());
+      await tester.tap(row);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+      final composer = find.byType(WorldComposer);
+      final during = tester.getTopLeft(composer).dx;
+      await tester.pumpAndSettle();
+      expect(during, greaterThan(tester.getTopLeft(composer).dx));
+      expect(find.text('Message from $id'), findsWidgets);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('History search filters titles and opens the selected chat', (

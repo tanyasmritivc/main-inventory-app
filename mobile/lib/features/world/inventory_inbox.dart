@@ -181,53 +181,13 @@ class InventoryInbox extends StatelessWidget {
                   child: const Text('Retry'),
                 ),
               ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final width = constraints.maxWidth;
-                final scaled = MediaQuery.textScalerOf(context).scale(16);
-                final compact = width < 330 || scaled > 21;
-
-                final strings = MaterialLocalizations.of(context);
-                final count = items;
-                final locations = spaces;
-                final stockTitle = count == null
-                    ? 'Your inventory'
-                    : '${strings.formatDecimal(count)} ${count == 1 ? 'item' : 'items'}'
-                          "${locations == null ? '' : ' in ${strings.formatDecimal(locations)} ${locations == 1 ? 'Space' : 'Spaces'}'}";
-                final stock = _HomeTile(
-                  title: hasStock == false
-                      ? "Let's fill your inventory"
-                      : stockTitle,
-                  detail: hasStock == false
-                      ? 'Setup $setupCount of 3'
-                      : organization,
-                  onTap: hasStock == false ? onChat : onOverview,
-                  artwork: const InventoryObject('bin', 36),
-                );
-                if (hasStock != true) return stock;
-                final attention = _HomeTile(
-                  title: 'Needs you',
-                  detail: 'Low stock and loans',
-                  artwork: const Icon(Icons.checklist_rounded, size: 26),
-                  onTap: onOverview,
-                );
-                if (compact) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [stock, const SizedBox(height: 8), attention],
-                  );
-                }
-                return IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: stock),
-                      const SizedBox(width: 10),
-                      Expanded(child: attention),
-                    ],
-                  ),
-                );
-              },
+            _InventorySummary(
+              organization: organization,
+              items: items,
+              spaces: spaces,
+              empty: hasStock == false,
+              setupCount: setupCount,
+              onTap: hasStock == false ? onChat : onOverview,
             ),
             if (setupCount < 3 || hasSuggestion) ...[
               const _Heading('Suggested by FindEZ'),
@@ -267,7 +227,31 @@ class InventoryInbox extends StatelessWidget {
             for (final chat in otherChats)
               ListTile(
                 key: ValueKey('inbox-thread-${chat.id}'),
-                leading: const Icon(Icons.chat_bubble_outline_rounded),
+                leading: const ColorFiltered(
+                  colorFilter: ColorFilter.matrix(<double>[
+                    .2126,
+                    .7152,
+                    .0722,
+                    0,
+                    0,
+                    .2126,
+                    .7152,
+                    .0722,
+                    0,
+                    0,
+                    .2126,
+                    .7152,
+                    .0722,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                  ]),
+                  child: InventoryObject('avatar', 48),
+                ),
                 title: Text(
                   chat.title.isEmpty ? 'Conversation' : chat.title,
                   maxLines: 2,
@@ -301,45 +285,81 @@ class InventoryInbox extends StatelessWidget {
   }
 }
 
-class _HomeTile extends StatelessWidget {
-  const _HomeTile({
-    required this.title,
-    required this.detail,
-    required this.artwork,
+class _InventorySummary extends StatelessWidget {
+  const _InventorySummary({
+    required this.organization,
+    required this.items,
+    required this.spaces,
+    required this.empty,
+    required this.setupCount,
     required this.onTap,
   });
-  final String title, detail;
-  final Widget artwork;
+  final String organization;
+  final int? items, spaces;
+  final bool empty;
+  final int setupCount;
   final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InventoryTitle(
-              title,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              detail,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final numbers = MaterialLocalizations.of(context);
+    final count = items;
+    final locations = spaces;
+    final title = empty
+        ? "Let's fill your inventory"
+        : count == null
+        ? 'Your inventory'
+        : '${numbers.formatDecimal(count)} ${count == 1 ? "item" : "items"}';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(organization, style: text.bodyMedium),
+                    const SizedBox(height: 6),
+                    InventoryTitle(title, style: text.titleLarge),
+                    if (locations != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '${numbers.formatDecimal(locations)} ${locations == 1 ? "space" : "spaces"} so far',
+                        style: text.bodyMedium,
+                      ),
+                    ],
+                    if (setupCount < FirstSpaceAction.values.length) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: setupCount / FirstSpaceAction.values.length,
+                        color: inventoryBlue(context),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$setupCount of ${FirstSpaceAction.values.length} done',
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Align(alignment: AlignmentDirectional.centerEnd, child: artwork),
-          ],
+              const SizedBox(width: 8),
+              InventoryObject(
+                'bin',
+                MediaQuery.textScalerOf(context).scale(16) > 24 ? 48 : 76,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Heading extends StatelessWidget {
