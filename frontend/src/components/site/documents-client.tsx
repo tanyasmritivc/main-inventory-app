@@ -733,7 +733,7 @@ function DocumentsClientWorkspace({
       >
         <DialogContent className="workspace-dialog">
           <DialogTitle>Import inventory</DialogTitle>
-          <DialogDescription>{importFile?.name}</DialogDescription>
+          <DialogDescription>{importFile?.name}. Sheet quantities replace matching counts in the destination Space.</DialogDescription>
           <label htmlFor="import-space">Destination Space</label>
           <select
             id="import-space"
@@ -766,14 +766,14 @@ function DocumentsClientWorkspace({
                   const result = await accountRequest<{
                     inserted: number;
                     failures: number;
-                  }>(account, "/import/spreadsheet", {
+                  }>(account, "/import/spreadsheet/stocktake", {
                     method: "POST",
                     body: form,
                   });
                   if (owner.current === account) {
                     setImportFile(null);
                     setMessage(
-                      `Import complete: ${result.inserted} items added, ${result.failures} failed.`,
+                      `Import complete: ${result.inserted} items imported, ${result.failures} failed.`,
                     );
                   }
                 })

@@ -1,3 +1,9 @@
+## December 10 · Home typography and spreadsheet stock counts, build 297
+
+Home uses 10-point side margins and a larger item count and suggestion titles. Default app text scaling is 1.12 and continues to compose with the system setting. The iPhone stock-count importer sends the sheet to the authorized destination and applies explicit quantities to matched items. A blank or indeterminate count preserves an existing quantity. Legacy clients retain their original import endpoint.
+
+The new API route was deployed without a schema change. Nineteen backend checks passed. A local dry run with the 295-row Fastener workbook matched all 295 legacy rows on reimport, including two rows sharing a part number, and preserved 65 unspecified or approximate counts. Home was verified on iPhone 17 Pro Simulator. The web source in this checkout also points its two direct upload callers to the stock-count route. The live web Space picker uses a separate resumable connector.
+
 ## December 10 · Assistant shortcuts and import receipts, build 296
 
 The iPhone Spaces directory opens closer to the toolbar. Ask from a Space opens the account and organization’s main assistant thread. Successful spreadsheet imports keep an actionable receipt on this device for that assistant. The first text follow-up can send the confirmed count and destination as receipt evidence. Scan review presents an iOS system sheet and keeps the existing draft, editing and save paths. Signup email fields follow appearance. Home identifies photo, sheet and chat as the three ways to add items.

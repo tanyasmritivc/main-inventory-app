@@ -144,7 +144,7 @@ class _SuggestionRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: theme.textTheme.bodyMedium),
+                  Text(title, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 3),
                   Text(
                     detail,
@@ -252,7 +252,7 @@ class InventoryInbox extends StatelessWidget {
           ),
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -299,7 +299,7 @@ class InventoryInbox extends StatelessWidget {
             ),
             // The 48-point avatar has 8 points of transparent leading artwork.
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 20, 20, 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(2, 20, 10, 8),
               child: Column(
                 children: [
                   InboxChatRow(
@@ -330,7 +330,7 @@ class InventoryInbox extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Wrap(
                 alignment: WrapAlignment.center,
                 children: [
@@ -401,7 +401,7 @@ class _InventorySummary extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    InventoryTitle(title, style: text.titleLarge),
+                    InventoryTitle(title, style: text.headlineMedium),
                     if (locations != null) ...[
                       const SizedBox(height: 4),
                       Text(

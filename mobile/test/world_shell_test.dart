@@ -223,12 +223,12 @@ void main() {
             );
             expect(
               tester.widget<Text>(stock).style!.fontSize,
-              theme.textTheme.titleLarge!.fontSize,
+              theme.textTheme.headlineMedium!.fontSize,
             );
             final stockRect = tester.getRect(
               find.ancestor(of: stock, matching: find.byType(Card)).first,
             );
-            expect(stockRect.width, greaterThan(340));
+            expect(stockRect.width, greaterThan(360));
             if (size == AppTextSize.standard && systemScale == 1) {
               await worldAuditCapture?.call('compact-stock-${mode.name}');
             }
@@ -903,7 +903,7 @@ void main() {
         MediaQuery.textScalerOf(
           tester.element(find.byType(WorldComposer)),
         ).scale(17),
-        closeTo(17.68, .001),
+        closeTo(19.04, .001),
       );
       expect(tester.takeException(), isNull);
       await worldAuditCapture?.call('typography-${brightness.name}');
@@ -1589,6 +1589,11 @@ void main() {
           await mount(tester);
           await openInboxChat(tester);
           expect(find.text('Imported 295 items into Parts.'), findsOneWidget);
+          await Scrollable.ensureVisible(
+            tester.element(find.text('View Space')),
+            alignment: .5,
+          );
+          await tester.pumpAndSettle();
           await tester.tap(find.text('View Space'));
           await tester.pumpAndSettle();
           expect(

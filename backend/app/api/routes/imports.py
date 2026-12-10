@@ -15,6 +15,7 @@ from app.services.spreadsheet_import import (
     build_import_items,
     parse_import_tables,
 )
+from app.services.spreadsheet_stocktake import StocktakeValidationError, apply_stocktake
 from app.services.usage_service import check_limit, increment_usage
 
 router = APIRouter(tags=["inventory"])
@@ -226,6 +227,22 @@ async def import_spreadsheet_route(
     share_id: str | None = Form(default=None),
     user: AuthenticatedUser = Depends(get_current_user),
 ):
+    return await _import_spreadsheet(file, location, share_id, user, stocktake=False)
+
+
+@router.post('/import/spreadsheet/stocktake')
+@limiter.limit("5/minute")
+async def import_stocktake_route(
+    request: Request,
+    file: UploadFile = File(...),
+    location: str = Form('Unsorted'),
+    share_id: str | None = Form(default=None),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    return await _import_spreadsheet(file, location, share_id, user, stocktake=True)
+
+
+async def _import_spreadsheet(file, location, share_id, user, *, stocktake):
     target_user_id, target_location = _resolve_import_target(
         requesting_user_id=user.user_id,
         location=location,
@@ -276,18 +293,25 @@ async def import_spreadsheet_route(
     await increment_usage(user.user_id, 'spreadsheet_import')
 
     try:
-        inserted, failures = bulk_create_items(user_id=target_user_id, items=items_to_insert)
+        if stocktake:
+            imported = apply_stocktake(user_id=target_user_id, location=target_location, items=items_to_insert)
+            failures = []
+        else:
+            inserted, failures = bulk_create_items(user_id=target_user_id, items=items_to_insert)
+            imported = len(inserted)
+    except StocktakeValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except SpaceLimitExceeded:
         raise HTTPException(403, "FREE_TIER_SPACE_LIMIT")
 
     try:
         create_activity(
             user_id=target_user_id,
-            summary=f'Imported {len(inserted)} items from {file.filename}',
+            summary=f'Imported {imported} items from {file.filename}',
             metadata={
                 'type': 'spreadsheet_import',
                 'filename': file.filename,
-                'inserted': len(inserted),
+                'inserted': imported,
                 'failures': len(failures),
                 'location': target_location,
                 'requested_by': user.user_id,
@@ -297,7 +321,7 @@ async def import_spreadsheet_route(
         logger.warning('Spreadsheet import activity logging failed', exc_info=True)
 
     return {
-        'inserted': len(inserted),
+        'inserted': imported,
         'failures': len(failures),
         'total_found': len(items_to_insert),
         'display_columns': [

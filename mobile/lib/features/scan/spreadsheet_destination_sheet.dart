@@ -379,6 +379,13 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  AppText(
+                    'Sheet quantities replace the counts of matching items in this space. Blank counts keep the current quantity.',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 12),
                   if (loading)
                     const LinearProgressIndicator()
                   else ...[

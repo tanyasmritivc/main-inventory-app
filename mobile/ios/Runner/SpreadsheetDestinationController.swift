@@ -133,6 +133,10 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
     return isNameSection(section) ? "New space name" : "Destination"
   }
 
+  override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+    section == 0 ? "Sheet quantities replace the counts of matching items in this space. Blank counts keep the current quantity." : nil
+  }
+
   private func isNameSection(_ section: Int) -> Bool {
     creating && section == (spaces.isEmpty ? 1 : 2)
   }

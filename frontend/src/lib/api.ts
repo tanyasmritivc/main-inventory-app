@@ -424,7 +424,7 @@ export async function importSpreadsheet(params: { token: string; file: File; loc
   const form = new FormData();
   form.append("file", params.file);
   form.append("location", params.location);
-  return apiFetch<{ inserted: number; failures: number }>("/import/spreadsheet", {
+  return apiFetch<{ inserted: number; failures: number }>("/import/spreadsheet/stocktake", {
     method: "POST",
     token: params.token,
     body: form,

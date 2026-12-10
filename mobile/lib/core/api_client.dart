@@ -561,7 +561,7 @@ class ApiClient {
       if (shareId != null && shareId.isNotEmpty) 'share_id': shareId,
     });
     final res = await _dio.post<Map<String, dynamic>>(
-      '/import/spreadsheet',
+      '/import/spreadsheet/stocktake',
       data: form,
       options: _longRunningOptions(),
     );

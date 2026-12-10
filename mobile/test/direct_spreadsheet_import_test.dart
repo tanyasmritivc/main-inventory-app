@@ -84,7 +84,10 @@ void main() {
             ],
           };
         }
-        expect(request.path, '/inventories/inventory-a/import/spreadsheet');
+        expect(
+          request.path,
+          '/inventories/inventory-a/import/spreadsheet/stocktake',
+        );
         final form = request.data as dio.FormData;
         expect(Map.fromEntries(form.fields), {'location': 'Garage'});
         expect(form.files.single.key, 'file');
@@ -288,7 +291,10 @@ void main() {
             };
           case ('GET', '/inventories/inventory-a'):
             return {'inventory': inventory('inventory-a')};
-          case ('POST', '/inventories/inventory-a/import/spreadsheet'):
+          case (
+            'POST',
+            '/inventories/inventory-a/import/spreadsheet/stocktake',
+          ):
             final data = r.data as dio.FormData;
             expect(Map.fromEntries(data.fields), {
               'location': mode == 'create'
