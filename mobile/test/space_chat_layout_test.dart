@@ -58,6 +58,7 @@ void main() {
           'item_id': name,
           'name': name,
           'quantity': quantity,
+          'category': name == 'Motor' ? 'Electronics' : 'Hardware',
           'space_id': space,
         }),
     ];
@@ -100,6 +101,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Print item labels').hitTestable(), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'Space keeps secondary destinations in its menu and categories in filters',
+    (tester) async {
+      await openSpace(tester);
+      expect(find.text('Orders'), findsNothing);
+      expect(find.text('Projects'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'Hardware'), findsNothing);
+      await tester.tap(find.byTooltip('Space options'));
+      await tester.pumpAndSettle();
+      expect(find.text('Orders'), findsOneWidget);
+      expect(find.text('Projects'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Projects'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Sort and filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Hardware'));
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Belt'), findsOneWidget);
+      expect(find.text('Motor'), findsNothing);
+      await tester.tap(find.byTooltip('Clear category'));
+      await tester.pumpAndSettle();
+      expect(find.text('Motor'), findsOneWidget);
     },
   );
   testWidgets('menu actions open this Space in labels and order import', (
@@ -186,7 +212,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(TextField), findsOneWidget);
-          expect(find.text('Search or ask about Workbench'), findsOneWidget);
+          expect(find.text('Search items'), findsOneWidget);
           expect(
             find.byTooltip('Sort and filter').hitTestable(),
             findsOneWidget,

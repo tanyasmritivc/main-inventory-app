@@ -1,3 +1,7 @@
+## December 10 · Space detail header and scrolling, build 298
+
+The detail screen keeps a slim navigation toolbar visible. The title, counts, segments and search scroll away with the items. Orders and Projects are in Space options, and categories are in Sort and filter. A thin Cupertino scroll indicator follows vertical scrolling on iOS. The iPhone 17 Pro simulator displayed the updated Sample Workshop screen. Static analysis and 46 targeted tests passed, including small reverse drags, indicator fade and tab changes in light and dark appearances.
+
 ## December 10 · Home typography and spreadsheet stock counts, build 297
 
 Home uses 10-point side margins and a larger item count and suggestion titles. Default app text scaling is 1.12 and continues to compose with the system setting. The iPhone stock-count importer sends the sheet to the authorized destination and applies explicit quantities to matched items. A blank or indeterminate count preserves an existing quantity. Legacy clients retain their original import endpoint.

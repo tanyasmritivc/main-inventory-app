@@ -1,4 +1,5 @@
-import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
+import 'package:flutter/cupertino.dart'
+    show CupertinoScrollbar, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/api_client.dart';
@@ -48,7 +49,9 @@ void main() {
           RepaintBoundary(
             key: const ValueKey('space-scroll-frame'),
             child: MaterialApp(
-              theme: AppTheme.create(brightness),
+              theme: AppTheme.create(
+                brightness,
+              ).copyWith(platform: TargetPlatform.iOS),
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(
                   padding: const EdgeInsets.only(top: 44, bottom: 34),
@@ -109,7 +112,7 @@ void main() {
           'Workbench.',
           'All items',
           'Needs attention',
-          'Orders',
+          '1000 running low',
         ];
         Future<void> checkHeader(List<String> labels) async {
           for (final label in labels) {
@@ -170,25 +173,58 @@ void main() {
             expect(travel * dy, greaterThanOrEqualTo(0));
           }
           expect(startPixels - visibleOffset(), greaterThan(10));
+          final painter = tester
+              .widgetList<CustomPaint>(
+                find.descendant(
+                  of: find.byType(CupertinoScrollbar),
+                  matching: find.byType(CustomPaint),
+                ),
+              )
+              .map((w) => w.foregroundPainter)
+              .whereType<ScrollbarPainter>()
+              .first;
+          expect(painter.thickness, 2.5);
+          expect(painter.fadeoutOpacityAnimation.value, greaterThan(0));
+          await spaceScrollCapture?.call('detail-scrolled-${brightness.name}');
           await tester.pump(const Duration(milliseconds: 250));
           final releasedAt = tester.getCenter(anchor).dy;
           await gesture.up();
           await tester.pumpAndSettle();
           expect(tester.getCenter(anchor).dy, closeTo(releasedAt, 1));
+          for (
+            var i = 0;
+            i < 25 && painter.fadeoutOpacityAnimation.value > 0;
+            i++
+          ) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(painter.fadeoutOpacityAnimation.value, 0);
 
           for (final label in labels) {
             expect(
               find.text(label, findRichText: true).hitTestable(),
+              findsNothing,
+              reason: 'Small reverse drags must not reveal $label',
+            );
+          }
+          expect(find.byTooltip('Space options').hitTestable(), findsOneWidget);
+          expect(find.byType(CupertinoScrollbar), findsOneWidget);
+          // Return to the top without triggering pull-to-refresh on the review tab.
+          outer.jumpTo(0);
+          await tester.pumpAndSettle();
+          for (final label in labels) {
+            expect(
+              find.text(label, findRichText: true).hitTestable(),
               findsWidgets,
-              reason: 'reveal $label',
+              reason: 'Return to $label',
             );
           }
         }
 
         await checkHeader(headerLabels);
-        expect(find.text('Timing belt 0000').hitTestable(), findsNothing);
+        expect(find.text('Timing belt 0000').hitTestable(), findsOneWidget);
         expect(find.byType(Dismissible).evaluate().length, lessThan(25));
-        await spaceScrollCapture?.call('detail-scrolled-${brightness.name}');
+
         await tester.tap(find.text('Needs attention').hitTestable());
         await tester.pumpAndSettle();
         const reviewLabels = [

@@ -872,35 +872,34 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       backgroundColor: AppTheme.bg(context),
       body: SafeArea(
         bottom: false,
-        child: Stack(
+        child: Column(
           children: [
-            NestedScrollView(
-              key: _spaceScrollKey,
-              floatHeaderSlivers: true,
-              headerSliverBuilder: (context, _) => [_spaceHeader()],
-              body: TabBarView(
-                controller: _spaceTabs,
-                physics: _fabOpen ? const NeverScrollableScrollPhysics() : null,
-                children: [_buildItemsPage(context), _buildSpaceReviewPage()],
-              ),
-            ),
-            // Feather the safe-area edge as controls and cards pass underneath.
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 10,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppTheme.bg(context),
-                        AppTheme.bg(context).withValues(alpha: 0),
-                      ],
+            _buildSpaceAppBar(),
+            Expanded(
+              child: _spaceScrollIndicator(
+                NestedScrollView(
+                  key: _spaceScrollKey,
+                  headerSliverBuilder: (context, _) => [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildItemsHeader(context),
+                          _tabControls(review: _onReviewPage),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
                     ),
+                  ],
+                  body: TabBarView(
+                    controller: _spaceTabs,
+                    physics: _fabOpen
+                        ? const NeverScrollableScrollPhysics()
+                        : null,
+                    children: [
+                      _buildItemsPage(context),
+                      _buildSpaceReviewPage(),
+                    ],
                   ),
                 ),
               ),
@@ -914,38 +913,54 @@ class _LocationItemsPageState extends State<LocationItemsPage>
     );
   }
 
-  // Both tabs share this vertical header. Only the results enter the horizontal pager.
-  Widget _spaceHeader() {
-    final color = AppTheme.bg(context);
-    return SliverFloatingHeader(
-      snapMode: FloatingHeaderSnapMode.overlay,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ColoredBox(
-            color: color,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildSpaceAppBar(),
-                _buildItemsHeader(context),
-                _tabControls(review: _onReviewPage),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 8,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [color, color.withValues(alpha: 0)],
-                ),
+  // The header and results have separate scroll positions but represent one
+  // document. Report their combined extent to a single fading iOS indicator.
+  Widget _spaceScrollIndicator(Widget child) {
+    if (Theme.of(context).platform != TargetPlatform.iOS) return child;
+    return PrimaryScrollController.none(
+      child: CupertinoScrollbar(
+        thickness: 2.5,
+        child: Builder(
+          builder: (indicatorContext) =>
+              NotificationListener<ScrollNotification>(
+                onNotification: (event) {
+                  if (event.metrics.axis != Axis.vertical) return false;
+                  final nested = _spaceScrollKey.currentState;
+                  final outer = nested?.outerController.positions.singleOrNull;
+                  final inner = nested?.innerController.positions.singleOrNull;
+                  if (outer == null ||
+                      inner == null ||
+                      !outer.hasContentDimensions ||
+                      !inner.hasContentDimensions) {
+                    return false;
+                  }
+                  final metrics = outer.copyWith(
+                    pixels: outer.pixels + inner.pixels,
+                    minScrollExtent:
+                        outer.minScrollExtent + inner.minScrollExtent,
+                    maxScrollExtent:
+                        outer.maxScrollExtent + inner.maxScrollExtent,
+                  );
+                  if (event is ScrollUpdateNotification ||
+                      event is OverscrollNotification) {
+                    ScrollUpdateNotification(
+                      metrics: metrics,
+                      context: indicatorContext,
+                    ).dispatch(indicatorContext);
+                    return true;
+                  }
+                  if (event is ScrollEndNotification) {
+                    ScrollEndNotification(
+                      metrics: metrics,
+                      context: indicatorContext,
+                    ).dispatch(indicatorContext);
+                    return true;
+                  }
+                  return false;
+                },
+                child: child,
               ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -953,11 +968,13 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   Widget _buildSpaceAppBar() {
     final bar = AppBar(
       primary: false,
+      toolbarHeight: 48,
+      actionsPadding: const EdgeInsetsDirectional.only(end: 10),
       leading: BackButton(onPressed: () => Navigator.of(context).pop(_changed)),
       actions: [
         NotificationBell(api: widget.api),
         if (_canEdit && usesNativeBottomTabs && widget.onRootTab != null)
-          IconButton.filledTonal(
+          IconButton(
             tooltip: 'Add to Space',
             icon: const Icon(CupertinoIcons.plus, size: 20),
             onPressed: _showSpaceAdd,
@@ -966,6 +983,8 @@ class _LocationItemsPageState extends State<LocationItemsPage>
           label: 'Space options',
           onSelected: _onFabItemTap,
           items: [
+            if (_hasOrderSpace) const AppMenuItem('Orders', 'Orders', 'cart'),
+            const AppMenuItem('Project Kits', 'Projects', 'folder'),
             if (_hasOrderSpace && _canEdit)
               const AppMenuItem(
                 'Import orders',
@@ -1025,35 +1044,41 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InventoryTitle(_location),
-          const SizedBox(height: 4),
-          Text(
-            '$itemCount ${itemCount == 1 ? "item" : "items"} · '
-            '$units ${units == 1 ? "unit" : "units"}${_canEdit ? '' : ' · View only'}',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          InventoryTitle(
+            _location,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
+          const SizedBox(height: 4),
           Wrap(
-            spacing: 8,
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              Text(
+                '$itemCount ${itemCount == 1 ? "item" : "items"} · '
+                '$units ${units == 1 ? "unit" : "units"}${_canEdit ? '' : ' · View only'}',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
               if (low > 0)
-                ActionChip(
-                  label: Text('$low running low'),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    textStyle: Theme.of(context).textTheme.bodySmall,
+                  ),
                   onPressed: () {
                     setState(() => _showLowQuantity = true);
                     _spaceTabs.animateTo(1);
                   },
+                  child: Text('$low running low'),
                 ),
-              if (checkedOut > 0) Chip(label: Text('$checkedOut checked out')),
-              if (_hasOrderSpace)
-                ActionChip(label: const Text('Orders'), onPressed: _openOrders),
-              ActionChip(
-                label: const Text('Projects'),
-                onPressed: _openProjectKits,
-              ),
+              if (checkedOut > 0)
+                Text(
+                  '$checkedOut checked out',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
             ],
           ),
+          const SizedBox(height: 12),
           if (_syncError != null) Text(_syncError!),
           SizedBox(
             width: double.infinity,
@@ -1064,12 +1089,19 @@ class _LocationItemsPageState extends State<LocationItemsPage>
               onValueChanged: (value) {
                 if (value != null) _spaceTabs.animateTo(value);
               },
-              children: const {
-                0: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 7),
-                  child: Text('All items', textAlign: TextAlign.center),
-                ),
-                1: Text('Needs attention', textAlign: TextAlign.center),
+              children: {
+                for (final entry in const {
+                  0: 'All items',
+                  1: 'Needs attention',
+                }.entries)
+                  entry.key: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Text(
+                      entry.value,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
               },
             ),
           ),
@@ -1079,7 +1111,6 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   }
 
   Widget _tabControls({required bool review}) {
-    final categories = _sortedCategoryPills();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -1098,7 +1129,9 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                       prefixIcon: const Icon(CupertinoIcons.search, size: 17),
                       filled: true,
                       fillColor: AppTheme.surface2(context),
-                      hintText: 'Search or ask about $_location',
+                      hintText: 'Search items',
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       hintStyle: Theme.of(context).textTheme.bodySmall,
                       border: OutlineInputBorder(
                         borderSide: BorderSide.none,
@@ -1128,6 +1161,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                     NativeToolbarButton(
                       label: 'Ask FindEZ',
                       symbol: 'bubble.left',
+                      symbolSize: 19,
                       glass: false,
                       onPressed: () =>
                           _askFindEZ(_spaceSearchController.text.trim()),
@@ -1135,34 +1169,27 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                   else
                     IconButton(
                       tooltip: 'Ask FindEZ',
-                      icon: const Icon(CupertinoIcons.chat_bubble),
+                      icon: const Icon(CupertinoIcons.chat_bubble, size: 20),
                       onPressed: () =>
                           _askFindEZ(_spaceSearchController.text.trim()),
                     ),
                 IconButton(
                   tooltip: 'Sort and filter',
-                  icon: const Icon(Icons.tune),
+                  icon: const Icon(
+                    CupertinoIcons.slider_horizontal_3,
+                    size: 20,
+                  ),
                   onPressed: _showFilters,
                 ),
               ],
             ),
-            if (categories.length > 1)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final category in categories)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 6),
-                        child: ChoiceChip(
-                          showCheckmark: false,
-                          visualDensity: VisualDensity.compact,
-                          label: Text(category),
-                          selected: category == _selectedCategory,
-                          onSelected: (_) => _onCategoryPillTapped(category),
-                        ),
-                      ),
-                  ],
+            if (_selectedCategory != 'All')
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: InputChip(
+                  label: Text(_selectedCategory),
+                  onDeleted: () => _onCategoryPillTapped('All'),
+                  deleteButtonTooltipMessage: 'Clear category',
                 ),
               ),
           ],
@@ -1513,6 +1540,8 @@ class _LocationItemsPageState extends State<LocationItemsPage>
             ),
           );
         }
+      case 'Orders':
+        unawaited(_openOrders());
       case 'Import orders':
         unawaited(_openOrders(importing: true));
       case 'Import Spreadsheet':
