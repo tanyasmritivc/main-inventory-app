@@ -41,14 +41,17 @@ class InventoryOptions extends StatelessWidget {
     required this.onAction,
     this.done = const {},
     this.welcome = false,
-    this.stockAction,
+    this.activity = const [],
     this.canAdd = true,
-    this.recentAction,
+    this.allowSetup = true,
+    this.limit = 2,
   });
   final ValueChanged<FirstSpaceAction> onAction;
   final Set<String> done;
   final bool welcome;
-  final Widget? stockAction, recentAction;
+  final int limit;
+  final List<Widget> activity;
+  final bool allowSetup;
   final bool canAdd;
   @override
   Widget build(BuildContext context) {
@@ -69,58 +72,80 @@ class InventoryOptions extends StatelessWidget {
       order.insert(0, FirstSpaceAction.chat);
     }
     final tiles = <Widget>[
-      if (recentAction != null) recentAction!,
-      if (stockAction != null) stockAction!,
-      for (final action in order) ...[
-        if ((canAdd || action == FirstSpaceAction.chat) &&
-            (welcome || !done.contains(action.name)))
-          Builder(
-            builder: (context) {
-              final (asset, title, subtitle) = switch (action) {
-                FirstSpaceAction.extract => (
-                  'camera',
-                  'Snap a shelf',
-                  "One photo, I'll list everything",
-                ),
-                FirstSpaceAction.spreadsheet => (
-                  'sheets',
-                  user.importTitle,
-                  user.importHint,
-                ),
-                FirstSpaceAction.chat => (
-                  'bubble',
-                  user.hasStock || !canAdd
-                      ? 'Ask FindEZ'
-                      : welcome
-                      ? 'Just tell me'
-                      : 'Tell FindEZ what you have',
-                  user.example,
-                ),
-              };
-              if (!welcome) {
-                return _SuggestionRow(
-                  asset: asset,
-                  title: title,
-                  detail: subtitle,
+      ...activity,
+      if (welcome || (activity.isEmpty && allowSetup))
+        for (final action in order) ...[
+          if ((canAdd || action == FirstSpaceAction.chat) &&
+              (welcome || !done.contains(action.name)))
+            Builder(
+              builder: (context) {
+                final (asset, title, subtitle) = switch (action) {
+                  FirstSpaceAction.extract => (
+                    'camera',
+                    'Snap a shelf',
+                    "One photo, I'll list everything",
+                  ),
+                  FirstSpaceAction.spreadsheet => (
+                    'sheets',
+                    user.importTitle,
+                    user.importHint,
+                  ),
+                  FirstSpaceAction.chat => (
+                    'bubble',
+                    user.hasStock || !canAdd
+                        ? 'Ask FindEZ'
+                        : welcome
+                        ? 'Just tell me'
+                        : 'Tell FindEZ what you have',
+                    user.example,
+                  ),
+                };
+                if (!welcome) {
+                  return _SuggestionRow(
+                    asset: asset,
+                    title: title,
+                    detail: subtitle,
+                    onTap: () => onAction(action),
+                  );
+                }
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  horizontalTitleGap: 16,
+                  leading: InventoryObject(asset, 44),
+                  title: Text(title),
+                  subtitle: Text(subtitle),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => onAction(action),
                 );
-              }
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                horizontalTitleGap: 16,
-                leading: InventoryObject(asset, 44),
-                title: Text(title),
-                subtitle: Text(subtitle),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => onAction(action),
-              );
-            },
-          ),
-      ],
+              },
+            ),
+        ],
     ];
+    if (!welcome) {
+      if (tiles.isEmpty) return const SizedBox.shrink();
+      final theme = Theme.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 22, bottom: 3),
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Suggested',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          ...tiles.take(limit),
+        ],
+      );
+    }
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -135,12 +160,10 @@ class _SuggestionRow extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.onTap,
-    this.directional = false,
     this.onHide,
   });
   final String asset, title, detail;
   final VoidCallback onTap;
-  final bool directional;
   final VoidCallback? onHide;
 
   @override
@@ -149,10 +172,20 @@ class _SuggestionRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
-            InventoryObject(asset, 40),
+            Icon(
+              switch (asset) {
+                'camera' => Icons.camera_alt_outlined,
+                'sheets' => Icons.table_chart_outlined,
+                'bin' => Icons.inventory_2_outlined,
+                'search' => Icons.search,
+                _ => Icons.chat_bubble_outline,
+              },
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -182,15 +215,11 @@ class _SuggestionRow extends StatelessWidget {
                   ),
                 ],
               )
-            else if (directional)
-              const Icon(Icons.chevron_right, size: 16)
             else
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: inventoryBlue(context),
-                ),
-                child: const SizedBox.square(dimension: 3),
+              Icon(
+                Icons.chevron_right,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
           ],
         ),
@@ -224,6 +253,7 @@ class InventoryInbox extends StatelessWidget {
     this.recentSpace,
     this.onRecentSpace,
     this.onReviewDraft,
+    this.stockAttention,
     this.hiddenGoal,
     this.nextTitle,
     this.nextPrompt,
@@ -231,6 +261,7 @@ class InventoryInbox extends StatelessWidget {
     this.onHideGoal,
     required this.canEditStock,
   });
+  final ({String space, VoidCallback open})? stockAttention;
   final ScrollController? controller;
   final ConversationSummary? primaryChat;
   final Future<void> Function(ConversationSummary)? onDeleteChat;
@@ -262,9 +293,6 @@ class InventoryInbox extends StatelessWidget {
       textStyle: secondaryStyle,
       minimumSize: const Size(44, 44),
     );
-    final setupCount = FirstSpaceAction.values
-        .where((a) => done.contains(a.name))
-        .length;
     final suggestion = UserContext.of(
       context,
     ).stockSuggestion(canEdit: canEditStock);
@@ -296,7 +324,7 @@ class InventoryInbox extends StatelessWidget {
           ),
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -312,73 +340,86 @@ class InventoryInbox extends StatelessWidget {
                     organization: organization,
                     items: items,
                     spaces: spaces,
-                    empty: hasStock == false,
-                    setupCount: setupCount,
-                    onTap: hasStock == false ? onChat : onOverview,
+                    onTap: onOverview,
                   ),
-                  if (onReviewDraft != null ||
-                      recentSpace != null ||
-                      hasNext ||
-                      hasSuggestion ||
-                      (canEditStock
-                          ? setupCount < 3
-                          : !done.contains("chat"))) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-                      child: Semantics(
-                        header: true,
-                        child: Text('Suggested', style: secondaryStyle),
-                      ),
-                    ),
-                    InventoryOptions(
-                      onAction: onAction,
-                      done: done,
-                      canAdd: canEditStock,
-                      recentAction: onReviewDraft != null
-                          ? _SuggestionRow(
-                              asset: 'camera',
-                              title: 'Review your draft',
-                              detail: 'Choose which items to save',
-                              onTap: onReviewDraft!,
-                              directional: true,
-                            )
-                          : recentSpace == null
-                          ? null
-                          : _SuggestionRow(
-                              asset: 'sheets',
-                              title: 'View imported items',
-                              detail: recentSpace!,
-                              directional: true,
-                              onTap: onRecentSpace!,
-                            ),
-                      stockAction: hasNext
-                          ? _SuggestionRow(
-                              asset: 'bubble',
-                              title: nextTitle!,
-                              detail: nextPrompt!,
-                              directional: true,
-                              onHide: onHideGoal,
-                              onTap: () => onAskNext!(nextPrompt!),
-                            )
-                          : hasSuggestion
-                          ? _SuggestionRow(
-                              onHide: onHideGoal,
-                              asset: suggestion.artwork,
-                              title: suggestion.title,
-                              detail: suggestion.detail,
-                              directional: true,
-                              onTap: () => onStockAction(suggestion),
-                            )
-                          : null,
-                    ),
-                  ],
+                  InventoryOptions(
+                    limit: hasStock == true ? 2 : 1,
+                    allowSetup: hasStock == false,
+                    onAction: onAction,
+                    done: done,
+                    canAdd: canEditStock,
+                    activity: [
+                      if (onReviewDraft != null)
+                        _SuggestionRow(
+                          asset: 'camera',
+                          title: 'Review your draft',
+                          detail: 'Choose which items to save',
+                          onTap: onReviewDraft!,
+                        ),
+                      if (recentSpace != null && onRecentSpace != null)
+                        _SuggestionRow(
+                          asset: 'sheets',
+                          title: 'View imported items',
+                          detail: recentSpace!,
+                          onTap: onRecentSpace!,
+                        ),
+                      if (stockAttention != null)
+                        _SuggestionRow(
+                          asset: 'bin',
+                          title: 'Review low stock',
+                          detail: stockAttention!.space,
+                          onTap: stockAttention!.open,
+                        )
+                      else if (hasNext)
+                        _SuggestionRow(
+                          asset: 'bubble',
+                          title: nextTitle!,
+                          detail: nextPrompt!,
+                          onHide: onHideGoal,
+                          onTap: () => onAskNext!(nextPrompt!),
+                        )
+                      else if (hasSuggestion)
+                        _SuggestionRow(
+                          asset: suggestion.artwork,
+                          title: suggestion.title,
+                          detail: suggestion.detail,
+                          onHide: onHideGoal,
+                          onTap: () => onStockAction(suggestion),
+                        )
+                      else if (hasStock == true)
+                        _SuggestionRow(
+                          asset: 'search',
+                          title: 'Find an item',
+                          detail: UserContext.of(context).example,
+                          onTap: () => onAction(FirstSpaceAction.chat),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 16, 4),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Column(
                 children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Recent conversations',
+                            style: secondaryStyle,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        style: linkStyle,
+                        onPressed: onHistory,
+                        child: const Text('View all'),
+                      ),
+                    ],
+                  ),
                   InboxChatRow(
                     primary: true,
                     id: primaryChat?.id,
@@ -406,25 +447,6 @@ class InventoryInbox extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                children: [
-                  if (hasStock == true)
-                    TextButton(
-                      style: linkStyle,
-                      onPressed: onOverview,
-                      child: const Text('My inventory'),
-                    ),
-                  TextButton(
-                    style: linkStyle,
-                    onPressed: onHistory,
-                    child: const Text('Chat history'),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -437,14 +459,10 @@ class _InventorySummary extends StatelessWidget {
     required this.organization,
     required this.items,
     required this.spaces,
-    required this.empty,
-    required this.setupCount,
     required this.onTap,
   });
   final String organization;
   final int? items, spaces;
-  final bool empty;
-  final int setupCount;
   final VoidCallback onTap;
 
   @override
@@ -453,62 +471,42 @@ class _InventorySummary extends StatelessWidget {
     final numbers = MaterialLocalizations.of(context);
     final count = items;
     final locations = spaces;
-    final title = empty
-        ? "Let's fill your inventory"
-        : count == null
-        ? 'Your inventory'
-        : '${numbers.formatDecimal(count)} ${count == 1 ? "item" : "items"}';
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
+    final counts = [
+      if (count != null)
+        '${numbers.formatDecimal(count)} ${count == 1 ? "item" : "items"}',
+      if (locations != null)
+        '${numbers.formatDecimal(locations)} ${locations == 1 ? "space" : "spaces"}',
+    ];
+    return Semantics(
+      button: true,
+      hint: 'Open inventory overview',
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      organization,
-                      style: text.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(organization, style: text.titleLarge),
+                  ),
+                  if (counts.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        counts.join(' · '),
+                        style: text.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    InventoryTitle(title, style: text.titleLarge),
-                    if (locations != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '${numbers.formatDecimal(locations)} ${locations == 1 ? "space" : "spaces"} so far',
-                        style: text.bodyMedium,
-                      ),
-                    ],
-                    if (setupCount < FirstSpaceAction.values.length) ...[
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: setupCount / FirstSpaceAction.values.length,
-                        color: inventoryBlue(context),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$setupCount of ${FirstSpaceAction.values.length} ways tried · Photo, sheet, chat',
-                        style: text.bodySmall,
-                      ),
-                    ],
-                  ],
-                ),
+                ],
               ),
-              const SizedBox(width: 8),
-              InventoryObject(
-                'bin',
-                MediaQuery.textScalerOf(context).scale(16) > 24 ? 68 : 100,
-              ),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right, size: 18),
+          ],
         ),
       ),
     );

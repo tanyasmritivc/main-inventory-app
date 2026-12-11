@@ -1357,6 +1357,24 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     return null;
   }
 
+  ({String space, VoidCallback open})? get _stockAttention {
+    for (final group in _spaceGroups ?? <Map<String, dynamic>>[]) {
+      final hints = _spaceHints[group['inventory_id']];
+      for (final space in placeRows(group['spaces'])) {
+        if ((hints?[spaceIdentifier(space)]?.low ?? 0) > 0) {
+          return (
+            space: space['name'].toString(),
+            open: () => _guard(
+              () async =>
+                  _openSpace(await _inventory(group), space, lowQuantity: true),
+            ),
+          );
+        }
+      }
+    }
+    return null;
+  }
+
   Widget _tabHeader(BuildContext context, int index) {
     final leading = Align(
       heightFactor: 1,
@@ -1384,20 +1402,12 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             const Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FindEZWordmark(width: 110, home: true),
+                child: FindEZWordmark(width: 94, home: true),
               ),
             ),
             SizedBox.square(
               dimension: 44,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: .08),
-                ),
-                child: NotificationBell(api: _chatApi),
-              ),
+              child: NotificationBell(api: _chatApi),
             ),
             const SizedBox(width: 8),
             leading,
@@ -1516,6 +1526,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                         _pendingDraftId,
                                         _pendingDraftId == _assistantId,
                                       ),
+                                stockAttention: _stockAttention,
                                 recentSpace: _recentImport?.space,
                                 onRecentSpace: () {
                                   final link = _recentImport?.link;
@@ -1722,41 +1733,15 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                                         BorderRadius.circular(
                                                           28,
                                                         ),
-                                                    gradient: LinearGradient(
-                                                      begin: Alignment.topLeft,
-                                                      end:
-                                                          Alignment.bottomRight,
-                                                      colors: dark
-                                                          ? [
-                                                              Colors.white
-                                                                  .withValues(
-                                                                    alpha: .19,
-                                                                  ),
-                                                              Colors.white
-                                                                  .withValues(
-                                                                    alpha: .08,
-                                                                  ),
-                                                            ]
-                                                          : [
-                                                              Colors.white
-                                                                  .withValues(
-                                                                    alpha: .96,
-                                                                  ),
-                                                              Colors.white
-                                                                  .withValues(
-                                                                    alpha: .64,
-                                                                  ),
-                                                            ],
-                                                    ),
-                                                    border: Border.all(
-                                                      color: Colors.white
-                                                          .withValues(
-                                                            alpha: dark
-                                                                ? .2
-                                                                : .8,
-                                                          ),
-                                                      width: .6,
-                                                    ),
+                                                    color: dark
+                                                        ? Colors.white
+                                                              .withValues(
+                                                                alpha: .09,
+                                                              )
+                                                        : Colors.black
+                                                              .withValues(
+                                                                alpha: .06,
+                                                              ),
                                                   ),
                                                 ),
                                               ),

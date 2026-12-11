@@ -793,8 +793,6 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
   private let table: UITableView
   private let channel: FlutterMethodChannel
   private var data: [String: Any]
-  private static let renderer = CIContext()
-  private static let art = NSCache<NSString, UIImage>()
 
   init(frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger, args: Any?) {
     table = UITableView(frame: frame, style: .plain)
@@ -824,24 +822,6 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
   func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 1 }
   func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat { max(44, tableView.bounds.height) }
 
-  private func artwork(dark: Bool, primary: Bool) -> UIImage? {
-    let mode = dark ? "dark" : "light"
-    let cacheKey = "\(mode)-\(primary)" as NSString
-    if let image = Self.art.object(forKey: cacheKey) { return image }
-    let asset = FlutterDartProject.lookupKey(forAsset: "assets/inventory/avatar_\(mode)_still.png")
-    guard let image = UIImage(named: asset) else { return nil }
-    var source = image
-    if !primary, let input = CIImage(image: image) {
-      let gray = input.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0])
-      if let cg = Self.renderer.createCGImage(gray, from: input.extent) { source = UIImage(cgImage: cg) }
-    }
-    let target = CGSize(width: 36, height: 36)
-    let rendered = UIGraphicsImageRenderer(size: target).image { _ in
-      source.draw(in: CGRect(origin: .zero, size: target))
-    }
-    Self.art.setObject(rendered, forKey: cacheKey)
-    return rendered
-  }
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
     cell.backgroundColor = .clear
@@ -852,12 +832,13 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     var content = cell.defaultContentConfiguration()
     content.textProperties.color = NativeAppearanceColors.primary
     content.axesPreservingSuperviewLayoutMargins = []
-    content.image = artwork(dark: dark, primary: primary)
-    content.imageProperties.maximumSize = CGSize(width: 36, height: 36)
-    content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 4)
+    tableView.backgroundColor = primary ? (dark ? UIColor(red: 44/255, green: 44/255, blue: 46/255, alpha: 1) : .secondarySystemFill) : .clear
+    tableView.layer.cornerRadius = primary ? 12 : 0
+    cell.accessoryType = .disclosureIndicator
+    content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 4)
     content.imageToTextPadding = 10
     content.text = data["title"] as? String
-    content.textProperties.font = .systemFont(ofSize: titleSize)
+    content.textProperties.font = .systemFont(ofSize: titleSize, weight: primary ? .semibold : .regular)
     let lines = data["lines"] as? Int ?? 1
     content.textProperties.numberOfLines = lines
     let preview = data["preview"] as? String
@@ -870,9 +851,15 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
       let time = UILabel()
       time.text = value
       time.font = .systemFont(ofSize: detailSize)
-      time.textColor = dark && !UIAccessibility.isDarkerSystemColorsEnabled ? UIColor(red: 119/255, green: 119/255, blue: 124/255, alpha: 1) : .secondaryLabel
+      time.textColor = NativeAppearanceColors.secondary
       time.sizeToFit()
-      cell.accessoryView = time
+      let arrow = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold)))
+      arrow.tintColor = .tertiaryLabel
+      let accessory = UIStackView(arrangedSubviews: [time, arrow])
+      accessory.alignment = .center
+      accessory.spacing = 5
+      accessory.frame.size = accessory.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+      cell.accessoryView = accessory
     }
     cell.accessibilityTraits.insert(.button)
     return cell

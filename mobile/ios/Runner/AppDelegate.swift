@@ -474,6 +474,12 @@ private final class NativeTabsView: NSObject, FlutterPlatformView, UITabBarDeleg
     }
     bar.delegate = self
     bar.tintColor = .label
+    bar.unselectedItemTintColor = .secondaryLabel
+    let appearance = UITabBarAppearance()
+    appearance.configureWithDefaultBackground()
+    appearance.shadowColor = .clear
+    bar.standardAppearance = appearance
+    bar.scrollEdgeAppearance = appearance
     configure(args)
     NotificationCenter.default.addObserver(self, selector: #selector(updateMotion),
       name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
