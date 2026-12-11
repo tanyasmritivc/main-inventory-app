@@ -59,6 +59,12 @@ def directory(world_id: str, user: AuthenticatedUser = Depends(get_current_user)
     return world.directory(user.user_id, world.world_key(world_id))
 
 
+@router.get('/continuity')
+def continuity(world_id: str, goal: str | None = None, user: AuthenticatedUser = Depends(get_current_user)):
+    from app.services.world_continuity import read
+    return JSONResponse(read(user.user_id, world.world_key(world_id), goal), headers={'Cache-Control': 'private, no-store'})
+
+
 @router.get('/spaces')
 def spaces(world_id: str, user: AuthenticatedUser = Depends(get_current_user)):
     return world.spaces(user.user_id, world.world_key(world_id))

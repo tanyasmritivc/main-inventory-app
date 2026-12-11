@@ -1,3 +1,9 @@
+## December 10 · Workspace continuity
+
+The private world continuity endpoint reads actor-owned import receipts and unfinished conversation drafts, checks destination membership against the current workspace, and returns a suggested action. Count and lending suggestions use current records. A general-purpose workspace can suggest revisiting an item when Memory is enabled and repeated actor-specific activity supports it.
+
+The API is live, with no database migration. Four continuity regression tests and ten stocktake tests passed. A rollback copy of the previous API files is in the private release directory on the host.
+
 ## November 28 — Printed item QR lookup
 
 The production API recognizes printed FindEZ inventory links before validating product barcode length. The home camera and Space lookup use the existing scoped item lookup. The pictured 116-character code passed both live request models. Focused route, authorization and barcode tests passed. Physical rescanning on the user’s phone remains unverified.
