@@ -42,11 +42,14 @@ class InventoryOptions extends StatelessWidget {
     this.done = const {},
     this.welcome = false,
     this.stockAction,
+    this.canAdd = true,
+    this.recentAction,
   });
   final ValueChanged<FirstSpaceAction> onAction;
   final Set<String> done;
   final bool welcome;
-  final Widget? stockAction;
+  final Widget? stockAction, recentAction;
+  final bool canAdd;
   @override
   Widget build(BuildContext context) {
     final user = UserContext.of(context);
@@ -61,9 +64,16 @@ class InventoryOptions extends StatelessWidget {
             FirstSpaceAction.chat,
             FirstSpaceAction.spreadsheet,
           ];
+    if (!user.importFirst && user.answers['main_need'] == 'shared') {
+      order.remove(FirstSpaceAction.chat);
+      order.insert(0, FirstSpaceAction.chat);
+    }
     final tiles = <Widget>[
-      for (final (index, action) in order.indexed) ...[
-        if (welcome || !done.contains(action.name))
+      if (recentAction != null) recentAction!,
+      if (stockAction != null) stockAction!,
+      for (final action in order) ...[
+        if ((canAdd || action == FirstSpaceAction.chat) &&
+            (welcome || !done.contains(action.name)))
           Builder(
             builder: (context) {
               final (asset, title, subtitle) = switch (action) {
@@ -79,7 +89,11 @@ class InventoryOptions extends StatelessWidget {
                 ),
                 FirstSpaceAction.chat => (
                   'bubble',
-                  welcome ? 'Just tell me' : 'Tell FindEZ what you have',
+                  user.hasStock || !canAdd
+                      ? 'Ask FindEZ'
+                      : welcome
+                      ? 'Just tell me'
+                      : 'Tell FindEZ what you have',
                   user.example,
                 ),
               };
@@ -105,13 +119,12 @@ class InventoryOptions extends StatelessWidget {
               );
             },
           ),
-        if (index == 0 && stockAction != null) stockAction!,
       ],
     ];
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: Column(children: welcome ? tiles : tiles.take(2).toList()),
+      child: Column(children: tiles.take(2).toList()),
     );
   }
 }
@@ -195,6 +208,9 @@ class InventoryInbox extends StatelessWidget {
     required this.otherChats,
     required this.onOpenThread,
     required this.onStockAction,
+    this.recentSpace,
+    this.onRecentSpace,
+    this.onReviewDraft,
     required this.canEditStock,
   });
   final ScrollController? controller;
@@ -202,6 +218,8 @@ class InventoryInbox extends StatelessWidget {
   final Future<void> Function(ConversationSummary)? onDeleteChat;
   final ValueChanged<StockSuggestion> onStockAction;
   final bool canEditStock;
+  final String? recentSpace;
+  final VoidCallback? onRecentSpace, onReviewDraft;
   final String organization;
   final int? items, spaces;
   final bool? hasStock;
@@ -272,7 +290,12 @@ class InventoryInbox extends StatelessWidget {
                     setupCount: setupCount,
                     onTap: hasStock == false ? onChat : onOverview,
                   ),
-                  if (setupCount < 3 || hasSuggestion) ...[
+                  if (onReviewDraft != null ||
+                      recentSpace != null ||
+                      hasSuggestion ||
+                      (canEditStock
+                          ? setupCount < 3
+                          : !done.contains("chat"))) ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
                       child: Semantics(
@@ -283,6 +306,24 @@ class InventoryInbox extends StatelessWidget {
                     InventoryOptions(
                       onAction: onAction,
                       done: done,
+                      canAdd: canEditStock,
+                      recentAction: onReviewDraft != null
+                          ? _SuggestionRow(
+                              asset: 'camera',
+                              title: 'Review your draft',
+                              detail: 'Choose which items to save',
+                              onTap: onReviewDraft!,
+                              directional: true,
+                            )
+                          : recentSpace == null
+                          ? null
+                          : _SuggestionRow(
+                              asset: 'sheets',
+                              title: 'View imported items',
+                              detail: recentSpace!,
+                              directional: true,
+                              onTap: onRecentSpace!,
+                            ),
                       stockAction: hasSuggestion
                           ? _SuggestionRow(
                               asset: suggestion.artwork,
@@ -441,13 +482,20 @@ class InventoryWelcome extends StatefulWidget {
   const InventoryWelcome({
     super.key,
     this.gettingStarted = true,
+    this.canAdd = true,
+    this.onBrowse,
+    this.onAsk,
+    this.count,
     this.animate = true,
     required this.name,
     required this.onSamples,
     required this.organization,
     required this.onAction,
   });
-  final bool gettingStarted, animate;
+  final bool gettingStarted, animate, canAdd;
+  final int? count;
+  final VoidCallback? onBrowse;
+  final ValueChanged<String>? onAsk;
   final String name, organization;
   final VoidCallback? onSamples;
   final ValueChanged<FirstSpaceAction> onAction;
@@ -463,14 +511,14 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
     super.didChangeDependencies();
     if (!widget.animate || MediaQuery.disableAnimationsOf(context)) {
       timer?.cancel();
-      visible = 5;
+      visible = 3;
     } else if (!TickerMode.valuesOf(context).enabled) {
       timer?.cancel();
       timer = null;
-    } else if (timer == null && visible < 5) {
+    } else if (timer == null && visible < 3) {
       timer = Timer.periodic(const Duration(milliseconds: 750), (t) {
         setState(() => visible++);
-        if (visible >= 5) t.cancel();
+        if (visible >= 3) t.cancel();
       });
     }
   }
@@ -484,17 +532,21 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
   @override
   Widget build(BuildContext context) {
     final first = widget.name.trim().split(RegExp(r'\s+')).first;
+    final user = UserContext.of(context);
+    final count = widget.count;
     final lines = [
       "${first.isEmpty ? 'Hey' : 'Hey $first'}, I'm FindEZ.",
-      "I'll keep track of your ${UserContext.of(context).noun} in ${widget.organization}, so you can just ask.",
-      "Your inventory is empty right now. Let's fix that. Pick whatever's easiest:",
-      '',
-      "Or just tell me what's on your shelves. I'll sort it out.",
+      user.hasStock && count != null
+          ? '${widget.organization} has $count ${count == 1 ? "item" : "items"}. ${user.example}'
+          : !widget.canAdd && !user.hasStock
+          ? 'You can ask about items shared with you in ${widget.organization}.'
+          : user.welcomeDetail,
     ];
+    final limit = widget.gettingStarted ? 3 : 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < visible && i < (widget.gettingStarted ? 5 : 2); i++)
+        for (var i = 0; i < visible && i < limit; i++)
           TweenAnimationBuilder<double>(
             key: ValueKey(i),
             duration: !widget.animate || MediaQuery.disableAnimationsOf(context)
@@ -509,16 +561,37 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
                 child: child,
               ),
             ),
-            child: i == 3
-                ? InventoryOptions(onAction: widget.onAction, welcome: true)
-                : i == 4 && widget.onSamples != null
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.inventory_2_outlined, size: 17),
-                      onPressed: widget.onSamples,
-                      label: const Text('Just looking? Try sample stuff'),
-                    ),
+            child: i == 2
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (user.hasStock && widget.onAsk != null)
+                        TextButton(
+                          onPressed: () => widget.onAsk!(user.example),
+                          child: const Text('Ask FindEZ'),
+                        ),
+                      if (user.hasStock || !widget.canAdd)
+                        OutlinedButton.icon(
+                          onPressed: widget.onBrowse,
+                          icon: const Icon(Icons.grid_view),
+                          label: const Text('Browse Spaces'),
+                        )
+                      else
+                        InventoryOptions(
+                          onAction: widget.onAction,
+                          welcome: true,
+                        ),
+                      if (!user.hasStock &&
+                          widget.onSamples != null &&
+                          const {
+                            null,
+                            'setup',
+                          }.contains(user.answers['main_need']))
+                        TextButton(
+                          onPressed: widget.onSamples,
+                          child: const Text('Just looking? Try sample stuff'),
+                        ),
+                    ],
                   )
                 : Card(
                     color: Theme.of(context).brightness == Brightness.dark
@@ -536,7 +609,7 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
                     ),
                   ),
           ),
-        if (visible < (widget.gettingStarted ? 5 : 2))
+        if (visible < limit)
           Semantics(
             label: 'FindEZ is typing',
             child: Text('•••', style: TextStyle(color: inventoryBlue(context))),

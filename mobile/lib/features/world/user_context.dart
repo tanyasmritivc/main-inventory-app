@@ -133,6 +133,7 @@ class UserContext extends InheritedWidget {
   String get kit {
     final choice = answers['keep_track'];
     if (const {
+      'mixed',
       'products',
       'warehouse',
       'tools',
@@ -157,17 +158,37 @@ class UserContext extends InheritedWidget {
     if (!hasStock) return null;
     return switch (answers['main_need']) {
       'counts' when canEdit => StockSuggestion.lowStock,
-      'shared'
-          when const {
-            'team',
-            'org',
-            'household',
-          }.contains(answers['used_by']) =>
-        StockSuggestion.loans,
+      'shared' => StockSuggestion.loans,
       'dupes' => StockSuggestion.beforeBuying,
       _ => null,
     };
   }
+
+  String get welcomeDetail {
+    if (hasStock && spaceName != null) {
+      return 'You can already explore ${spaceName!}. $example';
+    }
+    return switch (answers['main_need']) {
+      'counts' when importFirst =>
+        'Bring in your spreadsheet, then ask me how many you have.',
+      'counts' =>
+        'Give me an item and its count. You can check the quantity here later.',
+      'find' =>
+        'Tell me where you put something. Next time, you can ask me where it is.',
+      'shared' =>
+        'Start with a shared item. You can record who borrows it and check who has it.',
+      'dupes' =>
+        'Add a few $noun you own. Before you buy another, ask me to check.',
+      _ => 'Start with a photo or tell me about one item you want to remember.',
+    };
+  }
+
+  String questionAbout(String space) => switch (answers['main_need']) {
+    'counts' => 'How many units are in $space?',
+    'shared' => 'Which items in $space are checked out?',
+    'dupes' => 'What do I already have in $space?',
+    _ => 'What is in $space?',
+  };
 
   bool get importFirst => const {
     'spreadsheet',
@@ -216,12 +237,21 @@ class UserContext extends InheritedWidget {
     _ => [('Small box', 4), ('Tape roll', 2), ('Storage bag', 10)],
   };
 
+  String questionAboutItem(String item) => switch (answers['main_need']) {
+    'counts' => 'How many $item do we have?',
+    'dupes' => 'Do we already have $item?',
+    'shared' => 'Is $item checked out?',
+    _ => 'Where can I find $item?',
+  };
+
   String get example {
     if (hasStock) {
-      if (itemName != null) return 'Where can I find ${itemName!}?';
+      if (itemName != null) {
+        return questionAboutItem(itemName!);
+      }
       return spaceName == null
           ? 'What is running low?'
-          : 'What is in ${spaceName!}?';
+          : questionAbout(spaceName!);
     }
     return switch (kit) {
       'products' => 'We got 120 Oud 50ml bottles',

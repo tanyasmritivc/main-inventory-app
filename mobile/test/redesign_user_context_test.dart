@@ -71,6 +71,37 @@ void main() {
     },
   );
 
+  test(
+    'goals use authorized names and preserve a neutral welcome when skipped',
+    () {
+      UserContext profile(String? goal, {bool stock = false}) => UserContext(
+        answers: {'main_need': goal, 'tracked_in': 'spreadsheet'},
+        hasStock: stock,
+        itemName: stock ? 'AA batteries' : null,
+        spaceName: stock ? 'Drawer' : null,
+        child: const SizedBox(),
+      );
+      expect(profile('counts').welcomeDetail, contains('spreadsheet'));
+      expect(
+        profile('find', stock: true).example,
+        'Where can I find AA batteries?',
+      );
+      expect(
+        profile('counts', stock: true).example,
+        'How many AA batteries do we have?',
+      );
+      expect(
+        profile('counts', stock: true).stockSuggestion(canEdit: false),
+        isNull,
+      );
+      expect(
+        profile('shared', stock: true).questionAbout('Drawer'),
+        contains('checked out'),
+      );
+      expect(profile(null).welcomeDetail, contains('one item'));
+    },
+  );
+
   testWidgets('floating blur follows both edges of the active list', (
     tester,
   ) async {

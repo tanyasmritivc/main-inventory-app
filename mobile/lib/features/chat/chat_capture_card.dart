@@ -1,3 +1,4 @@
+import '../world/user_context.dart';
 import '../world/space_choice_sheet.dart';
 import 'extraction_details_sheet.dart';
 import '../inventory/space_directory.dart';
@@ -23,6 +24,7 @@ class ChatCaptureCard extends StatefulWidget {
     this.onSaved,
     this.onSpaceCreated,
     this.onOpenResource,
+    this.onAsk,
     this.disabled = false,
     this.embedded = false,
     this.nativeReviewHost = false,
@@ -38,6 +40,7 @@ class ChatCaptureCard extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>> onChanged;
   final VoidCallback? onSaved, onSpaceCreated;
   final ValueChanged<AskResourceLink>? onOpenResource;
+  final ValueChanged<String>? onAsk;
   final bool disabled, embedded, nativeReviewHost;
   final ImageProvider? photo;
   final Widget? reviewHeader;
@@ -1396,6 +1399,16 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     final singleItem = saved && savedCount == 1 && selected == 1
         ? rows.firstWhere((r) => r['selected'] == true)['item'] as Map
         : null;
+    final user = UserContext.of(context);
+    final itemLabel = links
+        .where((link) => link.kind == 'item')
+        .firstOrNull
+        ?.label;
+    final question = itemLabel != null
+        ? user.questionAboutItem(itemLabel)
+        : destination != null
+        ? user.questionAbout(destination.label)
+        : null;
     final receiptDetail = [
       if (singleItem != null)
         "${singleItem['name']} · Qty ${singleItem['quantity']}"
@@ -1628,6 +1641,16 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                 onPressed: () => widget.onOpenResource!(destination),
                 icon: const Icon(Icons.folder_outlined, size: 17),
                 label: Text('Open ${destination.label}'),
+              ),
+            if (saved &&
+                savedCount > 0 &&
+                question != null &&
+                widget.onAsk != null)
+              TextButton(
+                onPressed: widget.disabled
+                    ? null
+                    : () => widget.onAsk!(question),
+                child: Text(question),
               ),
             if (saved && selected > 0)
               TextButton(

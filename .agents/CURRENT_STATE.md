@@ -1,3 +1,9 @@
+## December 10 · Goal-based personalization, build 302
+
+The mobile signup flow asks for a goal and item type. Only the counts path asks about an existing list. The primary FindEZ chat uses the person's goal and visible inventory for its introduction and follow-up questions. Home gives an unfinished chat draft or a recent accessible spreadsheet destination priority over setup suggestions. Spaces → More → Personalize FindEZ changes the person's focus for that organization via the existing account metadata store.
+
+Flutter analysis passed. Onboarding, Home, conversation and capture receipt tests passed, and the signed-in Home screen was verified on iPhone 17 Pro Simulator.
+
 ## December 10 · Space action capsule, scan artwork and chat tables, build 301
 
 Space notifications, add and options share a rounded toolbar group. The iPhone scan progress screen reuses the Home bin artwork when there is vertical space, with a still image for Reduce Motion. The chat composer relies on its existing activity control during photo picking. Markdown tables use content-sized columns and horizontal scrolling, with a maximum column width for long descriptions.

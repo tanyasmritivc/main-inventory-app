@@ -161,12 +161,9 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     await captureFrame(t, 'question-1');
     var questionNumber = 1;
     for (final answer in [
+      'Keep counts accurate',
       'Robotics team',
-      'Robotics team',
-      'A team or class',
       'A spreadsheet',
-      'Finding things when I need them',
-      'FIRST or robotics community',
     ]) {
       await tap(t, answer);
       await captureFrame(t, 'step-${++questionNumber}');
@@ -205,7 +202,7 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
         addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
         await launch(t, reduced: true);
         await tap(t, 'Get started');
-        await tap(t, 'Robotics team');
+        await tap(t, 'Keep counts accurate');
         expect(
           Theme.of(
             t.element(find.text('What do you keep track of most?')),
@@ -235,25 +232,25 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     (t) async {
       await launch(t);
       await tap(t, 'Get started');
-      await tap(t, 'Robotics team');
+      await tap(t, 'Keep counts accurate');
       await t.tap(find.byTooltip('Back'));
       await settle(t);
-      expect(find.text('What are you organizing?'), findsOneWidget);
-      expect((await OnboardingV5Store().read())['use_case'], 'robotics');
-      await tap(t, 'Workshop or garage');
+      expect(
+        find.text('What would you like FindEZ to help you do first?'),
+        findsOneWidget,
+      );
+      expect((await OnboardingV5Store().read())['main_need'], 'counts');
+      await tap(t, 'Keep counts accurate');
       await tap(t, 'Parts, tools and equipment');
-      await tap(t, 'Just me');
       await tap(t, 'Nowhere yet');
-      await tap(t, 'Knowing what is running low');
-      await tap(t, 'Search');
       expect(find.byKey(const ValueKey('onboarding-summary')), findsOneWidget);
-      expect(find.text('Workshop or garage'), findsOneWidget);
+      expect(find.text('Parts, tools and equipment'), findsOneWidget);
       expect(find.text('Continue with Apple'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.text('Continue with email'), findsOneWidget);
       expect(
         await OnboardingV5Store().read(),
-        containsPair('heard_from', 'search'),
+        containsPair('tracked_in', 'nowhere'),
       );
       expect(t.takeException(), isNull);
     },
@@ -272,7 +269,7 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
       await settle(t, 3000);
       expect(finished, isTrue);
       expect(updates, hasLength(1));
-      expect(metadata['onboarding'], containsPair('use_case', null));
+      expect(metadata['onboarding'], containsPair('main_need', null));
       expect(metadata['onboarding'], contains('completed_at'));
       expect(await OnboardingV5Store().read(), isEmpty);
       expect(await OnboardingV5Store().hasPending(userId), isFalse);
@@ -287,12 +284,10 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     await questions(t);
     await email(t);
     await settle(t, 3000);
-    expect(metadata['onboarding'], containsPair('use_case', 'robotics'));
-    expect(metadata['onboarding'], containsPair('used_by', 'team'));
-    expect(metadata['onboarding'], containsPair('main_need', 'find'));
+    expect(metadata['onboarding'], containsPair('keep_track', 'robotics'));
+    expect(metadata['onboarding'], containsPair('main_need', 'counts'));
     expect(metadata['onboarding'], containsPair('keep_track', 'robotics'));
     expect(metadata['onboarding'], containsPair('tracked_in', 'spreadsheet'));
-    expect(metadata['onboarding'], containsPair('heard_from', 'first'));
     expect(await OnboardingV5Store().read(), isEmpty);
     expect(t.takeException(), isNull);
   });
@@ -315,13 +310,8 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     (t) async {
       await launch(t, reduced: true, size: const Size(320, 568), scale: 1.6);
       await tap(t, 'Get started', 50);
-      await tap(t, 'Business', 50);
+      await tap(t, 'See who has what', 50);
       await tap(t, 'Products I sell', 50);
-      expect(find.text('Who will use FindEZ?'), findsOneWidget);
-      await tap(t, 'A company or organization', 50);
-      await tap(t, 'Shopify', 50);
-      await tap(t, 'Keeping track of shared or borrowed items', 50);
-      await tap(t, 'Other', 50);
       expect(find.text('Create your account'), findsOneWidget);
       await t.ensureVisible(find.text('Continue with email'));
       expect(t.takeException(), isNull);
@@ -345,7 +335,7 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
         ),
       );
       await settle(t, 4000);
-      expect(metadata['onboarding'], containsPair('use_case', 'robotics'));
+      expect(metadata['onboarding'], containsPair('keep_track', 'robotics'));
       expect(await OnboardingV5Store().read(), isEmpty);
     },
   );
@@ -392,39 +382,29 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
     (t) async {
       await launch(t);
       await tap(t, 'Get started');
-      await t.tap(find.text('Home'));
+      await t.tap(find.text('Find where things are'));
       await t.pump(const Duration(milliseconds: 100));
       await t.tap(find.byTooltip('Back'));
       await settle(t, 2000);
       expect(find.text('Memory for\nphysical things.'), findsOneWidget);
       await tap(t, 'Get started');
-      expect((await OnboardingV5Store().read())['use_case'], 'home');
+      expect((await OnboardingV5Store().read())['main_need'], 'find');
       await tap(t, 'Skip');
-      expect((await OnboardingV5Store().read())['use_case'], isNull);
+      expect((await OnboardingV5Store().read())['main_need'], isNull);
       expect(find.text('Create your account'), findsOneWidget);
     },
   );
 
-  for (var step = 1; step <= 6; step++) {
+  for (var step = 1; step <= 3; step++) {
     testWidgets('Skip on question $step goes straight to account creation', (
       t,
     ) async {
       const answers = {
-        'use_case': 'robotics',
+        'main_need': 'counts',
         'keep_track': 'robotics',
-        'used_by': 'team',
         'tracked_in': 'spreadsheet',
-        'main_need': 'find',
-        'heard_from': 'first',
       };
-      const labels = [
-        'Robotics team',
-        'Robotics team',
-        'A team or class',
-        'A spreadsheet',
-        'Finding things when I need them',
-        'FIRST or robotics community',
-      ];
+      const labels = ['Keep counts accurate', 'Robotics team', 'A spreadsheet'];
       await OnboardingV5Store().save(answers);
       await launch(t);
       await tap(t, 'Get started');

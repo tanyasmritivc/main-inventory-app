@@ -7,7 +7,9 @@ import 'dart:convert';
 import '../../core/inventory_cache.dart';
 import '../../core/ui/scroll_edges.dart';
 import 'user_context.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+import 'inventory_goals.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show Supabase, UserAttributes;
 import 'inventory_inbox.dart';
 import '../../core/ui/findez_wordmark.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,7 +144,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   List<ConversationSummary> _conversations = [];
   ConversationSummary? get _assistantChat =>
       _conversations.where((chat) => chat.id == _assistantId).firstOrNull;
-  String? _lastMessage;
+  String? _lastMessage, _pendingDraftId;
   List<SpreadsheetReceipt> _receipts = [];
   ValueChanged<String>? _sendSpaceQuestion;
   Future<bool> Function(String?, bool)? _resumeChat;
@@ -202,18 +204,26 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           last.updatedAt == _assistantChat?.updatedAt;
       setState(() {
         _conversations = conversations;
+        if (!conversations.any((chat) => chat.id == _pendingDraftId)) {
+          _pendingDraftId = null;
+        }
         if (!samePreview) _lastMessage = null;
       });
       if (last == null || samePreview) return;
-      final message = (await api.getConversation(
-        last.id,
-      )).messages.lastOrNull?.content;
+      final message = (await api.getConversation(last.id)).messages.lastOrNull;
       if (mounted &&
           generation == _loadGeneration &&
           revision == _inboxRevision &&
           last.id == _assistantId &&
           identical(api, _chatApi)) {
-        setState(() => _lastMessage = message);
+        setState(() {
+          _lastMessage = message?.content;
+          if (message?.answerContext?.chatCapture?['status'] == 'draft') {
+            _pendingDraftId = last.id;
+          } else if (_pendingDraftId == last.id) {
+            _pendingDraftId = null;
+          }
+        });
       }
     } catch (_) {
       // Chat history remains available with its own retry and error UI.
@@ -413,6 +423,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     _forgetChat = null;
     _backFromChat = null;
     _resumeChat = null;
+    _pendingDraftId = null;
     _receipts = [];
     _sendSpaceQuestion = null;
     _history = null;
@@ -1032,6 +1043,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   });
   Future<void> _selectSpacesAction(String action) async {
     switch (action) {
+      case 'focus':
+        await _changeFocus();
       case 'labels':
         await _guard(() async {
           if (widget.session.organizationId == null) {
@@ -1114,18 +1127,81 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     child: child,
   );
 
+  bool get _canAdd =>
+      _directory?['can_create_space'] == true ||
+      (_spaceGroups?.any((group) => group['can_edit'] == true) ?? false);
+
+  SpreadsheetReceipt? get _recentImport {
+    if (_receipts.isEmpty) return null;
+    final receipt = _receipts.last;
+    if (receipt.link == null ||
+        DateTime.now().difference(
+              DateTime.fromMillisecondsSinceEpoch(receipt.timestamp),
+            ) >
+            const Duration(days: 7)) {
+      return null;
+    }
+    for (final group in _spaceGroups ?? <Map<String, dynamic>>[]) {
+      if (group['inventory_id'] == receipt.inventoryId &&
+          placeRows(
+            group['spaces'],
+          ).any((space) => spaceIdentifier(space) == receipt.spaceId)) {
+        return receipt;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _changeFocus() async {
+    final scope = _chatApi;
+    final goal = await showCupertinoModalPopup<String>(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: Text('Your focus in ${widget.session.organizationName}'),
+        actions: [
+          for (final option in inventoryGoals)
+            CupertinoActionSheetAction(
+              isDefaultAction: option.$1 == _contextAnswers()['main_need'],
+              onPressed: () => Navigator.pop(context, option.$1),
+              child: Text(option.$2),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ),
+    );
+    if (goal == null || !mounted || !identical(scope, _chatApi)) return;
+    await _guard(() async {
+      final auth = Supabase.instance.client.auth;
+      if (auth.currentUser?.id != scope.accountId) return;
+      await auth.updateUser(
+        UserAttributes(data: {'findez_focus_$_world': goal}),
+      );
+      if (mounted && identical(scope, _chatApi)) setState(() {});
+    });
+  }
+
   Map _contextAnswers() {
     final session = widget.session;
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null || user.id != session.accountId) return const {};
     final org = session.organization;
-    if (session.organizationId != null &&
-        org?['owner_user_id'] != user.id &&
-        org?['role'] != 'owner') {
-      return const {};
-    }
+    final owns =
+        session.organizationId == null ||
+        org?['owner_user_id'] == user.id ||
+        org?['role'] == 'owner';
     final answers = user.userMetadata?['onboarding'];
-    return answers is Map ? answers : const {};
+    final goal = user.userMetadata?['findez_focus_$_world'];
+    return {
+      if (owns && answers is Map) ...answers,
+      if (user.userMetadata?['findez_kit_$_world'] case final String kit)
+        'keep_track': kit,
+      if (user.userMetadata?['findez_source_$_world'] case final String source)
+        'tracked_in': source,
+      if (inventoryGoals.any((g) => g.$1 == goal)) 'main_need': goal,
+    };
   }
 
   int? _previewGeneration;
@@ -1162,7 +1238,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     _spaceHints.clear();
     _exampleItem = null;
     if (widget.session.api.accountId != widget.session.accountId) return;
-    final useItem = (_visibleItemCount() ?? 0) >= 5;
+
     for (final group in _spaceGroups ?? <Map<String, dynamic>>[]) {
       final id = group['inventory_id'];
       if (id is! String) continue;
@@ -1172,12 +1248,10 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         placeRows(group['spaces']),
       );
       _spaceHints[id] = hints;
-      if (useItem) {
-        _exampleItem ??= hints.values
-            .map((h) => h.item)
-            .whereType<String>()
-            .firstOrNull;
-      }
+      _exampleItem ??= hints.values
+          .map((h) => h.item)
+          .whereType<String>()
+          .firstOrNull;
     }
   }
 
@@ -1266,6 +1340,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                   'doc.text',
                 ),
                 const AppMenuItem('people', 'People', 'person.2'),
+                const AppMenuItem(
+                  'focus',
+                  'Personalize FindEZ',
+                  'slider.horizontal.3',
+                ),
                 const AppMenuItem('account', 'Account settings', 'gearshape'),
               ],
               onSelected: _selectSpacesAction,
@@ -1343,11 +1422,20 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                 onOpenThread: (id) =>
                                     _resumeChat?.call(id, false),
                                 done: _setup,
-                                canEditStock:
-                                    _spaceGroups?.any(
-                                      (g) => g['can_edit'] == true,
-                                    ) ??
-                                    false,
+                                canEditStock: _canAdd,
+                                onReviewDraft: _pendingDraftId == null
+                                    ? null
+                                    : () => _resumeChat?.call(
+                                        _pendingDraftId,
+                                        _pendingDraftId == _assistantId,
+                                      ),
+                                recentSpace: _recentImport?.space,
+                                onRecentSpace: () {
+                                  final link = _recentImport?.link;
+                                  if (link != null) {
+                                    unawaited(_openChatResource(link.toJson()));
+                                  }
+                                },
                                 onStockAction: _openStockSuggestion,
                                 onAction: _startInboxAction,
                                 onChat: _openAssistant,
@@ -1389,6 +1477,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                           importReceipts: _receipts,
                           registerSpaceQuestion: (send) =>
                               _sendSpaceQuestion = send,
+                          onLeaveDraft: (id) => _pendingDraftId = id,
                           registerInboxBack: (callback) =>
                               _backFromChat = callback,
                           registerForgetChat: (forget) => _forgetChat = forget,
@@ -1398,8 +1487,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                           welcome: (empty) => InventoryWelcome(
                             key: ValueKey(_welcome && empty),
                             name: _profile.name,
-                            gettingStarted:
-                                empty && _directory?['has_items'] == false,
+                            gettingStarted: empty && _directory != null,
+                            onAsk: (prompt) => _sendSpaceQuestion?.call(prompt),
+                            canAdd: _canAdd,
+                            count: _visibleItemCount(),
+                            onBrowse: () => _selectTab(1),
                             animate: _welcome && empty,
                             onSamples: _directory?['can_create_space'] == true
                                 ? () => _sampleInventory(context)

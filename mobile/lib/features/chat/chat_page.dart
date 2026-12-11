@@ -71,6 +71,7 @@ class ChatPage extends StatefulWidget {
     this.onResumeReady,
     this.registerForgetChat,
     this.registerInboxBack,
+    this.onLeaveDraft,
     this.importReceipts = const [],
     this.registerSpaceQuestion,
     this.onInventoryMutated,
@@ -110,6 +111,7 @@ class ChatPage extends StatefulWidget {
   final void Function(Future<bool> Function(String?, bool))? onResumeReady;
   final void Function(ValueChanged<String>)? registerForgetChat;
   final void Function(VoidCallback)? registerInboxBack;
+  final ValueChanged<String?>? onLeaveDraft;
   final bool contextual;
   final String? worldHeading;
   final VoidCallback? onFirstSpaceStart;
@@ -565,16 +567,37 @@ class _ChatPageState extends State<ChatPage>
             (position == messages.length ||
                 receipt.timestamp < messages[position].timestamp))
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.table_chart_outlined),
-              title: Text(receipt.description),
-              subtitle: receipt.link == null ? null : const Text('View Space'),
-              trailing: receipt.link == null
-                  ? null
-                  : const Icon(CupertinoIcons.chevron_right),
-              onTap: receipt.link == null || widget.onOpenDestination == null
-                  ? null
-                  : () => _openNavHint(receipt.link!.toJson()),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.table_chart_outlined),
+                  title: Text(receipt.description),
+                  subtitle: receipt.link == null
+                      ? null
+                      : const Text('View Space'),
+                  trailing: receipt.link == null
+                      ? null
+                      : const Icon(CupertinoIcons.chevron_right),
+                  onTap:
+                      receipt.link == null || widget.onOpenDestination == null
+                      ? null
+                      : () => _openNavHint(receipt.link!.toJson()),
+                ),
+                if (widget.importReceipts.last == receipt &&
+                    position == messages.length)
+                  TextButton(
+                    onPressed: _sending
+                        ? null
+                        : () => _submit(
+                            UserContext.of(
+                              context,
+                            ).questionAbout(receipt.space),
+                          ),
+                    child: Text(
+                      UserContext.of(context).questionAbout(receipt.space),
+                    ),
+                  ),
+              ],
             ),
           ),
     ];
@@ -3036,6 +3059,12 @@ class _ChatPageState extends State<ChatPage>
 
   void _returnToHome() {
     if (widget.inboxChat) {
+      final capture =
+          _previewDraft ??
+          _session.messages.lastOrNull?.answerContext?.chatCapture;
+      widget.onLeaveDraft?.call(
+        capture?['status'] == 'draft' ? _currentConversationId : null,
+      );
       _conversationLoad++;
       _openingInboxThread = false;
       _focusNode.unfocus();
@@ -4024,6 +4053,7 @@ class _ChatPageState extends State<ChatPage>
           api: widget.api,
           conversationId: _currentConversationId!,
           draft: message.answerContext!.chatCapture!,
+          onAsk: (question) => unawaited(_submit(question)),
           onSpaceCreated: widget.onInventoryMutated,
           creationAction: _creationForCapture(
             message.answerContext!.chatCapture!,

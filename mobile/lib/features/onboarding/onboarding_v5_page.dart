@@ -1,3 +1,4 @@
+import '../world/inventory_goals.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -18,68 +19,22 @@ class _Choice {
   final IconData? icon;
 }
 
-const _keys = [
-  'use_case',
-  'keep_track',
-  'used_by',
-  'tracked_in',
-  'main_need',
-  'heard_from',
-];
-const _signupStep = 7;
-const _completeStep = 8;
+const _keys = ['main_need', 'keep_track', 'tracked_in'];
+const _signupStep = 4;
+const _completeStep = 5;
 const _titles = [
-  'What are you organizing?',
+  'What would you like FindEZ to help you do first?',
   'What do you keep track of most?',
-  'Who will use FindEZ?',
-  'Where is it tracked today?',
-  'What should FindEZ help with most?',
-  'How did you hear about FindEZ?',
+  'Where are your counts today?',
 ];
 const _subtitles = [
-  'FindEZ sets up the first space for it.',
+  'You can change your focus later.',
   'Pick the closest match.',
-  'Sharing is set up to match.',
-  'Choose where you keep your list now.',
-  'Pick the one that matters most right now.',
-  'This helps a small team know what works.',
+  'Use an existing list or start with a photo.',
 ];
-const _labels = [
-  'Organizing',
-  'Inventory',
-  'Used by',
-  'Tracked in',
-  'Main need',
-  'Heard from',
-];
-const _choices = [
-  [
-    _Choice('home', 'Home', 'Closets, garage, kitchen', Icons.home_outlined),
-    _Choice(
-      'workshop',
-      'Workshop or garage',
-      'Tools, parts, bins',
-      Icons.build_outlined,
-    ),
-    _Choice(
-      'robotics',
-      'Robotics team',
-      'Parts, kits, pit cart',
-      Icons.precision_manufacturing_outlined,
-    ),
-    _Choice(
-      'lab',
-      'Lab or classroom',
-      'Equipment and supplies',
-      Icons.science_outlined,
-    ),
-    _Choice(
-      'business',
-      'Business',
-      'Stock, supplies, assets',
-      Icons.inventory_2_outlined,
-    ),
-  ],
+const _labels = ['Your focus', 'Inventory', 'Tracked in'];
+final _choices = [
+  [for (final goal in inventoryGoals) _Choice(goal.$1, goal.$2)],
   [
     _Choice(
       'products',
@@ -123,32 +78,7 @@ const _choices = [
       'Your own things',
       Icons.home_outlined,
     ),
-  ],
-  [
-    _Choice(
-      'solo',
-      'Just me',
-      'Your personal organization',
-      Icons.person_outline,
-    ),
-    _Choice(
-      'household',
-      'Me and my household',
-      'Family or roommates',
-      Icons.home_outlined,
-    ),
-    _Choice(
-      'team',
-      'A team or class',
-      'A club, lab, class or robotics team',
-      Icons.people_outline,
-    ),
-    _Choice(
-      'org',
-      'A company or organization',
-      'Shared across departments or sites',
-      Icons.inventory_2_outlined,
-    ),
+    _Choice('mixed', 'A mix of things'),
   ],
   [
     _Choice(
@@ -175,22 +105,6 @@ const _choices = [
       'Snap a shelf to start',
       Icons.photo_camera_outlined,
     ),
-  ],
-  [
-    _Choice('find', 'Finding things when I need them'),
-    _Choice('counts', 'Knowing what is running low'),
-    _Choice('shared', 'Keeping track of shared or borrowed items'),
-    _Choice('dupes', 'Buying things I already own'),
-    _Choice('setup', 'Getting started from scratch'),
-  ],
-  [
-    _Choice('instagram', 'Instagram'),
-    _Choice('tiktok', 'TikTok'),
-    _Choice('appstore', 'App Store'),
-    _Choice('friend', 'Friend or teammate'),
-    _Choice('first', 'FIRST or robotics community'),
-    _Choice('search', 'Search'),
-    _Choice('other', 'Other'),
   ],
 ];
 
@@ -362,7 +276,9 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
         'value': value ?? 'skipped',
       });
       if (!mounted || epoch != _answerEpoch) return;
-      if (skipping) {
+      if (skipping ||
+          (_keys[question] == 'keep_track' &&
+              updated['main_need'] != 'counts')) {
         _go(_signupStep);
       } else if (_reduced) {
         _go(_step + 1);
