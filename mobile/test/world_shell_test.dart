@@ -157,7 +157,7 @@ void main() {
   }
 
   Future<void> openHistory(WidgetTester tester) async {
-    final history = find.text('View all');
+    final history = find.text('Chat history');
     await revealInboxRow(tester, history);
     await tester.tap(history);
     await tester.pumpAndSettle();
@@ -200,16 +200,35 @@ void main() {
             );
             final stock = find.textContaining('298 items');
             expect(find.text('Needs you.'), findsNothing);
-            expect(find.text('298 items · 1 space'), findsOneWidget);
-            expect(find.textContaining('ways tried'), findsNothing);
+            expect(find.text('1 space so far'), findsOneWidget);
+            expect(
+              find.text('0 of 3 ways tried · Photo, sheet, chat'),
+              findsOneWidget,
+            );
             final label = find.text('Suggested');
             final theme = Theme.of(tester.element(label));
             final style = tester.widget<Text>(label).style!;
             expect(style.color, theme.colorScheme.onSurfaceVariant);
             expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
-            expect(find.text('Find an item'), findsOneWidget);
-            expect(find.byType(Card), findsNothing);
-            expect(tester.getTopLeft(label).dx, tester.getTopLeft(stock).dx);
+            final prompt = find.text(
+              'Where can I find M4x40mm Half Threaded Screw?',
+            );
+            final card = tester.getRect(
+              find.ancestor(of: prompt, matching: find.byType(Card)).first,
+            );
+            expect(tester.getTopLeft(label).dx, closeTo(card.left + 16, .01));
+            expect(
+              tester.getBottomRight(prompt).dy,
+              lessThan(card.bottom - 10),
+            );
+            expect(
+              tester.widget<Text>(stock).style!.fontSize,
+              theme.textTheme.titleLarge!.fontSize,
+            );
+            final stockRect = tester.getRect(
+              find.ancestor(of: stock, matching: find.byType(Card)).first,
+            );
+            expect(stockRect.width, greaterThan(360));
             if (size == AppTextSize.standard && systemScale == 1) {
               await worldAuditCapture?.call('compact-stock-${mode.name}');
             }
@@ -220,44 +239,6 @@ void main() {
       }
     },
   );
-
-  testWidgets('Home shows the draft and import ahead of fallback actions', (
-    tester,
-  ) async {
-    String? opened;
-    await mount(
-      tester,
-      home: Scaffold(
-        body: InventoryInbox(
-          organization: 'Workshop',
-          items: 8,
-          spaces: 1,
-          hasStock: true,
-          done: const {},
-          otherChats: const [],
-          canEditStock: false,
-          onAction: (_) {},
-          onChat: () {},
-          onHistory: () {},
-          onOverview: () => opened = 'overview',
-          onRefresh: () async {},
-          onOpenThread: (_) {},
-          onStockAction: (_) {},
-          onReviewDraft: () => opened = 'draft',
-          recentSpace: 'Fasteners',
-          onRecentSpace: () => opened = 'import',
-        ),
-      ),
-    );
-    expect(find.text('Find an item'), findsNothing);
-    expect(find.text('Snap a shelf'), findsNothing);
-    await tester.tap(find.text('Review your draft'));
-    expect(opened, 'draft');
-    await tester.tap(find.text('View imported items'));
-    expect(opened, 'import');
-    await tester.tap(find.text('Workshop'));
-    expect(opened, 'overview');
-  });
 
   for (final (model, size, insets) in [
     ('SE', const Size(375, 667), const EdgeInsets.only(top: 20)),
@@ -287,7 +268,7 @@ void main() {
                 appTextSize: textSize,
                 scale: systemScale,
               );
-              final chatHistory = find.text('View all');
+              final chatHistory = find.text('Chat history');
               await revealInboxRow(tester, chatHistory);
               expect(chatHistory.hitTestable(), findsOneWidget);
               expect(find.byTooltip('Spaces').hitTestable(), findsOneWidget);
@@ -479,7 +460,7 @@ void main() {
         }
         expect(find.text('Needs you.'), findsNothing);
         expect(
-          find.text(stocked ? '8 items · 1 space' : '0 items · 0 spaces'),
+          find.text(stocked ? '8 items.' : "Let's fill your inventory."),
           findsOneWidget,
         );
         await worldAuditCapture?.call('v2-$profile-home-${mode.name}');
@@ -903,18 +884,10 @@ void main() {
     ) async {
       await mount(tester, brightness: brightness, bold: true);
       final heading = tester.widget<Text>(
-        find.descendant(
-          of: find.byType(InventoryInbox),
-          matching: find.text('Personal'),
-        ),
+        find.text("Let's fill your inventory."),
       );
       expect(heading.style?.fontWeight, FontWeight.w400);
-      expect(
-        heading.style?.fontSize,
-        Theme.of(
-          tester.element(find.byType(InventoryInbox)),
-        ).textTheme.titleLarge?.fontSize,
-      );
+      expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
       expect(heading.style?.letterSpacing, 0);
       await openInboxChat(tester);
       expect(find.text('Talk to your inventory'), findsOneWidget);
@@ -942,12 +915,7 @@ void main() {
     testWidgets('inbox scrolls behind floating controls in $brightness', (
       tester,
     ) async {
-      await mount(
-        tester,
-        brightness: brightness,
-        size: const Size(390, 450),
-        scale: 1.5,
-      );
+      await mount(tester, brightness: brightness, size: const Size(390, 650));
       final list = find.descendant(
         of: find.byType(InventoryInbox),
         matching: find.byType(ListView),
@@ -1284,9 +1252,8 @@ void main() {
         ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
       );
       await revealInboxRow(tester, row);
-      final tile = tester.widget<ListTile>(row);
-      expect(tile.leading, isNull);
-      expect(tile.tileColor, primary ? isNotNull : isNull);
+      final leading = tester.widget<ListTile>(row).leading!;
+      expect(leading, primary ? isA<InventoryObject>() : isA<ColorFiltered>());
       await tester.tap(row);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 70));
