@@ -23,6 +23,7 @@ from app.services.spreadsheet_import import MAX_IMPORT_BYTES
 from app.services.limits import check_item_limit
 from app.services.project_kits_service import _list_reservations
 from app.services.direct_spreadsheet import automatic_rows
+from app.services.space_sheet_review import FIELDS as SHEET_FIELDS, IDENTITY, make_plan, prepare_review_rows, review_digest
 
 router = APIRouter(tags=['connectors'])
 logger = logging.getLogger(__name__)
@@ -112,6 +113,8 @@ def connector_status(user: AuthenticatedUser = Depends(get_current_user)):
 async def upload_source(request: Request, file: UploadFile = File(...), location: str = Form(...),
                         kind: Literal['inventory', 'bom'] = Form('inventory'), share_id: str | None = Form(None),
                         direct: bool = Form(False), space_id: UUID | None = Form(None),
+                        intent: Literal['update', 'receive', 'separate'] | None = Form(None),
+                        operation_id: UUID | None = Form(None),
                         user: AuthenticatedUser = Depends(get_current_user)):
     owner, location = _resolve_import_target(requesting_user_id=user.user_id, location=location, share_id=share_id)
     scope = current_inventory.get()
@@ -142,6 +145,10 @@ async def upload_source(request: Request, file: UploadFile = File(...), location
     identity = f'findez:import:{user.user_id}:{inv}:{location}:{share_id}:{kind}:{digest}'
     if direct:
         identity += f":direct:{places[0]['id']}"
+    if intent:
+        if not direct or not operation_id:
+            raise HTTPException(422, 'Choose an import purpose and destination.')
+        identity += f":review:{intent}:{operation_id}"
     session_id = str(uuid5(NAMESPACE_URL, identity))
     client = get_supabase_raw()
     existing = client.table('connector_import_sessions').select('id,decisions,expires_at,revision').eq('id', session_id).eq('actor_id', user.user_id).execute().data
@@ -162,16 +169,23 @@ async def upload_source(request: Request, file: UploadFile = File(...), location
                    'share_id': share_id, 'location': location, 'filename': filename, 'source_hash': digest, 'kind': kind, 'tables': tables}
         if direct:
             try:
-                rows = automatic_rows(tables, filename=filename, destination=places[0])
+                if intent:
+                    rows = prepare_review_rows(tables, filename, places[0], _sheet_items(inv, places[0]['id'], location), mode=intent)
+                else:
+                    rows = automatic_rows(tables, filename=filename, destination=places[0])
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
             payload.update(review=rows, revision=1, status='review', mapping={'direct': True, 'space_id': places[0]['id']})
+        if intent:
+            payload['mapping'].update(intent=intent, direct=False)
         try:
             client.table('connector_import_sessions').insert(payload).execute()
         except Exception:
             # Reconcile a duplicate/lost response; never replace an existing session.
             if not client.table('connector_import_sessions').select('id').eq('id', session_id).eq('actor_id', user.user_id).execute().data:
                 raise HTTPException(503, 'The file could not be retained. Please retry.')
+    if intent:
+        return {'id': session_id}
     return _public(_session(session_id, user.user_id, include_tables=True), include_tables=True)
 
 
@@ -196,6 +210,8 @@ def get_import(session_id: UUID, user: AuthenticatedUser = Depends(get_current_u
 @router.post('/connectors/imports/{session_id}/preview')
 def preview_import(session_id: UUID, payload: MappingRequest, user: AuthenticatedUser = Depends(get_current_user)):
     s = _session(session_id, user.user_id, include_tables=True)
+    if (s.get('mapping') or {}).get('intent'):
+        raise HTTPException(409, 'Use the Space change preview for this sheet.')
     if s['decisions'] is not None or s['revision'] != payload.revision:
         raise HTTPException(409, 'This import has changed or already started. Reload its results.')
     if datetime.fromisoformat(s['expires_at'].replace('Z', '+00:00')) < datetime.now(timezone.utc):
@@ -220,6 +236,8 @@ def preview_import(session_id: UUID, payload: MappingRequest, user: Authenticate
 @limiter.limit('30/minute')
 def commit_import(request: Request, session_id: UUID, payload: CommitRequest, user: AuthenticatedUser = Depends(get_current_user)):
     s = _session(session_id, user.user_id)
+    if (s.get('mapping') or {}).get('intent'):
+        raise HTTPException(409, 'Confirm the previewed Space changes first.')
     if s['kind'] != 'inventory':
         raise HTTPException(422, 'BOM analysis does not create inventory.')
     if s['revision'] != payload.revision or s['status'] == 'draft':
@@ -267,3 +285,93 @@ def analyze_import(session_id: UUID, export: bool = False, user: AuthenticatedUs
         return Response(shortage_csv(rows), media_type='text/csv', headers={'Content-Disposition': 'attachment; filename="findez-shortages.csv"'})
     return {'items': rows, 'purchasing_csv': shortage_csv(rows), 'invalid_rows': sum(bool(r['errors']) for r in s['review']),
             'excluded_rows': sum(bool(r.get('excluded')) for r in s['review'])}
+
+
+class SheetConfirmation(BaseModel):
+    digest: str = Field(pattern=r'^[a-f0-9]{64}$')
+    skip: set[int] = Field(default_factory=set, max_length=5000)
+
+
+def _sheet_items(inventory_id, space_id, location):
+    db = get_supabase_admin()
+    items = []
+    fields = ','.join(('item_id', 'space_id', 'location', 'import_data', 'catalog_id', *SHEET_FIELDS))
+    for legacy in (False, True):
+        offset = 0
+        while True:
+            q = db.table('items').select(fields).eq('inventory_id', inventory_id)
+            q = q.is_('space_id', 'null') if legacy else q.eq('space_id', space_id)
+            batch = q.order('item_id').range(offset, offset + 499).execute().data or []
+            items.extend(i for i in batch if not legacy or (i.get('location') or '').strip().lower() == location.strip().lower())
+            if len(batch) < 500:
+                break
+            offset += len(batch)
+    return items
+
+
+def _sheet_plan(s):
+    mapping = s['mapping']
+    if mapping.get('intent') not in ('update', 'receive', 'separate'):
+        raise HTTPException(409, 'Choose how to import this sheet first.')
+    db = get_supabase_admin()
+    space_id = mapping['space_id']
+    places = db.table('spaces').select('id,name').eq('inventory_id', s['inventory_id']).eq('id', space_id).execute().data
+    if not places or places[0]['name'] != s['location']:
+        raise HTTPException(409, 'The destination changed. Reopen this import.')
+    items = _sheet_items(s['inventory_id'], space_id, s['location'])
+    plan = make_plan(s['review'], items, mapping['intent'])
+    return plan, items, review_digest(s['id'], mapping['intent'], plan)
+
+
+@router.post('/connectors/imports/{session_id}/changes')
+def preview_sheet_changes(session_id: UUID, user: AuthenticatedUser = Depends(get_current_user)):
+    s = _session(session_id, user.user_id)
+    plan, _, digest = _sheet_plan(s)
+    return {'digest': digest, 'rows': [{k: v for k, v in row.items() if k not in ('patch', 'before', 'item_id')} for row in plan]}
+
+
+@router.post('/connectors/imports/{session_id}/apply-changes')
+@limiter.limit('15/minute')
+def apply_sheet_changes(request: Request, session_id: UUID, payload: SheetConfirmation, user: AuthenticatedUser = Depends(get_current_user)):
+    s = _session(session_id, user.user_id)
+    # Bind retry receipts to both the preview and the user's row selection.
+    choice_digest = hashlib.sha256(f'{payload.digest}:{sorted(payload.skip)}'.encode()).hexdigest()
+    if receipt := s['mapping'].get('sheet_receipt'):
+        if receipt['digest'] == choice_digest:
+            return receipt
+        raise HTTPException(409, 'This sheet was already saved with different choices.')
+    plan, items, digest = _sheet_plan(s)
+    if digest != payload.digest:
+        raise HTTPException(409, 'Inventory changed. Preview the sheet again before saving.')
+    writes = []
+    by_id = {i['item_id']: i for i in items}
+    for row in plan:
+        status = 'skip' if row['status'] == 'review' or row['index'] in payload.skip else row['status']
+        line = {'index': row['index'], 'status': status}
+        if status == 'update':
+            patch = row['patch']
+            current = by_id[row['item_id']]
+            if 'brand' in patch or 'part_number' in patch:
+                from app.services.catalog_service import verified_catalog_id_for_identity
+                patch['catalog_id'] = verified_catalog_id_for_identity(
+                    brand=patch.get('brand', current.get('brand')), part_number=patch.get('part_number', current.get('part_number')))
+                row['before']['catalog_id'] = current.get('catalog_id')
+            line.update(item_id=row['item_id'], patch=patch, before=row['before'])
+        writes.append(line)
+    try:
+        receipt = get_supabase_raw().rpc('findez_apply_space_sheet', {
+            'p_actor': user.user_id, 'p_session': s['id'], 'p_digest': choice_digest, 'p_rows': writes,
+            'p_witness': {i['item_id']: [i.get(f) for f in IDENTITY] for i in items},
+            'p_item_limit': check_item_limit(s['owner_id'])['limit'], 'p_quota': _import_quota(user.user_id),
+        }).execute().data
+    except Exception as exc:
+        message = getattr(exc, 'message', '')
+        if message == 'PREVIEW_CHANGED':
+            raise HTTPException(409, 'Inventory changed. Preview the sheet again before saving.') from exc
+        if message == 'CONNECTOR_IMPORT_LIMIT':
+            raise HTTPException(403, 'Monthly import allowance reached. No changes were saved.') from exc
+        if message == 'CREATE_FAILED':
+            raise HTTPException(422, 'A new item could not be created. Check item limits and the source rows. No changes were saved.') from exc
+        raise HTTPException(503, 'Save could not be confirmed. Retry this preview to check the result.') from exc
+    invalidate_inventory_cache(s['owner_id'])
+    return receipt

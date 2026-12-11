@@ -1,3 +1,7 @@
+## December 10 — Reviewed web Space imports
+
+Web Space uploads preview exact-count updates, stock receipts, or separate item creation. Confirmation uses a service-only transaction with a durable receipt and rejects stale updates. Legacy mobile import endpoints keep their existing contract. The deployed web preview was checked against Fastener DB without applying the test sheet.
+
 ## November 16 — Space-scoped World daily challenges
 
 Migration 089 replaces only findez_world_daily: existing Space role checks,

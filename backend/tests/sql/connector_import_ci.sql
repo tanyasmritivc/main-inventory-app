@@ -9,3 +9,5 @@ ALTER TABLE public.items ADD COLUMN IF NOT EXISTS notes text;
 \ir ../../supabase/migrations/079_connector_import_sessions.sql
 \ir ../../supabase/migrations/079_connector_import_sessions.sql
 \ir connector_import_sessions.sql
+\ir ../../supabase/migrations/20261210_review_space_sheet.sql
+\ir space_sheet_review.sql

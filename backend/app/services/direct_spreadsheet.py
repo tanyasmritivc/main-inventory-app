@@ -23,7 +23,7 @@ EXTRA_ALIASES = {
 }
 
 
-def automatic_rows(tables, *, filename, destination):
+def automatic_rows(tables, *, filename, destination, review_counts=False):
     result = []
     for table in tables:
         columns = {}
@@ -76,7 +76,10 @@ def automatic_rows(tables, *, filename, destination):
                     raise ValueError()
                 item['quantity'] = int(qty)
             except (ValueError, InvalidOperation):
-                raise ValueError(f"{table['name']}, row {number}: Quantity must be a whole number from 0 to 100000. Nothing was saved.") from None
+                if not review_counts:
+                    raise ValueError(f"{table['name']}, row {number}: Quantity must be a whole number from 0 to 100000. Nothing was saved.") from None
+                # Review reads the original cell. This placeholder only validates the draft.
+                item['quantity'] = 0
             if any(value.startswith('=') for value in item.values() if isinstance(value, str)):
                 raise ValueError(f"{table['name']}, row {number}: export formula results as values before importing. Nothing was saved.")
             try:
