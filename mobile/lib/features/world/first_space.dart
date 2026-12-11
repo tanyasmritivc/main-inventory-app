@@ -16,6 +16,22 @@ const _lightMuted = Color(0xff6e6e73);
 
 enum FirstSpaceAction { extract, spreadsheet, chat }
 
+FirstSpaceAction? completedCaptureAction(Map<String, dynamic> capture) {
+  final receipt = capture['receipt'];
+  if (capture['status'] != 'saved' ||
+      receipt is! Map ||
+      receipt['saved_count'] is! int ||
+      receipt['saved_count'] <= 0) {
+    return null;
+  }
+  return switch (capture['source_kind']) {
+    'text' => FirstSpaceAction.chat,
+    'spreadsheet' => FirstSpaceAction.spreadsheet,
+    'photo' || 'photo_scan' || null => FirstSpaceAction.extract,
+    _ => null,
+  };
+}
+
 class _Arrival extends StatelessWidget {
   const _Arrival(this.child);
   final Widget child;

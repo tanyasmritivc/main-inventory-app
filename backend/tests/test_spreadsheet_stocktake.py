@@ -69,7 +69,7 @@ def test_reimport_syncs_counts_only_in_destination_and_keeps_blanks_and_missing_
           patch.object(stock, 'get_or_create_space', return_value={'id': 'garage'}),
           patch.object(stock, 'verified_catalog_id_for_identity', return_value=None)):
         for filename in ['first.csv', 'renamed.csv']:
-            assert stock.apply_stocktake(user_id='me', location='Garage', items=sheet(counts, filename)) == 5
+            assert stock.apply_stocktake(user_id='me', location='Garage', items=sheet(counts, filename))[0] == 5
             assert [row['quantity'] for row in rows] == [3, 10, 0, 7, 4, 12, 12, 8]
 
 
@@ -120,6 +120,7 @@ def test_stocktake_endpoint_reads_explicit_zero_and_returns_verified_receipt(mon
     response = client.post('/import/spreadsheet/stocktake', data={'location': 'Garage'},
                            files={'file': ('counts.csv', 'Name,Qty\nBolt,0')})
     assert response.status_code == 200, response.text
+    assert imports.create_activity.call_args.kwargs['metadata']['space_id'] == 'garage'
     assert response.json()['inserted'] == 1
     assert store.rows[0]['quantity'] == 0
 

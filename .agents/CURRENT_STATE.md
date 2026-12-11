@@ -1,3 +1,9 @@
+## December 10 · Workspace handoff, build 303
+
+Home and primary chat share the active workspace’s recent import, visible destination and goal. Home can reopen an unfinished review from another conversation. Suggestions follow the selected goal and support “Show less like this”. Confirmed photo, spreadsheet and text captures count toward their own setup steps. Stocktakes record the stable destination Space ID for cross-device receipt lookup.
+
+Flutter analysis passed. The full suite passed 1,531 tests with one skip. Build 303 launched on iPhone 17 Pro Simulator and showed a pending draft. Release verification checked 34 signed device executables in both the archive and IPA.
+
 ## December 10 · Goal-based personalization, build 302
 
 The mobile signup flow asks for a goal and item type. Only the counts path asks about an existing list. The primary FindEZ chat uses the person's goal and visible inventory for its introduction and follow-up questions. Home gives an unfinished chat draft or a recent accessible spreadsheet destination priority over setup suggestions. Spaces → More → Personalize FindEZ changes the person's focus for that organization via the existing account metadata store.

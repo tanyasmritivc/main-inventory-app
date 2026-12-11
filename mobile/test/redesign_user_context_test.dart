@@ -1,3 +1,4 @@
+import 'package:mobile/features/world/first_space.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mobile/core/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,29 @@ import 'package:mobile/features/world/user_context.dart';
 import 'package:mobile/core/ui/scroll_edges.dart';
 
 void main() {
+  test('setup progress follows the source of a confirmed save', () {
+    for (final entry in {
+      'text': FirstSpaceAction.chat,
+      'spreadsheet': FirstSpaceAction.spreadsheet,
+      'photo': FirstSpaceAction.extract,
+    }.entries) {
+      final draft = {
+        'source_kind': entry.key,
+        'status': 'saved',
+        'receipt': {'saved_count': 1},
+      };
+      expect(completedCaptureAction(draft), entry.value);
+      expect(completedCaptureAction({...draft, 'status': 'draft'}), isNull);
+      expect(
+        completedCaptureAction({
+          ...draft,
+          'receipt': {'saved_count': 0},
+        }),
+        isNull,
+      );
+    }
+  });
+
   test(
     'explicit inventory type wins, old answers still resolve, unknown is neutral',
     () {

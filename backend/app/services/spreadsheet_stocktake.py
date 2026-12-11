@@ -175,4 +175,4 @@ def apply_stocktake(*, user_id, location, items):
                     raise HTTPException(409, 'The Space changed during import. Import the sheet again to check its counts.')
     finally:
         invalidate_inventory_cache(user_id)
-    return len(counts)
+    return len(counts), space_id

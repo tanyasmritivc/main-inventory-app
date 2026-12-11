@@ -136,10 +136,12 @@ class _SuggestionRow extends StatelessWidget {
     required this.detail,
     required this.onTap,
     this.directional = false,
+    this.onHide,
   });
   final String asset, title, detail;
   final VoidCallback onTap;
   final bool directional;
+  final VoidCallback? onHide;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +171,18 @@ class _SuggestionRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            if (directional)
+            if (onHide != null)
+              PopupMenuButton<String>(
+                tooltip: 'Suggestion options',
+                onSelected: (_) => onHide!(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'hide',
+                    child: Text('Show less like this'),
+                  ),
+                ],
+              )
+            else if (directional)
               const Icon(Icons.chevron_right, size: 16)
             else
               DecoratedBox(
@@ -211,6 +224,11 @@ class InventoryInbox extends StatelessWidget {
     this.recentSpace,
     this.onRecentSpace,
     this.onReviewDraft,
+    this.hiddenGoal,
+    this.nextTitle,
+    this.nextPrompt,
+    this.onAskNext,
+    this.onHideGoal,
     required this.canEditStock,
   });
   final ScrollController? controller;
@@ -218,7 +236,9 @@ class InventoryInbox extends StatelessWidget {
   final Future<void> Function(ConversationSummary)? onDeleteChat;
   final ValueChanged<StockSuggestion> onStockAction;
   final bool canEditStock;
-  final String? recentSpace;
+  final String? recentSpace, hiddenGoal, nextTitle, nextPrompt;
+  final ValueChanged<String>? onAskNext;
+  final VoidCallback? onHideGoal;
   final VoidCallback? onRecentSpace, onReviewDraft;
   final String organization;
   final int? items, spaces;
@@ -248,7 +268,13 @@ class InventoryInbox extends StatelessWidget {
     final suggestion = UserContext.of(
       context,
     ).stockSuggestion(canEdit: canEditStock);
-    final hasSuggestion = suggestion != null && !done.contains(suggestion.name);
+    final goal = UserContext.of(context).answers['main_need'] ?? 'setup';
+    final hasSuggestion = hiddenGoal != goal && suggestion != null;
+    final hasNext =
+        hiddenGoal != goal &&
+        nextTitle != null &&
+        nextPrompt != null &&
+        onAskNext != null;
     return ListTileTheme.merge(
       titleTextStyle: theme.textTheme.bodyMedium,
       subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
@@ -292,6 +318,7 @@ class InventoryInbox extends StatelessWidget {
                   ),
                   if (onReviewDraft != null ||
                       recentSpace != null ||
+                      hasNext ||
                       hasSuggestion ||
                       (canEditStock
                           ? setupCount < 3
@@ -324,8 +351,18 @@ class InventoryInbox extends StatelessWidget {
                               directional: true,
                               onTap: onRecentSpace!,
                             ),
-                      stockAction: hasSuggestion
+                      stockAction: hasNext
                           ? _SuggestionRow(
+                              asset: 'bubble',
+                              title: nextTitle!,
+                              detail: nextPrompt!,
+                              directional: true,
+                              onHide: onHideGoal,
+                              onTap: () => onAskNext!(nextPrompt!),
+                            )
+                          : hasSuggestion
+                          ? _SuggestionRow(
+                              onHide: onHideGoal,
                               asset: suggestion.artwork,
                               title: suggestion.title,
                               detail: suggestion.detail,

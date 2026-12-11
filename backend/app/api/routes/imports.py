@@ -294,7 +294,7 @@ async def _import_spreadsheet(file, location, share_id, user, *, stocktake):
 
     try:
         if stocktake:
-            imported = apply_stocktake(user_id=target_user_id, location=target_location, items=items_to_insert)
+            imported, space_id = apply_stocktake(user_id=target_user_id, location=target_location, items=items_to_insert)
             failures = []
         else:
             inserted, failures = bulk_create_items(user_id=target_user_id, items=items_to_insert)
@@ -312,6 +312,7 @@ async def _import_spreadsheet(file, location, share_id, user, *, stocktake):
                 'type': 'spreadsheet_import',
                 'filename': file.filename,
                 'inserted': imported,
+                **({'space_id': space_id} if stocktake else {}),
                 'failures': len(failures),
                 'location': target_location,
                 'requested_by': user.user_id,

@@ -1,3 +1,4 @@
+import '../world/inventory_goals.dart';
 import '../world/inbox_chat_row.dart' show inboxAvatar;
 import '../world/user_context.dart';
 import '../world/inventory_inbox.dart';
@@ -2238,6 +2239,24 @@ class _ChatPageState extends State<ChatPage>
         );
       }
     }
+    if (_assistantThread &&
+        retrySources == null &&
+        photo == null &&
+        _sources.isEmpty) {
+      final goal = UserContext.of(context).answers['main_need'];
+      final label = inventoryGoals
+          .where((g) => g.$1 == goal && goal != 'setup')
+          .firstOrNull;
+      if (label != null) {
+        sources.add(
+          ChatSource(
+            kind: 'file',
+            name: 'Workspace preference.txt',
+            text: 'Preferred focus for suggestions: ${label.$2}.',
+          ),
+        );
+      }
+    }
     if (!_sending &&
         RegExp(
           r'^(?:please )?save(?: it| these| these items| the draft)?[.!]?$',
@@ -3694,7 +3713,6 @@ class _ChatPageState extends State<ChatPage>
         onSpaceCreated: widget.onInventoryMutated,
         onSaved: () {
           if (_previewDraft?['status'] != 'saved') return;
-          widget.onSetupDone?.call(FirstSpaceAction.extract);
           _controller.clear();
           _publishPreview();
           widget.onInventoryMutated?.call();
@@ -3823,9 +3841,6 @@ class _ChatPageState extends State<ChatPage>
                                   if (_previewDraft?['status'] != 'saved') {
                                     return;
                                   }
-                                  widget.onSetupDone?.call(
-                                    FirstSpaceAction.extract,
-                                  );
                                   _controller.clear();
                                   _publishPreview();
                                   widget.onInventoryMutated?.call();
@@ -3841,9 +3856,8 @@ class _ChatPageState extends State<ChatPage>
 
   void _onCaptureChanged(Map<String, dynamic> updated) {
     if (!mounted) return;
-    if (updated['status'] == 'saved') {
-      widget.onSetupDone?.call(FirstSpaceAction.extract);
-    }
+    final action = completedCaptureAction(updated);
+    if (action != null) widget.onSetupDone?.call(action);
     setState(() {
       if (_previewDraft?['id'] == updated['id']) _previewDraft = updated;
       for (var i = 0; i < _session.messages.length; i++) {

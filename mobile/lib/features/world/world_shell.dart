@@ -84,6 +84,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && !_chatFocused && _tab == 0) {
       _restoreHome();
+      if (_loadedNavigation) unawaited(_load());
     }
   }
 
@@ -104,6 +105,33 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   String? _assistantId;
   SharedPreferences? _inboxPrefs;
   String get _assistantKey => 'inbox-assistant:${_chatApi.accountId}:$_world';
+  Map<String, dynamic>? _workspaceMetadata;
+  Map<String, dynamic>? _nextAction;
+
+  Future<void> _savePreference(String field, Object? value) async {
+    final scope = _chatApi;
+    final auth = Supabase.instance.client.auth;
+    final account = scope.accountId;
+    if (account == null || auth.currentUser?.id != account) return;
+    final key = 'findez_${field}_$_world';
+    try {
+      final result = await auth.updateUser(UserAttributes(data: {key: value}));
+      if (mounted && identical(scope, _chatApi) && result.user?.id == account) {
+        setState(() => _workspaceMetadata = result.user?.userMetadata);
+      }
+    } catch (_) {
+      if (mounted && identical(scope, _chatApi)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not sync your workspace preference. Try again.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   void _bindAssistant(String? id) {
     final prefs = _inboxPrefs;
     if (prefs == null || _chatApi.accountId == null) return;
@@ -117,6 +145,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       _assistantId = id;
       _lastMessage = null;
     });
+    unawaited(_savePreference('primary', id ?? ''));
     if (id == null) {
       unawaited(prefs.remove(_assistantKey));
     } else {
@@ -129,7 +158,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     final prefs = _inboxPrefs ?? await SharedPreferences.getInstance();
     if (!mounted || !identical(scope, _chatApi)) return false;
     _inboxPrefs = prefs;
-    _assistantId = prefs.getString(_assistantKey);
     final opened = await _resumeChat?.call(_assistantId, true) ?? false;
     if (!mounted || !identical(scope, _chatApi) || !opened) return false;
     setState(() {
@@ -163,6 +191,54 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           in prefs.getStringList('$_assistantKey:imports') ?? <String>[])
         SpreadsheetReceipt.fromJson(jsonDecode(entry) as Map<String, dynamic>),
     ];
+    final world = _world;
+    bool current() =>
+        mounted &&
+        identical(api, _chatApi) &&
+        revision == _inboxRevision &&
+        generation == _loadGeneration;
+    Map<String, dynamic>? handoff;
+    final user = Supabase.instance.client.auth.currentUser;
+    final meta = user?.userMetadata;
+    final primary = meta?['findez_primary_$world'];
+    if (primary is String) _assistantId = primary.isEmpty ? null : primary;
+    try {
+      final goal = _contextAnswers()['main_need'] ?? 'setup';
+      handoff = await api.collaboration(
+        '/worlds/$world/continuity',
+        query: {'goal': goal},
+      );
+      if (!current()) return;
+      if (handoff['world'] == world) {
+        final preferences = handoff['preferences'];
+        if (preferences is Map<String, dynamic>) {
+          _workspaceMetadata = {...?meta, ...preferences};
+          final primary = preferences['findez_primary_$world'];
+          if (primary is String) {
+            _assistantId = primary.isEmpty ? null : primary;
+          }
+        }
+        _nextAction = handoff['next_action'] as Map<String, dynamic>?;
+        final value = handoff['recent_import'];
+        if (value is Map<String, dynamic>) {
+          final remote = SpreadsheetReceipt.fromJson(value);
+          final duplicate = _receipts.any(
+            (r) =>
+                r.inventoryId == remote.inventoryId &&
+                r.spaceId == remote.spaceId &&
+                r.count == remote.count &&
+                (r.timestamp - remote.timestamp).abs() < 60000,
+          );
+          if (!duplicate) {
+            _receipts = [..._receipts, remote]
+              ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+          }
+        }
+        _pendingDraftId = handoff['review_conversation_id'] as String?;
+      }
+    } catch (_) {
+      if (!current()) return;
+    }
     // Keep the existing Personal preference when upgrading from build 284.
     final key = _world == 'personal'
         ? 'inbox-welcome:$owner'
@@ -197,6 +273,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           !identical(api, _chatApi)) {
         return;
       }
+      if (last != null &&
+          _workspaceMetadata != null &&
+          !_workspaceMetadata!.containsKey('findez_primary_$world')) {
+        unawaited(_savePreference('primary', last.id));
+      }
       final samePreview =
           last != null &&
           _lastMessage != null &&
@@ -204,7 +285,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           last.updatedAt == _assistantChat?.updatedAt;
       setState(() {
         _conversations = conversations;
-        if (!conversations.any((chat) => chat.id == _pendingDraftId)) {
+        if (handoff?['world'] != world &&
+            !conversations.any((chat) => chat.id == _pendingDraftId)) {
           _pendingDraftId = null;
         }
         if (!samePreview) _lastMessage = null;
@@ -220,7 +302,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           _lastMessage = message?.content;
           if (message?.answerContext?.chatCapture?['status'] == 'draft') {
             _pendingDraftId = last.id;
-          } else if (_pendingDraftId == last.id) {
+          } else if (handoff?['world'] != world && _pendingDraftId == last.id) {
             _pendingDraftId = null;
           }
         });
@@ -414,6 +496,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     _chatFocused = world == 'personal' && widget.initialChatSource != null;
     _assistantId = null;
     _inboxPrefs = null;
+    _workspaceMetadata = null;
+    _nextAction = null;
     _welcome = false;
     _checkedWelcome = false;
     _setup = {};
@@ -1134,22 +1218,24 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   SpreadsheetReceipt? get _recentImport {
     if (_receipts.isEmpty) return null;
     final receipt = _receipts.last;
+    return _visibleReceipt(receipt) ? receipt : null;
+  }
+
+  bool _visibleReceipt(SpreadsheetReceipt receipt) {
+    final age = DateTime.now().millisecondsSinceEpoch - receipt.timestamp;
     if (receipt.link == null ||
-        DateTime.now().difference(
-              DateTime.fromMillisecondsSinceEpoch(receipt.timestamp),
-            ) >
-            const Duration(days: 7)) {
-      return null;
+        receipt.count <= 0 ||
+        age < -60000 ||
+        age > const Duration(days: 7).inMilliseconds) {
+      return false;
     }
-    for (final group in _spaceGroups ?? <Map<String, dynamic>>[]) {
-      if (group['inventory_id'] == receipt.inventoryId &&
+    return (_spaceGroups ?? []).any(
+      (group) =>
+          group['inventory_id'] == receipt.inventoryId &&
           placeRows(
             group['spaces'],
-          ).any((space) => spaceIdentifier(space) == receipt.spaceId)) {
-        return receipt;
-      }
-    }
-    return null;
+          ).any((space) => spaceIdentifier(space) == receipt.spaceId),
+    );
   }
 
   Future<void> _changeFocus() async {
@@ -1176,10 +1262,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     await _guard(() async {
       final auth = Supabase.instance.client.auth;
       if (auth.currentUser?.id != scope.accountId) return;
-      await auth.updateUser(
-        UserAttributes(data: {'findez_focus_$_world': goal}),
-      );
-      if (mounted && identical(scope, _chatApi)) setState(() {});
+      await _savePreference('focus', goal);
+      if (mounted && identical(scope, _chatApi)) await _loadInbox(scope);
     });
   }
 
@@ -1192,13 +1276,16 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         session.organizationId == null ||
         org?['owner_user_id'] == user.id ||
         org?['role'] == 'owner';
-    final answers = user.userMetadata?['onboarding'];
-    final goal = user.userMetadata?['findez_focus_$_world'];
+    final metadata = _workspaceMetadata ?? user.userMetadata;
+    final answers = metadata?['onboarding'];
+    final goal = metadata?['findez_focus_$_world'];
     return {
       if (owns && answers is Map) ...answers,
-      if (user.userMetadata?['findez_kit_$_world'] case final String kit)
+      if (metadata?['findez_hidden_goal_$_world'] case final String hidden)
+        'hidden_goal': hidden,
+      if (metadata?['findez_kit_$_world'] case final String kit)
         'keep_track': kit,
-      if (user.userMetadata?['findez_source_$_world'] case final String source)
+      if (metadata?['findez_source_$_world'] case final String source)
         'tracked_in': source,
       if (inventoryGoals.any((g) => g.$1 == goal)) 'main_need': goal,
     };
@@ -1436,6 +1523,19 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                     unawaited(_openChatResource(link.toJson()));
                                   }
                                 },
+                                hiddenGoal:
+                                    _contextAnswers()['hidden_goal'] as String?,
+                                onHideGoal: () => _savePreference(
+                                  'hidden_goal',
+                                  _contextAnswers()['main_need'] ?? 'setup',
+                                ),
+                                nextTitle: _nextAction?['title'] as String?,
+                                nextPrompt: _nextAction?['prompt'] as String?,
+                                onAskNext: (prompt) async {
+                                  if (await _openAssistant()) {
+                                    _sendSpaceQuestion?.call(prompt);
+                                  }
+                                },
                                 onStockAction: _openStockSuggestion,
                                 onAction: _startInboxAction,
                                 onChat: _openAssistant,
@@ -1474,7 +1574,9 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                           inboxChat: true,
                           onOpenInventory: () => _tool('Overview'),
                           onSetupDone: _markSetup,
-                          importReceipts: _receipts,
+                          importReceipts: _receipts
+                              .where(_visibleReceipt)
+                              .toList(),
                           registerSpaceQuestion: (send) =>
                               _sendSpaceQuestion = send,
                           onLeaveDraft: (id) => _pendingDraftId = id,

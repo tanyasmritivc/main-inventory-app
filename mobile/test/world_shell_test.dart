@@ -1565,12 +1565,24 @@ void main() {
           'space': 'Parts',
           'space_id': spaceId,
           'inventory_id': inventoryId,
-          'timestamp': 1,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
         }),
       ]);
       addTearDown(() => prefs.remove(key));
       final fallback = fixture.respond;
       fixture.respond = (r) {
+        if (r.path.endsWith('/worlds/personal/spaces')) {
+          return {
+            'inventories': [
+              {
+                'inventory_id': inventoryId,
+                'spaces': [
+                  {'id': spaceId, 'name': 'Parts', 'item_count': 295},
+                ],
+              },
+            ],
+          };
+        }
         if (r.path.endsWith('/resources/$inventoryId/space/$spaceId')) {
           return {
             'inventory_id': inventoryId,
