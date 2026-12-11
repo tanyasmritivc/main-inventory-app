@@ -7,6 +7,8 @@ import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { MapPin, Plus, RefreshCw } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { AppShell } from "./app-shell";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { goals, isGoal, saveFocus, type Goal } from "@/lib/inventory-focus";
 import { AssistClient } from "./assist-client";
 import { useApiSession } from "@/lib/use-api-session";
 import { accountRequest } from "@/lib/account-request";
@@ -77,6 +79,31 @@ function WorldContent({
     worldId === "personal" ? "Personal" : "Organization",
   );
   const [error, setError] = useState("");
+  const [goal, setGoal] = useState<Goal>("setup");
+  const [source, setSource] = useState(""), [kit, setKit] = useState("");
+  const [savingFocus, setSavingFocus] = useState(false);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const {data} = await createSupabaseBrowserClient().auth.getSession();
+      if (!active || data.session?.user.id !== accountId) return;
+      const meta = data.session.user.user_metadata ?? {};
+      const defaults = worldId === "personal" ? meta.onboarding : undefined;
+      const focus = meta[`findez_focus_${worldId}`] ?? defaults?.main_need;
+      setGoal(isGoal(focus) ? focus : "setup");
+      setSource(meta[`findez_source_${worldId}`] ?? defaults?.tracked_in ?? "");
+      setKit(meta[`findez_kit_${worldId}`] ?? defaults?.keep_track ?? "");
+    }
+    void load().catch(() => {});
+    return () => { active = false; };
+  }, [accountId, worldId]);
+  async function changeFocus(value: string) {
+    if (!isGoal(value) || savingFocus) return;
+    setSavingFocus(true);
+    try { await saveFocus(accountId, worldId, value); if (alive.current) setGoal(value); }
+    catch { if (alive.current) setError("Your focus could not be saved. Please try again."); }
+    finally { if (alive.current) setSavingFocus(false); }
+  }
   const [revision, setRevision] = useState(0);
   const [groups, setGroups] = useState<Inventory[]>();
   const [query, setQuery] = useState("");
@@ -132,7 +159,7 @@ function WorldContent({
     };
   }, [accountId, worldId, revision]);
   useEffect(() => {
-    if (!directory || !["spaces", "tools", "workspaces"].includes(view)) return;
+    if (!directory) return;
     let live = true;
     accountRequest<{ inventories: Inventory[] }>(
       accountId,
@@ -225,6 +252,9 @@ function WorldContent({
       ) : chosen === "chat" || chosen === "search" ? (
         <AssistClient
           worldId={worldId}
+          welcome={chosen === "chat" && groups ? { goal, source, kit, name, groups, space: groups.flatMap(g => g.spaces || []).find(s => (s.item_count ?? 0) > 0)?.name,
+            count: directory.inventories.every(i => typeof i.item_count === "number") ? directory.inventories.reduce((n,i) => n + i.item_count!, 0) : undefined,
+            canAdd: directory.can_create_space || groups.some(g => g.can_edit) } : undefined}
           initialQuery={initialQuery}
           title={
             chosen === "search"
@@ -311,6 +341,9 @@ function WorldContent({
 
             </>
           )}
+          {chosen === "spaces" && <label>Your focus in {name} <select aria-label="Personalize FindEZ" disabled={savingFocus} value={goal} onChange={e => void changeFocus(e.target.value)}>
+            {Object.entries(goals).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>}
           {chosen === "tools" && <WorldTools accountId={accountId} inventories={groups || []} organizationId={worldId === "personal" ? undefined : worldId} />}
         </section>
       )}

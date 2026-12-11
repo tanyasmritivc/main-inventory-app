@@ -4,13 +4,14 @@ import { accountRequest } from "@/lib/account-request";
 import { userFacingError } from "@/lib/user-facing-error";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { DirectSpreadsheetImport } from "./direct-spreadsheet-import";
-type Destination = {inventoryId: string; spaceId: string; name: string};
+export type Destination = {inventoryId: string; spaceId: string; name: string};
 type Inventory = {inventory_id: string; name: string; can_edit: boolean; spaces: {id: string; name: string}[]};
-type Props = { file: File; accountId: string; worldId: string; onClose: () => void };
+type Props = { file: File; accountId: string; worldId: string; onClose: () => void; onSaved?: (destination: Destination) => void };
 export function WorldSpreadsheetImport(props: Props) {
   return <ScopedSpreadsheetImport key={`${props.accountId}:${props.worldId}`} {...props} />;
 }
-function ScopedSpreadsheetImport({file, accountId, worldId, onClose}: Props) {
+function ScopedSpreadsheetImport({file, accountId, worldId, onClose, onSaved}: Props) {
+  const [saved, setSaved] = useState(false);
   const active = useRef(false);
   const [inventories, setInventories] = useState<Inventory[]>();
   const [destination, setDestination] = useState<Destination>();
@@ -46,6 +47,7 @@ function ScopedSpreadsheetImport({file, accountId, worldId, onClose}: Props) {
         if (!active.current) throw new Error("The organization changed. Reopen this import.");
         return result;
       }}
-      onSuccess={() => window.dispatchEvent(new Event("findez-inventory-changed"))}/>}
+      onSuccess={count => { setSaved(count > 0); if (count > 0) onSaved?.(destination); window.dispatchEvent(new Event("findez-inventory-changed")); }}/>}
+    {saved && destination && <a className="workspace-button" href={`/inventory?${new URLSearchParams({inventory: destination.inventoryId, space: destination.name})}`}>View {destination.name}</a>}
   </DialogContent></Dialog>;
 }

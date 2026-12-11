@@ -32,3 +32,27 @@ test('history stays accessible without displacing the centered composer, and ope
   expect(screen.queryByText('The recorded location is Workbench.')).toBeNull();
   expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe('');
 });
+
+test("an invited viewer can ask about a visible Space and start a clean second chat", async () => {
+  jest.mocked(accountRequest).mockResolvedValue([] as never);
+  const welcome = {goal: "counts" as const, source: "", kit: "", name: "Workshop", space: "Shelf 4",
+    count: 10, canAdd: false, groups: [{inventory_id: "fixture", spaces: [{id: "s4", name: "Shelf 4"}]}]};
+  render(<AssistClient worldId="club" welcome={welcome} />);
+  expect(await screen.findByText("Workshop has 10 items. You can explore Shelf 4.")).toBeTruthy();
+  expect(screen.getByRole("link", {name: "Browse Spaces"}).getAttribute("href")).toBe("/worlds/club?view=spaces");
+  expect(screen.queryByRole("button", {name: "Import a sheet"})).toBeNull();
+  fireEvent.click(screen.getByRole("button", {name:"Ask FindEZ"}));
+  expect((screen.getByRole("textbox", {name: "Your question"}) as HTMLTextAreaElement).value).toBe("How many units are in Shelf 4?");
+  fireEvent.click(screen.getByRole("button", {name:"New conversation"}));
+  expect(screen.queryByText("Hi, I’m FindEZ.")).toBeNull();
+});
+
+test("an empty workspace uses the selected spreadsheet goal and ignores receipts for inaccessible Spaces", async () => {
+  jest.mocked(accountRequest).mockResolvedValue([] as never);
+  localStorage.setItem("findez-import-space:fixture-account:world:personal", JSON.stringify({inventoryId:"removed",spaceId:"old-space", name:"Former Space"}));
+  render(<AssistClient worldId="personal" welcome={{goal:"counts", source:"spreadsheet", kit:"tools", name:"Personal", canAdd:true, count:0, groups:[]}} />);
+  expect(await screen.findByText("Bring in your spreadsheet, then ask me how many you have.")).toBeTruthy();
+  expect(screen.getByRole("button", {name:"Import a sheet"})).toBeTruthy();
+  expect(screen.queryByText("Former Space")).toBeNull();
+  expect(screen.queryByText("View imported items")).toBeNull();
+});

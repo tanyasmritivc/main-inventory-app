@@ -1,3 +1,7 @@
+## December 10 · Goal-based workspace onboarding and Ask
+
+The web onboarding form records optional inventory goals, item type and count source. The first Ask conversation uses workspace context for welcome copy and up to two actions. People with view access can ask or browse. The Spaces page offers a personal focus selector. A completed spreadsheet import links to the saved Space. The web and mobile clients share the same organization-scoped Supabase user metadata keys.
+
 ## November 29 · Organization invitations
 
 The live organization invitation form explains self-invites and duplicate invitations. Senders can copy the recipient-bound link or open the system share sheet on supported browsers.

@@ -2,6 +2,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { WebOnboarding } from "@/components/site/onboarding/web-onboarding";
 import { accountRequest } from "@/lib/account-request";
+import { saveFocus } from "@/lib/inventory-focus";
+jest.mock("@/lib/inventory-focus", () => ({...jest.requireActual("@/lib/inventory-focus"), saveFocus: jest.fn()}));
 const replace = jest.fn();
 const router = { replace };
 jest.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -13,7 +15,7 @@ beforeEach(() => {
   (accountRequest as jest.Mock).mockImplementation(async (_id, path) => path === "/organizations" ? { organizations: [{ is_personal: true }] } : { organization_id: "org", space: { id: "space" } });
 });
 async function mount() { await act(async () => { render(<WebOnboarding userId="actor" />); }); }
-test("setup asks only for organization and Space and makes no implicit writes", async () => {
+test("goals are optional and viewing setup makes no implicit writes", async () => {
   await mount();
   expect(screen.getByLabelText("Organization")).toBeTruthy();
   expect(screen.getByLabelText("First Space")).toBeTruthy();
@@ -24,7 +26,7 @@ test("personal setup creates one Space with an idempotency key", async () => {
   await mount(); fireEvent.change(screen.getByLabelText("First Space"), { target: { value: "Workshop" } });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create Space" })); });
   expect(accountRequest).toHaveBeenCalledWith("actor", "/organization-setup", { method: "POST", body: { request_id: expect.any(String), name: "Personal", space: "Workshop", personal: true } });
-  expect(replace).toHaveBeenCalledWith("/worlds/personal?view=spaces");
+  expect(replace).toHaveBeenCalledWith("/worlds/personal?view=chat");
 });
 test("uncertain setup retries the exact saved request across remounts", async () => {
   (accountRequest as jest.Mock).mockImplementation(async (_id, path) => { if (path === "/organization-setup") throw new Error("offline"); return { organizations: [] }; });
@@ -44,4 +46,21 @@ test("existing organization bypasses setup without enrolling or moving anyone", 
 });
 test("completed setup stays completed", async () => {
   localStorage.setItem("fz_web_onboarding_done_actor", "1"); await mount(); expect(replace).toHaveBeenCalledWith("/worlds"); expect(accountRequest).not.toHaveBeenCalled();
+});
+
+
+test("counting preferences follow the confirmed workspace and existing setup request", async () => {
+  await mount();
+  fireEvent.change(screen.getByLabelText(/help you do first/), { target: { value: "counts" } });
+  fireEvent.change(screen.getByLabelText(/counts today/), { target: { value: "spreadsheet" } });
+  fireEvent.change(screen.getByLabelText(/track of most/), { target: { value: "tools" } });
+  fireEvent.change(screen.getByLabelText("First Space"), { target: { value: "Bench" } });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create Space" })); });
+  expect(saveFocus).toHaveBeenCalledWith("actor", "personal", "counts", "tools", "spreadsheet");
+});
+test("a stocked personal workspace bypasses creation", async () => {
+  (accountRequest as jest.Mock).mockImplementation(async (_id, path) => path === "/organizations" ? {organizations: []} : {has_items: true});
+  await mount();
+  expect(replace).toHaveBeenCalledWith("/worlds");
+  expect(saveFocus).not.toHaveBeenCalled();
 });

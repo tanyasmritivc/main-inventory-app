@@ -10,5 +10,5 @@ export const metadata = { title: "Build your world", robots: { index: false, fol
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ prompt?: string }> }) {
   const prompt = previewPrompt((await searchParams).prompt);
   const user = await requireUser(`/onboarding${prompt ? `?${new URLSearchParams({ prompt })}` : ""}`);
-  return <div className={`${geist.variable} ${mono.variable}`}><WebOnboarding userId={user.id} initialPrompt={prompt} /></div>;
+  return <div className={`${geist.variable} ${mono.variable}`}><WebOnboarding userId={user.id} defaults={user.user_metadata?.onboarding} initialPrompt={prompt} /></div>;
 }

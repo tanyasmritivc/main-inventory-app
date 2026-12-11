@@ -1,6 +1,7 @@
 "use client";
-import { WorldSpreadsheetImport } from "./world-spreadsheet-import";
-import { QuickStart, useHomePlaceholder } from "./web-refresh-ui";
+import { WorldSpreadsheetImport, type Destination } from "./world-spreadsheet-import";
+import { focusPrompt, welcomeMessage, type Goal } from "@/lib/inventory-focus";
+import { useHomePlaceholder } from "./web-refresh-ui";
 import { MessageActions, type ResponseRating } from "./message-actions";
 import { ChatProgress } from "./chat-progress";
 import { ChatPlusMenu, type ChatChoice } from "./chat-plus-menu";
@@ -68,11 +69,13 @@ type Message = ConversationMessage & {
   retrySources?: ChatSource[];
   retryPhoto?: File;
 };
-type AssistProps = { initialQuery?: string; worldId?: string; title?: string; contextual?: boolean };
+type Welcome = { groups: { inventory_id: string; spaces?: {id: string; name: string}[] }[]; goal: Goal; kit: string; source: string; name: string; canAdd: boolean; space?: string; count?: number };
+type AssistProps = { welcome?: Welcome; initialQuery?: string; worldId?: string; title?: string; contextual?: boolean };
 export function AssistClient({
   initialQuery = "",
   worldId,
   title,
+  welcome,
   contextual = false,
 }: AssistProps) {
   const { accountId } = useApiSession();
@@ -81,6 +84,7 @@ export function AssistClient({
       key={`${accountId || "signed-out"}:${worldId || activeInventory()?.inventory_id || "inventory"}`}
       worldId={worldId}
       title={title}
+      welcome={welcome}
       contextual={contextual}
       initialQuery={initialQuery}
     />
@@ -90,6 +94,7 @@ function AssistClientWorkspace({
   initialQuery = "",
   worldId,
   title = "Ask FindEZ",
+  welcome,
   contextual = false,
 }: AssistProps) {
   const inventoryId = worldId ? undefined : activeInventory()?.inventory_id;
@@ -143,8 +148,26 @@ function AssistClientWorkspace({
     [opening, setOpening] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
+  const [firstThread, setFirstThread] = useState(false);
+  const [atHome, setAtHome] = useState(false);
+  const [primaryId, setPrimaryId] = useState<string | null>(null);
+  const primaryKey = `findez-primary:${accountId}${draftScope}`;
+  const receiptKey = `findez-import-space:${accountId}${draftScope}`;
+  const [recent, setRecent] = useState<(Pick<Destination, "spaceId" | "inventoryId"> & { conversation: string | null })>();
+  useEffect(() => {
+    try {
+      setPrimaryId(localStorage.getItem(primaryKey));
+      setRecent(JSON.parse(localStorage.getItem(receiptKey) || "null"));
+    } catch { setRecent(undefined); }
+  }, [primaryKey, receiptKey]);
+  const savedSpace = welcome?.groups.find(g => g.inventory_id === recent?.inventoryId)?.spaces?.find(s => s.id === recent?.spaceId);
+  function rememberImport(destination: Destination) {
+    const receipt = {spaceId: destination.spaceId, inventoryId: destination.inventoryId, conversation: conversationId};
+    setRecent(receipt);
+    try { localStorage.setItem(receiptKey, JSON.stringify(receipt)); } catch { /* This session still has the receipt. */ }
+  }
   const homeEmpty = Boolean(worldId && !contextual && !messages.length && !opening);
-  const { placeholder, stopPlaceholder } = useHomePlaceholder(homeEmpty, input);
+  const { placeholder, stopPlaceholder } = useHomePlaceholder(homeEmpty && !welcome, input);
   const [progressStartedAt, setProgressStartedAt] = useState(0);
   const [lastActivityAt, setLastActivityAt] = useState<number | null>(null);
   useEffect(() => {
@@ -319,6 +342,7 @@ function AssistClientWorkspace({
   const restoreConversation = useCallback(async (id: string) => {
     if (!accountId) return;
     setHistoryOpen(false);
+    setFirstThread(false);
     const account = accountId,
       generation = epoch.current,
       ticket = ++request.current;
@@ -397,6 +421,8 @@ function AssistClientWorkspace({
     const generation = epoch.current;
     void loadHistory().then((list) => {
       if (owner.current !== accountId || epoch.current !== generation || initialQuery || contextual) return;
+      setFirstThread(list?.length === 0);
+      setAtHome(true);
       let remembered: string | null = null;
       try { remembered = localStorage.getItem(conversationResumeKey(accountId, draftScope)); } catch {}
       if (remembered && list?.some(row => row.id === remembered)) void restoreConversation(remembered);
@@ -436,6 +462,8 @@ function AssistClientWorkspace({
     // A draft upload may already be committed. Keep it in its originating chat
     // until its receipt returns, including when New chat comes from the sidebar.
     if (sourceLock.current) return;
+    setFirstThread(false);
+    setAtHome(false);
     controller.current?.abort();
     epoch.current++;
     retry.current = undefined;
@@ -634,6 +662,10 @@ function AssistClientWorkspace({
         ),
       );
       retry.current = undefined;
+      if (firstThread && !primaryId && !contextual && worldId) {
+        setPrimaryId(final.conversationId);
+        try { localStorage.setItem(primaryKey, final.conversationId); } catch { /* Keep this session usable. */ }
+      }
       selectConversation(final.conversationId);
       setPhoto(undefined);
       if (!scanFile) setSources([]);
@@ -699,7 +731,7 @@ function AssistClientWorkspace({
       onDragLeave={event => { if (worldId && event.dataTransfer.types.includes("Files")) { dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDraggingPhoto(false); } }}
       onDrop={event => { if (!worldId) return; event.preventDefault(); dragDepth.current = 0; setDraggingPhoto(false); attach(Array.from(event.dataTransfer.files).find(file => file.type.startsWith("image/"))); }}>
       {draggingPhoto && <div className={captureStyles.drop} role="status"><div><ImagePlus size={28} /><b>Drop a photo to scan</b><small>FindEZ will find the items for you to review.</small></div></div>}
-      {spreadsheetFile && accountId && worldId && <WorldSpreadsheetImport file={spreadsheetFile} accountId={accountId} worldId={worldId} onClose={() => setSpreadsheetFile(undefined)}/>}
+      {spreadsheetFile && accountId && worldId && <WorldSpreadsheetImport file={spreadsheetFile} accountId={accountId} worldId={worldId} onSaved={rememberImport} onClose={() => setSpreadsheetFile(undefined)}/>}
       {contextKind && accountId && worldId && (
         <ChatContextPicker
           key={`${worldId}:${contextKind}`}
@@ -851,6 +883,17 @@ function AssistClientWorkspace({
           const node = thread.current;
           if (node) followReply.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
         }}>
+          {welcome && !opening && !initialQuery && (firstThread || (primaryId !== null && conversationId === primaryId)) && (
+            <article className="ask-message" aria-label="FindEZ welcome">
+            <p>Hi, I’m FindEZ.</p>
+            <p>{welcomeMessage(welcome)}</p>
+            </article>)}
+          {savedSpace && recent && !contextual && !initialQuery && (recent.conversation ? recent.conversation === conversationId : (firstThread || (primaryId !== null && conversationId === primaryId))) && (
+            <article className="ask-message">
+              <p>Your spreadsheet items were saved to {savedSpace.name}.</p>
+              <a className="workspace-button" href={`/inventory?${new URLSearchParams({ inventory: recent.inventoryId, space: savedSpace.name })}`}>View {savedSpace.name}</a>
+              <button className="workspace-button" type="button" disabled={unavailable} onClick={() => { draft(focusPrompt(welcome!.goal, savedSpace.name)); composer.current?.focus(); }}>Ask about these items</button>
+            </article>)}
           {opening ? (
             <p role="status">Opening conversation…</p>
           ) : (
@@ -1251,11 +1294,16 @@ function AssistClientWorkspace({
             Check AI answers before making changes.
           </p>
         </form>
-        {homeEmpty && <QuickStart disabled={unavailable || !accountId}
-          onPhoto={() => chooseSource("auto_extract")}
-          onImport={() => chooseSource("spreadsheet")}
-          onFind={() => { stopPlaceholder(); draft("Where are the "); composer.current?.focus(); }}
-          onLow={() => { stopPlaceholder(); draft("What is running low?"); requestAnimationFrame(() => composer.current?.form?.requestSubmit()); }} />}
+        {homeEmpty && atHome && !input && !initialQuery && welcome && (
+          <section className="refresh-quick-start focus-suggestions" aria-label="Suggested">
+            <div>
+              {savedSpace && recent ? <a className="workspace-button" href={`/inventory?${new URLSearchParams({inventory: recent.inventoryId, space: savedSpace.name})}`}>View imported items</a> : welcome.space || !welcome.canAdd ?
+                <><button type="button" className="workspace-button" disabled={unavailable} onClick={() => { draft(focusPrompt(welcome.goal, welcome.space)); composer.current?.focus(); }}>Ask FindEZ</button>
+                <a className="workspace-button" href={`/worlds/${encodeURIComponent(worldId!)}?view=spaces`}>Browse Spaces</a></>
+                : <><button type="button" className="workspace-button" disabled={unavailable} onClick={() => chooseSource(welcome.source === "spreadsheet" ? "spreadsheet" : "auto_extract")}>{welcome.source === "spreadsheet" ? "Import a sheet" : "Scan a photo"}</button>
+                <button type="button" className="workspace-button" disabled={unavailable} onClick={() => composer.current?.focus()}>Tell FindEZ</button></>}
+            </div>
+          </section>)}
       </div>
     </section>
   );
