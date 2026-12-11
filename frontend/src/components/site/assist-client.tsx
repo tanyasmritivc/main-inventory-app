@@ -1,6 +1,6 @@
 "use client";
 import { WorldSpreadsheetImport, type Destination } from "./world-spreadsheet-import";
-import { focusPrompt, welcomeMessage, type Goal } from "@/lib/inventory-focus";
+import { focusPrompt, welcomeMessage, workspaceMetadata, saveWorkspacePreference, goals, type Goal } from "@/lib/inventory-focus";
 import { useHomePlaceholder } from "./web-refresh-ui";
 import { MessageActions, type ResponseRating } from "./message-actions";
 import { ChatProgress } from "./chat-progress";
@@ -153,19 +153,51 @@ function AssistClientWorkspace({
   const [primaryId, setPrimaryId] = useState<string | null>(null);
   const primaryKey = `findez-primary:${accountId}${draftScope}`;
   const receiptKey = `findez-import-space:${accountId}${draftScope}`;
-  const [recent, setRecent] = useState<(Pick<Destination, "spaceId" | "inventoryId"> & { conversation: string | null })>();
+  const [nextAction, setNextAction] = useState<{title: string; prompt: string}>();
+  const [pendingReview, setPendingReview] = useState<string>();
+  const [hiddenGoal, setHiddenGoal] = useState("");
+  const [recent, setRecent] = useState<(Pick<Destination, "spaceId" | "inventoryId"> & { conversation: string | null; count?: number; timestamp?: number })>();
   useEffect(() => {
     try {
       setPrimaryId(localStorage.getItem(primaryKey));
       setRecent(JSON.parse(localStorage.getItem(receiptKey) || "null"));
     } catch { setRecent(undefined); }
   }, [primaryKey, receiptKey]);
-  const savedSpace = welcome?.groups.find(g => g.inventory_id === recent?.inventoryId)?.spaces?.find(s => s.id === recent?.spaceId);
-  function rememberImport(destination: Destination) {
-    const receipt = {spaceId: destination.spaceId, inventoryId: destination.inventoryId, conversation: conversationId};
+  const fresh = recent && (!recent.timestamp || (Date.now() - recent.timestamp <= 7 * 86400000 && recent.timestamp <= Date.now() + 60000));
+  const savedSpace = (fresh ? welcome?.groups : undefined)?.find(g => g.inventory_id === recent?.inventoryId)?.spaces?.find(s => s.id === recent?.spaceId);
+  function rememberImport(destination: Destination, count: number) {
+    const receipt = {count, timestamp: Date.now(), spaceId: destination.spaceId, inventoryId: destination.inventoryId, conversation: conversationId};
     setRecent(receipt);
     try { localStorage.setItem(receiptKey, JSON.stringify(receipt)); } catch { /* This session still has the receipt. */ }
   }
+  const goal = welcome?.goal;
+  useEffect(() => {
+    if (!accountId || !worldId || contextual || !goal) return;
+    let active = true;
+    let sequence = 0;
+    setNextAction(undefined);
+    const refresh = async () => {
+      const ticket = ++sequence;
+      try {
+        const data = await accountRequest<{world: string; next_action?: {title: string; prompt: string}; review_conversation_id: string | null;
+          recent_import: {inventory_id: string; space_id: string; timestamp: number; count: number} | null}>(
+          accountId, `${prefix}/continuity?goal=${encodeURIComponent(goal)}`);
+        if (!active || sequence !== ticket || data.world !== worldId) return;
+        setPendingReview(data.review_conversation_id || undefined);
+        setNextAction(data.next_action || undefined);
+        const row = data.recent_import;
+        if (row && Number.isSafeInteger(row.count) && row.count > 0 && Number.isSafeInteger(row.timestamp)) {
+          setRecent(local => local?.timestamp && local.timestamp > row.timestamp ? local : {
+            inventoryId: row.inventory_id, spaceId: row.space_id, timestamp: row.timestamp, count: row.count, conversation: null,
+          });
+        }
+      } catch { /* Local receipts remain available while offline. */ }
+    };
+    void refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("findez-inventory-changed", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); window.removeEventListener("findez-inventory-changed", refresh); };
+  }, [accountId, worldId, prefix, contextual, goal]);
   const homeEmpty = Boolean(worldId && !contextual && !messages.length && !opening);
   const { placeholder, stopPlaceholder } = useHomePlaceholder(homeEmpty && !welcome, input);
   const [progressStartedAt, setProgressStartedAt] = useState(0);
@@ -419,12 +451,25 @@ function AssistClientWorkspace({
       setInput(initialQuery);
     }
     const generation = epoch.current;
-    void loadHistory().then((list) => {
+    const shared = worldId && !contextual ? workspaceMetadata(accountId).catch(() => undefined) : Promise.resolve(undefined);
+    void Promise.all([loadHistory(), shared]).then(([list, meta]) => {
       if (owner.current !== accountId || epoch.current !== generation || initialQuery || contextual) return;
-      setFirstThread(list?.length === 0);
+      const cloudPrimary = meta?.[`findez_primary_${worldId}`];
+      const primary = typeof cloudPrimary === "string" && list?.some(row => row.id === cloudPrimary) ? cloudPrimary : null;
+      if (typeof cloudPrimary === "string") setPrimaryId(primary);
+      setHiddenGoal(String(meta?.[`findez_hidden_goal_${worldId}`] || ""));
+      let oldPrimary: string | null = null;
+      try { oldPrimary = localStorage.getItem(`findez-primary:${accountId}${draftScope}`); } catch {}
+      if (worldId && meta && cloudPrimary === undefined && oldPrimary && list?.some(row => row.id === oldPrimary)) {
+        void saveWorkspacePreference(accountId, worldId, "primary", oldPrimary).catch(() => {
+          if (owner.current === accountId) setError("Could not sync the shortcut for this conversation.");
+        });
+      }
+      setFirstThread(!primary && !oldPrimary);
       setAtHome(true);
       let remembered: string | null = null;
       try { remembered = localStorage.getItem(conversationResumeKey(accountId, draftScope)); } catch {}
+      remembered ||= primary;
       if (remembered && list?.some(row => row.id === remembered)) void restoreConversation(remembered);
       else if (remembered) selectConversation(null);
     }).catch(() => {
@@ -435,7 +480,7 @@ function AssistClientWorkspace({
       controller.current?.abort();
       epoch.current++;
     };
-  }, [accountId, initialQuery, loadHistory, worldId, draftScope, contextual, restoreConversation, selectConversation]);
+  }, [accountId, initialQuery, loadHistory, worldId, prefix, draftScope, contextual, restoreConversation, selectConversation]);
   useEffect(() => {
     if (!photo) {
       setPreview(undefined);
@@ -548,7 +593,17 @@ function AssistClientWorkspace({
       now = new Date().toISOString(),
       userId = crypto.randomUUID(),
       assistantId = crypto.randomUUID();
-    const requestSources = retryPrompt?.retrySources || sources;
+    const requestSources = [...(retryPrompt?.retrySources || sources)];
+    if (!retryPrompt && !sources.length && !photo && !scanFile && !extracting && !contextual && welcome &&
+        (firstThread || (primaryId && conversationId === primaryId))) {
+      if (savedSpace && recent?.count && recent.timestamp && (!recent.conversation || recent.conversation === conversationId) &&
+          !messages.some(m => m.role === "assistant" && !m.failed && Date.parse(m.created_at) > recent.timestamp!)) {
+        requestSources.push({kind: "file", name: "Spreadsheet import receipt.txt", truncated: false,
+          text: `Imported ${recent.count} ${recent.count === 1 ? "item" : "items"} into ${savedSpace.name}.`});
+      }
+      if (welcome.goal !== "setup") requestSources.push({kind: "file", name: "Workspace preference.txt", truncated: false,
+        text: `Preferred focus for suggestions: ${goals[welcome.goal]}.`});
+    }
     const requestPhoto = scanFile || retryPrompt?.retryPhoto || (retryPrompt ? undefined : photo);
     const scanPhoto = scanFile ? URL.createObjectURL(scanFile) : undefined;
     if (scanPhoto) photoUrls.current.push(scanPhoto);
@@ -664,6 +719,9 @@ function AssistClientWorkspace({
       retry.current = undefined;
       if (firstThread && !primaryId && !contextual && worldId) {
         setPrimaryId(final.conversationId);
+        void saveWorkspacePreference(account, worldId, "primary", final.conversationId).catch(() => {
+          if (current()) setError("Your conversation was saved. Its shortcut could not sync.");
+        });
         try { localStorage.setItem(primaryKey, final.conversationId); } catch { /* Keep this session usable. */ }
       }
       selectConversation(final.conversationId);
@@ -890,10 +948,12 @@ function AssistClientWorkspace({
             </article>)}
           {savedSpace && recent && !contextual && !initialQuery && (recent.conversation ? recent.conversation === conversationId : (firstThread || (primaryId !== null && conversationId === primaryId))) && (
             <article className="ask-message">
-              <p>Your spreadsheet items were saved to {savedSpace.name}.</p>
+              <p>{recent.count ? `${recent.count} ${recent.count === 1 ? "item was" : "items were"} saved` : "Your spreadsheet items were saved"} to {savedSpace.name}.</p>
               <a className="workspace-button" href={`/inventory?${new URLSearchParams({ inventory: recent.inventoryId, space: savedSpace.name })}`}>View {savedSpace.name}</a>
               <button className="workspace-button" type="button" disabled={unavailable} onClick={() => { draft(focusPrompt(welcome!.goal, savedSpace.name)); composer.current?.focus(); }}>Ask about these items</button>
             </article>)}
+          {atHome && messages.length > 0 && pendingReview && pendingReview !== conversationId &&
+            <button type="button" className="workspace-button" disabled={unavailable} onClick={() => openConversation(pendingReview)}>Review your draft</button>}
           {opening ? (
             <p role="status">Opening conversation…</p>
           ) : (
@@ -1297,11 +1357,20 @@ function AssistClientWorkspace({
         {homeEmpty && atHome && !input && !initialQuery && welcome && (
           <section className="refresh-quick-start focus-suggestions" aria-label="Suggested">
             <div>
-              {savedSpace && recent ? <a className="workspace-button" href={`/inventory?${new URLSearchParams({inventory: recent.inventoryId, space: savedSpace.name})}`}>View imported items</a> : welcome.space || !welcome.canAdd ?
-                <><button type="button" className="workspace-button" disabled={unavailable} onClick={() => { draft(focusPrompt(welcome.goal, welcome.space)); composer.current?.focus(); }}>Ask FindEZ</button>
-                <a className="workspace-button" href={`/worlds/${encodeURIComponent(worldId!)}?view=spaces`}>Browse Spaces</a></>
-                : <><button type="button" className="workspace-button" disabled={unavailable} onClick={() => chooseSource(welcome.source === "spreadsheet" ? "spreadsheet" : "auto_extract")}>{welcome.source === "spreadsheet" ? "Import a sheet" : "Scan a photo"}</button>
-                <button type="button" className="workspace-button" disabled={unavailable} onClick={() => composer.current?.focus()}>Tell FindEZ</button></>}
+              {pendingReview ? <button type="button" className="workspace-button" disabled={unavailable} onClick={() => openConversation(pendingReview)}>Review your draft</button>
+                : savedSpace && recent ? <a className="workspace-button" href={`/inventory?${new URLSearchParams({inventory: recent.inventoryId, space: savedSpace.name})}`}>View imported items</a>
+                : (welcome.space || !welcome.canAdd) ? <a className="workspace-button" href={`/worlds/${encodeURIComponent(worldId!)}?view=spaces`}>Browse Spaces</a>
+                : <button type="button" className="workspace-button" disabled={unavailable} onClick={() => chooseSource(welcome.source === "spreadsheet" ? "spreadsheet" : "auto_extract")}>{welcome.source === "spreadsheet" ? "Import a sheet" : "Scan a photo"}</button>}
+              {welcome.goal !== hiddenGoal ? <>
+                <button type="button" className="workspace-button" disabled={unavailable} onClick={() => {
+                  if (nextAction) draft(nextAction.prompt);
+                  else if (welcome.space || !welcome.canAdd) draft(focusPrompt(welcome.goal, savedSpace?.name || welcome.space));
+                  composer.current?.focus();
+                }}>{nextAction?.title || (welcome.space || !welcome.canAdd ? "Ask FindEZ" : "Tell FindEZ")}</button>
+                {(nextAction || welcome.goal !== "setup") && <button type="button" className="workspace-muted" disabled={unavailable} onClick={async () => {
+                  try { await saveWorkspacePreference(accountId!, worldId!, "hidden_goal", welcome.goal); if (owner.current === accountId) setHiddenGoal(welcome.goal); }
+                  catch { if (owner.current === accountId) setError("Could not save your suggestion preference."); }
+                }}>Show less like this</button>}</> : null}
             </div>
           </section>)}
       </div>

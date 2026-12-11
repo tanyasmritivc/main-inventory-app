@@ -16,7 +16,7 @@ export function usePermissionRefresh(refresh: () => void | Promise<unknown>, pau
       catch (error) { finish(); throw error; }
     };
     const timer = window.setInterval(check, 15_000);
-    const events = ["focus", "online", "findez-profile-changed", "findez-permissions-changed"];
+    const events = ["focus", "online", "findez-profile-changed", "findez-permissions-changed", "findez-inventory-changed"];
     events.forEach(event => window.addEventListener(event, check));
     document.addEventListener("visibilitychange", check);
     return () => {

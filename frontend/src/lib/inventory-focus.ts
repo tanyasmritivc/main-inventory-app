@@ -29,6 +29,20 @@ export function welcomeMessage(context: { name: string; space?: string; count?: 
   return "Start with a photo or tell me where you put one item.";
 }
 
+export async function workspaceMetadata(account: string) {
+  const { data, error } = await createSupabaseBrowserClient().auth.getUser();
+  if (error || data.user?.id !== account) throw new Error("Reopen this workspace to refresh your preferences.");
+  return data.user.user_metadata;
+}
+
+export async function saveWorkspacePreference(account: string, world: string, field: "primary" | "hidden_goal", value: string) {
+  const auth = createSupabaseBrowserClient().auth;
+  const session = await auth.getSession();
+  if (session.data.session?.user.id !== account) throw new Error("Your account changed.");
+  const result = await auth.updateUser({data: {[`findez_${field}_${world}`]: value}});
+  if (result.error || result.data.user?.id !== account) throw new Error("Could not sync your workspace preference.");
+}
+
 export async function saveFocus(account: string, world: string, goal: Goal, kit?: string, source?: string) {
   const auth = createSupabaseBrowserClient().auth;
   const { data } = await auth.getSession();

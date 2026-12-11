@@ -1,3 +1,9 @@
+## December 10 · Cross-device workspace suggestions
+
+Workspace chat resolves the current person’s goal, primary conversation, recent spreadsheet count and accessible destination. Home prioritizes a pending draft or saved import and a separate suggested next action. Users can dismiss goal suggestions. The browser regression exercises the first follow-up after an import and switching to another workspace.
+
+TypeScript and 32 focused web tests passed. The deployed web build c9G26-U1RF92E3y2e5N5e reconciles the workspace changes with the site's existing signup and fresh-chat routes. The previous web working directory and static assets are retained for rollback.
+
 ## December 10 · Goal-based workspace onboarding and Ask
 
 The web onboarding form records optional inventory goals, item type and count source. The first Ask conversation uses workspace context for welcome copy and up to two actions. People with view access can ask or browse. The Spaces page offers a personal focus selector. A completed spreadsheet import links to the saved Space. The web and mobile clients share the same organization-scoped Supabase user metadata keys.

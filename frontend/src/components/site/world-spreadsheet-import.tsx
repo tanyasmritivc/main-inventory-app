@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { DirectSpreadsheetImport } from "./direct-spreadsheet-import";
 export type Destination = {inventoryId: string; spaceId: string; name: string};
 type Inventory = {inventory_id: string; name: string; can_edit: boolean; spaces: {id: string; name: string}[]};
-type Props = { file: File; accountId: string; worldId: string; onClose: () => void; onSaved?: (destination: Destination) => void };
+type Props = { file: File; accountId: string; worldId: string; onClose: () => void; onSaved?: (destination: Destination, count: number) => void };
 export function WorldSpreadsheetImport(props: Props) {
   return <ScopedSpreadsheetImport key={`${props.accountId}:${props.worldId}`} {...props} />;
 }
@@ -47,7 +47,7 @@ function ScopedSpreadsheetImport({file, accountId, worldId, onClose, onSaved}: P
         if (!active.current) throw new Error("The organization changed. Reopen this import.");
         return result;
       }}
-      onSuccess={count => { setSaved(count > 0); if (count > 0) onSaved?.(destination); window.dispatchEvent(new Event("findez-inventory-changed")); }}/>}
+      onSuccess={count => { setSaved(count > 0); if (count > 0) onSaved?.(destination, count); window.dispatchEvent(new Event("findez-inventory-changed")); }}/>}
     {saved && destination && <a className="workspace-button" href={`/inventory?${new URLSearchParams({inventory: destination.inventoryId, space: destination.name})}`}>View {destination.name}</a>}
   </DialogContent></Dialog>;
 }

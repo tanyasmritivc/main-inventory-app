@@ -7,8 +7,7 @@ import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { MapPin, Plus, RefreshCw } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { AppShell } from "./app-shell";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { goals, isGoal, saveFocus, type Goal } from "@/lib/inventory-focus";
+import { goals, isGoal, saveFocus, workspaceMetadata, type Goal } from "@/lib/inventory-focus";
 import { AssistClient } from "./assist-client";
 import { useApiSession } from "@/lib/use-api-session";
 import { accountRequest } from "@/lib/account-request";
@@ -34,6 +33,7 @@ type Inventory = {
 };
 type Directory = {
   world: string;
+  organization?: { owner_user_id?: string; role?: string };
   inventories: Inventory[];
   can_create_space: boolean;
 };
@@ -85,10 +85,10 @@ function WorldContent({
   useEffect(() => {
     let active = true;
     async function load() {
-      const {data} = await createSupabaseBrowserClient().auth.getSession();
-      if (!active || data.session?.user.id !== accountId) return;
-      const meta = data.session.user.user_metadata ?? {};
-      const defaults = worldId === "personal" ? meta.onboarding : undefined;
+      const meta = await workspaceMetadata(accountId);
+      if (!active) return;
+      const owns = worldId === "personal" || directory?.organization?.owner_user_id === accountId || directory?.organization?.role === "owner";
+      const defaults = owns ? meta.onboarding : undefined;
       const focus = meta[`findez_focus_${worldId}`] ?? defaults?.main_need;
       setGoal(isGoal(focus) ? focus : "setup");
       setSource(meta[`findez_source_${worldId}`] ?? defaults?.tracked_in ?? "");
@@ -96,7 +96,7 @@ function WorldContent({
     }
     void load().catch(() => {});
     return () => { active = false; };
-  }, [accountId, worldId]);
+  }, [accountId, worldId, directory?.organization?.owner_user_id, directory?.organization?.role]);
   async function changeFocus(value: string) {
     if (!isGoal(value) || savingFocus) return;
     setSavingFocus(true);

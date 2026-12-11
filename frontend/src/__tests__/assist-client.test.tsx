@@ -2,11 +2,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AssistClient } from '@/components/site/assist-client';
 import { accountRequest } from '@/lib/account-request';
+import { askQuestion } from '@/lib/ask-stream';
 
 jest.mock('@/lib/use-api-session', () => ({ useApiSession: () => ({ accountId: 'fixture-account', error: null }) }));
 jest.mock('@/lib/account-request', () => ({ accountRequest: jest.fn() }));
 jest.mock('@/components/site/app-dialog-provider', () => ({ useAppDialog: () => ({ confirmAction: jest.fn() }) }));
 jest.mock('@/lib/ask-stream', () => ({ askQuestion: jest.fn() }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -55,4 +57,34 @@ test("an empty workspace uses the selected spreadsheet goal and ignores receipts
   expect(screen.getByRole("button", {name:"Import a sheet"})).toBeTruthy();
   expect(screen.queryByText("Former Space")).toBeNull();
   expect(screen.queryByText("View imported items")).toBeNull();
+});
+
+test("a fresh browser gets the confirmed import and a separate goal suggestion for its workspace", async () => {
+  jest.mocked(accountRequest).mockImplementation(async (_account, path) => {
+    if (path.endsWith("/conversations")) return [] as never;
+    if (path.endsWith("/continuity?goal=counts")) return {world: "club", recent_import: {
+      inventory_id: "inv", space_id: "s", count: 295, timestamp: Date.now(),
+    }, next_action: { title: "Review low stock", prompt: "Which items are running low?" }} as never;
+    throw new Error("unexpected request");
+  });
+  const view = render(<AssistClient worldId="club" welcome={{name:"Workshop", canAdd:true, space:"Fasteners", kit:"tools",
+    source:"spreadsheet", goal:"counts", groups:[{inventory_id:"inv", spaces:[{id:"s",name:"Fasteners"}]}]}} />);
+  expect(await screen.findByText("295 items were saved to Fasteners.")).toBeTruthy();
+  expect(screen.getByRole("link", {name:"View imported items"}).getAttribute("href")).toBe("/inventory?inventory=inv&space=Fasteners");
+  fireEvent.click(screen.getByRole("button", {name:"Review low stock"}));
+  const question = screen.getByRole("textbox", {name:"Your question"});
+  expect((question as HTMLTextAreaElement).value).toBe("Which items are running low?");
+  fireEvent.change(question, {target: {value: "Did that save?"}});
+  jest.mocked(askQuestion).mockImplementationOnce(async options => {
+    options.onDone({conversationId: "qa-chat", content: "Yes, 295 items were saved."});
+  });
+  fireEvent.submit(question.closest("form")!);
+  await waitFor(() => expect(askQuestion).toHaveBeenCalledWith(expect.objectContaining({
+    worldId: "club", message: "Did that save?", sources: expect.arrayContaining([
+      expect.objectContaining({name:"Spreadsheet import receipt.txt",text:"Imported 295 items into Fasteners."})]),
+  })));
+  view.rerender(<AssistClient worldId="elsewhere" welcome={{name:"Elsewhere", canAdd:false, kit:"", source:"",
+    goal:"counts", groups:[]}} />);
+  await waitFor(() => expect(screen.queryByText("295 items were saved to Fasteners.")).toBeNull());
+  expect(screen.queryByRole("link", {name:"View imported items"})).toBeNull();
 });
