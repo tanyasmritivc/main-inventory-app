@@ -1,3 +1,7 @@
+## December 10 · Black iPhone launch screen, build 304
+
+The native launch and animated splash use black in both appearances. The existing focus and fade animation reveals the regular-weight FindEZ wordmark. Flutter analysis and the light/dark splash tests passed. The animation was checked on an iPhone 17 Pro simulator.
+
 ## December 10 · Workspace handoff, build 303
 
 Home and primary chat share the active workspace’s recent import, visible destination and goal. Home can reopen an unfinished review from another conversation. Suggestions follow the selected goal and support “Show less like this”. Confirmed photo, spreadsheet and text captures count toward their own setup steps. Stocktakes record the stable destination Space ID for cross-device receipt lookup.
