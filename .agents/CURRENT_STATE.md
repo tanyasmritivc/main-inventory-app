@@ -1,3 +1,7 @@
+## December 14 · Part-number suggestions and inventory discovery
+
+Web Spaces uses the scoped next-part-number endpoint. The generated-number guard and semantic discovery fallback are live. The dated inventory search report records historical coverage, real replay and labeled comparisons.
+
 ## December 10 · Workspace continuity
 
 The private world continuity endpoint reads actor-owned import receipts and unfinished conversation drafts, checks destination membership against the current workspace, and returns a suggested action. Count and lending suggestions use current records. A general-purpose workspace can suggest revisiting an item when Memory is enabled and repeated actor-specific activity supports it.

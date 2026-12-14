@@ -2,7 +2,7 @@ from typing import Literal
 
 from functools import lru_cache
 
-from pydantic import AnyHttpUrl
+from pydantic import AnyHttpUrl, SecretStr
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -37,6 +37,8 @@ class Settings(BaseSettings):
 
     # Language and GLM vision tasks use the existing FTCTools agent gateway.
     # Extraction selects one provider below; there is no silent fallback.
+    qwen_embedding_key: SecretStr | None = None
+    findez_semantic_search: bool = False
     findez_agent_key: str
     findez_agent_base_url: AnyHttpUrl = "https://agent.ftctools.com/v1"
     findez_agent_model: str = "deepseek-v4-flash-agent"

@@ -214,7 +214,7 @@ def tool(name, description, properties, required=()):
 
 TOOLS = [
     tool('world_directory', 'List accessible workspaces and inventories in this organization.', {}),
-    tool('world_search', 'Search saved items across this organization. Results include inventory and workspace names. Empty query lists a bounded selection, not a complete stock count.', {'query': {'type': 'string', 'maxLength': 200}}, ['query']),
+    tool('world_search', 'Search saved items across this organization. Use for descriptions of what an item does. Results can include possible alternatives by meaning. Results include inventory and workspace names. Empty query lists a bounded selection, not a complete stock count.', {'query': {'type': 'string', 'maxLength': 200}}, ['query']),
     tool('world_spaces', 'List exact Space IDs and names in one inventory to choose a destination. Does not load stock or item photos.', {'inventory_id': {'type': 'string'}}, ['inventory_id']),
     tool('world_inventory', 'Read items and Spaces in one accessible inventory.', {'inventory_id': {'type': 'string'}, 'query': {'type': 'string', 'maxLength': 200}}, ['inventory_id', 'query']),
     tool('world_structure', 'Propose Spaces in the current organization for review. Existing exact names are reused. Creates no items.', OrganizationStructure.model_json_schema()['properties'], ['spaces']),
@@ -276,17 +276,33 @@ def execute(actor, world, name, args):
             raise ValueError('Use a shorter search.')
         choices = directory(actor, world)['inventories'] if name == 'world_search' else [inventory_scope(actor, world, args['inventory_id'])]
         found = []
+        related_items = []
         spaces = []
         for choice in choices:
             with in_inventory(actor, world, choice['inventory_id']) as inv:
                 rows = _current_items(user_id=inv['owner_user_id'], q=query)
+                if name == 'world_search' and query and not rows:
+                    from app.core.config import get_settings
+                    from app.services.semantic_search import identifier, related
+                    settings = get_settings()
+                    if settings.findez_semantic_search and settings.qwen_embedding_key and not identifier(query):
+                        from app.services.items_repo import list_items
+                        suggestions = related(query, list_items(user_id=inv['owner_user_id']),
+                                              settings.qwen_embedding_key.get_secret_value())
+                        for score, row in suggestions:
+                            related_items.append((score, {'name': row.get('name'), 'part_number': row.get('part_number'),
+                                                          'location': row.get('location'), 'inventory_name': inv['name']}))
                 for row in rows[:100]:
                     found.append({**row, 'inventory_id': inv['inventory_id'], 'inventory_name': inv['name'], 'workspace_name': inv['workspace']['name']})
                 if name == 'world_inventory':
                     spaces = [{**space, 'inventory_id': inv['inventory_id']} for space in list_spaces(user_id=inv['owner_user_id'])]
             if len(found) >= 200:
                 break
+        related_items.sort(key=lambda entry: -entry[0])
         return {'items': found[:200], 'spaces': spaces, 'complete': False,
+            **({'possible_alternatives': [item for _, item in related_items[:5]],
+                'alternatives_note': 'These are related suggestions. Ask the user to identify a part before taking action.'}
+               if related_items and not found else {}),
             'note': 'Bounded search results; do not infer total counts or physical absence.'}
     raise ValueError('Unsupported action.')
 

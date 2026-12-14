@@ -348,8 +348,23 @@ def _resolve_owner_for_joined_space(requesting_user_id: str, location: str) -> s
     return requesting_user_id
 
 
+@router.get("/items/next-part-number")
+def next_part_number(location: str, user: AuthenticatedUser = Depends(get_current_user)):
+    from app.services.part_numbers import suggest
+    location = location.strip()
+    if not location or len(location) > 200:
+        raise HTTPException(422, "Choose a Space.")
+    owner = _resolve_owner_for_joined_space(user.user_id, location)
+    _check_not_viewer_for_team_write(user.user_id, owner)
+    return {"part_number": suggest(owner, location)}
+
+
+class ManualAddItemRequest(AddItemRequest):
+    suggested_part_number: bool = False
+
+
 @router.post("/add_item", response_model=AddItemResponse)
-def add_item_route(payload: AddItemRequest, user: AuthenticatedUser = Depends(get_current_user)) -> AddItemResponse:
+def add_item_route(payload: ManualAddItemRequest, user: AuthenticatedUser = Depends(get_current_user)) -> AddItemResponse:
     limit_check = check_item_limit(user.user_id)
     if not limit_check["allowed"]:
         raise HTTPException(
@@ -363,7 +378,11 @@ def add_item_route(payload: AddItemRequest, user: AuthenticatedUser = Depends(ge
             },
         )
     try:
-        item_dict = payload.model_dump()
+        item_dict = payload.model_dump(exclude={"suggested_part_number"})
+        if getattr(payload, 'suggested_part_number', False):
+            if not (payload.part_number or "").strip():
+                raise HTTPException(422, "Choose a part number.")
+            item_dict["suggested_part_number"] = True
         location = (item_dict.get("location") or "").strip()
         target_user_id = _resolve_owner_for_joined_space(user.user_id, location)
         _check_not_viewer_for_team_write(user.user_id, target_user_id)
@@ -378,8 +397,9 @@ def add_item_route(payload: AddItemRequest, user: AuthenticatedUser = Depends(ge
 def search_items_route(request: Request, payload: SearchItemsRequest, user: AuthenticatedUser = Depends(get_current_user)) -> SearchItemsResponse:
     try:
         raw_query = (payload.query or "").strip()
-        if not raw_query:
-            parsed = {"text": "", "category": None, "location": None}
+        from app.services.inventory_scope import current_inventory
+        if not raw_query or (current_inventory.get() and re.fullmatch(r'(?:[A-Za-z]{1,12}[-_/][A-Za-z0-9-]*[0-9][A-Za-z0-9-]*|[0-9]{8,18})', raw_query)):
+            parsed = {"text": raw_query, "category": None, "location": None}
         else:
             parsed = parse_search_query_to_keywords(query=raw_query)
         q = (parsed.get("text") or raw_query).strip()
@@ -399,7 +419,6 @@ def search_items_route(request: Request, payload: SearchItemsRequest, user: Auth
         if location:
             items = [i for i in items if (i.get("location") or "").lower() == str(location).lower()]
 
-        from app.services.inventory_scope import current_inventory
         if raw_query or not current_inventory.get():
             try:
                 create_activity(

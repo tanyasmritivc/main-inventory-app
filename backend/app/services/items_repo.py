@@ -424,7 +424,7 @@ def add_item(*, user_id: str, item: dict) -> dict:
     name = (item.get("name") or "").strip()
     norm = _normalize_item_name(name)
     location = (item.get("location") or "").strip()
-    existing = _first_existing_match_by_normalized_name(
+    existing = None if item.get("suggested_part_number") else _first_existing_match_by_normalized_name(
         user_id=user_id,
         normalized_name=norm,
         location=location,
@@ -492,7 +492,16 @@ def add_item(*, user_id: str, item: dict) -> dict:
         part_number=payload.get("part_number"),
     )
 
-    resp = _execute_with_retry(lambda: supabase.table("items").insert(payload).execute())
+    from postgrest.exceptions import APIError
+    try:
+        if item.get("suggested_part_number"):
+            resp = supabase.table("items").insert(payload).execute()
+        else:
+            resp = _execute_with_retry(lambda: supabase.table("items").insert(payload).execute())
+    except APIError as exc:
+        if exc.code == '23505' and 'findez_part_number_taken' in str(exc):
+            raise HTTPException(409, 'That part number is in use. Choose Suggest again.') from exc
+        raise
     invalidate_inventory_cache(user_id)
     return (resp.data or [payload])[0]
 
@@ -632,20 +641,23 @@ def search_memory_candidates(*, user_id: str, terms: list[str], limit: int = 501
     fields. Scan up to 10,000 scoped records, keeping one extra match as a
     completeness sentinel. No user text enters PostgREST grammar.
     """
-    from app.services.item_search import score_item
+    from app.services.item_search import score_item, normalize
     from app.services.personalization.repository import search_context
-    from app.services.personalization.scoring import rank_rows
     context = search_context()
     limit = min(max(limit, 2), 501)
     client = get_supabase_admin()
     matches = []
     text = ' '.join(terms)
+    query_key = normalize(text).strip()
+    alias_targets = {str(alias['item_id']) for alias in (context or {}).get('aliases', [])
+                     if alias.get('confirmed_at') and normalize(str(alias.get('alias', ''))).strip() == query_key}
+    alias_target = next(iter(alias_targets)) if len(alias_targets) == 1 else None
     for offset in range(0, 10000, 500):
         response = _execute_with_retry(lambda: client.table('items').select('*').eq('user_id', user_id)
             .order('created_at', desc=True).order('item_id').range(offset, offset + 499).execute())
         page = response.data or []
         for row in page:
-            if score_item(row, text) or (context and rank_rows([row], text, context['aliases'], {})):
+            if score_item(row, text) or (alias_target and str(row.get('item_id')) == alias_target):
                 matches.append(row)
                 if len(matches) >= limit:
                     return {'items': matches[:limit - 1], 'truncated': True, '_personalization': context}

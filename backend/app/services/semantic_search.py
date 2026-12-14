@@ -1,0 +1,117 @@
+"""Related-item discovery for GLM, using only the caller's authorized item rows."""
+from array import array
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from math import isfinite, sqrt
+from operator import mul
+import logging
+import re
+from threading import Lock
+from time import monotonic
+
+import httpx
+
+MODEL = 'Qwen/Qwen3-Embedding-8B'
+URL = 'https://llm.ftctools.com/embedding/v1/embeddings'
+INSTRUCTION = 'Instruct: Retrieve inventory items that meet the described need.\nQuery: '
+log = logging.getLogger(__name__)
+_client = httpx.Client(timeout=httpx.Timeout(3, connect=1))
+_cache = OrderedDict()
+_lock = Lock()
+_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='inventory-embeddings')
+_busy = False
+_retry_at = 0.0
+
+
+def document(item):
+    return '\n'.join(f'{field}: {item[field]}' for field in
+                     ('name', 'part_number', 'brand', 'category', 'subcategory') if item.get(field))[:600]
+
+
+def identifier(query):
+    return bool(re.fullmatch(r'(?=[\w./-]*[0-9])[\w./-]+', query.strip()))
+
+
+def vectors(texts, key, timeout):
+    response = _client.post(URL, headers={'Authorization': 'Bearer ' + key},
+                            json={'model': MODEL, 'input': texts}, timeout=timeout)
+    response.raise_for_status()
+    entries = sorted(response.json()['data'], key=lambda entry: entry['index'])
+    if [e['index'] for e in entries] != list(range(len(texts))):
+        raise ValueError('Unexpected embedding count')
+    result = []
+    for entry in entries:
+        raw = entry['embedding']
+        if len(raw) != 4096:
+            raise ValueError('Unexpected embedding size')
+        length = sqrt(sum(x*x for x in raw))
+        if not isfinite(length) or length == 0:
+            raise ValueError('Invalid embedding')
+        result.append(array('f', (x/length for x in raw)))
+    return result
+
+
+def _store(entries):
+    with _lock:
+        for digest, vec in entries:
+            _cache[digest] = vec
+            _cache.move_to_end(digest)
+        while len(_cache) > 4096:
+            _cache.popitem(last=False)
+
+
+def _index(missing, key):
+    global _busy, _retry_at
+    try:
+        for offset in range(0, len(missing), 32):
+            batch = missing[offset:offset+32]
+            _store(zip((k for k, _ in batch), vectors([s for _, s in batch], key, 15)))
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
+        with _lock:
+            _retry_at = monotonic() + 30
+        log.info('inventory_embedding_index_unavailable')
+    finally:
+        with _lock:
+            _busy = False
+
+
+def related(query, rows, key, limit=5):
+    """Cold indexes fill in the background. Cached vectors never confer item access."""
+    global _busy, _retry_at
+    if not key or not query.strip() or identifier(query):
+        return []
+    candidates = []
+    missing = {}
+    for row in rows:
+        text = document(row)
+        if text:
+            digest = sha256(text.encode()).digest()
+            candidates.append((row, digest))
+            missing[digest] = text
+    prompt = INSTRUCTION + query.strip()[:500]
+    query_key = sha256(prompt.encode()).digest()
+    with _lock:
+        if monotonic() < _retry_at:
+            return []
+        available = {digest: _cache[digest] for digest in missing if digest in _cache}
+        for digest in available:
+            del missing[digest]
+            _cache.move_to_end(digest)
+        if missing and not _busy:
+            _busy = True
+            _worker.submit(_index, list(missing.items())[:4096], key)
+        query_vector = _cache.get(query_key)
+    if not available:
+        return []
+    if query_vector is None:
+        try:
+            query_vector = vectors([prompt], key, 2)[0]
+            _store([(query_key, query_vector)])
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
+            with _lock:
+                _retry_at = monotonic() + 15
+            return []
+    scores = {digest: sum(map(mul, query_vector, vector)) for digest, vector in available.items()}
+    ranked = [(scores[digest], row) for row, digest in candidates if scores.get(digest, 0) >= 0.54]
+    return sorted(ranked, key=lambda pair: -pair[0])[:limit]
