@@ -96,10 +96,13 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
     );
     // Keep the longest word intact on narrow screens at accessibility sizes.
     final word = TextPainter(
-      text: const TextSpan(text: 'inventory.', style: style),
+      text: TextSpan(
+        text: 'inventory.',
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
       textDirection: Directionality.of(context),
     )..layout();
-    final maxScale = (MediaQuery.sizeOf(context).width - 48) / word.width;
+    final maxScale = (MediaQuery.sizeOf(context).width - 56) / word.width;
     word.dispose();
     return Semantics(
       header: true,
