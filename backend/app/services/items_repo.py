@@ -418,7 +418,7 @@ def bulk_create_items(*, user_id: str, items: list[dict]) -> tuple[list[dict], l
     return (inserted, failures)
 
 
-def add_item(*, user_id: str, item: dict) -> dict:
+def add_item(*, user_id: str, item: dict, manual_category: bool = False) -> dict:
     supabase = get_supabase_admin()
 
     name = (item.get("name") or "").strip()
@@ -447,6 +447,8 @@ def add_item(*, user_id: str, item: dict) -> dict:
                 quantity_in = 0
 
             qty_updates: dict = {"quantity": existing_qty + quantity_in}
+            if manual_category and str(item.get("category") or "").strip():
+                qty_updates["category"] = item["category"].strip()
             # Backfill space_id if the matched item is missing it.
             # SpaceLimitExceeded is swallowed here: the quantity bump must
             # succeed even if the space backfill cannot run.
@@ -459,7 +461,7 @@ def add_item(*, user_id: str, item: dict) -> dict:
                         space_id = None
                     if space_id:
                         qty_updates["space_id"] = space_id
-            updated = update_item(user_id=user_id, item_id=item_id, updates=qty_updates)
+            updated = update_item(user_id=user_id, item_id=item_id, updates=qty_updates, manual_category=manual_category)
             return updated or {**existing, "quantity": existing_qty + quantity_in}
 
     now = datetime.now(timezone.utc).isoformat()
@@ -476,7 +478,8 @@ def add_item(*, user_id: str, item: dict) -> dict:
 
     # Normalize category field
     if "category" in payload and payload["category"] is not None:
-        payload["category"] = _normalize_category(str(payload["category"]))
+        category = str(payload["category"]).strip()
+        payload["category"] = category if manual_category and category else _normalize_category(category)
 
     # Resolve space_id from location
     if not payload.get("space_id"):
@@ -515,7 +518,7 @@ def delete_item(*, user_id: str, item_id: str) -> bool:
     return deleted
 
 
-def update_item(*, user_id: str, item_id: str, updates: dict) -> dict | None:
+def update_item(*, user_id: str, item_id: str, updates: dict, manual_category: bool = False) -> dict | None:
     supabase = get_supabase_admin()
     if current_inventory.get():
         # Validate before creating a location or changing any related record.
@@ -548,7 +551,8 @@ def update_item(*, user_id: str, item_id: str, updates: dict) -> dict | None:
 
     # Normalize category field if present
     if "category" in payload and payload["category"] is not None:
-        payload["category"] = _normalize_category(str(payload["category"]))
+        category = str(payload["category"]).strip()
+        payload["category"] = category if manual_category and category else _normalize_category(category)
 
     # When location changes, keep space_id consistent unless caller already set it
     if "location" in payload and "space_id" not in payload:

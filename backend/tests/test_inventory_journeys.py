@@ -176,3 +176,15 @@ def test_capture_receipts_persist_retrieve_and_retry_without_cross_inventory_dup
     found=client.post(f'/inventories/{A}/search_items',json={'query':'Loose screw'}).json()['items']
     assert len(found)==1 and found[0]['item_id']==receipt['item_id'] and found[0]['quantity']==2
     assert found[0]['space_id']==A
+
+
+def test_manual_category_is_available_on_the_next_inventory_read(api):
+    client, _ = api
+    body = {'name': 'Test idler', 'category': '  Custom pulley assemblies  ', 'quantity': 1, 'location': 'Drawer'}
+    with patch('app.api.routes.items.check_item_limit', return_value={'allowed': True}):
+        response = client.post(f'/inventories/{A}/add_item', json=body)
+    assert response.status_code == 200, response.text
+    item = response.json()['item']
+    assert item['category'] == 'Custom pulley assemblies'
+    rows = client.post(f'/inventories/{A}/search_items', json={'query': ''}).json()['items']
+    assert any(row['item_id'] == item['item_id'] and row['category'] == item['category'] for row in rows)

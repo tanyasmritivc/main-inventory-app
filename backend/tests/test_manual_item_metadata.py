@@ -21,7 +21,8 @@ def client():
 
 
 def test_create_keeps_manual_fields_and_cannot_supply_ownership(client):
-    def save(*, user_id, item):
+    def save(*, user_id, item, manual_category):
+        assert manual_category
         assert user_id == "owner"
         assert "user_id" not in item and "catalog_id" not in item
         assert all(item[key] == value for key, value in META.items())
@@ -34,7 +35,8 @@ def test_create_keeps_manual_fields_and_cannot_supply_ownership(client):
 
 def test_edit_keeps_metadata_and_quantity_only_preserves_omitted_fields(client):
     row = {"item_id": ITEM_ID, **META, "quantity": 7}
-    def save(*, user_id, item_id, updates):
+    def save(*, user_id, item_id, updates, manual_category):
+        assert manual_category
         assert user_id == "owner" and item_id == ITEM_ID
         row.update(updates)
         return row.copy()

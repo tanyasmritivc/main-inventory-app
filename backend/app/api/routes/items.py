@@ -386,7 +386,7 @@ def add_item_route(payload: ManualAddItemRequest, user: AuthenticatedUser = Depe
         location = (item_dict.get("location") or "").strip()
         target_user_id = _resolve_owner_for_joined_space(user.user_id, location)
         _check_not_viewer_for_team_write(user.user_id, target_user_id)
-        created = add_item(user_id=target_user_id, item=item_dict)
+        created = add_item(user_id=target_user_id, item=item_dict, manual_category=True)
         return AddItemResponse(item=created)
     except SpaceLimitExceeded:
         raise HTTPException(403, "FREE_TIER_SPACE_LIMIT")
@@ -449,7 +449,7 @@ def update_item_route(payload: UpdateItemRequest, user: AuthenticatedUser = Depe
     try:
         updates = payload.model_dump(exclude_none=True)
         item_id = str(updates.pop("item_id"))
-        updated = update_item(user_id=user.user_id, item_id=item_id, updates=updates)
+        updated = update_item(user_id=user.user_id, item_id=item_id, updates=updates, manual_category=True)
         if not updated:
             raise bad_request("No updates applied")
         return UpdateItemResponse(item=updated)
