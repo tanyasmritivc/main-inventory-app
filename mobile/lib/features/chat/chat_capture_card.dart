@@ -823,6 +823,21 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     }
   }
 
+  String _selectionStatus(int selected, int total) {
+    if (_draft['status'] != 'saving') {
+      return '$selected of $total selected · Not saved yet';
+    }
+    final receipt = _draft['receipt'] as Map?;
+    if (receipt == null) return 'Save awaiting confirmation';
+    final saved = receipt['saved_count'] as int? ?? 0;
+    final review = receipt['review_count'] as int? ?? 0;
+    return [
+      '$saved saved',
+      if (review > 0) '$review sent to Review',
+      if (selected > saved + review) '${selected - saved - review} remaining',
+    ].join(' · ');
+  }
+
   Widget _photoReview(BuildContext context) {
     final rows = scanDisplayRows(
       _rows,
@@ -840,7 +855,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       children: [
         Expanded(
           child: Text(
-            '$selected of ${rows.length} selected · Not saved yet',
+            _selectionStatus(selected, rows.length),
             style: TextStyle(fontSize: 13, color: secondary),
           ),
         ),
@@ -879,6 +894,8 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                 ? 'Save as-is or edit quantities. Uncounted items keep 1 as a placeholder.'
                 : _draft['space_id'] == null
                 ? _destinationHint
+                : saving
+                ? 'Destination: ${_draft['location']}.'
                 : 'Ready to save to ${_draft['location']}.',
             style: TextStyle(fontSize: 13.5, color: secondary),
           ),
@@ -913,7 +930,6 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           if (_busy && !_choosing) const LinearProgressIndicator(),
           if (_error != null) _errorNotice(context),
           if (receipt != null) ...[
-            if (saving) Text("${receipt['saved_count'] ?? 0} saved so far"),
             for (final failure in receipt['failures'] as List? ?? [])
               Text(
                 friendlyApiError(
@@ -1433,7 +1449,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                         ? 'Sent to Review'
                         : "Saved to ${_draft['location'] ?? 'your Space'}")
                   : widget.embedded
-                  ? '$selected of ${rows.length} selected · Not saved yet'
+                  ? _selectionStatus(selected, rows.length)
                   : _draft['source_kind'] == 'text'
                   ? 'Inventory draft'
                   : 'Auto Extract',
@@ -1454,9 +1470,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       ),
       if (saved || !widget.embedded)
         Text(
-          saved
-              ? receiptDetail
-              : '$selected of ${rows.length} selected · Not saved yet',
+          saved ? receiptDetail : _selectionStatus(selected, rows.length),
           style: TextStyle(
             color: AppTheme.textSecondary(context),
             fontSize: 13,
@@ -1600,6 +1614,8 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
               ? 'Save as-is or edit quantities. Uncounted items keep 1 as a placeholder.'
               : _draft['space_id'] == null
               ? _destinationHint
+              : saving
+              ? 'Destination: ${_draft['location']}.'
               : 'Ready to save to ${_draft['location']}.',
           style: TextStyle(
             fontSize: 12,

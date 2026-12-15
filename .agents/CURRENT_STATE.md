@@ -1,3 +1,7 @@
+## December 15 · Staged iPhone updates, build 308
+
+Build 308 combines the returning sign-in photos with the staged Ask home and Spaces header layouts, haptics, themed links, item-detail footer spacing and saved-draft handling.
+
 ## December 15 · Returning iPhone sign-in, build 307
 
 The returning sign-in screen shows four labeled workshop photos. Reduce Motion keeps the first photo still. More options opens the existing email account and recovery flows. The new layout is limited to the returning iPhone entry point.

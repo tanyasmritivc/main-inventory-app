@@ -392,16 +392,32 @@ void main() {
         await tester.pumpAndSettle();
         final input = find.byKey(const ValueKey('item-field-quantity'));
         await tester.enterText(input, '12');
+        final haptics = <Object?>[];
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            haptics.add(call.arguments);
+          }
+          return null;
+        });
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
         api.failSave = true;
         await tester.tap(find.text('Save').last);
         await tester.pumpAndSettle();
         expect(input, findsOneWidget);
         expect(tester.widget<TextField>(input).controller!.text, '12');
+        expect(haptics, isEmpty);
         api.failSave = false;
         await tester.tap(find.text('Save').last);
         await tester.pumpAndSettle();
         expect(input, findsNothing);
         expect(api.data['quantity'], 12);
+        expect(haptics, ['HapticFeedbackType.successNotification']);
         expect(api.data['name'], _data['name']);
         expect(tester.takeException(), isNull);
       },

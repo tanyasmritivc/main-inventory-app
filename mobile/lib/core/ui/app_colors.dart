@@ -15,6 +15,10 @@ class AppColors {
   static const swipe = Color(0x1AFFFFFF);
 
   static const border = Color(0xFF3A3A3C);
+  static Color link(Brightness brightness) => brightness == Brightness.dark
+      ? const Color(0xFFA5B4FC)
+      : const Color(0xFF434FA8);
+
   static const accent = Color(0xFFE6E6E9);
   static const primaryText = Color(0xFFF5F5F7);
   static const muted = Color(0xFF929296);

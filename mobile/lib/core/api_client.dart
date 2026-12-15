@@ -1333,14 +1333,38 @@ class ApiClient {
       options: _authOptions(),
     );
     final data = res.data ?? {};
+    final rows = (data['messages'] as List? ?? []).cast<Map<String, dynamic>>();
+    // Earlier replies may contain snapshots of the same capture. Its own
+    // message is updated in place when stock is saved, including on retries.
+    final captures = <String, Map>{};
+    for (final row in rows) {
+      final context = row['answer_context'];
+      final capture = context is Map ? context['chat_capture'] : null;
+      if (capture is Map && row['id'] is String && row['id'] == capture['id']) {
+        captures[row['id'] as String] = capture;
+      }
+    }
     return ConversationDetail(
       conversation: ConversationSummary.fromJson(
         (data['conversation'] as Map<String, dynamic>? ?? {}),
       ),
-      messages: ((data['messages'] as List<dynamic>?) ?? [])
-          .cast<Map<String, dynamic>>()
-          .map(ConversationMessage.fromJson)
-          .toList(),
+      messages: rows.map((row) {
+        final context = row['answer_context'];
+        if (context is Map<String, dynamic>) {
+          final snapshot = context['chat_capture'];
+          final id =
+              context['chat_capture_id'] ??
+              (snapshot is Map ? snapshot['id'] : null);
+          final capture = captures[id];
+          if (capture != null && row['id'] != id) {
+            return ConversationMessage.fromJson({
+              ...row,
+              'answer_context': {...context, 'chat_capture': capture},
+            });
+          }
+        }
+        return ConversationMessage.fromJson(row);
+      }).toList(),
     );
   }
 

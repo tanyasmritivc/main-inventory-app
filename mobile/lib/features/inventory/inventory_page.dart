@@ -1202,7 +1202,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                     NativeToolbarButton(
                       label: 'Ask FindEZ',
                       symbol: 'bubble.left',
-                      symbolSize: 19,
+                      symbolSize: 16,
                       glass: false,
                       onPressed: () =>
                           _askFindEZ(_spaceSearchController.text.trim()),
@@ -1210,7 +1210,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                   else
                     IconButton(
                       tooltip: 'Ask FindEZ',
-                      icon: const Icon(CupertinoIcons.chat_bubble, size: 20),
+                      icon: const Icon(CupertinoIcons.chat_bubble, size: 17),
                       onPressed: () =>
                           _askFindEZ(_spaceSearchController.text.trim()),
                     ),
@@ -1437,6 +1437,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
       _toggleFab();
       return;
     }
+    unawaited(HapticFeedback.lightImpact());
     final choice = await showNativeChoices(
       context,
       title: 'Add to $_location',
@@ -1461,6 +1462,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   }
 
   void _toggleFab() {
+    if (!_fabOpen) unawaited(HapticFeedback.lightImpact());
     setState(() => _fabOpen = !_fabOpen);
     if (MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context)) {

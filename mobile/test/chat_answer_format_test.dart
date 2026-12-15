@@ -27,7 +27,7 @@ void main() {
                   child: AskAnswerView(
                     refined: true,
                     answer:
-                        '# Heading one\n\n## Heading two\n\n### Heading three\n\n#### Heading four\n\n##### Heading five\n\n###### Heading six\n\n**Your gears**\n\n| Part | Quantity | Space |\n|---|---:|---|\n| 30T M0.8 gear | 20 | Fastener DB |\n| 6mm D-bore pinion | 10 | Workshop |',
+                        '# Heading one\n\n## Heading two\n\n### Heading three\n\n#### Heading four\n\n##### Heading five\n\n###### Heading six\n\n**Your gears**\n\n| Part | Quantity | Space |\n|---|---:|---|\n| [30T M0.8 gear](findez://part/gear) (Gobilda) | 20 | Fastener DB |\n| 6mm D-bore pinion | 10 | Workshop |',
                   ),
                 ),
               ),
@@ -51,12 +51,21 @@ void main() {
             expect(position.pixels, greaterThan(0));
           }
           final weights = <String, FontWeight?>{};
-          void inspect(InlineSpan span, [FontWeight? inherited]) {
+          final colors = <String, Color?>{};
+          void inspect(
+            InlineSpan span, [
+            FontWeight? inherited,
+            Color? inheritedColor,
+          ]) {
+            final color = span.style?.color ?? inheritedColor;
             final weight = span.style?.fontWeight ?? inherited;
             if (span is TextSpan) {
-              if (span.text != null) weights[span.text!.trim()] = weight;
+              if (span.text != null) {
+                weights[span.text!.trim()] = weight;
+                colors[span.text!.trim()] = color;
+              }
               for (final child in span.children ?? <InlineSpan>[]) {
-                inspect(child, weight);
+                inspect(child, weight, color);
               }
             }
           }
@@ -73,6 +82,12 @@ void main() {
               inspect(text.textSpan!, text.style?.fontWeight);
             }
           }
+          final linkColor = brightness == Brightness.dark
+              ? const Color(0xFFA5B4FC)
+              : const Color(0xFF434FA8);
+          expect(colors['30T M0.8 gear'], linkColor);
+          expect(colors, contains('(Gobilda)'));
+          expect(colors['(Gobilda)'], isNot(linkColor));
           for (final label in [
             'Your gears',
             'Heading one',

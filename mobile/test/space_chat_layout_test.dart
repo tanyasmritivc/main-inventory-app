@@ -4,6 +4,7 @@ import 'package:mobile/core/api_client.dart';
 import 'package:mobile/core/app_theme.dart';
 import 'package:mobile/core/inventory_context.dart';
 import 'package:mobile/core/ui/native_presentation.dart';
+import 'package:mobile/core/ui/native_menu_button.dart';
 import 'package:mobile/features/inventory/inventory_page.dart';
 import 'package:mobile/features/inventory/space_labels_page.dart';
 import 'package:mobile/features/world/space_order_import.dart';
@@ -218,7 +219,15 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Items to finish'), findsNothing);
-          final ask = find.byTooltip('Ask FindEZ');
+          final ask = usesNativePresentation
+              ? find.byWidgetPredicate(
+                  (w) => w is NativeToolbarButton && w.label == 'Ask FindEZ',
+                )
+              : find.byTooltip('Ask FindEZ');
+          if (usesNativePresentation) {
+            expect(tester.widget<NativeToolbarButton>(ask).symbolSize, 16);
+            expect(tester.getSize(ask), const Size(44, 44));
+          }
           expect(ask.hitTestable(), findsOneWidget);
           expect(
             tester.getBottomLeft(ask).dy,

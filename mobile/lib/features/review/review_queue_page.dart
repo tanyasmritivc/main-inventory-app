@@ -10,6 +10,7 @@ import '../profile/account_button.dart';
 
 import 'package:dio/dio.dart' as dio;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
@@ -456,7 +457,9 @@ class _ReviewDetailSheetState extends State<_ReviewDetailSheet> {
         reviewId: widget.item.id,
         item: _draft(),
       );
-      if (mounted) Navigator.of(context).pop(_ReviewOutcome.resolved);
+      if (!mounted) return;
+      unawaited(HapticFeedback.successNotification());
+      Navigator.of(context).pop(_ReviewOutcome.resolved);
     } on dio.DioException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(

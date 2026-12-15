@@ -458,7 +458,7 @@ private final class NativeTabsView: NSObject, FlutterPlatformView, UITabBarDeleg
     channel = FlutterMethodChannel(name: "com.findez.app/native-tabs/\(id)", binaryMessenger: messenger)
     super.init()
     container.frame = frame
-    bar.items = [("Ask", "bubble.left", "bubble.left.fill", 0),
+    bar.items = [("Ask", "bubble.left", "bubble.left", 0),
                  ("", "plus", "plus", -1),
                  ("Spaces", "square.grid.2x2", "square.grid.2x2.fill", 1)].map { tab in
       let item = UITabBarItem(title: tab.0.isEmpty ? nil : tab.0,

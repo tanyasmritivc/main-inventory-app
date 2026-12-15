@@ -32,6 +32,7 @@ import 'world_style.dart';
 import 'findez_world_page.dart';
 import '../inventory/space_directory.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import '../../core/api_client.dart';
 import '../../core/chat_source.dart';
 import '../../core/api_error.dart';
@@ -89,6 +90,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   }
 
   void _selectTab(int index) {
+    if (index != _tab) unawaited(HapticFeedback.selectionClick());
     if (index == 0) _restoreHome();
     setState(() => _tab = index);
     if (index == 1) unawaited(_loadSpacePreviews());
@@ -143,7 +145,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     }
     setState(() {
       _assistantId = id;
-      _lastMessage = null;
+      _pendingDraftCount = null;
+      _pendingDraftTime = null;
     });
     unawaited(_savePreference('primary', id ?? ''));
     if (id == null) {
@@ -172,7 +175,9 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   List<ConversationSummary> _conversations = [];
   ConversationSummary? get _assistantChat =>
       _conversations.where((chat) => chat.id == _assistantId).firstOrNull;
-  String? _lastMessage, _pendingDraftId;
+  String? _pendingDraftId;
+  int? _pendingDraftCount;
+  DateTime? _pendingDraftTime;
   List<SpreadsheetReceipt> _receipts = [];
   ValueChanged<String>? _sendSpaceQuestion;
   Future<bool> Function(String?, bool)? _resumeChat;
@@ -234,7 +239,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
               ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
           }
         }
-        _pendingDraftId = handoff['review_conversation_id'] as String?;
       }
     } catch (_) {
       if (!current()) return;
@@ -278,35 +282,37 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           !_workspaceMetadata!.containsKey('findez_primary_$world')) {
         unawaited(_savePreference('primary', last.id));
       }
-      final samePreview =
-          last != null &&
-          _lastMessage != null &&
-          last.id == _assistantChat?.id &&
-          last.updatedAt == _assistantChat?.updatedAt;
+      final hasHandoff = handoff?['world'] == world;
+      final candidate = hasHandoff
+          ? (handoff?['review_conversation_id'] as String?)
+          : _pendingDraftId ?? last?.id;
       setState(() {
         _conversations = conversations;
-        if (handoff?['world'] != world &&
-            !conversations.any((chat) => chat.id == _pendingDraftId)) {
+        if (candidate != _pendingDraftId) {
           _pendingDraftId = null;
+          _pendingDraftCount = null;
+          _pendingDraftTime = null;
         }
-        if (!samePreview) _lastMessage = null;
       });
-      if (last == null || samePreview) return;
-      final message = (await api.getConversation(last.id)).messages.lastOrNull;
-      if (mounted &&
-          generation == _loadGeneration &&
-          revision == _inboxRevision &&
-          last.id == _assistantId &&
-          identical(api, _chatApi)) {
-        setState(() {
-          _lastMessage = message?.content;
-          if (message?.answerContext?.chatCapture?['status'] == 'draft') {
-            _pendingDraftId = last.id;
-          } else if (handoff?['world'] != world && _pendingDraftId == last.id) {
-            _pendingDraftId = null;
-          }
-        });
-      }
+      if (candidate == null) return;
+      // Capture saves can update a message without changing the chat timestamp.
+      final detail = await api.getConversation(candidate);
+      if (!current()) return;
+      final draft = detail.messages
+          .map((message) => message.answerContext?.chatCapture)
+          .whereType<Map<String, dynamic>>()
+          .where((capture) => capture['status'] == 'draft')
+          .lastOrNull;
+      setState(() {
+        _pendingDraftId = draft == null ? null : candidate;
+        _pendingDraftCount = (draft?['items'] as List?)
+            ?.whereType<Map>()
+            .where((r) => r['selected'] == true)
+            .length;
+        _pendingDraftTime = draft == null
+            ? null
+            : detail.conversation.updatedAt;
+      });
     } catch (_) {
       // Chat history remains available with its own retry and error UI.
     }
@@ -502,7 +508,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     _checkedWelcome = false;
     _setup = {};
     _conversations = [];
-    _lastMessage = null;
+    _pendingDraftCount = null;
+    _pendingDraftTime = null;
     _restoreHome();
     _forgetChat = null;
     _backFromChat = null;
@@ -556,7 +563,9 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             _spaceHints.clear();
             _exampleItem = null;
             _conversations = [];
-            _lastMessage = null;
+            _pendingDraftId = null;
+            _pendingDraftCount = null;
+            _pendingDraftTime = null;
           }
         });
       }
@@ -876,6 +885,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       );
 
   Future<void> _showAddItems() => _guard(() async {
+    unawaited(HapticFeedback.lightImpact());
     final api = _chatApi;
     final action = await showFirstSpaceSheet(
       context,
@@ -911,7 +921,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       (n, group) => n + placeRows(group['spaces']).length,
     );
     final entries = <Widget>[
-      const InventoryTitle('Spaces'),
       if (spaceCount != null)
         Text(
           '${widget.session.organizationName} · $spaceCount ${spaceCount == 1 ? "space" : "spaces"}',
@@ -1030,7 +1039,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         physics: first ? const AlwaysScrollableScrollPhysics() : null,
         padding: EdgeInsets.fromLTRB(
           20,
-          MediaQuery.paddingOf(context).top + 58,
+          4,
           20,
           MediaQuery.paddingOf(context).bottom + 112,
         ),
@@ -1402,7 +1411,12 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             const SizedBox(width: 8),
             leading,
           ] else
-            const Spacer(),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: const InventoryTitle('Spaces'),
+              ),
+            ),
           if (index == 1) ...[
             IconButton(
               tooltip: _searchingSpaces
@@ -1516,6 +1530,8 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                         _pendingDraftId,
                                         _pendingDraftId == _assistantId,
                                       ),
+                                draftCount: _pendingDraftCount,
+                                draftTime: _pendingDraftTime,
                                 recentSpace: _recentImport?.space,
                                 onRecentSpace: () {
                                   final link = _recentImport?.link;
@@ -1539,9 +1555,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                 onStockAction: _openStockSuggestion,
                                 onAction: _startInboxAction,
                                 onChat: _openAssistant,
-                                lastMessage:
-                                    _lastMessage ?? _assistantChat?.title,
-                                lastTime: _assistantChat?.updatedAt,
                                 error: (_error ?? _spacesError) == null
                                     ? null
                                     : describeError(
@@ -1578,7 +1591,12 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                               .toList(),
                           registerSpaceQuestion: (send) =>
                               _sendSpaceQuestion = send,
-                          onLeaveDraft: (id) => _pendingDraftId = id,
+                          onLeaveDraft: (id) {
+                            ++_inboxRevision;
+                            _pendingDraftId = id;
+                            _pendingDraftCount = null;
+                            _pendingDraftTime = null;
+                          },
                           registerInboxBack: (callback) =>
                               _backFromChat = callback,
                           registerForgetChat: (forget) => _forgetChat = forget,
@@ -1637,25 +1655,17 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
-                    Stack(
+                    Column(
                       children: [
-                        Positioned.fill(
-                          child: _spaceEdges.track(_spaces(context)),
-                        ),
-                        Align(
-                          alignment: Alignment.topCenter,
-                          child: ScrollGlass(
-                            edges: _spaceEdges,
-                            tint: false,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: SafeArea(
-                                bottom: false,
-                                child: _tabHeader(context, 1),
-                              ),
-                            ),
+                        ScrollGlass(
+                          edges: _spaceEdges,
+                          tint: false,
+                          child: SafeArea(
+                            bottom: false,
+                            child: _tabHeader(context, 1),
                           ),
                         ),
+                        Expanded(child: _spaceEdges.track(_spaces(context))),
                       ],
                     ),
                   ],

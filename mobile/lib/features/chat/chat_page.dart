@@ -2649,7 +2649,43 @@ class _ChatPageState extends State<ChatPage>
         if (!opened) widget.onBack?.call();
         return opened;
       }
-      ++_conversationLoad;
+      final load = ++_conversationLoad;
+      final pending = {
+        for (final message in _session.messages)
+          if (message.answerContext?.chatCapture case final capture?)
+            if (capture['status'] != 'saved') capture['id'],
+      };
+      if (id != null &&
+          id == _currentConversationId &&
+          !_sending &&
+          pending.isNotEmpty) {
+        // Keep the composer and scroll position when reopening the retained chat.
+        // Another device or a previous interrupted response may have finished saving.
+        try {
+          final detail = await widget.api.getConversation(id);
+          if (!mounted ||
+              load != _conversationLoad ||
+              id != _currentConversationId) {
+            return false;
+          }
+          widget.api.assertCurrentContext();
+          for (final message in detail.messages) {
+            final capture = message.answerContext?.chatCapture;
+            if (capture != null &&
+                capture['status'] == 'saved' &&
+                pending.contains(message.id) &&
+                message.id == capture['id']) {
+              _onCaptureChanged(capture);
+            }
+          }
+        } catch (error) {
+          if (!mounted || load != _conversationLoad) return false;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(describeError(error).$1)));
+          return false;
+        }
+      }
       if (_assistantThread != assistant || _currentConversationId != id) {
         _resetChat();
       }

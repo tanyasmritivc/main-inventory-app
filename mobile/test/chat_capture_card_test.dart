@@ -153,6 +153,30 @@ void main() {
   }
 
   testWidgets(
+    'a partial save reports only confirmed rows and keeps the retry available',
+    (tester) async {
+      value.addAll({
+        'source_kind': 'text',
+        'status': 'saving',
+        'inventory_id': inv,
+        'space_id': space,
+        'location': 'Garage',
+        'receipt': {
+          'saved_count': 1,
+          'review_count': 0,
+          'failures': [
+            {'reason': 'Item limit reached'},
+          ],
+        },
+      });
+      await mount(tester);
+      expect(find.text('1 saved · 1 remaining'), findsOneWidget);
+      expect(find.text('Retry save safely'), findsOneWidget);
+      expect(find.textContaining('Ready to save'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'native scan review can uncheck an item and dismiss without saving',
     (tester) async {
       final messenger =

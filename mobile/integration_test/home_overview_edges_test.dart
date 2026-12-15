@@ -81,9 +81,13 @@ void main() {
         );
         expect(
           tester.getTopLeft(find.text('Suggested')).dx,
-          closeTo(panel.left + 16, .01),
+          closeTo(panel.left + 4, .01),
         );
         expect(tester.getBottomRight(prompt).dy, lessThan(panel.bottom - 10));
+        final overview = find.widgetWithText(TextButton, 'Overview');
+        await tester.ensureVisible(overview);
+        await tester.tap(overview);
+        await tester.pumpAndSettle();
         final summary = find.text('298 items.');
         await tester.ensureVisible(summary);
         await tester.tap(summary);

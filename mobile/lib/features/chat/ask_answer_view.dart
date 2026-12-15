@@ -248,6 +248,9 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                   // Generated images must not trigger arbitrary third-party requests.
                   sizedImageBuilder: (_) => const SizedBox.shrink(),
                   styleSheet: MarkdownStyleSheet(
+                    a: TextStyle(
+                      color: AppColors.link(Theme.of(context).brightness),
+                    ),
                     h1: markdownTheme.h1?.copyWith(fontWeight: FontWeight.w600),
                     h2: markdownTheme.h2?.copyWith(fontWeight: FontWeight.w600),
                     h3: markdownTheme.h3?.copyWith(fontWeight: FontWeight.w600),

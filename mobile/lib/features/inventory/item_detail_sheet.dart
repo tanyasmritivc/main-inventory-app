@@ -11,6 +11,7 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart' as dio;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1263,6 +1264,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
         ),
       );
       if (!mounted) return;
+      unawaited(HapticFeedback.successNotification());
       setState(() {
         _item = updated;
         _editingField = null;
@@ -3154,11 +3156,14 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   if (_localDocs.isEmpty)
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 20,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.adaptive(
                           context,
@@ -3194,8 +3199,10 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                               fontSize: 13,
                             ),
                           ),
+                          const SizedBox(height: 4),
                           AppText(
                             'Add receipts, manuals, or warranties',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppTheme.foreground(
                                 context,
@@ -3371,7 +3378,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
               ),
             // ── Close ─────────────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: GestureDetector(
                 onTap: () => unawaited(_requestClose()),
                 child: Container(

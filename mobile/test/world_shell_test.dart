@@ -167,6 +167,78 @@ void main() {
   }
 
   testWidgets(
+    'Home rechecks the capture receipt even when the chat timestamp stays the same',
+    (tester) async {
+      const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      final chat = {
+        'id': 'test-chat',
+        'title': 'Fasteners',
+        'updated_at': '2026-12-14T22:00:00Z',
+      };
+      var status = 'draft';
+      final fallback = fixture.respond;
+      fixture.respond = (r) {
+        if (r.path.endsWith('/directory')) {
+          return {'has_items': true, 'inventories': []};
+        }
+        if (r.path.endsWith('/continuity')) {
+          return {'world': 'personal', 'review_conversation_id': chat['id']};
+        }
+        if (r.path.endsWith('/conversations')) return [chat];
+        if (r.path.endsWith('/conversations/test-chat')) {
+          final capture = {
+            'id': id,
+            'version': 1,
+            'revision': 1,
+            'status': status,
+            'items': [
+              {
+                'index': 0,
+                'selected': true,
+                'item': {
+                  'name': 'Bearing',
+                  'category': 'Hardware',
+                  'quantity': 4,
+                },
+              },
+            ],
+          };
+          return {
+            'conversation': chat,
+            'messages': [
+              {
+                'id': id,
+                'role': 'assistant',
+                'content': '',
+                'answer_context': {'chat_capture': capture},
+              },
+              {
+                'id': 'older-copy',
+                'role': 'assistant',
+                'content': '',
+                'answer_context': {
+                  'chat_capture': {...capture, 'status': 'draft'},
+                },
+              },
+            ],
+          };
+        }
+        return fallback(r);
+      };
+      await mount(tester);
+      expect(find.text('Review your draft'), findsOneWidget);
+      status = 'saved';
+      final refresh = tester
+          .widget<InventoryInbox>(find.byType(InventoryInbox))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      await refresh;
+      await tester.pumpAndSettle();
+      expect(find.text('Review your draft'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'stocked Home uses a full-width summary and scaled secondary headings',
     (tester) async {
       final inbox = Scaffold(
@@ -202,7 +274,7 @@ void main() {
             );
             final stock = find.textContaining('298 items');
             expect(find.text('Needs you.'), findsNothing);
-            expect(find.text('1 space so far'), findsOneWidget);
+            expect(stock, findsNothing);
             expect(find.textContaining('ways tried'), findsNothing);
             final label = find.text('Suggested');
             final theme = Theme.of(tester.element(label));
@@ -215,11 +287,26 @@ void main() {
             final card = tester.getRect(
               find.ancestor(of: prompt, matching: find.byType(Card)).first,
             );
-            expect(tester.getTopLeft(label).dx, closeTo(card.left + 16, .01));
+            expect(tester.getTopLeft(label).dx, closeTo(card.left + 4, .01));
             expect(
               tester.getBottomRight(prompt).dy,
               lessThan(card.bottom - 10),
             );
+            final overview = find.widgetWithText(TextButton, 'Overview');
+            final overviewStyle = tester
+                .widget<Text>(find.text('Overview'))
+                .style!;
+            expect(overviewStyle.fontWeight, FontWeight.w500);
+            expect(
+              overviewStyle.color,
+              mode == Brightness.dark
+                  ? const Color(0xFFA5B4FC)
+                  : const Color(0xFF434FA8),
+            );
+            await revealInboxRow(tester, overview);
+            await tester.tap(overview);
+            await tester.pumpAndSettle();
+            expect(find.text('1 space so far'), findsOneWidget);
             expect(
               tester.widget<Text>(stock).style!.fontSize,
               theme.textTheme.headlineSmall!.fontSize,
@@ -227,7 +314,7 @@ void main() {
             final stockRect = tester.getRect(
               find.ancestor(of: stock, matching: find.byType(Card)).first,
             );
-            expect(stockRect.width, greaterThan(360));
+            expect(stockRect.width, closeTo(390 - 32, .01));
             if (size == AppTextSize.standard && systemScale == 1) {
               await worldAuditCapture?.call('compact-stock-${mode.name}');
             }
@@ -256,6 +343,8 @@ void main() {
           done: const {},
           canEditStock: true,
           onReviewDraft: () {},
+          draftCount: 12,
+          draftTime: now,
           onAction: (_) {},
           onChat: () {},
           onOverview: () {},
@@ -277,8 +366,10 @@ void main() {
         ),
       ),
     );
-    final countStyle = tester.widget<Text>(find.text('320 items.')).style!;
-    for (final title in ['320 items.', 'Review your draft', 'Snap a shelf']) {
+    final countStyle = Theme.of(
+      tester.element(find.text('Suggested')),
+    ).textTheme.headlineSmall!;
+    for (final title in ['Review your draft', 'Snap a shelf']) {
       final label = find.text(title);
       final style = tester.widget<Text>(label).style!;
       expect(style.fontWeight, FontWeight.w400);
@@ -303,6 +394,17 @@ void main() {
     expect(nextChat.top - firstChat.bottom, closeTo(8, .1));
     expect(find.text('My inventory'), findsNothing);
     expect(find.text('Chat history'), findsNothing);
+    expect(find.text('12 items to save'), findsOneWidget);
+    expect(
+      tester
+          .widget<ListTile>(
+            find.byKey(const ValueKey('inbox-thread-What items do I have?')),
+          )
+          .subtitle,
+      isNull,
+    );
+    expect(find.text('Talk to your inventory'), findsOneWidget);
+    expect(find.text('320 items.'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     await worldAuditCapture?.call('ask-home-headings');
     expect(tester.takeException(), isNull);
@@ -336,7 +438,6 @@ void main() {
                 appTextSize: textSize,
                 scale: systemScale,
               );
-              expect(find.text('Chat history'), findsNothing);
               expect(find.text('My inventory'), findsNothing);
               expect(find.byTooltip('Spaces').hitTestable(), findsOneWidget);
               await openHistory(tester);
@@ -525,10 +626,7 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(find.text('Needs you.'), findsNothing);
-        expect(
-          find.text(stocked ? '8 items.' : "Let's fill your inventory."),
-          findsOneWidget,
-        );
+        expect(find.widgetWithText(TextButton, 'Overview'), findsOneWidget);
         await worldAuditCapture?.call('v2-$profile-home-${mode.name}');
         if (stocked) {
           await openInboxChat(tester);
@@ -949,12 +1047,18 @@ void main() {
       tester,
     ) async {
       await mount(tester, brightness: brightness, bold: true);
+      final overview = find.widgetWithText(TextButton, 'Overview');
+      await revealInboxRow(tester, overview);
+      await tester.tap(overview);
+      await tester.pumpAndSettle();
       final heading = tester.widget<Text>(
         find.text("Let's fill your inventory."),
       );
       expect(heading.style?.fontWeight, FontWeight.w400);
       expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
       expect(heading.style?.letterSpacing, 0);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await openInboxChat(tester);
       expect(find.text('Talk to your inventory'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'My tools');
@@ -981,7 +1085,7 @@ void main() {
     testWidgets('inbox scrolls behind floating controls in $brightness', (
       tester,
     ) async {
-      await mount(tester, brightness: brightness, size: const Size(390, 650));
+      await mount(tester, brightness: brightness, size: const Size(390, 490));
       final list = find.descendant(
         of: find.byType(InventoryInbox),
         matching: find.byType(ListView),
@@ -1165,6 +1269,16 @@ void main() {
     await mount(tester);
     await tester.tap(find.byTooltip('Spaces'));
     await tester.pumpAndSettle();
+    final title = find.text('Spaces.', findRichText: true);
+    expect(title, findsOneWidget);
+    expect(
+      tester.getCenter(title).dy,
+      closeTo(tester.getCenter(find.byTooltip('Search Spaces')).dy, 1),
+    );
+    expect(
+      find.ancestor(of: title, matching: find.byType(ListView)),
+      findsNothing,
+    );
     expect(find.text('Search Spaces'), findsNothing);
     expect(find.byTooltip('Account'), findsNothing);
     await tester.tap(find.byTooltip('Search Spaces'));
@@ -1585,7 +1699,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining(' · Settings'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Chat history'));
+      await tester.tap(find.text('Chat history').hitTestable().last);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
