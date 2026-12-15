@@ -24,3 +24,11 @@ Twelve synthetic hardware queries covered exact identifiers, literal names, func
 ## Release
 
 World Chat uses related suggestions after empty lexical discovery searches. Exact identifiers skip semantic expansion. Structured stock counts, quantities and filters retain deterministic matching. Scoped inventory search also skips model parsing for part codes and barcodes. The semantic results omit item IDs and quantities and are presented to GLM as possible alternatives. Scoped rows are checked on every lookup. Cached vectors alone cannot supply inventory results. FINDEZ_SEMANTIC_SEARCH controls activation and QWEN_EMBEDDING_KEY is a server-only secret.
+
+## Live comparison
+
+Operators with the FindEZ SSH connection can open `scripts/watch-search.command` to refresh the last 24 hours every five seconds. On the API host, run `python3 ~/findez/backend/scripts/search_performance.py --since "7 days ago"` for a longer window within journal retention.
+
+Each nonempty World Chat discovery lookup records elapsed server time and the cumulative extra time spent fetching and comparing candidate items in the semantic fallback across inventories. Subtracting the extra time estimates the previous keyword path on the same lookup. Both paths share authorization, inventory reads and keyword ranking. A cache hit or a cold index can complete a fallback without a query embedding request. The report counts a recovered lookup only when the returned answer data contains related suggestions and no keyword matches. Relevance requires separate evaluation.
+
+The report shows median, 95th percentile, sample sizes, failures and the latest successful lookup. Completed search-backed chat replies have a separate server timer from turn generation to final answer, including GLM and tool calls. This timer excludes client/network delivery. One answer can involve several lookups. Failed lookups are counted separately from successful lookup timings. Journal records contain timings and counts only. Earlier searches have no retrospective timing samples.

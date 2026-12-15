@@ -1,3 +1,7 @@
+## December 14 · Live inventory search comparison
+
+World Chat measures keyword and semantic fallback costs on each nonempty discovery lookup. Operators can open `scripts/watch-search.command` for rolling median and 95th percentile timings, answer duration and result coverage. See the inventory search comparison report for the measurement boundaries.
+
 ## December 14 · Part-number suggestions and inventory discovery
 
 Web Spaces uses the scoped next-part-number endpoint. The generated-number guard and semantic discovery fallback are live. The dated inventory search report records historical coverage, real replay and labeled comparisons.

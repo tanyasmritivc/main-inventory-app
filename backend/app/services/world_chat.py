@@ -1,6 +1,7 @@
 """Organization-wide, actor-private Chat. All inventory tools reauthorize a target."""
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from time import perf_counter
 from uuid import UUID, uuid4
 import json
 import httpx
@@ -11,6 +12,7 @@ from app.api.routes.inventory_workspaces import _inventory, _workspace
 from app.api.routes.workspace_directory import directory_rpc
 from app.core.auth import AuthenticatedUser
 from app.services.inventory_scope import InventoryScope, current_inventory
+from app.services.search_timing import SearchTiming, record as record_search_timing
 from app.services.supabase_client import get_supabase_raw
 
 
@@ -223,6 +225,18 @@ TOOLS = [
 
 
 def execute(actor, world, name, args):
+    if name != 'world_search' or not isinstance(args.get('query'), str) or not args['query']:
+        return _execute(actor, world, name, args)
+    timing = SearchTiming()
+    result = None
+    try:
+        result = _execute(actor, world, name, args, timing)
+        return result
+    finally:
+        timing.finish(result)
+
+
+def _execute(actor, world, name, args, timing=None):
     authorize(actor, world)
     schema = next((t['function']['parameters'] for t in TOOLS if t['function']['name'] == name), None)
     if schema is None:
@@ -287,11 +301,12 @@ def execute(actor, world, name, args):
                     settings = get_settings()
                     if settings.findez_semantic_search and settings.qwen_embedding_key and not identifier(query):
                         from app.services.items_repo import list_items
-                        suggestions = related(query, list_items(user_id=inv['owner_user_id']),
-                                              settings.qwen_embedding_key.get_secret_value())
-                        for score, row in suggestions:
-                            related_items.append((score, {'name': row.get('name'), 'part_number': row.get('part_number'),
-                                                          'location': row.get('location'), 'inventory_name': inv['name']}))
+                        with timing.fallback():
+                            suggestions = related(query, list_items(user_id=inv['owner_user_id']),
+                                                  settings.qwen_embedding_key.get_secret_value())
+                            for score, row in suggestions:
+                                related_items.append((score, {'name': row.get('name'), 'part_number': row.get('part_number'),
+                                                              'location': row.get('location'), 'inventory_name': inv['name']}))
                 for row in rows[:100]:
                     found.append({**row, 'inventory_id': inv['inventory_id'], 'inventory_name': inv['name'], 'workspace_name': inv['workspace']['name']})
                 if name == 'world_inventory':
@@ -404,6 +419,7 @@ def capture_tools(tools, capture):
 
 
 def stream_turn(actor, world, message, history, conversation_id, photo_evidence=None, *, supports_item_management=False, source_evidence=None, supports_photo_attachment=False, supports_task_actions=False, turn_id=None, user_context=None, image_content=None):
+    turn_started = perf_counter()
     from app.services.chat_capture import current_capture, facts
     capture = current_capture.get()
     from app.services.agent_gateway_client import gateway_completion
@@ -683,6 +699,8 @@ def stream_turn(actor, world, message, history, conversation_id, photo_evidence=
         # An invented internal URL must not look like a working navigation control.
         content = re.sub(r'\[([^\]]+)\]\((findez://[^)]+)\)',
             lambda match: match.group(0) if match.group(2) in references else match.group(1), content)
+        if any(entry['tool'] == 'world_search' for entry in trace):
+            record_search_timing('answer', elapsed_ms=round((perf_counter() - turn_started) * 1000, 3))
         yield {'type': 'done', 'assistant_message': format_chat_reply(content),
             'answer_context': {**({'photo_attachment': attachment} if attachment else {}), **({'chat_capture_id': capture['draft']['id']} if capture and capture['draft'] else {}), 'world_actions': actions, 'pending_actions': item_actions,
                 'resource_links': [link for link in references.values() if link['href'] in content or any(link.get(field) and link[field].casefold() in content.casefold() for field in ('label', 'part_number', 'description'))][:200]}, 'conversation_id': conversation_id}
