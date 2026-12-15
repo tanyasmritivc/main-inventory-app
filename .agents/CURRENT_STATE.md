@@ -1,3 +1,7 @@
+## December 15 · Auto Extract receipt, build 309
+
+Photo review shows a compact item list and one destination selector. Completing a save displays confirmed counts and keeps a receipt in chat. Rows sent to Review are identified separately.
+
 ## December 15 · Staged iPhone updates, build 308
 
 Build 308 combines the returning sign-in photos with the staged Ask home and Spaces header layouts, haptics, themed links, item-detail footer spacing and saved-draft handling.

@@ -563,7 +563,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     }
     if ((response['capture'] as Map)['status'] == 'saved') {
       _acceptSave(response, checkDestination: false);
-      widget.onSaved?.call();
+      _confirmSaved();
     } else {
       _accept(response);
       await _saveItems();
@@ -608,6 +608,22 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       throw const FormatException('Refresh this draft to check its status.');
     }
     _accept(response);
+  }
+
+  void _confirmSaved() {
+    if (!mounted) return;
+    final receipt = _draft['receipt'] as Map;
+    final count = receipt['saved_count'] as int;
+    final review = receipt['review_count'] as int;
+    final message = [
+      if (count > 0)
+        "$count ${count == 1 ? 'item' : 'items'} saved to ${_draft['location'] ?? 'your Space'}.",
+      if (review > 0) '$review sent to Review.',
+    ].join(' ');
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
+    widget.onSaved?.call();
   }
 
   Future<void> _saveItems() async {
@@ -655,7 +671,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           break;
         }
       }
-      if (mounted && _draft['status'] == 'saved') widget.onSaved?.call();
+      if (mounted && _draft['status'] == 'saved') _confirmSaved();
     } catch (error) {
       _retrySave = true;
       throw FormatException('Save unconfirmed. ${friendlyApiError(error)}');
@@ -854,9 +870,18 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     final status = Row(
       children: [
         Expanded(
-          child: Text(
-            _selectionStatus(selected, rows.length),
-            style: TextStyle(fontSize: 13, color: secondary),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!widget.embedded) ...[
+                const Text('Auto Extract', style: TextStyle(fontSize: 17)),
+                const SizedBox(height: 4),
+              ],
+              Text(
+                _selectionStatus(selected, rows.length),
+                style: TextStyle(fontSize: 13, color: secondary),
+              ),
+            ],
           ),
         ),
         IconButton(
@@ -882,23 +907,28 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_draft['space_id'] != null)
-            TextButton.icon(
-              onPressed: _editable && widget.fixedSpaceId == null
-                  ? _destination
-                  : null,
-              icon: const Icon(Icons.folder_outlined, size: 18),
-              label: Text('${_draft['location']}'),
+            Row(
+              children: [
+                Text('Save to', style: TextStyle(color: secondary)),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: TextButton.icon(
+                    onPressed: _editable && widget.fixedSpaceId == null
+                        ? _destination
+                        : null,
+                    icon: const Icon(Icons.folder_outlined, size: 18),
+                    label: Text('${_draft['location']}'),
+                  ),
+                ),
+              ],
             ),
-          Text(
-            _missingRows.isNotEmpty
-                ? 'Save as-is or edit quantities. Uncounted items keep 1 as a placeholder.'
-                : _draft['space_id'] == null
-                ? _destinationHint
-                : saving
-                ? 'Destination: ${_draft['location']}.'
-                : 'Ready to save to ${_draft['location']}.',
-            style: TextStyle(fontSize: 13.5, color: secondary),
-          ),
+          if (_missingRows.isNotEmpty || _draft['space_id'] == null)
+            Text(
+              _missingRows.isNotEmpty
+                  ? 'Save as-is or edit quantities. Uncounted items keep 1 as a placeholder.'
+                  : _destinationHint,
+              style: TextStyle(fontSize: 13.5, color: secondary),
+            ),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _busy || widget.disabled || selected == 0 ? null : _save,
@@ -954,47 +984,45 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!widget.embedded)
-          const Padding(
-            padding: EdgeInsets.only(top: 8, bottom: 4),
-            child: Text('Auto Extract', style: TextStyle(fontSize: 17)),
-          ),
         status,
-        Wrap(
-          spacing: 8,
-          children: [
-            TextButton(
-              onPressed: _editable
-                  ? () => _patch({
-                      'items': [
-                        for (final row in rows)
-                          {
-                            'index': row['index'],
-                            'selected': selected != rows.length,
-                          },
-                      ],
-                    })
-                  : null,
-              child: Text(
-                selected == rows.length ? 'Uncheck all' : 'Select all',
-              ),
-            ),
-            if (unknown > 0)
+        if (rows.length > 1)
+          Wrap(
+            spacing: 8,
+            children: [
               TextButton(
-                onPressed:
-                    _editable &&
-                        rows.any((r) => scanUnknown(r) && r['selected'] == true)
+                onPressed: _editable
                     ? () => _patch({
                         'items': [
-                          for (final row in rows.where(scanUnknown))
-                            {'index': row['index'], 'selected': false},
+                          for (final row in rows)
+                            {
+                              'index': row['index'],
+                              'selected': selected != rows.length,
+                            },
                         ],
                       })
                     : null,
-                child: const Text('Uncheck unknown items'),
+                child: Text(
+                  selected == rows.length ? 'Uncheck all' : 'Select all',
+                ),
               ),
-          ],
-        ),
+              if (unknown > 0)
+                TextButton(
+                  onPressed:
+                      _editable &&
+                          rows.any(
+                            (r) => scanUnknown(r) && r['selected'] == true,
+                          )
+                      ? () => _patch({
+                          'items': [
+                            for (final row in rows.where(scanUnknown))
+                              {'index': row['index'], 'selected': false},
+                          ],
+                        })
+                      : null,
+                  child: const Text('Uncheck unknown items'),
+                ),
+            ],
+          ),
       ],
     );
     Widget rowAt(int index) {
@@ -1017,14 +1045,24 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           : const Color(0xff8e8e93);
       final needsReview =
           (item['scan_evidence'] as Map?)?['needs_review'] == true;
-      final info = _quantityMissing(row)
-          ? '${item['category'] ?? ''} · Quantity needed'
-          : '${item['category'] ?? ''} · Qty ${item['quantity']}';
-      final thumbnail =
-          item['image_url'] is String &&
-              (item['image_url'] as String).isNotEmpty
+      final category = (item['category']?.toString() ?? '')
+          .split('>')
+          .map((part) => part.trim())
+          .where((part) => part.isNotEmpty)
+          .lastOrNull;
+      final info = [
+        if (category != null) category,
+        if (_quantityMissing(row))
+          'Quantity needed'
+        else
+          "Qty ${item['quantity']}",
+      ].join(' · ');
+      final url = item['image_url'];
+      final hasImageUrl = url is String && url.isNotEmpty;
+      final hasPhoto = widget.photo != null || hasImageUrl;
+      final thumbnail = hasImageUrl
           ? PrivateImage(
-              item['image_url'],
+              url,
               width: 52,
               height: 52,
               fit: BoxFit.cover,
@@ -1088,43 +1126,47 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                                 }),
                         ),
                       ),
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(13),
-                            child: thumbnail,
-                          ),
-                          Positioned(
-                            top: -4,
-                            left: -4,
-                            child: ExcludeSemantics(
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: 19,
-                                  minHeight: 19,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: primary,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  '${index + 1}',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: dark ? Colors.black : Colors.white,
+                      if (hasPhoto)
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(13),
+                              child: thumbnail,
+                            ),
+                            if (rows.length > 1)
+                              Positioned(
+                                top: -4,
+                                left: -4,
+                                child: ExcludeSemantics(
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 19,
+                                      minHeight: 19,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: primary,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '${index + 1}',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: dark
+                                            ? Colors.black
+                                            : Colors.white,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -1388,6 +1430,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           ? review
           : ContentCard(
               margin: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: review,
             );
     }
@@ -1433,49 +1476,89 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       if (reviewCount != 0) '$reviewCount in Review',
     ].join(' · ');
     final review = <Widget>[
-      Row(
-        children: [
-          if (saved || !widget.embedded)
-            Icon(
-              saved ? Icons.check_circle_outline : Icons.auto_awesome_outlined,
-              size: 20,
-            ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              saved
-                  ? (receipt?['saved_count'] == 0 &&
-                            receipt?['review_count'] != 0
-                        ? 'Sent to Review'
-                        : "Saved to ${_draft['location'] ?? 'your Space'}")
-                  : widget.embedded
-                  ? _selectionStatus(selected, rows.length)
-                  : _draft['source_kind'] == 'text'
-                  ? 'Inventory draft'
-                  : 'Auto Extract',
-              style: TextStyle(
-                fontSize: widget.embedded ? 13 : 17,
-                color: widget.embedded ? AppTheme.textSecondary(context) : null,
-                fontWeight: widget.embedded ? FontWeight.w400 : FontWeight.w400,
+      if (saved)
+        Semantics(
+          container: true,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  savedCount > 0 ? Icons.check_circle : Icons.inbox_outlined,
+                  size: 30,
+                  color: savedCount > 0
+                      ? (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xff70dba1)
+                            : const Color(0xff237247))
+                      : AppTheme.textSecondary(context),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      savedCount > 0
+                          ? "Saved to ${_draft['location'] ?? 'your Space'}"
+                          : 'Sent to Review',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      receiptDetail,
+                      style: TextStyle(
+                        color: AppTheme.textSecondary(context),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        )
+      else ...[
+        Row(
+          children: [
+            if (!widget.embedded) ...[
+              const Icon(Icons.auto_awesome_outlined, size: 20),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Text(
+                widget.embedded
+                    ? _selectionStatus(selected, rows.length)
+                    : _draft['source_kind'] == 'text'
+                    ? 'Inventory draft'
+                    : 'Auto Extract',
+                style: TextStyle(
+                  fontSize: widget.embedded ? 13 : 17,
+                  color: widget.embedded
+                      ? AppTheme.textSecondary(context)
+                      : null,
+                ),
               ),
             ),
-          ),
-          if (!saved)
             IconButton(
               tooltip: 'Refresh extraction',
               onPressed: _busy || widget.disabled ? null : _refresh,
               icon: const Icon(Icons.refresh, size: 20),
             ),
-        ],
-      ),
-      if (saved || !widget.embedded)
-        Text(
-          saved ? receiptDetail : _selectionStatus(selected, rows.length),
-          style: TextStyle(
-            color: AppTheme.textSecondary(context),
-            fontSize: 13,
-          ),
+          ],
         ),
+        if (!widget.embedded)
+          Text(
+            _selectionStatus(selected, rows.length),
+            style: TextStyle(
+              color: AppTheme.textSecondary(context),
+              fontSize: 13,
+            ),
+          ),
+      ],
       if (!saved && rows.isEmpty)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),

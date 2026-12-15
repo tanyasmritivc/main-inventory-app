@@ -152,6 +152,39 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('one scanned item shows the category leaf and one destination', (
+    tester,
+  ) async {
+    value.addAll({
+      'source_kind': 'photo',
+      'inventory_id': inv,
+      'space_id': space,
+      'location': 'Garage',
+    });
+    value['items'] = [value['items'][0]];
+    value['items'][0]['item']['category'] = 'Hardware > Power tools > Drills';
+    await mount(tester, brightness: Brightness.dark);
+    expect(find.text('Drills · Qty 1'), findsOneWidget);
+    expect(find.text('Garage'), findsOneWidget);
+    expect(find.text('Uncheck all'), findsNothing);
+    expect(find.textContaining('Ready to save'), findsNothing);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    await captureAuditCapture?.call('single-draft');
+    f.respond = (request) => {
+      'capture': {
+        ...value,
+        'status': 'saved',
+        'receipt': {'saved_count': 1, 'review_count': 0, 'failures': []},
+      },
+    };
+    await tester.tap(find.widgetWithText(FilledButton, 'Save items'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 item saved to Garage.'), findsOneWidget);
+    expect(find.text('Saved to Garage'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Save items'), findsNothing);
+    await captureAuditCapture?.call('single-saved');
+  });
+
   testWidgets(
     'a partial save reports only confirmed rows and keeps the retry available',
     (tester) async {
@@ -460,6 +493,11 @@ void main() {
       await t.pumpAndSettle();
       await saving;
       expect(value['status'], 'saved');
+      expect(
+        find.text('1 item saved to Garage. 1 sent to Review.'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
       expect(find.text('Saved to Garage'), findsOneWidget);
       expect(f.requests.where((r) => r.path.endsWith('/save')).length, 1);
       await t
