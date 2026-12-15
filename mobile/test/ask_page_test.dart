@@ -1718,6 +1718,93 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final saved in [false, true]) {
+    testWidgets(
+      'later replies keep the original capture in place (saved=$saved)',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(520, 1800);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        final draft = {
+          'id': id,
+          'version': 1,
+          'revision': 1,
+          'status': 'draft',
+          'items': [
+            {
+              'index': 0,
+              'selected': true,
+              'item': {'name': 'Wipes', 'quantity': 1},
+            },
+          ],
+        };
+        final incoming = StreamController<AiStreamEvent>();
+        final api = _AskApi(world: true, pendingText: incoming);
+        await tester.pumpWidget(_page(api, initialMessage: 'Scan the wipes'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+        incoming.add(
+          AiStreamEvent(
+            type: 'done',
+            messageId: id,
+            assistantMessage: 'Wipes scanned.',
+            conversationId: 'photo-conversation',
+            answerContext: AskAnswerContext(
+              chatCapture: {
+                ...draft,
+                if (saved) ...{
+                  'status': 'saved',
+                  'receipt': {
+                    'saved_count': 1,
+                    'review_count': 0,
+                    'failures': [],
+                  },
+                },
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final next = StreamController<AiStreamEvent>();
+        api.pendingText = next;
+        const screws = 'I have three screws';
+        await tester.enterText(find.byType(TextField).first, screws);
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send message'));
+        await tester.pump();
+        next.add(
+          AiStreamEvent(
+            type: 'done',
+            messageId: 'screws-reply',
+            assistantMessage: 'Three screws.',
+            conversationId: 'photo-conversation',
+            answerContext: AskAnswerContext(chatCapture: draft),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final card = find.byType(ChatCaptureCard);
+        expect(card, findsOneWidget);
+        expect(
+          tester.widget<ChatCaptureCard>(card).draft['status'],
+          saved ? 'saved' : 'draft',
+        );
+        expect(
+          tester.getBottomLeft(card).dy,
+          lessThanOrEqualTo(tester.getTopLeft(find.text(screws)).dy),
+        );
+        api.pendingText = null;
+        await tester.enterText(find.byType(TextField).first, 'save it');
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send message'));
+        await tester.pumpAndSettle();
+        expect(api.commands.last, 'save it');
+        await tester.runAsync(incoming.close);
+        await tester.runAsync(next.close);
+      },
+    );
+  }
   testWidgets('typed photo question waits for Send', (tester) async {
     final api = _AskApi(world: true);
     await tester.pumpWidget(

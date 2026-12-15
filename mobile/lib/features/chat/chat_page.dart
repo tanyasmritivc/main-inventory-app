@@ -2266,11 +2266,16 @@ class _ChatPageState extends State<ChatPage>
           ? null
           : _previewKey.currentState;
       if (card == null) {
-        for (final message in _session.messages.reversed) {
-          final draft = message.answerContext?.chatCapture;
-          if (draft != null && ['draft', 'saving'].contains(draft['status'])) {
+        final reply = _session.messages.lastOrNull;
+        final context = reply?.answerContext;
+        final draft = context?.chatCapture;
+        if (draft != null && ['draft', 'saving'].contains(draft['status'])) {
+          final explicitlyBound = context!.worldActions.any((action) {
+            final binding = action['capture_destination'];
+            return binding is Map && binding['capture_id'] == draft['id'];
+          });
+          if (identical(reply, _captureOwner(draft['id'])) || explicitlyBound) {
             card = _captureKeys[draft['id']]?.currentState;
-            break;
           }
         }
       }
@@ -3890,8 +3895,36 @@ class _ChatPageState extends State<ChatPage>
           ),
         );
 
+  _ChatMessage? _captureOwner(Object? id) {
+    if (id is! String) return null;
+    _ChatMessage? first;
+    for (final message in _session.messages) {
+      if (message.answerContext?.chatCapture?['id'] != id) continue;
+      if (message.messageId == id) return message;
+      first ??= message;
+    }
+    return first;
+  }
+
   void _onCaptureChanged(Map<String, dynamic> updated) {
     if (!mounted) return;
+    final id = updated['id'];
+    if (id is! String) return;
+    // A later reply can carry a snapshot taken before the save completed.
+    for (final previous in [
+      _previewDraft,
+      ..._session.messages.map((message) => message.answerContext?.chatCapture),
+    ]) {
+      if (previous == null || previous['id'] != id) continue;
+      final wasSaved = previous['status'] == 'saved';
+      final isSaved = updated['status'] == 'saved';
+      if (wasSaved != isSaved) {
+        if (wasSaved) updated = previous;
+      } else if ((previous['revision'] as int? ?? 0) >
+          (updated['revision'] as int? ?? 0)) {
+        updated = previous;
+      }
+    }
     final action = completedCaptureAction(updated);
     if (action != null) widget.onSetupDone?.call(action);
     setState(() {
@@ -4089,11 +4122,7 @@ class _ChatPageState extends State<ChatPage>
           _currentConversationId != null &&
           identical(
             message,
-            _session.messages.lastWhere(
-              (m) =>
-                  m.answerContext?.chatCapture?['id'] ==
-                  message.answerContext!.chatCapture!['id'],
-            ),
+            _captureOwner(message.answerContext!.chatCapture!['id']),
           ))
         ChatCaptureCard(
           key: _captureKeys.putIfAbsent(

@@ -1,3 +1,7 @@
+## December 15 · Chat capture ownership, build 310
+
+Capture cards stay with the reply that created them. Later replies carrying an older draft snapshot preserve the saved receipt.
+
 ## December 15 · Auto Extract receipt, build 309
 
 Photo review shows a compact item list and one destination selector. Completing a save displays confirmed counts and keeps a receipt in chat. Rows sent to Review are identified separately.
