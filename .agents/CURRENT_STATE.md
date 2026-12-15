@@ -1,3 +1,7 @@
+## December 14 · Mobile Ask home, build 305
+
+The item count and suggestion titles use semibold, accessible headings. Home omits the setup progress indicator and footer links. Recent chat rows have more vertical room and inset dividers. Inventory overview still opens from the summary card, and chat history is available in chat options. Verified the 320-item layout on an iPhone 16e simulator. Flutter analysis passed and the full suite passed with one skip.
+
 ## December 10 · Black iPhone launch screen, build 304
 
 The native launch and animated splash use black in both appearances. The existing focus and fade animation reveals the regular-weight FindEZ wordmark. Flutter analysis and the light/dark splash tests passed. The animation was checked on an iPhone 17 Pro simulator.

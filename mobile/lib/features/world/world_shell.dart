@@ -1547,7 +1547,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                     : describeError(
                                         (_error ?? _spacesError)!,
                                       ).$1,
-                                onHistory: _showHistory,
                                 onOverview: () => _tool('Overview'),
                                 onRefresh: _load,
                               ),

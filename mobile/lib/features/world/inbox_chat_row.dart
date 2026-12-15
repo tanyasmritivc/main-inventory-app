@@ -61,7 +61,7 @@ class InboxChatRow extends StatelessWidget {
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
       contentPadding: const EdgeInsetsDirectional.only(end: 6),
-      minTileHeight: preview == null ? 46 : 54,
+      minTileHeight: preview == null ? 54 : 62,
       minVerticalPadding: 4,
       minLeadingWidth: 36,
       leading: inboxAvatar(primary, 36),

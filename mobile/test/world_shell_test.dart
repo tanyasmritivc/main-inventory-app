@@ -157,8 +157,11 @@ void main() {
   }
 
   Future<void> openHistory(WidgetTester tester) async {
-    final history = find.text('Chat history');
-    await revealInboxRow(tester, history);
+    await openInboxChat(tester);
+    await tester.tap(find.byTooltip('Chat options'));
+    await tester.pumpAndSettle();
+    final history = find.widgetWithText(PopupMenuItem<String>, 'Chat history');
+    await tester.ensureVisible(history);
     await tester.tap(history);
     await tester.pumpAndSettle();
   }
@@ -177,7 +180,6 @@ void main() {
           canEditStock: true,
           onAction: (_) {},
           onChat: () {},
-          onHistory: () {},
           onOverview: () {},
           onRefresh: () async {},
           onOpenThread: (_) {},
@@ -201,10 +203,7 @@ void main() {
             final stock = find.textContaining('298 items');
             expect(find.text('Needs you.'), findsNothing);
             expect(find.text('1 space so far'), findsOneWidget);
-            expect(
-              find.text('0 of 3 ways tried · Photo, sheet, chat'),
-              findsOneWidget,
-            );
+            expect(find.textContaining('ways tried'), findsNothing);
             final label = find.text('Suggested');
             final theme = Theme.of(tester.element(label));
             final style = tester.widget<Text>(label).style!;
@@ -223,7 +222,7 @@ void main() {
             );
             expect(
               tester.widget<Text>(stock).style!.fontSize,
-              theme.textTheme.titleLarge!.fontSize,
+              theme.textTheme.headlineSmall!.fontSize,
             );
             final stockRect = tester.getRect(
               find.ancestor(of: stock, matching: find.byType(Card)).first,
@@ -239,6 +238,71 @@ void main() {
       }
     },
   );
+
+  testWidgets('Ask home emphasizes the count and actions above spaced chats', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await mount(
+      tester,
+      size: const Size(390, 844),
+      brightness: Brightness.dark,
+      home: Scaffold(
+        body: InventoryInbox(
+          organization: 'Superpowered Jalapenos',
+          items: 320,
+          spaces: 1,
+          hasStock: true,
+          done: const {},
+          canEditStock: true,
+          onReviewDraft: () {},
+          onAction: (_) {},
+          onChat: () {},
+          onOverview: () {},
+          onRefresh: () async {},
+          onOpenThread: (_) {},
+          onStockAction: (_) {},
+          otherChats: [
+            for (final title in [
+              'What items do I have?',
+              'Show me two timing pulleys',
+            ])
+              ConversationSummary(
+                id: title,
+                title: title,
+                updatedAt: now,
+                createdAt: now,
+              ),
+          ],
+        ),
+      ),
+    );
+    for (final title in ['320 items.', 'Review your draft', 'Snap a shelf']) {
+      final label = find.text(title);
+      expect(tester.widget<Text>(label).style?.fontWeight, FontWeight.w600);
+      expect(
+        find.ancestor(
+          of: label,
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.header == true,
+          ),
+        ),
+        findsWidgets,
+      );
+    }
+    final firstChat = tester.getRect(
+      find.byKey(const ValueKey('open-inbox-chat')),
+    );
+    final nextChat = tester.getRect(
+      find.byKey(const ValueKey('inbox-thread-What items do I have?')),
+    );
+    expect(nextChat.top - firstChat.bottom, closeTo(8, .1));
+    expect(find.text('My inventory'), findsNothing);
+    expect(find.text('Chat history'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await worldAuditCapture?.call('ask-home-headings');
+    expect(tester.takeException(), isNull);
+  });
 
   for (final (model, size, insets) in [
     ('SE', const Size(375, 667), const EdgeInsets.only(top: 20)),
@@ -268,12 +332,10 @@ void main() {
                 appTextSize: textSize,
                 scale: systemScale,
               );
-              final chatHistory = find.text('Chat history');
-              await revealInboxRow(tester, chatHistory);
-              expect(chatHistory.hitTestable(), findsOneWidget);
+              expect(find.text('Chat history'), findsNothing);
+              expect(find.text('My inventory'), findsNothing);
               expect(find.byTooltip('Spaces').hitTestable(), findsOneWidget);
-              await tester.tap(chatHistory);
-              await tester.pumpAndSettle();
+              await openHistory(tester);
               expect(find.text("Couldn't load history."), findsOneWidget);
               unavailable = false;
               final retry = find.widgetWithText(TextButton, 'Retry');
@@ -1515,7 +1577,12 @@ void main() {
       );
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      await openHistory(tester);
+      await tester.tap(find.byTooltip('Switch organization'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(' · Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chat history'));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(BottomSheet),

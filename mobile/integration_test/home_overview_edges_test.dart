@@ -32,7 +32,6 @@ void main() {
                     canEditStock: true,
                     onAction: (_) {},
                     onChat: () {},
-                    onHistory: () {},
                     onOpenThread: (_) {},
                     onStockAction: (_) {},
                     onRefresh: () async {},

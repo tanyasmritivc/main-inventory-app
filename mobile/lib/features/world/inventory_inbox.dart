@@ -159,7 +159,15 @@ class _SuggestionRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: theme.textTheme.bodyMedium),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 3),
                   Text(
                     detail,
@@ -208,7 +216,6 @@ class InventoryInbox extends StatelessWidget {
     required this.done,
     required this.onAction,
     required this.onChat,
-    required this.onHistory,
     required this.onOverview,
     required this.onRefresh,
     this.controller,
@@ -247,7 +254,7 @@ class InventoryInbox extends StatelessWidget {
   final ValueChanged<String> onOpenThread;
   final Set<String> done;
   final ValueChanged<FirstSpaceAction> onAction;
-  final VoidCallback onChat, onHistory, onOverview;
+  final VoidCallback onChat, onOverview;
   final Future<void> Function() onRefresh;
   final String? lastMessage, error;
   final DateTime? lastTime;
@@ -256,11 +263,6 @@ class InventoryInbox extends StatelessWidget {
     final theme = Theme.of(context);
     final secondaryStyle = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
-    );
-    final linkStyle = TextButton.styleFrom(
-      foregroundColor: secondaryStyle.color,
-      textStyle: secondaryStyle,
-      minimumSize: const Size(44, 44),
     );
     final setupCount = FirstSpaceAction.values
         .where((a) => done.contains(a.name))
@@ -313,7 +315,6 @@ class InventoryInbox extends StatelessWidget {
                     items: items,
                     spaces: spaces,
                     empty: hasStock == false,
-                    setupCount: setupCount,
                     onTap: hasStock == false ? onChat : onOverview,
                   ),
                   if (onReviewDraft != null ||
@@ -376,7 +377,7 @@ class InventoryInbox extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 16, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 16, 4),
               child: Column(
                 children: [
                   InboxChatRow(
@@ -392,7 +393,13 @@ class InventoryInbox extends StatelessWidget {
                         ? null
                         : () => onDeleteChat!(primaryChat!),
                   ),
-                  for (final chat in otherChats)
+                  for (final chat in otherChats) ...[
+                    Divider(
+                      indent: 46,
+                      height: 8,
+                      thickness: 0.5,
+                      color: theme.dividerColor,
+                    ),
                     InboxChatRow(
                       key: ValueKey(chat.id),
                       id: chat.id,
@@ -403,25 +410,7 @@ class InventoryInbox extends StatelessWidget {
                           ? null
                           : () => onDeleteChat!(chat),
                     ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                children: [
-                  if (hasStock == true)
-                    TextButton(
-                      style: linkStyle,
-                      onPressed: onOverview,
-                      child: const Text('My inventory'),
-                    ),
-                  TextButton(
-                    style: linkStyle,
-                    onPressed: onHistory,
-                    child: const Text('Chat history'),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -438,13 +427,11 @@ class _InventorySummary extends StatelessWidget {
     required this.items,
     required this.spaces,
     required this.empty,
-    required this.setupCount,
     required this.onTap,
   });
   final String organization;
   final int? items, spaces;
   final bool empty;
-  final int setupCount;
   final VoidCallback onTap;
 
   @override
@@ -478,25 +465,22 @@ class _InventorySummary extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    InventoryTitle(title, style: text.titleLarge),
+                    Semantics(
+                      header: true,
+                      child: InventoryTitle(
+                        title,
+                        style: count == null || empty
+                            ? text.titleLarge
+                            : text.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                      ),
+                    ),
                     if (locations != null) ...[
                       const SizedBox(height: 4),
                       Text(
                         '${numbers.formatDecimal(locations)} ${locations == 1 ? "space" : "spaces"} so far',
                         style: text.bodyMedium,
-                      ),
-                    ],
-                    if (setupCount < FirstSpaceAction.values.length) ...[
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: setupCount / FirstSpaceAction.values.length,
-                        color: inventoryBlue(context),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$setupCount of ${FirstSpaceAction.values.length} ways tried · Photo, sheet, chat',
-                        style: text.bodySmall,
                       ),
                     ],
                   ],
