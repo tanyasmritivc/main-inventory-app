@@ -1,3 +1,7 @@
+## December 15 · Returning iPhone sign-in, build 307
+
+The returning sign-in screen shows four labeled workshop photos. Reduce Motion keeps the first photo still. More options opens the existing email account and recovery flows. The new layout is limited to the returning iPhone entry point.
+
 ## December 14 · Regular-weight Ask headings, build 306
 
 The item count and suggested actions share the regular display typeface. Suggested actions retain their smaller title size and heading semantics.

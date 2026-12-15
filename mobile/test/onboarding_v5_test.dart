@@ -300,7 +300,10 @@ void main({Future<void> Function(WidgetTester, String)? capture}) {
         find.text('Already have an account? Sign in', findRichText: true),
       );
       await settle(t);
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(
+        find.text('Talk to your inventory.', findRichText: true),
+        findsOneWidget,
+      );
       expect(await OnboardingV5Store().read(), isEmpty);
       expect(updates, isEmpty);
     },

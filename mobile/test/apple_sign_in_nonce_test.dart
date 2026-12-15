@@ -68,8 +68,10 @@ void main() {
         ),
       );
       for (var attempt = 0; attempt < 2; attempt++) {
-        await tester.ensureVisible(find.text('Continue with Apple'));
-        await tester.tap(find.text('Continue with Apple'));
+        await tester.ensureVisible(
+          find.bySemanticsLabel('Continue with Apple'),
+        );
+        await tester.tap(find.bySemanticsLabel('Continue with Apple'));
         await tester.pumpAndSettle();
         expect(appleRequests.length, attempt + 1);
         expect(tokenRequests.length, attempt + 1);

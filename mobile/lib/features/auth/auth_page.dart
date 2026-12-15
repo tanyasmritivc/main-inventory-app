@@ -1,4 +1,5 @@
 import '../../core/ui/findez_wordmark.dart';
+import 'auth_photo_landing.dart';
 import '../world/inventory_object.dart';
 import 'dart:math' as math;
 import 'dart:convert';
@@ -120,8 +121,19 @@ class _AuthPageState extends State<AuthPage> {
     }());
   }
 
+  bool get _photoLanding =>
+      !_showEmail &&
+      !widget.fromOnboarding &&
+      !widget.sampleTrial &&
+      widget.trialItemCount == null &&
+      widget.presentationBuilder == null &&
+      Theme.of(context).platform == TargetPlatform.iOS;
+
   void _showMessage(String message) {
     if (!mounted) return;
+    if (_photoLanding && _oauthProviderLoading != null && message == _error) {
+      return;
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -469,7 +481,10 @@ class _AuthPageState extends State<AuthPage> {
       await OnboardingPrefs.setCoachmarkPending(userId, true);
     } on SignInWithAppleAuthorizationException catch (e) {
       OnboardingPrefs.justSignedUp = false;
-      if (e.code != AuthorizationErrorCode.canceled) {
+      if (!mounted) return;
+      if (e.code == AuthorizationErrorCode.canceled && _photoLanding) {
+        setState(() => _error = 'Apple sign-in cancelled.');
+      } else if (e.code != AuthorizationErrorCode.canceled) {
         if (!mounted) return;
         setState(() => _error = 'Apple sign-in failed. Try again.');
         _showMessage(_error!);
@@ -511,7 +526,9 @@ class _AuthPageState extends State<AuthPage> {
       final googleSignIn = GoogleSignIn(scopes: const ['email']);
       final googleUser = await googleSignIn.signIn();
       if (googleUser == null) {
-        // User cancelled the native sheet — no error to show.
+        if (mounted && _photoLanding) {
+          setState(() => _error = 'Google sign-in cancelled.');
+        }
         return;
       }
 
@@ -1355,8 +1372,67 @@ class _AuthPageState extends State<AuthPage> {
         ),
       );
     }
+    if (_photoLanding) {
+      return Theme(
+        data: Theme.of(context).copyWith(colorScheme: const ColorScheme.dark()),
+        child: _backGesture(
+          AuthPhotoLanding(
+            googleIcon: const GoogleAuthLogo(size: 20),
+            google: () {
+              _isLogin = true;
+              _signInWithGoogle();
+            },
+            apple: () {
+              _isLogin = true;
+              _signInWithApple();
+            },
+            busy: _oauthProviderLoading?.name,
+            error: _error,
+            email: (option) {
+              setState(() {
+                _showEmail = true;
+                _isLogin = option != EmailOption.register;
+                _error = null;
+                _emailError = null;
+              });
+              if (option == EmailOption.reset) _sendPasswordReset();
+            },
+            terms: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const TermsOfServicePage(),
+              ),
+            ),
+            privacy: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PrivacyPolicyPage(),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return _standardPresentation(context);
   }
+
+  Widget _backGesture(Widget child) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    onHorizontalDragStart: (details) {
+      _edge = details.globalPosition.dx <= 24;
+      _edgeDistance = 0;
+    },
+    onHorizontalDragUpdate: (details) {
+      if (_edge) _edgeDistance += details.delta.dx;
+    },
+    onHorizontalDragEnd: (details) {
+      if (!_loading &&
+          _edge &&
+          (_edgeDistance > 60 || (details.primaryVelocity ?? 0) > 300)) {
+        widget.onBackToSetup?.call();
+      }
+      _edge = false;
+    },
+    child: child,
+  );
 
   Widget _standardPresentation(BuildContext context) => Theme(
     data: Theme.of(context),
@@ -1364,25 +1440,8 @@ class _AuthPageState extends State<AuthPage> {
       builder: (context) => Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: (details) {
-              _edge = details.globalPosition.dx <= 24;
-              _edgeDistance = 0;
-            },
-            onHorizontalDragUpdate: (details) {
-              if (_edge) _edgeDistance += details.delta.dx;
-            },
-            onHorizontalDragEnd: (details) {
-              if (!_loading &&
-                  _edge &&
-                  (_edgeDistance > 60 ||
-                      (details.primaryVelocity ?? 0) > 300)) {
-                widget.onBackToSetup?.call();
-              }
-              _edge = false;
-            },
-            child: LayoutBuilder(
+          child: _backGesture(
+            LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,

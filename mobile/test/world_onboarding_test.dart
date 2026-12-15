@@ -255,11 +255,20 @@ void main() {
       (tester) async {
         await phone(tester, AuthPage(fromOnboarding: variant));
         expect(
-          find.text(variant ? 'Keep your items' : 'Welcome back'),
+          find.text(
+            variant ? 'Keep your items' : 'Talk to your inventory.',
+            findRichText: true,
+          ),
           findsOneWidget,
         );
-        expect(find.text('Continue with Google'), findsOneWidget);
-        expect(find.text('Continue with Apple'), findsOneWidget);
+        expect(
+          find.text(variant ? 'Continue with Google' : 'Google'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(variant ? 'Continue with Apple' : 'Apple'),
+          findsOneWidget,
+        );
         expect(find.text('Continue with Email'), findsNothing);
         expect(find.text('Continue with Microsoft'), findsNothing);
         expect(find.text('Continue with SSO'), findsNothing);

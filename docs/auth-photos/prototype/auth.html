@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2a2e;font-family:-apple-system,"SF Pro Text","Inter",system-ui,sans-serif;padding:40px;-webkit-font-smoothing:antialiased}
+.ph{position:relative;width:390px;height:844px;border-radius:52px;overflow:hidden;background:#0b0b0c;color:#f4f4f5}
+.isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:10}
+.sb{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 34px 6px 40px;font-weight:600;font-size:16px;z-index:9;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.hero{position:absolute;left:0;top:0;width:390px;height:560px;overflow:hidden}
+.slide{position:absolute;inset:0;opacity:0}
+.slide .img{position:absolute;left:-23.4px;top:0;width:436.8px;height:560px;background-size:100% 100%;transform-origin:50% 40%}
+.det{position:absolute;border:2px solid rgba(255,255,255,.95);border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 6px 24px rgba(0,0,0,.25);opacity:0}
+.det b{position:absolute;left:8px;top:8px;white-space:nowrap;background:#fff;color:#0b0b0c;font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:999px;letter-spacing:-.005em;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.det b i{font-style:normal;color:#4257C9;margin-left:5px}
+.scan{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.9);box-shadow:0 0 18px 4px rgba(255,255,255,.45);opacity:0}
+.fadeTop{position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(rgba(11,11,12,.55),rgba(11,11,12,0));z-index:2}
+.fadeBot{position:absolute;left:0;right:0;top:330px;height:240px;background:linear-gradient(rgba(11,11,12,0),#0b0b0c 88%);z-index:2}
+.dots{position:absolute;left:0;right:0;top:530px;display:flex;justify-content:center;gap:6px;z-index:3}
+.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);transition:none}
+.dots i.on{width:18px;background:#fff}
+.ui{position:absolute;left:24px;right:24px;bottom:28px;z-index:3;text-align:center}
+.wm{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:600;letter-spacing:-.02em;color:#d6d6da}
+h1{margin-top:12px;font-size:31px;line-height:1.1;font-weight:300;letter-spacing:-.02em;color:#fff}
+h1 i{font-style:normal;color:#8C9CF0}
+p.s{margin:8px auto 0;max-width:300px;font-size:14px;line-height:1.4;color:#9a9aa1;text-wrap:balance}
+.btns{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.b{height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.01em;background:#f5f5f6;color:#0b0b0c}
+.b svg{width:17px;height:17px}
+.more{display:inline-block;margin-top:14px;font-size:14px;font-weight:500;color:#c9c9ce}
+.legal{margin-top:12px;font-size:11px;line-height:1.45;color:#6e6e75}
+.legal u{color:#9a9aa1;text-underline-offset:2px}
+.hi{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#f4f4f5;z-index:7}
+</style></head><body>
+<div class="ph">
+ <div class="hero" id="hero"></div>
+ <div class="fadeTop"></div><div class="fadeBot"></div>
+ <div class="dots" id="dots"></div>
+ <div class="isl"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="ui">
+  <div class="wm"><svg width="16" height="16" viewBox="0 0 100 100"><path fill="currentColor" d="M12 24A12 12 0 0 1 24 12L40.5 12A5 5 0 0 1 45.5 17L45.5 38.5A4.5 4.5 0 0 0 50 43A4.5 4.5 0 0 0 54.5 38.5L54.5 17A5 5 0 0 1 59.5 12L76 12A12 12 0 0 1 88 24L88 40.5A5 5 0 0 1 83 45.5L61.5 45.5A4.5 4.5 0 0 0 57 50A4.5 4.5 0 0 0 61.5 54.5L83 54.5A5 5 0 0 1 88 59.5L88 76A12 12 0 0 1 76 88L59.5 88A5 5 0 0 1 54.5 83L54.5 61.5A4.5 4.5 0 0 0 50 57A4.5 4.5 0 0 0 45.5 61.5L45.5 83A5 5 0 0 1 40.5 88L24 88A12 12 0 0 1 12 76L12 59.5A5 5 0 0 1 17 54.5L38.5 54.5A4.5 4.5 0 0 0 43 50A4.5 4.5 0 0 0 38.5 45.5L17 45.5A5 5 0 0 1 12 40.5Z"/></svg>FindEZ</div>
+  <h1>Talk to your inventory<i>.</i></h1>
+  <p class="s">Scan a shelf or add items, then ask what you have, where it is, and what's running low.</p>
+  <div class="btns">
+   <div class="b"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google</div>
+   <div class="b"><svg viewBox="0 0 24 24"><path fill="#0b0b0c" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.8-1-2.9-4.2zM13.9 5.2c.7-.9 1.2-2.1 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Apple</div>
+  </div>
+  <div class="more">More options</div>
+  <div class="legal">By continuing, you agree to our <u>Terms of Service</u> and acknowledge our <u>Privacy Policy</u>.</div>
+ </div>
+ <div class="hi"></div>
+</div>
+<script>
+// photos with what FindEZ finds in them (boxes in 390x560 hero units)
+const S = [
+ { img: 'p1.jpg', d: [[34, 120, 180, 80, 'Extension springs', '14'], [40, 205, 190, 85, 'GT2 pulleys', '9'], [205, 290, 180, 180, 'Screws, mixed', '160']] },
+ { img: 'p2.jpg', d: [[42, 62, 296, 408, 'Socket head cap screws', '10']] },
+ { img: 'p3.jpg', d: [[60, 70, 240, 90, 'Cordless drill', '1'], [30, 190, 120, 240, 'Timing pulleys', '14'], [158, 196, 210, 250, 'Gusset plates', '']] },
+ { img: 'p4.jpg', d: [[205, 135, 150, 135, 'Battery charger', '1'], [95, 270, 130, 115, 'Socket head screws', '24'], [226, 300, 140, 110, 'Gearbox plates', '4']] },
+];
+const DUR = 3.4, X = .7, L = S.length * DUR; const hero = document.getElementById('hero'), dots = document.getElementById('dots');
+S.forEach((s, i) => { const el = document.createElement('div'); el.className = 'slide'; const k = 1.12; el.innerHTML = `<div class="img" style="background-image:url(${s.img})">` + s.d.map(([x, y, w, h, n, c]) => `<div class="det" style="left:${x * k}px;top:${y * k}px;width:${w * k}px;height:${h * k}px"><b>${n}${c ? `<i>× ${c}</i>` : ''}</b></div>`).join('') + '</div><div class="scan"></div>'; hero.appendChild(el); s.el = el; dots.insertAdjacentHTML('beforeend', '<i></i>'); });
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lin = (t, a, b) => clamp((t - a) / (b - a)), eOut = x => 1 - Math.pow(1 - x, 3), back = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function render(T) { const t = ((T % L) + L) % L;
+  S.forEach((s, i) => { let lt = t - i * DUR; if (lt < -X) lt += L; // local time, slide visible in [-X, DUR]
+    const op = lt < 0 ? lin(lt, -X, 0) : lt > DUR - X ? 1 - lin(lt, DUR - X, DUR) : 1; s.el.style.opacity = (lt >= -X && lt <= DUR) ? op : 0;
+    const z = 1.04 + .06 * clamp((lt + X) / (DUR + X)); s.el.querySelector('.img').style.transform = `scale(${z}) translateY(${-6 * clamp((lt + X) / (DUR + X))}px)`;
+    const sc = s.el.querySelector('.scan'); const su = lin(lt, .15, 1.05); sc.style.top = (20 + su * 520) + 'px'; sc.style.opacity = su > 0 && su < 1 ? .9 : 0;
+    s.el.querySelectorAll('.det').forEach((d, k) => { const t0 = .35 + (s.d[k][1] / 560) * .7; const a = lin(lt, t0, t0 + .22); d.style.opacity = a; d.style.transform = `scale(${.92 + .08 * back(a)})`; });
+  });
+  const cur = Math.floor(t / DUR); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === cur));
+}
+window.render = render; let st = performance.now(); (function loop(n) { requestAnimationFrame(loop); if (window.__T == null) render((n - st) / 1000); })(st);
+</script>
+</body></html>
