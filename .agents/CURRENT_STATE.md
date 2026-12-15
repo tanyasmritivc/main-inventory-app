@@ -1,3 +1,7 @@
+## December 14 · Regular-weight Ask headings, build 306
+
+The item count and suggested actions share the regular display typeface. Suggested actions retain their smaller title size and heading semantics.
+
 ## December 14 · Mobile Ask home, build 305
 
 The item count and suggestion titles use semibold, accessible headings. Home omits the setup progress indicator and footer links. Recent chat rows have more vertical room and inset dividers. Inventory overview still opens from the summary card, and chat history is available in chat options. Verified the 320-item layout on an iPhone 16e simulator. Flutter analysis passed and the full suite passed with one skip.

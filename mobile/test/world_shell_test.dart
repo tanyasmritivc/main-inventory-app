@@ -239,7 +239,7 @@ void main() {
     },
   );
 
-  testWidgets('Ask home emphasizes the count and actions above spaced chats', (
+  testWidgets('Ask home uses regular display headings above spaced chats', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -277,9 +277,13 @@ void main() {
         ),
       ),
     );
+    final countStyle = tester.widget<Text>(find.text('320 items.')).style!;
     for (final title in ['320 items.', 'Review your draft', 'Snap a shelf']) {
       final label = find.text(title);
-      expect(tester.widget<Text>(label).style?.fontWeight, FontWeight.w600);
+      final style = tester.widget<Text>(label).style!;
+      expect(style.fontWeight, FontWeight.w400);
+      expect(style.fontFamily, countStyle.fontFamily);
+      expect(style.letterSpacing, countStyle.letterSpacing);
       expect(
         find.ancestor(
           of: label,

@@ -16,6 +16,10 @@ Color inventoryBlue(BuildContext context) =>
     ? const Color(0xff8c9cf0)
     : const Color(0xff4257c9);
 
+TextStyle? _inboxHeading(TextTheme text, {double? fontSize}) => text
+    .headlineSmall
+    ?.copyWith(fontWeight: FontWeight.w400, fontSize: fontSize);
+
 class InventoryTitle extends StatelessWidget {
   const InventoryTitle(this.text, {super.key, this.style});
   final TextStyle? style;
@@ -163,8 +167,9 @@ class _SuggestionRow extends StatelessWidget {
                     header: true,
                     child: Text(
                       title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                      style: _inboxHeading(
+                        theme.textTheme,
+                        fontSize: theme.textTheme.titleMedium?.fontSize,
                       ),
                     ),
                   ),
@@ -471,9 +476,7 @@ class _InventorySummary extends StatelessWidget {
                         title,
                         style: count == null || empty
                             ? text.titleLarge
-                            : text.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                            : _inboxHeading(text),
                       ),
                     ),
                     if (locations != null) ...[
