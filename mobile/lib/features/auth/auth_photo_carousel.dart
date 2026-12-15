@@ -169,15 +169,27 @@ class _Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      final size = photo['size'] as List;
+      final size = (photo['size'] as List).cast<int>();
       final progress = (time / 3.25).clamp(0.0, 1.0);
       final factor =
           math.max(bounds.maxWidth / size[0], bounds.maxHeight / size[1]) *
-          (still ? 1 : 1.04 + .06 * progress);
-      final width = size[0] * factor as double;
-      final height = size[1] * factor as double;
+          (still ? 1.0 : 1.04 + .06 * progress);
+      final width = factor * size[0];
+      final height = factor * size[1];
       final left = (bounds.maxWidth - width) / 2;
-      final top = (bounds.maxHeight - height) / 2 - (still ? 0 : 6 * progress);
+      final labels = (photo['labels'] as List).cast<Map<String, dynamic>>();
+      final firstLabelY = labels
+          .map((label) => (label['y'] as num).toDouble())
+          .reduce(math.min);
+      final centeredTop =
+          (bounds.maxHeight - height) / 2 - (still ? 0.0 : 6 * progress);
+      // Move the entire photo so labels remain attached as the crop changes.
+      final safeTop =
+          MediaQuery.viewPaddingOf(context).top + 8 - firstLabelY * factor;
+      final top = math
+          .max(centeredTop, safeTop)
+          .clamp(math.min(0.0, bounds.maxHeight - height), 0.0)
+          .toDouble();
       final scan = (time / .9).clamp(0.0, 1.0) * bounds.maxHeight;
       return Stack(
         children: [
@@ -192,8 +204,7 @@ class _Frame extends StatelessWidget {
               excludeFromSemantics: true,
             ),
           ),
-          for (final label
-              in (photo['labels'] as List).cast<Map<String, dynamic>>())
+          for (final label in labels)
             if (still ||
                 scan >=
                     (top + label['y'] * factor).clamp(0.0, bounds.maxHeight))
