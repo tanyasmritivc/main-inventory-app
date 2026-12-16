@@ -29,6 +29,7 @@ import 'features/onboarding/onboarding_v5_store.dart';
 import 'features/onboarding/chat_onboarding_gate.dart';
 import 'features/announcements/announcement_host.dart';
 import 'features/splash/splash_page.dart';
+import 'features/splash/glass_reveal.dart';
 import 'features/workspaces/inventory_context_host.dart';
 import 'features/scan/import_sheet_page.dart';
 import 'features/sharing/invitation_host.dart';
@@ -62,12 +63,14 @@ Future<void> main() async {
     if (!ready.isCompleted) ready.complete();
   }
 
+  final glass = GlassResources.load();
   final startup = _initializeApp(launchMode, markReady);
   runApp(
     Directionality(
       textDirection: TextDirection.ltr,
       child: SplashPage(
         ready: ready.future,
+        resources: glass,
         child: FutureBuilder<Widget>(
           future: startup,
           builder: (context, snapshot) {
