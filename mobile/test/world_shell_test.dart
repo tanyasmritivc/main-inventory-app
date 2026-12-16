@@ -1,3 +1,4 @@
+import 'package:mobile/features/world/home_petal.dart';
 import 'package:mobile/features/chat/chat_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile/features/world/organization_orders.dart';
@@ -1442,7 +1443,8 @@ void main() {
       );
       await revealInboxRow(tester, row);
       final leading = tester.widget<ListTile>(row).leading!;
-      expect(leading, primary ? isA<InventoryObject>() : isA<ColorFiltered>());
+      expect(leading, isA<HomePetal>());
+      expect((leading as HomePetal).art, HomePetalArt.mark);
       await tester.tap(row);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 70));

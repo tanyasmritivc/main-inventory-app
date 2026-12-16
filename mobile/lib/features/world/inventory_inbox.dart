@@ -2,6 +2,7 @@ import 'package:mobile/core/ui/app_colors.dart';
 export 'inventory_object.dart';
 import 'inventory_object.dart';
 import 'inbox_chat_row.dart';
+import 'home_petal.dart';
 import '../../core/api_client.dart' show ConversationSummary;
 import 'user_context.dart';
 import 'dart:async';
@@ -111,7 +112,11 @@ class InventoryOptions extends StatelessWidget {
               };
               if (!welcome) {
                 return _SuggestionRow(
-                  asset: asset,
+                  art: switch (action) {
+                    FirstSpaceAction.extract => HomePetalArt.camera,
+                    FirstSpaceAction.spreadsheet => HomePetalArt.sheet,
+                    FirstSpaceAction.chat => HomePetalArt.chat,
+                  },
                   title: title,
                   detail: action == FirstSpaceAction.extract
                       ? 'Suggested by FindEZ'
@@ -140,18 +145,23 @@ class InventoryOptions extends StatelessWidget {
     ];
     return Card(
       margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: welcome ? Clip.antiAlias : Clip.none,
       shape: welcome
           ? null
           : RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      child: Column(children: tiles.take(2).toList()),
+      child: Column(
+        children: [
+          for (final (i, tile) in tiles.take(2).indexed)
+            if (welcome) tile else SuggestedPetalOrder(index: i, child: tile),
+        ],
+      ),
     );
   }
 }
 
 class _SuggestionRow extends StatelessWidget {
   const _SuggestionRow({
-    required this.asset,
+    required this.art,
     required this.title,
     required this.detail,
     required this.onTap,
@@ -159,7 +169,8 @@ class _SuggestionRow extends StatelessWidget {
     this.date,
     this.onHide,
   });
-  final String asset, title, detail;
+  final HomePetalArt art;
+  final String title, detail;
   final VoidCallback onTap;
   final bool highlight;
   final String? date;
@@ -175,7 +186,7 @@ class _SuggestionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         child: Row(
           children: [
-            InventoryObject(asset, largeText ? 40 : 64),
+            HomePetal(art, slot: largeText ? 40 : 64),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -322,190 +333,218 @@ class InventoryInbox extends StatelessWidget {
         hasNext ||
         hasSuggestion ||
         (canEditStock ? setupCount < 3 : !done.contains("chat"));
-    return ColoredBox(
-      color: theme.brightness == Brightness.dark
-          ? const Color(0xff0d0d10)
-          : const Color(0xfff2f2f5),
-      child: ListTileTheme.merge(
-        titleTextStyle: theme.textTheme.bodyMedium,
-        subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        leadingAndTrailingTextStyle: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        horizontalTitleGap: 10,
-        minVerticalPadding: 6,
-        child: RefreshIndicator(
-          onRefresh: onRefresh,
-          child: ListView(
-            controller: controller,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.only(
-              top: MediaQuery.paddingOf(context).top + 70,
-              bottom: MediaQuery.paddingOf(context).bottom + 112,
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (error != null)
-                      ListTile(
-                        title: Text(error!),
-                        trailing: TextButton(
-                          onPressed: onRefresh,
-                          child: const Text('Retry'),
+    final baseActions = FirstSpaceAction.values
+        .where(
+          (a) =>
+              (canEditStock || a == FirstSpaceAction.chat) &&
+              !done.contains(a.name),
+        )
+        .length;
+    final suggestionCount = !showSuggestions
+        ? 0
+        : canEditStock && onReviewDraft != null
+        ? 2
+        : ((onReviewDraft != null || recentSpace != null ? 1 : 0) +
+                  (hasNext || hasSuggestion ? 1 : 0) +
+                  baseActions)
+              .clamp(0, 2);
+    return HomePetalIntro(
+      child: ColoredBox(
+        color: theme.brightness == Brightness.dark
+            ? const Color(0xff0d0d10)
+            : const Color(0xfff2f2f5),
+        child: ListTileTheme.merge(
+          titleTextStyle: theme.textTheme.bodyMedium,
+          subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          leadingAndTrailingTextStyle: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          horizontalTitleGap: 10,
+          minVerticalPadding: 6,
+          child: RefreshIndicator(
+            onRefresh: onRefresh,
+            child: ListView(
+              controller: controller,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top + 70,
+                bottom: MediaQuery.paddingOf(context).bottom + 112,
+              ),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (error != null)
+                        ListTile(
+                          title: Text(error!),
+                          trailing: TextButton(
+                            onPressed: onRefresh,
+                            child: const Text('Retry'),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 4,
+                          bottom: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: showSuggestions
+                                  ? Semantics(
+                                      header: true,
+                                      child: Text(
+                                        'Suggested',
+                                        style: secondaryStyle,
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            TextButton(
+                              onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                useSafeArea: true,
+                                isScrollControlled: true,
+                                showDragHandle: true,
+                                builder: (sheet) => SingleChildScrollView(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    20,
+                                  ),
+                                  child: _InventorySummary(
+                                    organization: organization,
+                                    items: items,
+                                    spaces: spaces,
+                                    empty: hasStock == false,
+                                    onTap: () {
+                                      Navigator.pop(sheet);
+                                      if (hasStock == false) {
+                                        onChat();
+                                      } else {
+                                        onOverview();
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Overview',
+                                style: secondaryStyle.copyWith(
+                                  color: AppColors.link(theme.brightness),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: 4,
-                        bottom: 4,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: showSuggestions
-                                ? Semantics(
-                                    header: true,
-                                    child: Text(
-                                      'Suggested',
-                                      style: secondaryStyle,
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                          TextButton(
-                            onPressed: () => showModalBottomSheet<void>(
-                              context: context,
-                              useSafeArea: true,
-                              isScrollControlled: true,
-                              showDragHandle: true,
-                              builder: (sheet) => SingleChildScrollView(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  0,
-                                  16,
-                                  20,
+                      if (showSuggestions) ...[
+                        InventoryOptions(
+                          onAction: onAction,
+                          showShelfShortcut:
+                              canEditStock && onReviewDraft != null,
+                          done: done,
+                          canAdd: canEditStock,
+                          recentAction: onReviewDraft != null
+                              ? _SuggestionRow(
+                                  art: HomePetalArt.mark,
+                                  title: 'Review your draft',
+                                  detail: draftCount == null
+                                      ? 'Choose which items to save'
+                                      : '$draftCount ${draftCount == 1 ? "item" : "items"} to save',
+                                  date: draftTime == null
+                                      ? null
+                                      : _inboxDate(context, draftTime!),
+                                  highlight: true,
+                                  onTap: onReviewDraft!,
+                                )
+                              : recentSpace == null
+                              ? null
+                              : _SuggestionRow(
+                                  art: HomePetalArt.mark,
+                                  title: 'View imported items',
+                                  detail: recentSpace!,
+                                  onTap: onRecentSpace!,
                                 ),
-                                child: _InventorySummary(
-                                  organization: organization,
-                                  items: items,
-                                  spaces: spaces,
-                                  empty: hasStock == false,
-                                  onTap: () {
-                                    Navigator.pop(sheet);
-                                    if (hasStock == false) {
-                                      onChat();
-                                    } else {
-                                      onOverview();
-                                    }
-                                  },
-                                ),
-                              ),
-                            ),
-                            child: Text(
-                              'Overview',
-                              style: secondaryStyle.copyWith(
-                                color: AppColors.link(theme.brightness),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (showSuggestions) ...[
-                      InventoryOptions(
-                        onAction: onAction,
-                        showShelfShortcut:
-                            canEditStock && onReviewDraft != null,
-                        done: done,
-                        canAdd: canEditStock,
-                        recentAction: onReviewDraft != null
-                            ? _SuggestionRow(
-                                asset: 'sheets',
-                                title: 'Review your draft',
-                                detail: draftCount == null
-                                    ? 'Choose which items to save'
-                                    : '$draftCount ${draftCount == 1 ? "item" : "items"} to save',
-                                date: draftTime == null
-                                    ? null
-                                    : _inboxDate(context, draftTime!),
-                                highlight: true,
-                                onTap: onReviewDraft!,
-                              )
-                            : recentSpace == null
-                            ? null
-                            : _SuggestionRow(
-                                asset: 'sheets',
-                                title: 'View imported items',
-                                detail: recentSpace!,
-                                onTap: onRecentSpace!,
-                              ),
-                        stockAction: hasNext
-                            ? _SuggestionRow(
-                                asset: 'bubble',
-                                title: nextTitle!,
-                                detail: nextPrompt!,
-                                onHide: onHideGoal,
-                                onTap: () => onAskNext!(nextPrompt!),
-                              )
-                            : hasSuggestion
-                            ? _SuggestionRow(
-                                onHide: onHideGoal,
-                                asset: suggestion.artwork,
-                                title: suggestion.title,
-                                detail: suggestion.detail,
-                                onTap: () => onStockAction(suggestion),
-                              )
-                            : null,
-                      ),
+                          stockAction: hasNext
+                              ? _SuggestionRow(
+                                  art: HomePetalArt.chat,
+                                  title: nextTitle!,
+                                  detail: nextPrompt!,
+                                  onHide: onHideGoal,
+                                  onTap: () => onAskNext!(nextPrompt!),
+                                )
+                              : hasSuggestion
+                              ? _SuggestionRow(
+                                  onHide: onHideGoal,
+                                  art:
+                                      suggestion == StockSuggestion.beforeBuying
+                                      ? HomePetalArt.chat
+                                      : HomePetalArt.mark,
+                                  title: suggestion.title,
+                                  detail: suggestion.detail,
+                                  onTap: () => onStockAction(suggestion),
+                                )
+                              : null,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 16, 4),
-                child: Column(
-                  children: [
-                    InboxChatRow(
-                      primary: true,
-                      id: primaryChat?.id,
-                      title: 'FindEZ',
-                      preview: 'Talk to your inventory',
-                      time: '',
-                      onTap: onChat,
-                      onDelete: primaryChat == null || onDeleteChat == null
-                          ? null
-                          : () => onDeleteChat!(primaryChat!),
-                    ),
-                    for (final chat in otherChats) ...[
-                      Divider(
-                        indent: 46,
-                        height: 8,
-                        thickness: 0.5,
-                        color: theme.dividerColor,
-                      ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 16, 4),
+                  child: Column(
+                    children: [
                       InboxChatRow(
-                        key: ValueKey(chat.id),
-                        id: chat.id,
-                        title: chat.title.isEmpty ? 'Conversation' : chat.title,
-                        time: MaterialLocalizations.of(
-                          context,
-                        ).formatCompactDate(chat.updatedAt.toLocal()),
-                        onTap: () => onOpenThread(chat.id),
-                        onDelete: onDeleteChat == null
+                        primary: true,
+                        petalDelay: const Duration(milliseconds: 700),
+                        id: primaryChat?.id,
+                        title: 'FindEZ',
+                        preview: 'Talk to your inventory',
+                        time: '',
+                        onTap: onChat,
+                        onDelete: primaryChat == null || onDeleteChat == null
                             ? null
-                            : () => onDeleteChat!(chat),
+                            : () => onDeleteChat!(primaryChat!),
                       ),
+                      for (final (i, chat) in otherChats.indexed) ...[
+                        Divider(
+                          indent: 46,
+                          height: 8,
+                          thickness: 0.5,
+                          color: theme.dividerColor,
+                        ),
+                        InboxChatRow(
+                          key: ValueKey(chat.id),
+                          petalDelay: Duration(
+                            milliseconds:
+                                700 +
+                                150 * (i + 1).clamp(0, 5 - suggestionCount),
+                          ),
+                          id: chat.id,
+                          title: chat.title.isEmpty
+                              ? 'Conversation'
+                              : chat.title,
+                          time: MaterialLocalizations.of(
+                            context,
+                          ).formatCompactDate(chat.updatedAt.toLocal()),
+                          onTap: () => onOpenThread(chat.id),
+                          onDelete: onDeleteChat == null
+                              ? null
+                              : () => onDeleteChat!(chat),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

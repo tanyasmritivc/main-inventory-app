@@ -793,8 +793,8 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
   private let table: UITableView
   private let channel: FlutterMethodChannel
   private var data: [String: Any]
-  private static let renderer = CIContext()
-  private static let art = NSCache<NSString, UIImage>()
+  // The shared Flutter petal paints through this slot. UIKit owns row actions.
+  private static let avatarSlot = UIGraphicsImageRenderer(size: CGSize(width: 36, height: 36)).image { _ in }
 
   init(frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger, args: Any?) {
     table = UITableView(frame: frame, style: .plain)
@@ -824,35 +824,16 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
   func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 1 }
   func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat { max(44, tableView.bounds.height) }
 
-  private func artwork(dark: Bool, primary: Bool) -> UIImage? {
-    let mode = dark ? "dark" : "light"
-    let cacheKey = "\(mode)-\(primary)" as NSString
-    if let image = Self.art.object(forKey: cacheKey) { return image }
-    let asset = FlutterDartProject.lookupKey(forAsset: "assets/inventory/avatar_\(mode)_still.png")
-    guard let image = UIImage(named: asset) else { return nil }
-    var source = image
-    if !primary, let input = CIImage(image: image) {
-      let gray = input.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0])
-      if let cg = Self.renderer.createCGImage(gray, from: input.extent) { source = UIImage(cgImage: cg) }
-    }
-    let target = CGSize(width: 36, height: 36)
-    let rendered = UIGraphicsImageRenderer(size: target).image { _ in
-      source.draw(in: CGRect(origin: .zero, size: target))
-    }
-    Self.art.setObject(rendered, forKey: cacheKey)
-    return rendered
-  }
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
     cell.backgroundColor = .clear
     let dark = data["dark"] as? Bool == true
-    let primary = data["primary"] as? Bool == true
     let titleSize = CGFloat((data["titleSize"] as? NSNumber)?.doubleValue ?? 16)
     let detailSize = CGFloat((data["detailSize"] as? NSNumber)?.doubleValue ?? 13)
     var content = cell.defaultContentConfiguration()
     content.textProperties.color = NativeAppearanceColors.primary
     content.axesPreservingSuperviewLayoutMargins = []
-    content.image = artwork(dark: dark, primary: primary)
+    content.image = Self.avatarSlot
     content.imageProperties.maximumSize = CGSize(width: 36, height: 36)
     content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 4)
     content.imageToTextPadding = 10

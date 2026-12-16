@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/ui/native_presentation.dart';
 import 'inventory_object.dart';
+import 'home_petal.dart';
 
 Widget inboxAvatar(bool primary, double size, {bool thinking = false}) {
   final art = InventoryObject('avatar', size, thinking: thinking);
@@ -42,12 +43,14 @@ class InboxChatRow extends StatelessWidget {
     super.key,
     this.id,
     this.primary = false,
+    this.petalDelay = const Duration(milliseconds: 700),
     required this.title,
     this.preview,
     required this.time,
     required this.onTap,
     this.onDelete,
   });
+  final Duration petalDelay;
   final bool primary;
   final String? id, preview;
   final String title, time;
@@ -58,13 +61,20 @@ class InboxChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context);
     final lines = scale.scale(16) > 20 ? 2 : 1;
+    final avatar = HomePetal(
+      HomePetalArt.mark,
+      slot: 36,
+      chatDelay: petalDelay,
+    );
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
       contentPadding: const EdgeInsetsDirectional.only(end: 6),
       minTileHeight: preview == null ? 54 : 62,
       minVerticalPadding: 4,
       minLeadingWidth: 36,
-      leading: inboxAvatar(primary, 36),
+      leading: usesNativePresentation
+          ? const SizedBox.square(dimension: 36)
+          : avatar,
       title: Text(title, maxLines: lines, overflow: TextOverflow.ellipsis),
       subtitle: preview == null
           ? null
@@ -95,6 +105,12 @@ class InboxChatRow extends StatelessWidget {
               maintainState: true,
               child: tile,
             ),
+          ),
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            child: Center(child: avatar),
           ),
           Positioned.fill(
             child: _NativeRow(args: args, onTap: onTap, onDelete: onDelete),
