@@ -7,7 +7,12 @@ import 'package:mobile/features/chat/activity_label.dart';
 
 void main() {
   const question = ChatQuestion('1', 'Where should these go?', [
-    ChatChoice('Workshop', 'Hardware · FTC', 'Use Workshop', 'existing_space'),
+    ChatChoice(
+      'Workshop',
+      'Organisation 69df811f-8f1b-4090-97d7-b7d741d1cdc0 · Hardware · Hardware',
+      'Use Workshop',
+      'existing_space',
+    ),
     ChatChoice(
       'Robotics spares',
       'New Space',
@@ -67,6 +72,8 @@ void main() {
         await t.tap(find.text('Open'));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
+        expect(find.text('Hardware'), findsOneWidget);
+        expect(find.textContaining('69df811f'), findsNothing);
         await t.ensureVisible(find.text('Write my own answer'));
         await t.tap(find.text('Write my own answer'));
         await t.pumpAndSettle();

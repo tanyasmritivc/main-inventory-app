@@ -1,3 +1,7 @@
+## December 16 · Draft Space picker, build 319
+
+Text drafts with destination suggestions use a single Choose a Space action. Its reply sheet offers suggested destinations, a custom reply, and access to the full Space directory.
+
 ## December 16 · Chat inventory links, build 318
 
 Inventory breakdowns in iPhone chat can open current saved matches. Spreadsheet breakdowns with a named column match its imported values. Choosing a record opens the existing item detail view.

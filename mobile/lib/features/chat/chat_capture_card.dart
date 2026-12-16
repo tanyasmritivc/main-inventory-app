@@ -11,6 +11,7 @@ import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/app_theme.dart';
 import '../../core/ask_answer.dart';
+import '../../core/chat_question.dart';
 import '../../core/private_image.dart';
 
 /// One durable FIND draft. No stock is written by toggling or editing a row.
@@ -23,6 +24,7 @@ class ChatCaptureCard extends StatefulWidget {
     required this.onChanged,
     this.onSaved,
     this.onSpaceCreated,
+    this.onChooseSuggestedSpace,
     this.onOpenResource,
     this.onAsk,
     this.disabled = false,
@@ -41,6 +43,8 @@ class ChatCaptureCard extends StatefulWidget {
   final VoidCallback? onSaved, onSpaceCreated;
   final ValueChanged<AskResourceLink>? onOpenResource;
   final ValueChanged<String>? onAsk;
+  final Future<void> Function(Future<void> Function() browseSpaces)?
+  onChooseSuggestedSpace;
   final bool disabled, embedded, nativeReviewHost;
   final ImageProvider? photo;
   final Widget? reviewHeader;
@@ -186,7 +190,10 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
             (
               value: i,
               name: space['name'] as String,
-              detail: space['group'] as String?,
+              detail: spaceChoiceDetail(
+                space['group'] as String? ?? '',
+                space['name'] as String,
+              ),
             ),
         ],
       );
@@ -579,7 +586,16 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     if (_creation != null) {
       await _createAndSave();
     } else if (_draft['space_id'] == null) {
-      await _destination(saveOnCreate: true);
+      final choose = widget.onChooseSuggestedSpace;
+      if (choose == null) {
+        await _destination(saveOnCreate: true);
+      } else {
+        await choose(() async {
+          if (mounted && _editable && _draft['space_id'] == null) {
+            await _destination(saveOnCreate: true);
+          }
+        });
+      }
     } else {
       await _run(_saveItems);
     }
@@ -867,6 +883,11 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
 
   String _selectionStatus(int selected, int total) {
     if (_draft['status'] != 'saving') {
+      if (widget.onChooseSuggestedSpace != null &&
+          total == 1 &&
+          selected == 1) {
+        return 'Not saved yet';
+      }
       return '$selected of $total selected · Not saved yet';
     }
     final receipt = _draft['receipt'] as Map?;
@@ -1715,19 +1736,22 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                   : '${_draft['location']}',
             ),
           ),
-        Text(
-          _missingRows.isNotEmpty
-              ? 'Save as-is or edit quantities. Uncounted items keep 1 as a placeholder.'
-              : _draft['space_id'] == null
-              ? _destinationHint
-              : saving
-              ? 'Destination: ${_draft['location']}.'
-              : 'Ready to save to ${_draft['location']}.',
-          style: TextStyle(
-            fontSize: 12,
-            color: AppTheme.textSecondary(context),
+        if (_missingRows.isNotEmpty ||
+            _creation != null ||
+            _draft['space_id'] != null)
+          Text(
+            _missingRows.isNotEmpty
+                ? 'Save as-is or edit quantities. Uncounted items keep 1 as a placeholder.'
+                : _draft['space_id'] == null
+                ? _destinationHint
+                : saving
+                ? 'Destination: ${_draft['location']}.'
+                : 'Ready to save to ${_draft['location']}.',
+            style: TextStyle(
+              fontSize: 12,
+              color: AppTheme.textSecondary(context),
+            ),
           ),
-        ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy || widget.disabled || selected == 0 ? null : _save,

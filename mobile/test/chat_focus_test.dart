@@ -276,6 +276,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ChatQuestionSheet), findsOneWidget);
       expect(find.text('Robotics spares'), findsOneWidget);
+      // Dismissing the question returns to one destination action on the draft.
+      Navigator.of(tester.element(find.byType(ChatQuestionSheet))).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Robotics spares'), findsNothing);
+      expect(find.text('Answer question'), findsNothing);
+      expect(find.text('Not saved yet'), findsOneWidget);
+      final choose = find.widgetWithText(FilledButton, 'Choose a Space');
+      await tester.ensureVisible(choose);
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      expect(find.text('Browse all Spaces'), findsOneWidget);
       await tester.tap(find.text('Robotics spares'));
       await tester.pumpAndSettle();
       expect(

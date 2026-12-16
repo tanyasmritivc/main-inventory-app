@@ -7,6 +7,10 @@ class ChatQuestion {
   const ChatQuestion(this.id, this.prompt, this.choices);
   final String id, prompt;
   final List<ChatChoice> choices;
+  bool get offersSpaces => choices.any(
+    (choice) => choice.kind == 'existing_space' || choice.kind == 'new_space',
+  );
+
   static ChatQuestion? parse(dynamic raw) {
     if (raw is! Map) return null;
     bool text(dynamic v, int limit) =>
@@ -39,3 +43,23 @@ class ChatQuestion {
     return ChatQuestion(raw['id'], raw['prompt'], List.unmodifiable(choices));
   }
 }
+
+/// Some older destination suggestions used an organization ID as its display name.
+String? spaceChoiceDetail(String detail, String label) {
+  final seen = {label.trim().toLowerCase()};
+  final parts = detail.split('·').map((part) => part.trim());
+  final result = parts
+      .where(
+        (part) =>
+            part.isNotEmpty &&
+            !_internalId.hasMatch(part) &&
+            seen.add(part.toLowerCase()),
+      )
+      .join(' · ');
+  return result.isEmpty ? null : result;
+}
+
+final _internalId = RegExp(
+  r'\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b',
+  caseSensitive: false,
+);

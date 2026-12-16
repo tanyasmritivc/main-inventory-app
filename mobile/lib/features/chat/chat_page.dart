@@ -4033,6 +4033,7 @@ class _ChatPageState extends State<ChatPage>
   Future<void> _answerQuestion(
     ChatQuestion question, {
     String? selected,
+    Future<void> Function()? browseSpaces,
   }) async {
     if (_sending || _questionOpen || _answeredQuestions.contains(question.id)) {
       return;
@@ -4041,13 +4042,20 @@ class _ChatPageState extends State<ChatPage>
     _questionOpen = true;
     _focusNode.unfocus();
     try {
-      final reply = selected ?? await showChatQuestion(context, question);
-      if (!mounted ||
-          generation != _requestGeneration ||
-          _sending ||
-          reply == null) {
+      var browse = false;
+      final reply =
+          selected ??
+          await showChatQuestion(
+            context,
+            question,
+            onBrowseSpaces: browseSpaces == null ? null : () => browse = true,
+          );
+      if (!mounted || generation != _requestGeneration || _sending) return;
+      if (browse) {
+        await browseSpaces!();
         return;
       }
+      if (reply == null) return;
       if (reply.isEmpty) {
         _focusNode.requestFocus();
         return;
@@ -4085,131 +4093,138 @@ class _ChatPageState extends State<ChatPage>
         : () => unawaited(_openNavHint(message.navHint!)),
   );
 
-  Widget _buildAssistantMessage(_ChatMessage message, bool isTyping) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (message.failed || message.onRetry != null && !isTyping)
-        ChatCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.error_outline,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              _answerView(message, isTyping),
-              if (message.onRetry != null && !isTyping)
-                TextButton.icon(
-                  onPressed: _sending ? null : message.onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry response'),
+  Widget _buildAssistantMessage(_ChatMessage message, bool isTyping) {
+    final draft = message.answerContext?.chatCapture;
+    final question = message.answerContext?.question;
+    final ownsDraft =
+        draft != null &&
+        _currentConversationId != null &&
+        identical(message, _captureOwner(draft['id']));
+    final draftHandlesSpace =
+        ownsDraft &&
+        draft['source_kind'] == 'text' &&
+        question != null &&
+        question.offersSpaces;
+    final questionActive =
+        !isTyping &&
+        !message.failed &&
+        question != null &&
+        identical(message, _session.messages.last) &&
+        !_answeredQuestions.contains(question.id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (message.failed || message.onRetry != null && !isTyping)
+          ChatCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  color: Theme.of(context).colorScheme.error,
                 ),
-            ],
-          ),
-        )
-      else
-        _answerView(message, isTyping),
-      if (!isTyping &&
-          !message.failed &&
-          message.answerContext?.question != null &&
-          identical(message, _session.messages.last) &&
-          !_answeredQuestions.contains(message.answerContext!.question!.id))
-        if (widget.worldHeading == null && !widget.contextual)
-          TextButton(
-            onPressed: () => _answerQuestion(message.answerContext!.question!),
-            child: const Text('Answer question'),
+                _answerView(message, isTyping),
+                if (message.onRetry != null && !isTyping)
+                  TextButton.icon(
+                    onPressed: _sending ? null : message.onRetry,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry response'),
+                  ),
+              ],
+            ),
           )
         else
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: ChatQuestionOptions(
-              question: message.answerContext!.question!,
-              inline: true,
-              showPrompt: !message.content.contains(
-                message.answerContext!.question!.prompt,
-              ),
-              onReply: (reply) => _answerQuestion(
-                message.answerContext!.question!,
-                selected: reply,
+          _answerView(message, isTyping),
+        if (questionActive && !draftHandlesSpace)
+          if (widget.worldHeading == null && !widget.contextual)
+            TextButton(
+              onPressed: () => _answerQuestion(question),
+              child: const Text('Answer question'),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ChatQuestionOptions(
+                question: question,
+                inline: true,
+                showPrompt: !message.content.contains(question.prompt),
+                onReply: (reply) => _answerQuestion(question, selected: reply),
               ),
             ),
-          ),
-      if (!isTyping &&
-          message.answerContext?.chatCapture != null &&
-          _currentConversationId != null &&
-          identical(
-            message,
-            _captureOwner(message.answerContext!.chatCapture!['id']),
-          ))
-        ChatCaptureCard(
-          key: _captureKeys.putIfAbsent(
-            message.answerContext!.chatCapture!['id'] as String,
-            () => GlobalKey<ChatCaptureCardState>(),
-          ),
-          api: widget.api,
-          conversationId: _currentConversationId!,
-          draft: message.answerContext!.chatCapture!,
-          onAsk: (question) => unawaited(_submit(question)),
-          onSpaceCreated: widget.onInventoryMutated,
-          creationAction: _creationForCapture(
-            message.answerContext!.chatCapture!,
-          ),
-          disabled: _sending,
-          onChanged: _onCaptureChanged,
-          onSaved: widget.onInventoryMutated,
-          onOpenResource: widget.onOpenDestination == null
-              ? null
-              : (link) => unawaited(widget.onOpenDestination!(link.toJson())),
-        ),
-      if (!isTyping && message.answerContext?.photoAttachment != null)
-        ChatPhotoAttachmentCard(
-          key: ValueKey(message.answerContext!.photoAttachment!['id']),
-          api: widget.api,
-          attachment: message.answerContext!.photoAttachment!,
-          onSaved: widget.onInventoryMutated,
-          onChanged: (updated) {
-            final target = message.answerContext!.photoAttachment!;
-            target.clear();
-            target.addAll(updated);
-          },
-        ),
-      if (!isTyping)
-        for (final action
-            in message.answerContext?.worldActions ?? <Map<String, dynamic>>[])
-          if (action['capture_destination'] is! Map ||
-              !_session.messages.any(
-                (m) =>
-                    m.answerContext?.chatCapture?['id'] ==
-                    (action['capture_destination'] as Map)['capture_id'],
-              ))
-            WorldActionCard(
-              key: ValueKey(action['id']),
-              onCaptureChanged: _onCaptureChanged,
-              api: widget.api,
-              action: action,
-              onOpenResource: widget.onOpenDestination == null
-                  ? null
-                  : (link) =>
-                        unawaited(widget.onOpenDestination!(link.toJson())),
-              onSaved: () {
-                final plan = action['plan'];
-                if (plan is Map &&
-                    plan['inventories'] is List &&
-                    (plan['inventories'] as List).whereType<Map>().any(
-                      (i) =>
-                          i['items'] is List && (i['items'] as List).isNotEmpty,
-                    )) {
-                  widget.onSetupDone?.call(FirstSpaceAction.chat);
-                }
-                widget.onInventoryMutated?.call();
-              },
-              onChanged: (updated) {
-                action.clear();
-                action.addAll(updated);
-              },
+        if (!isTyping && ownsDraft)
+          ChatCaptureCard(
+            key: _captureKeys.putIfAbsent(
+              draft['id'] as String,
+              () => GlobalKey<ChatCaptureCardState>(),
             ),
-    ],
-  );
+            api: widget.api,
+            conversationId: _currentConversationId!,
+            draft: draft,
+            onAsk: (question) => unawaited(_submit(question)),
+            onChooseSuggestedSpace: draftHandlesSpace && questionActive
+                ? (browse) => _answerQuestion(question, browseSpaces: browse)
+                : null,
+            onSpaceCreated: widget.onInventoryMutated,
+            creationAction: _creationForCapture(draft),
+            disabled: _sending,
+            onChanged: _onCaptureChanged,
+            onSaved: widget.onInventoryMutated,
+            onOpenResource: widget.onOpenDestination == null
+                ? null
+                : (link) => unawaited(widget.onOpenDestination!(link.toJson())),
+          ),
+        if (!isTyping && message.answerContext?.photoAttachment != null)
+          ChatPhotoAttachmentCard(
+            key: ValueKey(message.answerContext!.photoAttachment!['id']),
+            api: widget.api,
+            attachment: message.answerContext!.photoAttachment!,
+            onSaved: widget.onInventoryMutated,
+            onChanged: (updated) {
+              final target = message.answerContext!.photoAttachment!;
+              target.clear();
+              target.addAll(updated);
+            },
+          ),
+        if (!isTyping)
+          for (final action
+              in message.answerContext?.worldActions ??
+                  <Map<String, dynamic>>[])
+            if (action['capture_destination'] is! Map ||
+                !_session.messages.any(
+                  (m) =>
+                      m.answerContext?.chatCapture?['id'] ==
+                      (action['capture_destination'] as Map)['capture_id'],
+                ))
+              WorldActionCard(
+                key: ValueKey(action['id']),
+                onCaptureChanged: _onCaptureChanged,
+                api: widget.api,
+                action: action,
+                onOpenResource: widget.onOpenDestination == null
+                    ? null
+                    : (link) =>
+                          unawaited(widget.onOpenDestination!(link.toJson())),
+                onSaved: () {
+                  final plan = action['plan'];
+                  if (plan is Map &&
+                      plan['inventories'] is List &&
+                      (plan['inventories'] as List).whereType<Map>().any(
+                        (i) =>
+                            i['items'] is List &&
+                            (i['items'] as List).isNotEmpty,
+                      )) {
+                    widget.onSetupDone?.call(FirstSpaceAction.chat);
+                  }
+                  widget.onInventoryMutated?.call();
+                },
+                onChanged: (updated) {
+                  action.clear();
+                  action.addAll(updated);
+                },
+              ),
+      ],
+    );
+  }
 
   Map<String, dynamic>? _creationForCapture(Map<String, dynamic> draft) {
     for (final message in _session.messages.reversed) {
