@@ -1749,6 +1749,10 @@ void main() {
   testWidgets(
     'restored assistant import opens its Space and supplies the first follow-up',
     (tester) async {
+      // This navigation check exercises the import handoff with static artwork.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       const inventoryId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
       const spaceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
       final prefs = await SharedPreferences.getInstance();
