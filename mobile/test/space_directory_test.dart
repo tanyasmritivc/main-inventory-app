@@ -581,7 +581,7 @@ void main() {
     spaces.clear();
     await mount(tester);
     expect(find.text('No spaces yet').hitTestable(), findsOneWidget);
-    expect(find.text('Add another space'), findsNothing);
+    expect(find.byKey(const Key('add-another-space')), findsNothing);
 
     // A newly created Space can still contain zero items.
     spaces.add({'id': 'first', 'name': 'Electronics', 'item_count': 0});
@@ -593,7 +593,10 @@ void main() {
     await refreshed;
     expect(find.text('No spaces yet'), findsNothing);
     expect(find.text('Electronics'), findsOneWidget);
-    expect(find.text('Add another space').hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const Key('add-another-space')).hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -602,8 +605,17 @@ void main() {
       await mount(tester);
       expect(find.byTooltip('Account'), findsNothing);
       expect(find.text('Search Spaces'), findsNothing);
-      final button = find.text('Add another space');
+      final button = find.byKey(const Key('add-another-space'));
       expect(button.hitTestable(), findsOneWidget);
+      expect(find.text('Add another space'), findsNothing);
+      expect(tester.getSize(button), const Size(44, 44));
+      final list = find
+          .ancestor(of: button, matching: find.byType(ListView))
+          .first;
+      expect(
+        tester.getCenter(button).dx,
+        closeTo(tester.getCenter(list).dx, 1),
+      );
       expect(
         tester.getBottomLeft(button).dy,
         lessThan(tester.getTopLeft(find.byTooltip('Spaces')).dy),
@@ -632,7 +644,7 @@ void main() {
   testWidgets('World viewer does not see creation action', (tester) async {
     role = 'viewer';
     await mount(tester);
-    expect(find.text('Add another space'), findsNothing);
+    expect(find.byKey(const Key('add-another-space')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

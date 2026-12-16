@@ -916,19 +916,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       }
     }
     final first = _firstSpace && !_searchingSpaces;
-    final spaceCount = _spaceGroups?.fold<int>(
-      0,
-      (n, group) => n + placeRows(group['spaces']).length,
-    );
     final entries = <Widget>[
-      if (spaceCount != null)
-        Text(
-          '${widget.session.organizationName} · $spaceCount ${spaceCount == 1 ? "space" : "spaces"}',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      const SizedBox(height: 16),
       if (_directory?['supports_supplier_orders'] == true &&
           widget.session.organizationId != null)
         Padding(
@@ -1049,17 +1037,24 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
               !first &&
               !_searchingSpaces &&
               _directory?['can_create_space'] == true)
-            Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(CupertinoIcons.plus),
-                title: Text(
-                  _creatingSpace ? 'Creating...' : 'Add another space',
-                ),
-                onTap: _creatingSpace ? null : _newSpace,
+            Center(
+              child: SizedBox.square(
+                key: const Key('add-another-space'),
+                dimension: 44,
+                child: usesNativePresentation
+                    ? NativeToolbarButton(
+                        symbol: 'plus',
+                        glass: false,
+                        label: 'Add another space',
+                        onPressed: _creatingSpace ? null : _newSpace,
+                      )
+                    : IconButton(
+                        tooltip: 'Add another space',
+                        icon: const Icon(CupertinoIcons.plus),
+                        onPressed: _creatingSpace ? null : _newSpace,
+                      ),
               ),
             ),
-
           if (first)
             Card(
               child: Padding(
@@ -1414,7 +1409,10 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             Expanded(
               child: Semantics(
                 header: true,
-                child: const InventoryTitle('Spaces'),
+                child: Text(
+                  'Spaces',
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
               ),
             ),
           if (index == 1) ...[

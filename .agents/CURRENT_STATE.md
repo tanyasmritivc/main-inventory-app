@@ -1,3 +1,7 @@
+## December 15 · Spaces header, build 311
+
+The iPhone Spaces tab shows a plain heading above the directory and a centered native plus for creating another Space.
+
 ## December 15 · Chat capture ownership, build 310
 
 Capture cards stay with the reply that created them. Later replies carrying an older draft snapshot preserve the saved receipt.

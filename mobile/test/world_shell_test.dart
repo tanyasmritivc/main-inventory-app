@@ -1229,7 +1229,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: transition, matching: find.text('Add another space')),
+      find.descendant(
+        of: transition,
+        matching: find.byKey(const Key('add-another-space')),
+      ),
       findsNothing,
     );
     final content = tester.getRect(find.byKey(const ValueKey('world-content')));
@@ -1269,7 +1272,13 @@ void main() {
     await mount(tester);
     await tester.tap(find.byTooltip('Spaces'));
     await tester.pumpAndSettle();
-    final title = find.text('Spaces.', findRichText: true);
+    final title = find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.header == true,
+      ),
+      matching: find.text('Spaces'),
+    );
+    expect(find.textContaining(' · 2 spaces'), findsNothing);
     expect(title, findsOneWidget);
     expect(
       tester.getCenter(title).dy,
@@ -1287,7 +1296,7 @@ void main() {
     expect(find.text('Workbench'), findsOneWidget);
     expect(find.byType(OrganizationPill), findsNothing);
     expect(
-      tester.getTopLeft(find.text('Spaces.', findRichText: true)).dy,
+      tester.getTopLeft(title).dy,
       lessThan(tester.getTopLeft(find.text('Workbench')).dy),
     );
     await worldAuditCapture?.call('spaces');
