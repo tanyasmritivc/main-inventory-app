@@ -380,32 +380,44 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Possible existing items'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'These may already be in your inventory. Open a match, ask chat to update it, or save this extraction as separate items.',
+            scrollable: true,
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'These items may already be in your inventory. Saving separately creates new records.',
+                ),
+                if (links.isNotEmpty) const SizedBox(height: 12),
+                for (final link in links)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(link.label),
+                    trailing: const Icon(Icons.chevron_right),
+                    enabled: widget.onOpenResource != null,
+                    onTap: () {
+                      Navigator.pop(context, false);
+                      widget.onOpenResource?.call(link);
+                    },
                   ),
-                  for (final link in links)
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context, false);
-                        widget.onOpenResource?.call(link);
-                      },
-                      child: Text('Open ${link.label}'),
-                    ),
-                ],
-              ),
+              ],
             ),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Keep draft'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Save separately'),
+              SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Save separately'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Keep draft'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -644,6 +656,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
             'confirm_items': true,
           },
         );
+    setState(() => _submittingItems = true);
     try {
       Map<String, dynamic> response;
       try {
@@ -675,7 +688,27 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
     } catch (error) {
       _retrySave = true;
       throw FormatException('Save unconfirmed. ${friendlyApiError(error)}');
+    } finally {
+      if (mounted) setState(() => _submittingItems = false);
     }
+  }
+
+  bool _submittingItems = false;
+
+  Widget _saveLabel(String label) {
+    if (!_submittingItems || _choosing) return Text(label);
+    return const Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(
+          dimension: 15,
+          child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+        ),
+        SizedBox(width: 8),
+        Flexible(child: Text('Saving…')),
+      ],
+    );
   }
 
   Widget _errorNotice(BuildContext context) => Semantics(
@@ -715,26 +748,6 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       'dark': Theme.of(context).brightness == Brightness.dark,
       'sections': [
         {
-          'title': '$selected of ${rows.length} selected',
-          'rows': [
-            for (final row in rows)
-              {
-                'id': 'toggle-${row['index']}',
-                'title': scanDisplayName(row),
-                'subtitle': [
-                  if (_quantityMissing(row))
-                    'Quantity needs review'
-                  else
-                    'Qty ${row['item']['quantity']}',
-                  if (scanUnknown(row)) 'Needs review',
-                  if (scanDetail(row).isNotEmpty) scanDetail(row),
-                ].join(' · '),
-                'checked': row['selected'] == true,
-                'close': false,
-              },
-          ],
-        },
-        {
           'rows': [
             if (rows.isNotEmpty)
               {
@@ -761,6 +774,26 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           'footer': _draft['space_id'] == null
               ? 'Choose a Space to save the selected items.'
               : null,
+        },
+        {
+          'title': '$selected of ${rows.length} selected',
+          'rows': [
+            for (final row in rows)
+              {
+                'id': 'toggle-${row['index']}',
+                'title': scanDisplayName(row),
+                'subtitle': [
+                  if (_quantityMissing(row))
+                    'Quantity needs review'
+                  else
+                    'Qty ${row['item']['quantity']}',
+                  if (scanUnknown(row)) 'Needs review',
+                  if (scanDetail(row).isNotEmpty) scanDetail(row),
+                ].join(' · '),
+                'checked': row['selected'] == true,
+                'close': false,
+              },
+          ],
         },
       ],
       if (_error != null) 'error': _error,
@@ -947,7 +980,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                   backgroundBuilder: (_, _, child) =>
                       child ?? const SizedBox.shrink(),
                 ),
-            child: Text(
+            child: _saveLabel(
               saving || _retrySave
                   ? 'Retry save safely'
                   : _draft['space_id'] == null
@@ -957,7 +990,6 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                   : 'Save items',
             ),
           ),
-          if (_busy && !_choosing) const LinearProgressIndicator(),
           if (_error != null) _errorNotice(context),
           if (receipt != null) ...[
             for (final failure in receipt['failures'] as List? ?? [])
@@ -1708,7 +1740,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy || widget.disabled || selected == 0 ? null : _save,
-          child: Text(
+          child: _saveLabel(
             saving || _retrySave
                 ? 'Retry save safely'
                 : _draft['space_id'] == null
@@ -1719,7 +1751,6 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
           ),
         ),
       ],
-      if (_busy && !_choosing) const LinearProgressIndicator(),
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),

@@ -235,7 +235,12 @@ void main() {
           .presentPhotoReview();
       await tester.pumpAndSettle();
       expect(model['title'], 'Review scan');
-      expect(model['sections'][0]['title'], '2 of 2 selected');
+      expect((model['sections'][0]['rows'] as List).map((row) => row['id']), [
+        'all',
+        'details',
+        'save',
+      ]);
+      expect(model['sections'][1]['title'], '2 of 2 selected');
       final reply = Completer<dynamic>();
       final toggle = messenger.handlePlatformMessage(
         NativePresentation.channel.name,
@@ -250,7 +255,7 @@ void main() {
       expect(reply.isCompleted, isTrue);
       await toggle;
       final refreshed = await reply.future;
-      expect(refreshed['sections'][0]['title'], '1 of 2 selected');
+      expect(refreshed['sections'][1]['title'], '1 of 2 selected');
       expect(value['items'][0]['selected'], false);
       closed.complete(null);
       await tester.pumpAndSettle();
@@ -797,7 +802,17 @@ void main() {
       if (r.path.endsWith('/save') && r.data['allow_duplicates'] != true) {
         f.status = 409;
         return {
-          'detail': {'code': 'capture_duplicates', 'resource_links': []},
+          'detail': {
+            'code': 'capture_duplicates',
+            'resource_links': [
+              AskResourceLink(
+                kind: 'item',
+                id: id,
+                inventoryId: inv,
+                label: 'Computer mouse',
+              ).toJson(),
+            ],
+          },
         };
       }
       f.status = 200;
@@ -807,6 +822,8 @@ void main() {
     await t.tap(find.text('Save items'));
     await t.pumpAndSettle();
     expect(find.text('Possible existing items'), findsOneWidget);
+    expect(find.text('Computer mouse'), findsOneWidget);
+    expect(find.text('Saving…'), findsNothing);
     await t.tap(find.text('Keep draft'));
     await t.pumpAndSettle();
     expect(value['status'], 'draft');

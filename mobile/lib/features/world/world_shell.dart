@@ -1388,7 +1388,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             const Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FindEZWordmark(width: 110, home: true),
+                child: FindEZWordmark(width: 112, home: true),
               ),
             ),
             SizedBox.square(

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/notification_snapshot.dart';
 import '../../core/push_notifications.dart';
+import '../../core/ui/native_menu_button.dart';
+import '../../core/ui/native_presentation.dart';
 import 'notifications_page.dart';
 
 /// A direct inbox entry, independent of the selected inventory.
@@ -13,13 +15,19 @@ class NotificationBell extends StatelessWidget {
     required this.api,
     this.count,
     this.onOpen,
+    this.nativeToolbar = false,
   });
   final ApiClient api;
   final ValueListenable<int>? count;
   final Future<void> Function()? onOpen;
+  final bool nativeToolbar;
   @override
-  Widget build(BuildContext context) =>
-      _NotificationButton(api: api, count: count, onOpen: onOpen);
+  Widget build(BuildContext context) => _NotificationButton(
+    api: api,
+    count: count,
+    onOpen: onOpen,
+    nativeToolbar: nativeToolbar,
+  );
 }
 
 /// Settings remains the avatar action; its dot reports the existing inbox count.
@@ -53,7 +61,9 @@ class _NotificationButton extends StatefulWidget {
     this.count,
     this.onOpen,
     this.avatar,
+    this.nativeToolbar = false,
   });
+  final bool nativeToolbar;
   final ApiClient api;
   final ValueListenable<int>? count;
   final Future<void> Function()? onOpen;
@@ -155,6 +165,27 @@ class _NotificationButtonState extends State<_NotificationButton>
   Widget _button(int count) {
     final profile = widget.avatar != null;
     final label = profile ? 'Account' : 'Notifications';
+    if (widget.nativeToolbar && usesNativePresentation) {
+      return Stack(
+        children: [
+          NativeToolbarButton(
+            symbol: 'bell',
+            label: count > 0 ? '$label, $count unread' : label,
+            onPressed: _open,
+          ),
+          if (count > 0)
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Badge(label: Text(count > 99 ? '99+' : '$count')),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
     return IconButton(
       tooltip: !profile && count > 0 ? '$label, $count unread' : label,
       onPressed: _open,

@@ -90,7 +90,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
   Widget _headline(BuildContext context) {
     const style = TextStyle(
       fontFamily: 'CupertinoSystemDisplay',
-      fontSize: 30,
+      fontSize: 24,
       fontWeight: FontWeight.w400,
       color: Colors.white,
     );
@@ -205,13 +205,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
                           ),
                           const SizedBox(height: 10),
                           _headline(context),
-                          const SizedBox(height: 6),
-                          const Text(
-                            "Scan a shelf or add items, then ask what you have, where it is, and what's running low.",
-                            textAlign: TextAlign.center,
-                            style: body,
-                          ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 16),
                           if (stacked)
                             Column(
                               children: [

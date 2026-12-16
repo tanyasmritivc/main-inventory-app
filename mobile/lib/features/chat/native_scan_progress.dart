@@ -202,7 +202,10 @@ class _NativeScanProgressState extends State<NativeScanProgress> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      final binSize = (bounds.maxHeight * .15).clamp(72.0, 112.0);
+      final binSize = math.min(
+        bounds.maxHeight * .30,
+        math.min(224.0, bounds.maxWidth),
+      );
       final showBin =
           bounds.maxHeight >= 480 &&
           !widget.complete &&

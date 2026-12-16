@@ -1,6 +1,6 @@
-## December 15 · Spaces header, build 311
+## December 15 · iPhone navigation, scan review and sign-in, build 311
 
-The iPhone Spaces tab shows a plain heading above the directory and a centered native plus for creating another Space.
+The iPhone Spaces tab shows a plain heading above the directory and a centered native plus for creating another Space. Inside a Space, separate UIKit buttons open notifications, add and options. The Ask header enlarges the brand mark. Scan progress uses a larger animated bin, review opens with the actions above the items, and Save shows progress inside the button. The duplicate prompt lists matching records. The photo sign-in page uses a smaller headline without the explanatory paragraph.
 
 ## December 15 · Chat capture ownership, build 310
 
