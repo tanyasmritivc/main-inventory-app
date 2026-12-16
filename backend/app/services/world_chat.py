@@ -578,7 +578,8 @@ def stream_turn(actor, world, message, history, conversation_id, photo_evidence=
         messages.append({'role': 'system', 'content':
             'Make inventory effortless. When the user describes belongings (including informal I have statements), '
             'treat this as a request to organize them unless hypothetical or merely asking a question. '
-            'Use world_draft_items immediately to prepare an editable, UNSAVED draft from their description when a destination '
+            'If the description leaves the item type meaningfully ambiguous, use a structured question to clarify it first, unless the user wants a generic entry. '
+            'Once the item is identified, use world_draft_items to prepare an editable, UNSAVED draft when a destination '
             'or quantity is missing. Do not make them navigate workspace/inventory hierarchy before seeing their items. '
             'Preserve the stated place and meaningful details in notes. A peanut butter jar almost out means one jar '
             'with an almost-out note, not zero jars or a made-up remaining percentage. Two packets of Takis means quantity 2 '
