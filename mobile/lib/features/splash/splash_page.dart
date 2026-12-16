@@ -84,7 +84,6 @@ class _SplashPageState extends State<SplashPage>
     final tile = math.min(256.0, size.shortestSide / 1.75);
     final markSize =
         tile * (reduced ? GlassFrame(holdTime).logoHalf : frame.logoHalf);
-    final wordmark = reduced ? 1.0 : frame.wordmark;
     final revealing = _finished || (!reduced && _time >= openingEnd);
     return ClipRect(
       child: Stack(
@@ -128,30 +127,6 @@ class _SplashPageState extends State<SplashPage>
                             tile,
                             MediaQuery.devicePixelRatioOf(context),
                             _glass,
-                          ),
-                        ),
-                      if (wordmark > 0)
-                        Positioned(
-                          top:
-                              size.height / 2 +
-                              markSize / 2 +
-                              18 +
-                              (1 - wordmark) * 6,
-                          left: 0,
-                          right: 0,
-                          child: Opacity(
-                            opacity: wordmark,
-                            child: const Text(
-                              'FindEZ AI',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                inherit: false,
-                                fontFamily: 'CupertinoSystemText',
-                                fontSize: 19,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white,
-                              ),
-                            ),
                           ),
                         ),
                     ],

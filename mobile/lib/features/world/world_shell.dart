@@ -11,7 +11,7 @@ import 'inventory_goals.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show Supabase, UserAttributes;
 import 'inventory_inbox.dart';
-import '../../core/ui/findez_wordmark.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../announcements/announcement_host.dart';
 import '../../core/ui/scroll_glass.dart';
@@ -1384,13 +1384,46 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Row(
         children: [
-          if (index == 0) ...[
-            const Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FindEZWordmark(width: 112, home: true),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: SizedBox(
+                height: 48,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (index == 0) ...[
+                        SvgPicture.asset(
+                          'assets/brand/findez-mark.svg',
+                          width:
+                              MediaQuery.textScalerOf(context).scale(
+                                Theme.of(
+                                  context,
+                                ).textTheme.headlineLarge!.fontSize!,
+                              ) *
+                              .78,
+                          colorFilter: ColorFilter.mode(
+                            Theme.of(context).colorScheme.onSurface,
+                            BlendMode.srcIn,
+                          ),
+                          excludeFromSemantics: true,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        index == 0 ? 'FindEZ' : 'Spaces',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
+          ),
+          if (index == 0) ...[
             SizedBox.square(
               dimension: 44,
               child: DecoratedBox(
@@ -1405,16 +1438,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             ),
             const SizedBox(width: 8),
             leading,
-          ] else
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Spaces',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-              ),
-            ),
+          ],
           if (index == 1) ...[
             IconButton(
               tooltip: _searchingSpaces

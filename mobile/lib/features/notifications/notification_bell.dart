@@ -170,6 +170,7 @@ class _NotificationButtonState extends State<_NotificationButton>
         children: [
           NativeToolbarButton(
             symbol: 'bell',
+            glass: false,
             label: count > 0 ? '$label, $count unread' : label,
             onPressed: _open,
           ),

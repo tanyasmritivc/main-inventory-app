@@ -1,3 +1,7 @@
+## December 15 · Space controls and chat questions, build 316
+
+Space detail groups Notifications, Add and More on one UIKit glass capsule. Home and Spaces use the same heading style and leading inset. The launch animation shows the mark alone. New structured questions open a reply sheet in Home and contextual chat, with choices and a custom text field.
+
 ## December 15 · iPhone navigation, scan review and sign-in, build 311
 
 The iPhone Spaces tab shows a plain heading above the directory and a centered native plus for creating another Space. Inside a Space, separate UIKit buttons open notifications, add and options. The Ask header enlarges the brand mark. Scan progress uses a larger animated bin, review opens with the actions above the items, and Save shows progress inside the button. The duplicate prompt lists matching records. The photo sign-in page uses a smaller headline without the explanatory paragraph.

@@ -47,6 +47,7 @@ import UserNotifications
     registrar.register(NativeScanProgressFactory(messenger: registrar.messenger()), withId: "com.findez.app/scan-progress")
     registrar.register(ScrollMaterialFactory(), withId: "com.findez.app/scroll-material")
     registrar.register(NativeTabsFactory(messenger: registrar.messenger()), withId: "com.findez.app/native-tabs")
+    registrar.register(ToolbarCapsuleFactory(), withId: "com.findez.app/toolbar-capsule")
     registrar.register(NativeControlFactory(messenger: registrar.messenger()), withId: "com.findez.app/toolbar-control")
     assistantNetwork = AssistantNetwork(messenger: registrar.messenger())
     assistantNetwork?.backgroundCompletion = assistantCompletion

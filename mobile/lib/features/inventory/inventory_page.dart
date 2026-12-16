@@ -984,23 +984,27 @@ class _LocationItemsPageState extends State<LocationItemsPage>
   }
 
   Widget _buildSpaceAppBar() {
-    final bar = AppBar(
-      primary: false,
-      toolbarHeight: 48,
-      actionsPadding: const EdgeInsetsDirectional.only(end: 10),
-      leading: BackButton(onPressed: () => Navigator.of(context).pop(_changed)),
-      actions: [
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         NotificationBell(api: widget.api, nativeToolbar: true),
         if (_canEdit && usesNativeBottomTabs && widget.onRootTab != null) ...[
-          const SizedBox(width: 6),
-          LiquidIconButton(
-            tooltip: 'Add to Space',
-            icon: CupertinoIcons.plus,
-            onPressed: _showSpaceAdd,
-          ),
+          if (usesNativePresentation)
+            NativeToolbarButton(
+              symbol: 'plus',
+              glass: false,
+              label: 'Add to Space',
+              onPressed: _showSpaceAdd,
+            )
+          else
+            LiquidIconButton(
+              tooltip: 'Add to Space',
+              icon: CupertinoIcons.plus,
+              onPressed: _showSpaceAdd,
+            ),
         ],
-        const SizedBox(width: 6),
         AppMenuButton(
+          glass: false,
           label: 'Space options',
           onSelected: _onFabItemTap,
           items: [
@@ -1044,6 +1048,40 @@ class _LocationItemsPageState extends State<LocationItemsPage>
               const AppMenuItem('Members', 'Members', 'person.2'),
           ],
         ),
+      ],
+    );
+    final bar = AppBar(
+      primary: false,
+      toolbarHeight: 48,
+      actionsPadding: const EdgeInsetsDirectional.only(end: 10),
+      leading: BackButton(onPressed: () => Navigator.of(context).pop(_changed)),
+      actions: [
+        if (usesNativePresentation)
+          SizedBox(
+            height: 44,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: UiKitView(
+                      key: ValueKey(Theme.of(context).brightness),
+                      viewType: 'com.findez.app/toolbar-capsule',
+                      creationParams:
+                          Theme.of(context).brightness == Brightness.dark,
+                      creationParamsCodec: const StandardMessageCodec(),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: controls,
+                ),
+              ],
+            ),
+          )
+        else
+          controls,
       ],
       backgroundColor: Colors.transparent,
       elevation: 0,

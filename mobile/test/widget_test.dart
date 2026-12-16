@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +28,7 @@ void main() {
   });
   for (final brightness in Brightness.values) {
     testWidgets(
-      'launch holds its white wordmark on charcoal in ${brightness.name} mode',
+      'launch holds its animated mark on charcoal in ${brightness.name} mode',
       (tester) async {
         tester.platformDispatcher.platformBrightnessTestValue = brightness;
         addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -55,8 +56,7 @@ void main() {
             tester.widget<CustomPaint>(backdrop).painter! as GlassPainter;
         expect(later.frame.t, holdTime);
         expect(later.lightTime, greaterThan(held.lightTime));
-        final wordmark = tester.widget<Text>(find.text('FindEZ AI'));
-        expect(wordmark.style?.fontWeight, FontWeight.w500);
+        expect(find.text('FindEZ AI'), findsNothing);
         expect(backdrop, findsOneWidget);
         ready.complete();
         await tester.pumpAndSettle();
@@ -87,15 +87,18 @@ void main() {
           ),
         ),
       );
-      expect(find.text('FindEZ AI'), findsOneWidget);
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.text('FindEZ AI'), findsNothing);
       expect(find.bySemanticsLabel('FindEZ AI'), findsNothing);
       expect(find.bySemanticsLabel('First screen'), findsNothing);
       await tester.pump(const Duration(seconds: 4));
-      expect(find.text('FindEZ AI'), findsOneWidget);
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.text('FindEZ AI'), findsNothing);
       ready.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
-      expect(find.text('FindEZ AI'), findsOneWidget);
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.text('FindEZ AI'), findsNothing);
       expect(
         tester.widgetList<Opacity>(find.byType(Opacity)).first.opacity,
         closeTo(.5, .01),

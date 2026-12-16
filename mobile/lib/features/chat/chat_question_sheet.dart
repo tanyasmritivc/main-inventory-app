@@ -17,19 +17,12 @@ class ChatQuestionSheet extends StatelessWidget {
   final ChatQuestion question;
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .7,
-        ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            0,
-            20,
-            12 + MediaQuery.viewInsetsOf(context).bottom,
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: ChatQuestionOptions(
             question: question,
             onReply: (reply) {
@@ -44,7 +37,7 @@ class ChatQuestionSheet extends StatelessWidget {
   }
 }
 
-class ChatQuestionOptions extends StatelessWidget {
+class ChatQuestionOptions extends StatefulWidget {
   const ChatQuestionOptions({
     super.key,
     required this.question,
@@ -54,6 +47,24 @@ class ChatQuestionOptions extends StatelessWidget {
   final ValueChanged<String> onReply;
 
   @override
+  State<ChatQuestionOptions> createState() => _ChatQuestionOptionsState();
+}
+
+class _ChatQuestionOptionsState extends State<ChatQuestionOptions> {
+  final _answer = TextEditingController();
+  bool _writing = false;
+  void _send() {
+    final text = _answer.text.trim();
+    if (text.isNotEmpty) widget.onReply(text);
+  }
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Column(
@@ -61,7 +72,7 @@ class ChatQuestionOptions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          question.prompt,
+          widget.question.prompt,
           style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w400,
@@ -69,7 +80,7 @@ class ChatQuestionOptions extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        for (final choice in question.choices)
+        for (final choice in widget.question.choices)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
@@ -77,7 +88,7 @@ class ChatQuestionOptions extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
-                onTap: () => onReply(choice.reply),
+                onTap: () => widget.onReply(choice.reply),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -129,13 +140,29 @@ class ChatQuestionOptions extends StatelessWidget {
               ),
             ),
           ),
-        TextButton(
-          onPressed: () => onReply(''),
-          child: const Text(
-            'Write my own answer',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
+        if (_writing)
+          TextField(
+            controller: _answer,
+            autofocus: true,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => _send(),
+            decoration: InputDecoration(
+              labelText: 'Your answer',
+              suffixIcon: IconButton(
+                tooltip: 'Send answer',
+                icon: const Icon(Icons.arrow_upward),
+                onPressed: _send,
+              ),
+            ),
+          )
+        else
+          TextButton(
+            onPressed: () => setState(() => _writing = true),
+            child: const Text(
+              'Write my own answer',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
+            ),
           ),
-        ),
       ],
     );
   }

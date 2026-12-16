@@ -69,7 +69,6 @@ class GlassFrame {
   late final bold = .015 * (1 - zoom) + .16 * smooth(.05, .6, opening);
   late final hole = smooth(0, .14, opening);
   late final fade = smooth(.5, 1, opening);
-  late final wordmark = smooth(2.1, 2.5, t) * (1 - smooth(2.6, 2.9, t));
   late final screenScale =
       1 + .1 * math.pow(1 - smooth(openingTime, settleEnd, t), 3);
 

@@ -29,19 +29,20 @@ class AppMenuButton extends StatelessWidget {
     required this.onSelected,
     this.label = 'Options',
     this.useNative = true,
+    this.glass = true,
     this.child,
   });
   final List<AppMenuItem> items;
   final ValueChanged<String> onSelected;
   final String label;
-  final bool useNative;
+  final bool useNative, glass;
   final Widget? child;
   @override
   Widget build(BuildContext context) {
     if (useNative && usesNativePresentation) {
       final button = NativeToolbarButton(
         symbol: child == null ? 'ellipsis' : null,
-        glass: child == null,
+        glass: child == null && glass,
         label: label,
         items: items,
         onSelected: onSelected,

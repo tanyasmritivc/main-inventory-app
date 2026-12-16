@@ -635,6 +635,32 @@ private final class NativeListController: UITableViewController, UISearchResults
   func updateSearchResults(for searchController: UISearchController) { update(page) }
 }
 
+final class ToolbarCapsuleFactory: NSObject, FlutterPlatformViewFactory {
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol { FlutterStandardMessageCodec.sharedInstance() }
+  func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
+    ToolbarCapsule(frame: frame, dark: args as? Bool == true)
+  }
+}
+
+private final class ToolbarCapsule: NSObject, FlutterPlatformView {
+  private let surface: UIVisualEffectView
+  init(frame: CGRect, dark: Bool) {
+    if #available(iOS 26.0, *) {
+      surface = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+    } else {
+      surface = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    }
+    super.init()
+    surface.frame = frame
+    surface.overrideUserInterfaceStyle = dark ? .dark : .light
+    surface.layer.cornerRadius = 22
+    surface.clipsToBounds = true
+    surface.isUserInteractionEnabled = false
+    surface.accessibilityElementsHidden = true
+  }
+  func view() -> UIView { surface }
+}
+
 final class NativeControlFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
   init(messenger: FlutterBinaryMessenger) { self.messenger = messenger }

@@ -2506,7 +2506,7 @@ class _ChatPageState extends State<ChatPage>
         widget.onInventoryMutated?.call();
         unawaited(_prefetchInventorySnapshot());
         final question = answerContext?.question;
-        if (question != null && !_inlineQuestions && _queuedFollowUps.isEmpty) {
+        if (question != null && _queuedFollowUps.isEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted &&
                 requestGeneration == _requestGeneration &&
@@ -4013,12 +4013,7 @@ class _ChatPageState extends State<ChatPage>
     _completePresentation(index, null, canonical: text);
   }
 
-  bool get _inlineQuestions => widget.inboxChat || widget.contextual;
-
-  Future<void> _answerQuestion(
-    ChatQuestion question, {
-    String? selected,
-  }) async {
+  Future<void> _answerQuestion(ChatQuestion question) async {
     if (_sending || _questionOpen || _answeredQuestions.contains(question.id)) {
       return;
     }
@@ -4026,7 +4021,7 @@ class _ChatPageState extends State<ChatPage>
     _questionOpen = true;
     _focusNode.unfocus();
     try {
-      final reply = selected ?? await showChatQuestion(context, question);
+      final reply = await showChatQuestion(context, question);
       if (!mounted ||
           generation != _requestGeneration ||
           _sending ||
@@ -4086,37 +4081,18 @@ class _ChatPageState extends State<ChatPage>
           message.answerContext?.question != null &&
           identical(message, _session.messages.last) &&
           !_answeredQuestions.contains(message.answerContext!.question!.id))
-        if (_inlineQuestions)
-          Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: ChatQuestionOptions(
-              question: message.answerContext!.question!,
-              onReply: (reply) => unawaited(
-                _answerQuestion(
-                  message.answerContext!.question!,
-                  selected: reply,
-                ),
-              ),
-            ),
-          )
-        else
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _sending
-                  ? null
-                  : () => unawaited(
-                      _answerQuestion(message.answerContext!.question!),
-                    ),
-              icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Choose an answer'),
-            ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _sending
+                ? null
+                : () => unawaited(
+                    _answerQuestion(message.answerContext!.question!),
+                  ),
+            icon: const Icon(Icons.tune, size: 18),
+            label: const Text('Choose an answer'),
           ),
+        ),
       if (!isTyping &&
           message.answerContext?.chatCapture != null &&
           _currentConversationId != null &&

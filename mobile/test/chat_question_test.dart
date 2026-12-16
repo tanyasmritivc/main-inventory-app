@@ -70,7 +70,11 @@ void main() {
         await t.ensureVisible(find.text('Write my own answer'));
         await t.tap(find.text('Write my own answer'));
         await t.pumpAndSettle();
-        expect(reply, '');
+        expect(reply, isNull);
+        await t.enterText(find.byType(TextField), '  Use the parts drawer  ');
+        await t.testTextInput.receiveAction(TextInputAction.send);
+        await t.pumpAndSettle();
+        expect(reply, 'Use the parts drawer');
         expect(find.byType(ChatQuestionSheet), findsNothing);
       },
     );
