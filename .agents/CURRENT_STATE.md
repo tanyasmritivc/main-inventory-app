@@ -1,3 +1,7 @@
+## December 16 · Chat inventory links, build 318
+
+Inventory breakdowns in iPhone chat can open current saved matches. Spreadsheet breakdowns with a named column match its imported values. Choosing a record opens the existing item detail view.
+
 ## December 15 · Space controls and chat questions, build 316
 
 Space detail groups Notifications, Add and More on one UIKit glass capsule. Home and Spaces use the same heading style and leading inset. The launch animation shows the mark alone. New structured questions open a reply sheet in Home and contextual chat, with choices and a custom text field.

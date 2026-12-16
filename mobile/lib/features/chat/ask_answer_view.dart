@@ -1,5 +1,6 @@
 import '../../core/ui/app_colors.dart';
 import 'chat_table_list.dart';
+import 'chat_table_items.dart';
 import 'chat_design.dart';
 import 'voice_composer_session.dart' show voiceTime;
 import 'chat_progress.dart';
@@ -188,6 +189,21 @@ class _AskAnswerViewState extends State<AskAnswerView> {
     if (widget.isLoading) _worked = true;
   }
 
+  Future<void> _openTableItems(ChatItemLookup lookup) async {
+    final api = widget.api!;
+    final link = await chooseChatItem(context, api, lookup);
+    if (link == null || !mounted || !identical(widget.api, api)) return;
+    try {
+      api.assertCurrentContext();
+    } on AskRequestException catch (error) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
+    widget.onOpenResource?.call(link);
+  }
+
   bool _allRows = false;
 
   @override
@@ -227,6 +243,18 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                 child: ChatTableList(
                   text: widget.answer,
                   enabled: widget.chatBubble,
+                  verifiedLinks: {
+                    if (widget.onOpenResource != null)
+                      for (final link
+                          in data?.resourceLinks ?? const <AskResourceLink>[])
+                        link.href: () => widget.onOpenResource!(link),
+                  },
+                  openLookup:
+                      widget.api?.worldKey == null ||
+                          widget.onOpenResource == null ||
+                          widget.isLoading
+                      ? null
+                      : _openTableItems,
                   markdown: (fragment) => MarkdownBody(
                     data: fragment,
                     onTapLink: (text, href, title) {
