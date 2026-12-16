@@ -1,3 +1,4 @@
+import 'chat_design.dart';
 import 'package:mobile/core/ui/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,7 +43,20 @@ class _MessageActionsState extends State<MessageActions> {
   };
   void notice(String text) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(milliseconds: 2500),
+          content: text == 'Copied'
+              ? Row(
+                  children: [
+                    const Icon(Icons.check),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(text)),
+                  ],
+                )
+              : Text(text),
+        ),
+      );
     }
   }
 
@@ -90,7 +104,7 @@ class _MessageActionsState extends State<MessageActions> {
     final comment = TextEditingController(
       text: widget.rating?['comment'] ?? '',
     );
-    final result = await showModalBottomSheet<bool>(
+    final result = await showChatSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -177,13 +191,16 @@ class _MessageActionsState extends State<MessageActions> {
       tooltip: label,
       isSelected: selected,
       visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+      padding: const EdgeInsets.all(5),
       iconSize: 17,
       style: IconButton.styleFrom(
-        backgroundColor: selected ? const Color(0xFFCFCFCF) : null,
+        foregroundColor: selected
+            ? ChatPalette.of(context).ink
+            : ChatPalette.of(context).secondary,
       ),
       onPressed: widget.disabled || _busy ? null : tap,
-      icon: Icon(data, color: selected ? const Color(0xFF383838) : null),
+      icon: Icon(data),
     );
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,

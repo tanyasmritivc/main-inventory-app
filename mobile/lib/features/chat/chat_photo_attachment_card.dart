@@ -1,7 +1,7 @@
+import 'chat_design.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
-import '../../core/app_theme.dart';
 import '../../core/ui/app_text.dart';
 
 class ChatPhotoAttachmentCard extends StatefulWidget {
@@ -81,14 +81,8 @@ class _ChatPhotoAttachmentCardState extends State<ChatPhotoAttachmentCard> {
     if (_card['selected'] is Map) _selected = _key(_card['selected'] as Map);
     final similar = _choices.any((c) => c['match'] == 'similar');
     final receipt = _card['receipt'] as Map?;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface2(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
+    return ChatCard(
+      margin: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

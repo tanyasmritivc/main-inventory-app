@@ -1,3 +1,4 @@
+import 'chat_design.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../core/external_links.dart';
@@ -33,7 +34,7 @@ class _AssistantConnectionsPageState extends State<AssistantConnectionsPage> {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-            const UtilityHeading('Connections'),
+        const UtilityHeading('Connections'),
         const UtilityHint(
           'Import files or set up FindEZ with an AI assistant.',
         ),
@@ -73,7 +74,7 @@ class _AssistantConnectionsPageState extends State<AssistantConnectionsPage> {
                       horizontal: 16,
                       vertical: 4,
                     ),
-                    leading: Icon(entry.$4, size: 22),
+                    leading: ChatTile(entry.$4),
                     title: AppText(
                       entry.$1,
                       style: Theme.of(context).textTheme.titleSmall,
@@ -141,7 +142,7 @@ class _AssistantConnectionsPageState extends State<AssistantConnectionsPage> {
                     horizontal: 16,
                     vertical: 4,
                   ),
-                  leading: const Icon(CupertinoIcons.chat_bubble_2, size: 22),
+                  leading: const ChatTile(CupertinoIcons.chat_bubble_2),
                   title: AppText(
                     entry.$1,
                     style: Theme.of(context).textTheme.titleSmall,

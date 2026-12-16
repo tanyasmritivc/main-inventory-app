@@ -1,3 +1,4 @@
+import 'chat_design.dart';
 import '../../core/ui/skeleton.dart';
 import '../../core/ui/native_presentation.dart';
 import 'dart:async';
@@ -15,7 +16,7 @@ Future<String?> showChatHistory(
   ValueChanged<String>? onDeleted,
 }) async {
   if (!usesNativePresentation) {
-    return showModalBottomSheet<String>(
+    return showChatSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -290,6 +291,7 @@ class _ChatHistorySheetState extends State<ChatHistorySheet> {
                           child: const Icon(CupertinoIcons.trash),
                         ),
                         child: ListTile(
+                          leading: const ChatPetal(34),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 4,
                             vertical: 4,

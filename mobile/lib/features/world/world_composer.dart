@@ -1,3 +1,4 @@
+import '../chat/chat_design.dart';
 import 'package:mobile/core/ui/app_colors.dart';
 import '../../core/ui/native_menu_button.dart';
 import '../../core/ui/native_presentation.dart';
@@ -16,6 +17,7 @@ class WorldComposer extends StatefulWidget {
   const WorldComposer({
     super.key,
     this.attachmentKey,
+    this.conversation = false,
     this.hintOverride,
     this.onFirstCamera,
     this.onCamera,
@@ -38,6 +40,7 @@ class WorldComposer extends StatefulWidget {
     required this.listening,
     required this.compact,
   });
+  final bool conversation;
   final GlobalKey? attachmentKey;
   final String? hintOverride;
   final VoidCallback? onFirstCamera, onCamera;
@@ -329,6 +332,7 @@ class _WorldComposerState extends State<WorldComposer>
             ),
           );
     return _ComposerSurface(
+      conversation: widget.conversation,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
         child: Column(
@@ -461,9 +465,11 @@ class _WorldComposerState extends State<WorldComposer>
                         : 'Send message',
                     onPressed: widget.onStop ?? widget.onSend,
                     style: IconButton.styleFrom(
-                      backgroundColor:
-                          widget.onStop == null &&
-                              widget.controller.text.trim().isNotEmpty
+                      minimumSize: const Size(44, 44),
+                      backgroundColor: widget.conversation
+                          ? ChatPalette.of(context).ink
+                          : widget.onStop == null &&
+                                widget.controller.text.trim().isNotEmpty
                           ? (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xff8c9cf0)
                                 : const Color(0xff4257c9))
@@ -473,7 +479,9 @@ class _WorldComposerState extends State<WorldComposer>
                         context,
                       ).colorScheme.onSurface.withValues(alpha: .06),
                     ),
-                    icon: widget.busy || widget.onStop != null
+                    icon: widget.conversation && widget.onStop != null
+                        ? const Icon(CupertinoIcons.stop_fill, size: 18)
+                        : widget.busy || widget.onStop != null
                         ? SizedBox(
                             width: 19,
                             height: 19,
@@ -505,12 +513,28 @@ class _WorldComposerState extends State<WorldComposer>
 
 /// A flat frosted writing surface, without the bevel used on floating controls.
 class _ComposerSurface extends StatelessWidget {
-  const _ComposerSurface({super.key, required this.child, this.active = false});
-  final bool active;
+  const _ComposerSurface({
+    super.key,
+    required this.child,
+    this.active = false,
+    this.conversation = false,
+  });
+  final bool active, conversation;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    if (conversation) {
+      return Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: ChatPalette.of(context).card,
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: child,
+      );
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
     final highContrast = MediaQuery.highContrastOf(context);
     final radius = BorderRadius.all(Radius.circular(active ? 26 : 28));

@@ -1,3 +1,4 @@
+import 'chat_design.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -201,7 +202,7 @@ class _ChatContextPickerState extends State<ChatContextPicker> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-            UtilityHeading(title),
+                UtilityHeading(title),
                 const UtilityHint(
                   'Choose context for this chat. This does not change where items are saved.',
                 ),
@@ -268,8 +269,10 @@ class _ChatContextPickerState extends State<ChatContextPicker> {
               final checked = selected.any((s) => s.key == row.key);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: UtilityCard(
+                child: ChatCard(
+                  padding: EdgeInsets.zero,
                   child: CheckboxListTile(
+                    secondary: ChatTile(icon),
                     value: checked,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,

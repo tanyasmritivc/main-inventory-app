@@ -1,3 +1,5 @@
+import '../chat/chat_design.dart';
+import '../chat/chat_progress.dart';
 import 'package:mobile/core/ui/app_colors.dart';
 export 'inventory_object.dart';
 import 'inventory_object.dart';
@@ -52,6 +54,7 @@ class InventoryOptions extends StatelessWidget {
     required this.onAction,
     this.done = const {},
     this.welcome = false,
+    this.sampleOffer,
     this.stockAction,
     this.showShelfShortcut = false,
     this.canAdd = true,
@@ -60,6 +63,7 @@ class InventoryOptions extends StatelessWidget {
   final ValueChanged<FirstSpaceAction> onAction;
   final Set<String> done;
   final bool welcome;
+  final Widget? sampleOffer;
   final Widget? stockAction, recentAction;
   final bool canAdd, showShelfShortcut;
   @override
@@ -89,19 +93,19 @@ class InventoryOptions extends StatelessWidget {
             (welcome || showShelfShortcut || !done.contains(action.name)))
           Builder(
             builder: (context) {
-              final (asset, title, subtitle) = switch (action) {
+              final (icon, title, subtitle) = switch (action) {
                 FirstSpaceAction.extract => (
-                  'camera',
+                  Icons.photo_camera_outlined,
                   'Snap a shelf',
                   "One photo, I'll list everything",
                 ),
                 FirstSpaceAction.spreadsheet => (
-                  'sheets',
+                  Icons.table_chart_outlined,
                   user.importTitle,
                   user.importHint,
                 ),
                 FirstSpaceAction.chat => (
-                  'bubble',
+                  Icons.chat_bubble_outline,
                   user.hasStock || !canAdd
                       ? 'Ask FindEZ'
                       : welcome
@@ -133,9 +137,11 @@ class InventoryOptions extends StatelessWidget {
                   vertical: 6,
                 ),
                 horizontalTitleGap: 16,
-                leading: InventoryObject(asset, 44),
+                leading: ChatTile(icon),
                 title: Text(title),
-                subtitle: Text(subtitle),
+                subtitle: Text(
+                  action == FirstSpaceAction.chat ? '“$subtitle”' : subtitle,
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => onAction(action),
               );
@@ -143,6 +149,24 @@ class InventoryOptions extends StatelessWidget {
           ),
       ],
     ];
+    if (welcome) {
+      return ChatCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Get started', style: Theme.of(context).textTheme.titleMedium),
+            for (final (i, tile) in tiles.indexed) ...[
+              if (i > 0) const Divider(height: 1),
+              tile,
+            ],
+            if (sampleOffer != null) ...[
+              const Divider(height: 1),
+              sampleOffer!,
+            ],
+          ],
+        ),
+      );
+    }
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: welcome ? Clip.antiAlias : Clip.none,
@@ -728,6 +752,13 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (!user.hasStock && widget.canAdd) ...[
+                        Text(
+                          'Where should we start?',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       if (user.hasStock && widget.onAsk != null)
                         TextButton(
                           onPressed: () => widget.onAsk!(user.example),
@@ -743,39 +774,46 @@ class _InventoryWelcomeState extends State<InventoryWelcome> {
                         InventoryOptions(
                           onAction: widget.onAction,
                           welcome: true,
+                          sampleOffer:
+                              widget.onSamples != null &&
+                                  const {
+                                    null,
+                                    'setup',
+                                  }.contains(user.answers['main_need'])
+                              ? TextButton(
+                                  onPressed: widget.onSamples,
+                                  child: const Text(
+                                    'Just looking? Try sample stuff',
+                                  ),
+                                )
+                              : null,
                         ),
-                      if (!user.hasStock &&
-                          widget.onSamples != null &&
-                          const {
-                            null,
-                            'setup',
-                          }.contains(user.answers['main_need']))
-                        TextButton(
-                          onPressed: widget.onSamples,
-                          child: const Text('Just looking? Try sample stuff'),
+                      if (widget.onAsk != null && !user.hasStock) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          'Or try saying',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
+                        const SizedBox(height: 6),
+                        ChatReplyChip(
+                          user.example,
+                          onPressed: () => widget.onAsk!(user.example),
+                        ),
+                      ],
                     ],
                   )
-                : Card(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.assistantBubble
-                        : null,
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Text(
-                        lines[i],
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      lines[i],
+                      style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ),
           ),
         if (visible < limit)
           Semantics(
             label: 'FindEZ is typing',
-            child: Text('•••', style: TextStyle(color: inventoryBlue(context))),
+            child: const ChatProgress(message: 'Typing'),
           ),
       ],
     );

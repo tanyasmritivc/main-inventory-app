@@ -1,19 +1,48 @@
 import 'dart:math' as math;
 import 'dart:async';
-import 'activity_label.dart';
+import 'chat_design.dart';
 import 'package:flutter/material.dart';
 import '../../core/ui/app_text.dart';
 import '../../core/app_theme.dart';
 
 /// Public work stages only; never private model reasoning.
 class ChatProgress extends StatefulWidget {
-  const ChatProgress({super.key, required this.message});
+  const ChatProgress({super.key, required this.message, this.complete = false});
+  final bool complete;
   final String message;
   @override
   State<ChatProgress> createState() => _ChatProgressState();
 }
 
-class _ChatProgressState extends State<ChatProgress> {
+class _ChatProgressState extends State<ChatProgress>
+    with SingleTickerProviderStateMixin {
+  late final _breathing = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
+  }
+
+  void _syncMotion() {
+    if (widget.complete ||
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      _breathing.stop();
+      _breathing.value = 0;
+    } else if (!_breathing.isAnimating) {
+      _breathing.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _breathing.dispose();
+    super.dispose();
+  }
+
   final List<String> _steps = [];
   bool _expanded = false;
   @override
@@ -25,20 +54,50 @@ class _ChatProgressState extends State<ChatProgress> {
   @override
   void didUpdateWidget(ChatProgress oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncMotion();
     _record();
   }
 
   void _record() {
     final text = widget.message.trim();
-    if (text.isNotEmpty && (_steps.isEmpty || _steps.last != text)) {
+    if (!widget.complete &&
+        text.isNotEmpty &&
+        (_steps.isEmpty || _steps.last != text)) {
       _steps.add(text);
       if (_steps.length > 30) _steps.removeAt(0);
     }
   }
 
+  String _summary(String step) {
+    final clean = step.trim().replaceFirst(RegExp(r'(?:\.{3}|…)$'), '');
+    for (final entry in const {
+      'Checking': 'Checked',
+      'Finding': 'Finished finding',
+      'Reading': 'Read',
+      'Searching': 'Searched',
+      'Preparing': 'Prepared',
+      'Reviewing': 'Reviewed',
+      'Looking': 'Finished looking',
+    }.entries) {
+      if (clean.startsWith('${entry.key} ')) {
+        return '${entry.value}${clean.substring(entry.key.length)}';
+      }
+    }
+    if (RegExp(
+      r'^(Checked|Read|Found|Prepared|Searched|Reviewed)\b',
+    ).hasMatch(clean)) {
+      return clean;
+    }
+    return 'Done';
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    final label =
+        widget.complete && widget.message == 'Done' && _steps.isNotEmpty
+        ? _summary(_steps.last)
+        : widget.message;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -46,7 +105,7 @@ class _ChatProgressState extends State<ChatProgress> {
         Semantics(
           button: true,
           expanded: _expanded,
-          label: '${widget.message}. ${_expanded ? 'Hide' : 'Show'} progress',
+          label: '$label. ${_expanded ? 'Hide' : 'Show'} progress',
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => setState(() => _expanded = !_expanded),
@@ -55,13 +114,23 @@ class _ChatProgressState extends State<ChatProgress> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  ScaleTransition(
+                    scale: Tween<double>(begin: 1, end: .9).animate(_breathing),
+                    child: const ChatPetal(26),
+                  ),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: Semantics(
                       liveRegion: true,
-                      child: ActivityLabel(
-                        widget.message,
-                        builder: (text) => ShinyStatusText(text),
-                      ),
+                      child: widget.complete
+                          ? Text(
+                              label,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            )
+                          : ShinyStatusText(
+                              label,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -91,8 +160,8 @@ class _ChatProgressState extends State<ChatProgress> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          index == _steps.length - 1
-                              ? Icons.more_horiz
+                          !widget.complete && index == _steps.length - 1
+                              ? Icons.circle
                               : Icons.check,
                           size: 14,
                           color: color,

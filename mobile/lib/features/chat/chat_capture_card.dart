@@ -2,7 +2,7 @@ import '../world/user_context.dart';
 import '../world/space_choice_sheet.dart';
 import 'extraction_details_sheet.dart';
 import '../inventory/space_directory.dart';
-import '../../core/ui/content_card.dart';
+import '../chat/chat_design.dart';
 import '../../core/ui/native_presentation.dart';
 import 'extraction_progress_panel.dart' show scanMotion;
 import 'package:dio/dio.dart';
@@ -251,7 +251,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
             : '${item[key] ?? ''}',
     };
     final form = GlobalKey<FormState>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showChatSheet<Map<String, dynamic>>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
@@ -376,22 +376,25 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
         .toList();
     setState(() => _choosing = true);
     final choice =
-        await showDialog<bool>(
+        await showChatSheet<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Possible existing items'),
-            scrollable: true,
-            content: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          builder: (context) => SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  'Possible existing items',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
                 const Text(
                   'These items may already be in your inventory. Saving separately creates new records.',
                 ),
-                if (links.isNotEmpty) const SizedBox(height: 12),
                 for (final link in links)
                   ListTile(
-                    contentPadding: EdgeInsets.zero,
+                    leading: const ChatTile(Icons.inventory_2_outlined),
                     title: Text(link.label),
                     trailing: const Icon(Icons.chevron_right),
                     enabled: widget.onOpenResource != null,
@@ -400,26 +403,16 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                       widget.onOpenResource?.call(link);
                     },
                   ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Save separately'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Keep draft'),
+                ),
               ],
             ),
-            actions: [
-              SizedBox(
-                width: double.infinity,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Save separately'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Keep draft'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
         ) ??
         false;
@@ -441,7 +434,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
   Future<void> _quantity(Map<String, dynamic> row) async {
     final controller = TextEditingController();
     final form = GlobalKey<FormState>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showChatSheet<Map<String, dynamic>>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -1460,7 +1453,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
       final review = _photoReview(context);
       return widget.embedded
           ? review
-          : ContentCard(
+          : ChatCard(
               margin: const EdgeInsets.symmetric(vertical: 12),
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: review,
@@ -1516,15 +1509,13 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  savedCount > 0 ? Icons.check_circle : Icons.inbox_outlined,
-                  size: 30,
-                  color: savedCount > 0
-                      ? (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xff70dba1)
-                            : const Color(0xff237247))
-                      : AppTheme.textSecondary(context),
-                ),
+                child: savedCount > 0
+                    ? const ChatSuccess()
+                    : Icon(
+                        Icons.inbox_outlined,
+                        size: 30,
+                        color: AppTheme.textSecondary(context),
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1557,7 +1548,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
         Row(
           children: [
             if (!widget.embedded) ...[
-              const Icon(Icons.auto_awesome_outlined, size: 20),
+              const ChatTile(Icons.inventory_2_outlined),
               const SizedBox(width: 8),
             ],
             Expanded(
@@ -1844,7 +1835,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
         },
       );
     }
-    return ContentCard(
+    return ChatCard(
       margin: const EdgeInsets.symmetric(vertical: 12),
       child: content,
     );

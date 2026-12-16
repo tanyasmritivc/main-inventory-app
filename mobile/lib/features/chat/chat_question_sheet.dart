@@ -1,14 +1,14 @@
+import 'chat_design.dart';
 import 'package:flutter/material.dart';
 import '../../core/chat_question.dart';
 
 /// A reply chooser, never a save/creation confirmation.
 Future<String?> showChatQuestion(BuildContext context, ChatQuestion question) =>
-    showModalBottomSheet<String>(
+    showChatSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (context) => ChatQuestionSheet(question: question),
     );
 
@@ -42,9 +42,12 @@ class ChatQuestionOptions extends StatefulWidget {
     super.key,
     required this.question,
     required this.onReply,
+    this.inline = false,
+    this.showPrompt = false,
   });
   final ChatQuestion question;
   final ValueChanged<String> onReply;
+  final bool inline, showPrompt;
 
   @override
   State<ChatQuestionOptions> createState() => _ChatQuestionOptionsState();
@@ -66,80 +69,40 @@ class _ChatQuestionOptionsState extends State<ChatQuestionOptions> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.question.prompt,
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w400,
-            height: 1.3,
+        if (!widget.inline || widget.showPrompt) ...[
+          Text(
+            widget.question.prompt,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-        ),
-        const SizedBox(height: 16),
-        for (final choice in widget.question.choices)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => widget.onReply(choice.reply),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 13,
-                  ),
-                  child: Row(
-                    children: [
-                      if (choice.kind == 'new_space') ...[
-                        Icon(
-                          Icons.add,
-                          size: 18,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 10),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              choice.label,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                            if (choice.detail.isNotEmpty) ...[
-                              const SizedBox(height: 3),
-                              Text(
-                                choice.detail,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 18,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
+          const SizedBox(height: 16),
+        ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final choice in widget.question.choices)
+              ChatReplyChip(
+                choice.label,
+                detail: choice.detail,
+                onPressed: () => widget.onReply(choice.reply),
               ),
-            ),
-          ),
+            if (!_writing)
+              ChatReplyChip(
+                'Write my own answer',
+                onPressed: () {
+                  if (widget.inline) {
+                    widget.onReply('');
+                  } else {
+                    setState(() => _writing = true);
+                  }
+                },
+              ),
+          ],
+        ),
         if (_writing)
           TextField(
             controller: _answer,
@@ -153,14 +116,6 @@ class _ChatQuestionOptionsState extends State<ChatQuestionOptions> {
                 icon: const Icon(Icons.arrow_upward),
                 onPressed: _send,
               ),
-            ),
-          )
-        else
-          TextButton(
-            onPressed: () => setState(() => _writing = true),
-            child: const Text(
-              'Write my own answer',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
             ),
           ),
       ],

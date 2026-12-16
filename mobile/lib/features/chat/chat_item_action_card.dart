@@ -1,4 +1,4 @@
-import '../../core/ui/content_card.dart';
+import '../chat/chat_design.dart';
 import '../../core/ui/native_presentation.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
@@ -84,11 +84,14 @@ class _ChatItemActionCardState extends State<ChatItemActionCard> {
   @override
   Widget build(BuildContext context) {
     final pending = _action.status == 'pending';
-    return ContentCard(
+    return ChatCard(
       margin: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (pending) const ChatStatusTag('Not saved yet'),
+          if (_action.status == 'confirmed') const ChatSuccess(),
+          const SizedBox(height: 6),
           AppText(
             pending
                 ? switch (_action.operation) {
@@ -106,7 +109,7 @@ class _ChatItemActionCardState extends State<ChatItemActionCard> {
                     _ => 'Changes saved',
                   }
                 : 'Cancelled',
-            style: const TextStyle(fontWeight: FontWeight.w400),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           if (_action.destinationLabel != null) ...[
             const SizedBox(height: 8),
@@ -177,32 +180,28 @@ class _ChatItemActionCardState extends State<ChatItemActionCard> {
             ),
           ),
           if (pending)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: _busy ? null : () => _decide('cancel'),
-                    child: const AppText('Cancel'),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton(
+                  onPressed: _busy || !widget.api.canEdit
+                      ? null
+                      : () => _decide('confirm'),
+                  child: AppText(
+                    _busy
+                        ? 'Confirming…'
+                        : _action.operation == 'add'
+                        ? 'Confirm additions'
+                        : _action.operation == 'delete'
+                        ? 'Review deletion'
+                        : 'Confirm change',
                   ),
-                  FilledButton(
-                    onPressed: _busy || !widget.api.canEdit
-                        ? null
-                        : () => _decide('confirm'),
-                    child: AppText(
-                      _busy
-                          ? 'Confirming…'
-                          : _action.operation == 'add'
-                          ? 'Confirm additions'
-                          : _action.operation == 'delete'
-                          ? 'Review deletion'
-                          : 'Confirm change',
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                TextButton(
+                  onPressed: _busy ? null : () => _decide('cancel'),
+                  child: const AppText('Cancel'),
+                ),
+              ],
             ),
           if (_error != null) ...[
             const SizedBox(height: 8),

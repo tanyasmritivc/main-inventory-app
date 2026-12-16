@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/ui/content_card.dart';
+import '../chat/chat_design.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/ask_answer.dart';
@@ -100,13 +100,16 @@ class _WorldActionCardState extends State<WorldActionCard> {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: ContentCard(
+      child: ChatCard(
         padding: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (pending) const ChatStatusTag('Not saved yet'),
+              if (_action['status'] == 'confirmed') const ChatSuccess(),
+              const SizedBox(height: 6),
               Text(
                 pending
                     ? inventories.length == 1

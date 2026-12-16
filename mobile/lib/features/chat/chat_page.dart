@@ -1,5 +1,5 @@
 import '../world/inventory_goals.dart';
-import '../world/inbox_chat_row.dart' show inboxAvatar;
+import 'chat_design.dart';
 import '../world/user_context.dart';
 import '../world/inventory_inbox.dart';
 import 'native_scan_progress.dart';
@@ -567,11 +567,15 @@ class _ChatPageState extends State<ChatPage>
                 messages[position - 1].timestamp <= receipt.timestamp) &&
             (position == messages.length ||
                 receipt.timestamp < messages[position].timestamp))
-          Card(
+          ChatCard(
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.table_chart_outlined),
+                  leading: Icon(
+                    Icons.check_circle,
+                    color: ChatPalette.of(context).success,
+                    size: 30,
+                  ),
                   title: Text(receipt.description),
                   subtitle: receipt.link == null
                       ? null
@@ -2506,7 +2510,10 @@ class _ChatPageState extends State<ChatPage>
         widget.onInventoryMutated?.call();
         unawaited(_prefetchInventorySnapshot());
         final question = answerContext?.question;
-        if (question != null && _queuedFollowUps.isEmpty) {
+        if (question != null &&
+            widget.worldHeading == null &&
+            !widget.contextual &&
+            _queuedFollowUps.isEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted &&
                 requestGeneration == _requestGeneration &&
@@ -2978,7 +2985,8 @@ class _ChatPageState extends State<ChatPage>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            inboxAvatar(_assistantThread, 32, thinking: _sending),
+            const ChatPetal(28),
+            const SizedBox(width: 6),
             Flexible(
               child: Text(
                 _assistantThread ? 'FindEZ' : _threadTitle,
@@ -3045,7 +3053,16 @@ class _ChatPageState extends State<ChatPage>
                     ),
             ),
           ),
-          NotificationBell(api: widget.api),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: ChatPalette.of(context).card,
+              shape: BoxShape.circle,
+            ),
+            child: SizedBox.square(
+              dimension: 44,
+              child: NotificationBell(api: widget.api),
+            ),
+          ),
           const SizedBox(width: 8),
           LiquidIconButton(
             tooltip: 'New chat',
@@ -4013,7 +4030,10 @@ class _ChatPageState extends State<ChatPage>
     _completePresentation(index, null, canonical: text);
   }
 
-  Future<void> _answerQuestion(ChatQuestion question) async {
+  Future<void> _answerQuestion(
+    ChatQuestion question, {
+    String? selected,
+  }) async {
     if (_sending || _questionOpen || _answeredQuestions.contains(question.id)) {
       return;
     }
@@ -4021,7 +4041,7 @@ class _ChatPageState extends State<ChatPage>
     _questionOpen = true;
     _focusNode.unfocus();
     try {
-      final reply = await showChatQuestion(context, question);
+      final reply = selected ?? await showChatQuestion(context, question);
       if (!mounted ||
           generation != _requestGeneration ||
           _sending ||
@@ -4039,60 +4059,81 @@ class _ChatPageState extends State<ChatPage>
     }
   }
 
+  Widget _answerView(_ChatMessage message, bool isTyping) => AskAnswerView(
+    key: ValueKey('answer-${message.timestamp}'),
+    chatBubble: widget.inboxChat || widget.contextual,
+    refined: widget.worldHeading != null || widget.contextual,
+    answer: isTyping
+        ? _renderableStreamingMarkdown(message.content)
+        : message.content,
+    contextData: message.answerContext,
+    isLoading: isTyping,
+    animateChunks: message.live,
+    api: widget.api,
+    onActionResult: _onItemActionResult,
+    onOpenResource: widget.onOpenDestination == null
+        ? null
+        : (link) => unawaited(widget.onOpenDestination!(link.toJson())),
+    pendingMessage: _progress ?? 'Checking your things...',
+    onOpenSource:
+        message.navHint?['type'] != 'project_kit' ||
+            message.answerContext?.sources
+                    .where((source) => source.kind == 'project')
+                    .length !=
+                1
+        ? null
+        : () => unawaited(_openNavHint(message.navHint!)),
+  );
+
   Widget _buildAssistantMessage(_ChatMessage message, bool isTyping) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (message.onRetry != null && !isTyping)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _sending ? null : message.onRetry,
-            icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Retry response'),
+      if (message.failed || message.onRetry != null && !isTyping)
+        ChatCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              _answerView(message, isTyping),
+              if (message.onRetry != null && !isTyping)
+                TextButton.icon(
+                  onPressed: _sending ? null : message.onRetry,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry response'),
+                ),
+            ],
           ),
-        ),
-      AskAnswerView(
-        key: ValueKey('answer-${message.timestamp}'),
-        chatBubble: widget.inboxChat || widget.contextual,
-        refined: widget.worldHeading != null || widget.contextual,
-        answer: isTyping
-            ? _renderableStreamingMarkdown(message.content)
-            : message.content,
-        contextData: message.answerContext,
-        isLoading: isTyping,
-        animateChunks: message.live,
-        api: widget.api,
-        onActionResult: _onItemActionResult,
-        onOpenResource: widget.onOpenDestination == null
-            ? null
-            : (link) => unawaited(widget.onOpenDestination!(link.toJson())),
-        pendingMessage: _progress ?? 'Checking your things...',
-        onOpenSource:
-            message.navHint?['type'] != 'project_kit' ||
-                message.answerContext?.sources
-                        .where((source) => source.kind == 'project')
-                        .length !=
-                    1
-            ? null
-            : () => unawaited(_openNavHint(message.navHint!)),
-      ),
+        )
+      else
+        _answerView(message, isTyping),
       if (!isTyping &&
           !message.failed &&
           message.answerContext?.question != null &&
           identical(message, _session.messages.last) &&
           !_answeredQuestions.contains(message.answerContext!.question!.id))
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _sending
-                ? null
-                : () => unawaited(
-                    _answerQuestion(message.answerContext!.question!),
-                  ),
-            icon: const Icon(Icons.tune, size: 18),
-            label: const Text('Choose an answer'),
+        if (widget.worldHeading == null && !widget.contextual)
+          TextButton(
+            onPressed: () => _answerQuestion(message.answerContext!.question!),
+            child: const Text('Answer question'),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ChatQuestionOptions(
+              question: message.answerContext!.question!,
+              inline: true,
+              showPrompt: !message.content.contains(
+                message.answerContext!.question!.prompt,
+              ),
+              onReply: (reply) => _answerQuestion(
+                message.answerContext!.question!,
+                selected: reply,
+              ),
+            ),
           ),
-        ),
       if (!isTyping &&
           message.answerContext?.chatCapture != null &&
           _currentConversationId != null &&
@@ -4348,7 +4389,24 @@ class _ChatPageState extends State<ChatPage>
   }
 
   Widget _messageEntrance(_ChatMessage message, Widget child) {
-    if (!message.isStreaming && !message.failed && message.content.isNotEmpty) {
+    final queued =
+        message.role == 'user' &&
+        _queuedFollowUps.isNotEmpty &&
+        _session.messages.reversed
+            .where((m) => m.role == 'user')
+            .take(_queuedFollowUps.length)
+            .contains(message);
+    if (queued) {
+      child = Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Opacity(opacity: .65, child: child),
+          Text('Queued', style: Theme.of(context).textTheme.bodySmall),
+        ],
+      );
+    } else if (!message.isStreaming &&
+        !message.failed &&
+        message.content.isNotEmpty) {
       final index = _session.messages.indexOf(message);
       int userIndex = index;
       while (userIndex >= 0 && _session.messages[userIndex].role != 'user') {
@@ -4406,14 +4464,19 @@ class _ChatPageState extends State<ChatPage>
         ],
       );
     }
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
+    final reduce = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       key: ValueKey('${message.role}-${message.timestamp}'),
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 350),
       curve: Curves.easeOutCubic,
-      builder: (context, value, content) =>
-          Opacity(opacity: value, child: content),
+      builder: (context, value, content) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: reduce ? Offset.zero : Offset(0, 6 * (1 - value)),
+          child: content,
+        ),
+      ),
       child: child,
     );
   }
@@ -4431,6 +4494,13 @@ class _ChatPageState extends State<ChatPage>
           _controller.text.trim().isEmpty,
     );
     super.build(context);
+    return Theme(
+      data: ChatPalette.of(context).theme(Theme.of(context)),
+      child: Builder(builder: _buildChat),
+    );
+  }
+
+  Widget _buildChat(BuildContext context) {
     if (_openingInboxThread) {
       return SafeArea(
         child: Stack(
@@ -4538,12 +4608,9 @@ class _ChatPageState extends State<ChatPage>
     if (widget.worldHeading != null || widget.contextual) {
       return Scaffold(
         resizeToAvoidBottomInset: !widget.inPageView,
-        backgroundColor: Colors.transparent,
+        backgroundColor: ChatPalette.of(context).canvas,
         body: ChatViewport(
           onReaderScroll: (atBottom) => _followTranscript = atBottom,
-          chromeBackgroundColor: widget.contextual
-              ? CupertinoColors.systemGroupedBackground.resolveFrom(context)
-              : null,
           header: _buildHeader(),
           controller: _scrollController,
           preview: _previewDraft != null || _scanningPreview
@@ -4617,6 +4684,7 @@ class _ChatPageState extends State<ChatPage>
             children: [
               if (_photo != null) _photoPreview(),
               WorldComposer(
+                conversation: true,
                 hintOverride: widget.inboxChat
                     ? 'Talk to your inventory'
                     : _firstChatHint && widget.onFirstSpaceStart != null
@@ -4663,16 +4731,9 @@ class _ChatPageState extends State<ChatPage>
     }
     return Scaffold(
       resizeToAvoidBottomInset: !widget.inPageView,
-      backgroundColor: widget.contextual
-          ? Colors.transparent
-          : AppTheme.bg(context),
+      backgroundColor: ChatPalette.of(context).canvas,
       body: ChatViewport(
         onReaderScroll: (atBottom) => _followTranscript = atBottom,
-        chromeBackgroundColor:
-            widget.contextual &&
-                Theme.of(context).platform == TargetPlatform.iOS
-            ? CupertinoColors.systemGroupedBackground.resolveFrom(context)
-            : null,
         header: widget.contextual || _session.messages.isNotEmpty
             ? _buildHeader()
             : const SizedBox.shrink(),
@@ -4728,6 +4789,7 @@ class _ChatPageState extends State<ChatPage>
             if (_photo != null) _photoPreview(),
             if (_voice.active || _voice.errorText != null)
               WorldComposer(
+                conversation: true,
                 hintOverride: widget.inboxChat
                     ? 'Talk to your inventory'
                     : _firstChatHint && widget.onFirstSpaceStart != null
