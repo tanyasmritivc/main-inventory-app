@@ -91,9 +91,13 @@ async def run_once():
         log.warning('Enrichment processing failed for job %s (%s)', job['id'], type(error).__name__)
         status, result = 'failed', {'reason': 'This suggestion could not be prepared. You can retry it.'}
     try:
-        saved = db.rpc('findez_enrichment_finish', {'p_id': job['id'], 'p_token': job['lease_token'], 'p_status': status, 'p_result': result}).execute().data
-        # A stale lease may not replace a newer attempt. Its unattached image is disposable.
-        if path and (not saved or not saved.get('saved') or saved.get('status') != 'ready'):
+        params = {'p_id': job['id'], 'p_token': job['lease_token'], 'p_result': result}
+        if job['kind'] == 'image' and status == 'ready':
+            saved = db.rpc('findez_finish_product_photo', params).execute().data
+        else:
+            saved = db.rpc('findez_enrichment_finish', {**params, 'p_status': status}).execute().data
+        # Both pending suggestions and attached photos reference their stored upload.
+        if path and (not saved or not saved.get('saved') or saved.get('status') not in ('ready', 'approved')):
             await asyncio.to_thread(delete_image, path=path)
     except Exception:
         # Do not remove the image after an uncertain commit. Reconcile through

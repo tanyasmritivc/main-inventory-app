@@ -245,3 +245,14 @@ def test_save_as_is_retains_uncounted_note_and_receipt_on_retry(store):
     assert first[0][0]['quantity']==1
     assert capture_save.save_capture_items(user_id='owner',items=[item])==first
     assert store.insert_calls==1
+
+
+def test_retried_capture_accepts_only_its_automatically_attached_photo():
+    payload = {'name': 'Wipes', 'quantity': 1}
+    row = {**payload, 'image_url': 'https://images.example/item.jpg'}
+    with patch.object(capture_save, '_has_automatic_photo', return_value=True):
+        assert capture_save._same_record(row, payload)
+        assert not capture_save._same_record(row, {**payload, 'quantity': 2})
+        assert not capture_save._same_record(row, {**payload, 'image_url': 'https://images.example/other.jpg'})
+    with patch.object(capture_save, '_has_automatic_photo', return_value=False):
+        assert not capture_save._same_record(row, payload)

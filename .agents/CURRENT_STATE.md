@@ -1,3 +1,7 @@
+## December 15 · Automatic product photos on the staging feature branch
+
+The overnight worker attaches visually verified barcode and manufacturer/model matches to items with no picture. Weaker matches remain in review. The service-only database function records automatic decisions and preserves existing photos and gallery images. Staging rehearsal uses backend/tests/sql/auto_item_photo.sql.
+
 ## November 29 — photo review across inventory categories
 
 The enrichment worker verifies candidate pixels and uses original product titles,

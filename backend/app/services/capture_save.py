@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from app.services.catalog_service import verified_catalog_id_for_identity
 from app.services.items_repo import _resolve_space_id, invalidate_inventory_cache
-from app.services.supabase_client import get_supabase_admin
+from app.services.supabase_client import get_supabase_admin, get_supabase_raw
 from app.services.inventory_scope import current_inventory
 from app.services.item_photos import retain_capture_original
 
@@ -19,11 +19,25 @@ _FIELDS = (
 logger = logging.getLogger(__name__)
 
 
+def _has_automatic_photo(row: dict) -> bool:
+    url = row.get('image_url') or ''
+    if not row.get('inventory_id') or not url.partition('?')[0].endswith('-product-review.jpg'):
+        return False
+    # The caller has already read this stable item ID within its inventory.
+    return bool(get_supabase_raw().table('app_item_enrichment').select('id')
+                .eq('inventory_id', row['inventory_id']).eq('item_id', row['item_id'])
+                .eq('kind', 'image').eq('status', 'approved')
+                .contains('result', {'applied_by': 'overnight_product_lookup', 'image_url': url})
+                .limit(1).execute().data)
+
+
 def _same_record(row: dict, payload: dict) -> bool:
     for key in _FIELDS:
         left, right = row.get(key), payload.get(key)
         if key not in ('quantity', 'confidence'):
             left, right = left or None, right or None
+        if key == 'image_url' and left and right is None and _has_automatic_photo(row):
+            continue
         if isinstance(left, bool) or left != right:
             return False
     return True
