@@ -12,7 +12,9 @@ enum HomePetalArt {
   camera,
   mark;
 
-  String get path => 'assets/home_glass/home_icon_$name';
+  String path(Brightness brightness) => brightness == Brightness.light
+      ? 'assets/home_glass/light/home_icon_${name}_light'
+      : 'assets/home_glass/home_icon_$name';
 }
 
 class _Frames {
@@ -29,21 +31,21 @@ class _Frames {
 }
 
 class _Playback extends ChangeNotifier {
-  final frames = <HomePetalArt, _Frames>{};
+  final frames = <String, _Frames>{};
   Duration elapsed = Duration.zero;
   bool finished = false;
 
-  void prepare(HomePetalArt art) {
-    if (finished || frames.containsKey(art)) return;
+  void prepare(String path) {
+    if (finished || frames.containsKey(path)) return;
     final sequence = _Frames();
-    frames[art] = sequence;
-    unawaited(_decode(art, sequence));
+    frames[path] = sequence;
+    unawaited(_decode(path, sequence));
   }
 
-  Future<void> _decode(HomePetalArt art, _Frames sequence) async {
+  Future<void> _decode(String path, _Frames sequence) async {
     ui.Codec? codec;
     try {
-      final bytes = await rootBundle.load('${art.path}_dropin.webp');
+      final bytes = await rootBundle.load('${path}_dropin.webp');
       if (finished) return;
       codec = await ui.instantiateImageCodec(
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
@@ -106,6 +108,7 @@ class _HomePetalIntroState extends State<HomePetalIntro>
   final surface = GlobalKey();
   late final Ticker ticker;
   bool watching = false;
+  Brightness? previousBrightness;
 
   @override
   void initState() {
@@ -118,6 +121,15 @@ class _HomePetalIntroState extends State<HomePetalIntro>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (previousBrightness != null &&
+        previousBrightness != brightness &&
+        !playback.finished) {
+      ticker.stop();
+      playback.finish();
+      playedThisLaunch = true;
+    }
+    previousBrightness = brightness;
     if (playback.finished || watching) return;
     watching = true;
     WidgetsBinding.instance.addPostFrameCallback(_firstAppearance);
@@ -225,29 +237,35 @@ class HomePetal extends StatelessWidget {
     final playback = context
         .dependOnInheritedWidgetOfExactType<_IntroScope>()
         ?.playback;
+    final path = art.path(Theme.of(context).brightness);
     Widget image = Image.asset(
-      '${art.path}.png',
+      '$path.png',
       width: size,
       height: size,
       excludeFromSemantics: true,
       gaplessPlayback: true,
     );
-    if (playback != null &&
-        !playback.finished &&
-        !MediaQuery.disableAnimationsOf(context)) {
-      playback.prepare(art);
+    if (playback != null) {
+      final animate = !MediaQuery.disableAnimationsOf(context);
+      if (animate && !playback.finished) playback.prepare(path);
       image = AnimatedBuilder(
         animation: playback,
         child: image,
         builder: (context, still) {
-          final sequence = playback.frames[art];
+          final sequence = playback.frames[path];
           final readyAt = sequence?.readyAt;
-          if (readyAt == null || readyAt > delay) return still!;
           final time = playback.elapsed - delay;
-          final frame = sequence!.at(time.isNegative ? Duration.zero : time);
-          return frame == null
-              ? still!
-              : RawImage(image: frame, width: size, height: size);
+          final frame = animate && readyAt != null && readyAt <= delay
+              ? sequence!.at(time.isNegative ? Duration.zero : time)
+              : null;
+          // Retain the still's image stream across frames and theme swaps.
+          return Stack(
+            children: [
+              Opacity(opacity: frame == null ? 1 : 0, child: still),
+              if (frame != null)
+                RawImage(image: frame, width: size, height: size),
+            ],
+          );
         },
       );
     }
