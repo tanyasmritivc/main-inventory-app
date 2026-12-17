@@ -295,6 +295,31 @@ def _execute(actor, world, name, args, timing=None):
         if not isinstance(query, str) or len(query) > 200:
             raise ValueError('Use a shorter search.')
         choices = directory(actor, world)['inventories'] if name == 'world_search' else [inventory_scope(actor, world, args['inventory_id'])]
+        from app.services.discovery_search import audit, configured, discover, eligible_query
+        variant, key = configured()
+        if name == 'world_search' and variant != 'off' and eligible_query(query):
+            from app.services.items_repo import invalidate_inventory_cache, list_items
+            from app.services.personalization.repository import search_context
+            candidates, aliases, scores = [], [], {}
+            for choice in choices:
+                with in_inventory(actor, world, choice['inventory_id']) as inv:
+                    owner = inv['owner_user_id']
+                    invalidate_inventory_cache(owner)
+                    ctx = search_context() or {}
+                    aliases.extend(ctx.get('aliases', []))
+                    scores.update(ctx.get('scores', {}))
+                    candidates.extend({**row, 'inventory_id': inv['inventory_id'], 'inventory_name': inv['name'],
+                                       'workspace_name': inv['workspace']['name']} for row in list_items(user_id=owner))
+            run = discover(query, candidates, aliases, scores, variant, key)
+            audit(run, variant)
+            result = {'items': [], 'spaces': [], 'complete': False, 'note': 'Bounded discovery results.'}
+            if run.method.startswith(('semantic', 'expanded')):
+                result['possible_alternatives'] = [{k: r.get(k) for k in ('name','part_number','location','inventory_name')}
+                                                   for r in run.rows[:5]]
+                result['alternatives_note'] = 'Related candidates. Confirm identity before taking action.'
+            else:
+                result['items'] = run.rows[:200]
+            return result
         found = []
         related_items = []
         spaces = []

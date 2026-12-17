@@ -32,6 +32,7 @@ import {
   processBarcode,
   renameSpace,
   searchItems,
+  recordSearchSelection,
   updateItem,
   updateReviewItem,
 } from "@/lib/api";
@@ -233,6 +234,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
   const [token, setToken] = useState<string | null>(null);
   const [allItems, setAllItems] = useState<InventoryItem[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [searchReceipt, setSearchReceipt] = useState<{ id: string; rows: InventoryItem[] } | null>(null);
   const [query, setQuery] = useState('');
   const [homePrompt, setHomePrompt] = useState('');
   const [activeCheckouts, setActiveCheckouts] = useState<Record<string, unknown>[]>([]);
@@ -351,6 +353,7 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
       const q = (queryOverride ?? query).trim();
       const res = await searchItems({ token: t, query: q });
       setItems(res?.items ?? []);
+      setSearchReceipt(res?.search_receipt ? { id: res.search_receipt, rows: res.items.slice(0, 10) } : null);
       if (!q) { setAllItems(res?.items ?? []); adoptRestock((res?.items ?? []).map(item => item.item_id)); }
     } catch (err: unknown) {
       setError(errorMessage(err, 'Failed to load inventory'));
@@ -1050,7 +1053,12 @@ export function HomeInventoryClient(props: { mode?: 'home' | 'inventory' | 'spac
               <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
                 {item.image_url && <Image unoptimized width={42} height={42} src={item.image_url} alt="" style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />}
                 <div style={{ minWidth: 0 }}>
-                  <button type="button" style={{ textAlign: "left", background: "transparent", border: 0, padding: 0, fontSize: 13, fontWeight: 590, color: "var(--text-primary)" }} onClick={() => setDetailItem(item)}>{itemDisplayName(item)}</button>
+                  <button type="button" style={{ textAlign: "left", background: "transparent", border: 0, padding: 0, fontSize: 13, fontWeight: 590, color: "var(--text-primary)" }} onClick={() => {
+                    setDetailItem(item);
+                    if (token && searchReceipt?.rows.includes(item)) {
+                      void recordSearchSelection(token, searchReceipt.id, item.item_id).catch(() => undefined);
+                    }
+                  }}>{itemDisplayName(item)}</button>
                   {itemDisplayDescription(item) && <div style={{ marginTop: 3, fontSize: 11, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{itemDisplayDescription(item)}</div>}
                 </div>
               </div>

@@ -1,0 +1,15 @@
+[Unit]
+Description=FindEZ read-only search intelligence shadow comparison
+After=findez.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/findez-compare-dec16/intelligence
+EnvironmentFile=/home/ubuntu/findez/.env
+EnvironmentFile=/etc/findez/qwen-inventory-search.env
+Environment=PYTHONPATH=/home/ubuntu/findez-compare-dec16/intelligence:/home/ubuntu/findez-compare-dec16
+UMask=0077
+Nice=10
+TimeoutStartSec=25min
+ExecStart=/home/ubuntu/findez/.venv/bin/python shadow.py /home/ubuntu/findez-compare-dec16/intelligence

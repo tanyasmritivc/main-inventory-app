@@ -1,5 +1,6 @@
 """Related-item discovery for GLM, using only the caller's authorized item rows."""
 from array import array
+from contextvars import ContextVar
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -17,6 +18,7 @@ URL = 'https://llm.ftctools.com/embedding/v1/embeddings'
 INSTRUCTION = 'Instruct: Retrieve inventory items that meet the described need.\nQuery: '
 log = logging.getLogger(__name__)
 _client = httpx.Client(timeout=httpx.Timeout(3, connect=1))
+metrics = ContextVar('embedding_metrics', default=None)
 _cache = OrderedDict()
 _lock = Lock()
 _worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='inventory-embeddings')
@@ -42,9 +44,15 @@ def identifier(query):
 
 
 def vectors(texts, key, timeout):
-    response = _client.post(URL, headers={'Authorization': 'Bearer ' + key},
-                            json={'model': MODEL, 'input': texts}, timeout=timeout)
-    response.raise_for_status()
+    started = monotonic()
+    stat = metrics.get()
+    try:
+        response = _client.post(URL, headers={'Authorization': 'Bearer ' + key}, json={'model': MODEL, 'input': texts}, timeout=timeout)
+        response.raise_for_status()
+    finally:
+        if stat is not None:
+            stat['embedding_calls'] += 1
+            stat['embedding_ms'] += 1000*(monotonic()-started)
     entries = sorted(response.json()['data'], key=lambda entry: entry['index'])
     if [e['index'] for e in entries] != list(range(len(texts))):
         raise ValueError('Unexpected embedding count')
@@ -84,7 +92,7 @@ def _index(missing, key):
             _busy = False
 
 
-def related(query, rows, key, limit=5, *, describe=document):
+def related(query, rows, key, limit=5, *, describe=document, min_score=0.54):
     """Cold indexes fill in the background. Cached vectors never confer item access."""
     global _busy, _retry_at
     if not key or not query.strip() or identifier(query):
@@ -110,16 +118,28 @@ def related(query, rows, key, limit=5, *, describe=document):
             _busy = True
             _worker.submit(_index, list(missing.items())[:4096], key)
         query_vector = _cache.get(query_key)
+    stat = metrics.get()
+    if stat is not None:
+        stat['cached_documents'] += len(available)
+        stat['requested_documents'] += len(available) + len(missing)
+        stat['query_cache_hits'] += int(query_vector is not None)
+        stat['query_cache_checks'] += 1
     if not available:
         return []
     if query_vector is None:
         try:
             query_vector = vectors([prompt], key, 2)[0]
             _store([(query_key, query_vector)])
-        except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError) as exc:
+            if stat is not None:
+                stat["embedding_failures"] += 1
+                stat["embedding_timeouts"] += int(isinstance(exc,httpx.TimeoutException))
             with _lock:
                 _retry_at = monotonic() + 15
             return []
+    started = monotonic()
     scores = {digest: sum(map(mul, query_vector, vector)) for digest, vector in available.items()}
-    ranked = [(scores[digest], row) for row, digest in candidates if scores.get(digest, 0) >= 0.54]
+    if stat is not None:
+        stat['vector_ms'] += 1000*(monotonic()-started)
+    ranked = [(scores[digest], row) for row, digest in candidates if scores.get(digest, 0) >= min_score]
     return sorted(ranked, key=lambda pair: -pair[0])[:limit]

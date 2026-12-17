@@ -1,3 +1,7 @@
+## December 16 · Search intelligence shadow comparison
+
+An hourly read-only worker now compares the installed search, Qwen fallback, GLM interpretation, their combination, optional reranking, and a deterministic control. The customer API continues serving its existing search. The December study covers 37 eligible recorded requests, 21 paired direct API calls per variant, and a separate descriptive challenge. The operator runbook is in `docs/reports/search-intelligence-runbook.md`. Production GPU hardware counters and broad human relevance labels remain unavailable.
+
 ## December 16 · Search comparison and prompt timings
 
 Ask checks all permitted inventories for keyword matches before running a single Qwen fallback. Item descriptions contribute to semantic search. The private search comparison replays eligible saved read-only searches with GLM, reports synthetic answer correctness separately from historical link agreement, and exports CSV and JSON. The live response trace records stages and timings without prompt or answer text. Open `backend/scripts/open_search_report.py` on the operator Mac. The systemd units in `backend/ops/search-comparison` refresh the report every minute and process new replayable cases every five minutes. This workflow evaluates the existing models without updating their weights.

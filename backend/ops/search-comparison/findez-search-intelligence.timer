@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the private FindEZ search intelligence dashboard hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

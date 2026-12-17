@@ -14,6 +14,7 @@ from app.core.auth import AuthenticatedUser, get_current_user
 from app.core.config import get_settings
 from app.core.errors import bad_gateway, bad_request, service_unavailable
 from app.schemas.inventory import (
+    SearchSelection,
     AddItemRequest,
     AddItemResponse,
     BarcodeLookupRequest,
@@ -398,48 +399,75 @@ def search_items_route(request: Request, payload: SearchItemsRequest, user: Auth
     try:
         raw_query = (payload.query or "").strip()
         from app.services.inventory_scope import current_inventory
-        if not raw_query or (current_inventory.get() and re.fullmatch(r'(?:[A-Za-z]{1,12}[-_/][A-Za-z0-9-]*[0-9][A-Za-z0-9-]*|[0-9]{8,18})', raw_query)):
+        from app.services.discovery_search import configured, eligible_query, scoped_discovery
+        variant, key = configured()
+        if current_inventory.get() and variant != 'off' and eligible_query(raw_query):
             parsed = {"text": raw_query, "category": None, "location": None}
+            items, parsed = scoped_discovery(user.user_id, raw_query, variant, key)
         else:
-            parsed = parse_search_query_to_keywords(query=raw_query)
-        q = (parsed.get("text") or raw_query).strip()
+            if not raw_query or (current_inventory.get() and re.fullmatch(r'(?:[A-Za-z]{1,12}[-_/][A-Za-z0-9-]*[0-9][A-Za-z0-9-]*|[0-9]{8,18})', raw_query)):
+                parsed = {"text": raw_query, "category": None, "location": None}
+            else:
+                parsed = parse_search_query_to_keywords(query=raw_query)
+            q = (parsed.get("text") or raw_query).strip()
 
-        items = search_items_basic(user_id=user.user_id, q=q)
+            items = search_items_basic(user_id=user.user_id, q=q)
 
-        # When the NL parser rewrites the query (e.g. strips "PN-" from "PN-F156"),
-        # also search the raw text so identifier-like codes are never lost.
-        if raw_query and q.lower() != raw_query.lower():
-            raw_items = search_items_basic(user_id=user.user_id, q=raw_query)
-            items = _merge_by_item_id(items, raw_items)
+            # When the NL parser rewrites the query (e.g. strips "PN-" from "PN-F156"),
+            # also search the raw text so identifier-like codes are never lost.
+            if raw_query and q.lower() != raw_query.lower():
+                raw_items = search_items_basic(user_id=user.user_id, q=raw_query)
+                items = _merge_by_item_id(items, raw_items)
 
-        category = parsed.get("category")
-        location = parsed.get("location")
-        if category:
-            items = [i for i in items if (i.get("category") or "").lower() == str(category).lower()]
-        if location:
-            items = [i for i in items if (i.get("location") or "").lower() == str(location).lower()]
+            category = parsed.get("category")
+            location = parsed.get("location")
+            if category:
+                items = [i for i in items if (i.get("category") or "").lower() == str(category).lower()]
+            if location:
+                items = [i for i in items if (i.get("location") or "").lower() == str(location).lower()]
 
         from app.services.prompt_timing import record, receipt_key
         record('search_results', hits=len(items), is_query=bool(raw_query))
+        receipt = None
         if raw_query or not current_inventory.get():
             try:
                 activity = create_activity(
                     user_id=user.user_id,
                     summary=f"Searched inventory: {payload.query}",
-                    metadata={"type": "search_items", "query": payload.query, "parsed": parsed, "results": len(items)},
+                    metadata={"type": "search_items", "query": payload.query, "parsed": parsed, "results": len(items),
+                                          **({"ranked_ids":[str(row["item_id"]) for row in items[:10]], "search_version":variant} if current_inventory.get() and variant!="off" else {})},
                                 )
                 if isinstance(activity, dict) and activity.get('activity_id'):
                     record('receipt', key=receipt_key(activity['activity_id']))
+                    if current_inventory.get() and variant!='off':
+                        receipt = str(activity['activity_id'])
             except Exception:
                 logger.exception("Failed to write search activity")
 
-        return SearchItemsResponse(items=items, parsed=parsed)
+        return SearchItemsResponse(items=items, parsed=parsed, search_receipt=receipt)
     except httpx.HTTPError:
         logger.exception("Upstream error during /search_items")
         raise service_unavailable("Search temporarily unavailable. Please try again.")
     except Exception:
         logger.exception("Agent gateway error during /search_items")
         raise bad_gateway("Search temporarily unavailable. Please try again.")
+
+
+@router.post("/search_items/selection", status_code=204)
+def record_selection(payload: SearchSelection, user: AuthenticatedUser = Depends(get_current_user)):
+    from app.services.inventory_scope import current_inventory
+    scope = current_inventory.get()
+    if not scope:
+        raise HTTPException(404, "Search unavailable")
+    records = get_supabase_admin().table('activity_log').select('metadata').eq(
+        'activity_id', str(payload.receipt)).eq('event_type','search_items').eq('inventory_id',scope.inventory_id).limit(1).execute().data
+    metadata = records[0]['metadata'] if records else {}
+    ranked = metadata.get('ranked_ids', [])
+    if metadata.get('actor_id') != scope.actor_id or str(payload.item) not in ranked:
+        raise HTTPException(404, "Search unavailable")
+    create_activity(user_id=user.user_id,summary="Opened a search result",metadata={
+        'type':'search_result_opened','receipt':str(payload.receipt),'item_id':str(payload.item),
+        'rank':ranked.index(str(payload.item))+1,'search_version':metadata.get('search_version')})
 
 
 @router.delete("/delete_item", response_model=DeleteItemResponse)

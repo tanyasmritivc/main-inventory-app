@@ -182,7 +182,7 @@ async function apiFetch<T>(path: string, opts: ApiRequestOptions): Promise<T> {
 }
 
 export async function searchItems(params: { token: string; query: string }) {
-  return apiFetch<{ items: InventoryItem[]; parsed: Record<string, unknown> }>(
+  return apiFetch<{ items: InventoryItem[]; parsed: Record<string, unknown>; search_receipt?: string | null }>(
     "/search_items",
     {
       method: "POST",
@@ -191,6 +191,13 @@ export async function searchItems(params: { token: string; query: string }) {
       body: JSON.stringify({ query: params.query }),
     }
   );
+}
+
+export function recordSearchSelection(token: string, receipt: string, item: string) {
+  return apiFetch<void>("/search_items/selection", {
+    method: "POST", token, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ receipt, item }),
+  });
 }
 
 export type InvitationPreview = {

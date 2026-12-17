@@ -1,6 +1,6 @@
-
 from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -30,7 +30,13 @@ class SearchItemsRequest(BaseModel):
     query: str = Field(max_length=500)
 
 
+class SearchSelection(BaseModel):
+    receipt: UUID
+    item: UUID
+
+
 class SearchItemsResponse(BaseModel):
+    search_receipt: str | None = None
     items: list[dict]
     parsed: dict
 

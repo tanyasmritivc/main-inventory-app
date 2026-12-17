@@ -283,7 +283,7 @@ async def inventory_session(request: Request, inventory_id: str, user: Authentic
     suffix = request.url.path.split(f'/inventories/{inventory_id}', 1)[-1]
     if scope.team_id and suffix.startswith('/sharing'):
         raise HTTPException(403,'Invite people through workspace settings to share team inventory.')
-    read_posts = ('/search_items', '/ai_command', '/ai_photo_question', '/ai_upload', '/process_barcode', '/barcode_lookup', '/inventory/bom/analyze', '/eezy/chat')
+    read_posts = ('/search_items', '/search_items/selection', '/ai_command', '/ai_photo_question', '/ai_upload', '/process_barcode', '/barcode_lookup', '/inventory/bom/analyze', '/eezy/chat')
     preview = False
     if not scope.can_edit and suffix in ('/extract_from_image', '/inventory/extract_from_image'):
         form = await request.form()
