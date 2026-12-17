@@ -78,7 +78,9 @@ class InboxChatRow extends StatelessWidget {
         : null;
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
-      contentPadding: const EdgeInsetsDirectional.only(end: 6),
+      contentPadding: primary
+          ? const EdgeInsetsDirectional.symmetric(horizontal: 14)
+          : const EdgeInsetsDirectional.only(end: 6),
       minTileHeight: primary ? 76 : 54,
       minVerticalPadding: 4,
       minLeadingWidth: 54,
@@ -97,11 +99,19 @@ class InboxChatRow extends StatelessWidget {
           ? null
           : Text(
               subtitle,
-              style: draftCount == null
+              style: !primary && draftCount == null
                   ? null
                   : TextStyle(color: AppColors.link(theme.brightness)),
             ),
-      trailing: time.isEmpty ? null : Text(time),
+      trailing: primary
+          ? Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            )
+          : time.isEmpty
+          ? null
+          : Text(time),
       onTap: onTap,
     );
     if (usesNativePresentation) {
@@ -133,7 +143,7 @@ class InboxChatRow extends StatelessWidget {
           ),
           if (primary)
             PositionedDirectional(
-              start: 0,
+              start: 14,
               top: 0,
               bottom: 0,
               child: Center(child: avatar),

@@ -862,7 +862,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     let primary = data["primary"] as? Bool == true
     content.image = primary ? Self.avatarSlot : nil
     content.imageProperties.maximumSize = CGSize(width: 54, height: 54)
-    content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 4)
+    content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: primary ? 14 : 0, bottom: 2, trailing: 4)
     content.imageToTextPadding = 10
     content.text = data["title"] as? String
     content.textProperties.font = .systemFont(ofSize: titleSize, weight: primary ? .semibold : .regular)
@@ -871,10 +871,13 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     let preview = data["preview"] as? String
     content.secondaryText = preview?.isEmpty == false ? preview : nil
     content.secondaryTextProperties.font = .systemFont(ofSize: detailSize)
-    content.secondaryTextProperties.color = data["draft"] as? Bool == true ? (dark ? UIColor(red: 165/255, green: 180/255, blue: 252/255, alpha: 1) : UIColor(red: 67/255, green: 79/255, blue: 168/255, alpha: 1)) : NativeAppearanceColors.secondary
-    content.secondaryTextProperties.numberOfLines = lines
+    content.secondaryTextProperties.color = (primary || data["draft"] as? Bool == true) ? (dark ? UIColor(red: 165/255, green: 180/255, blue: 252/255, alpha: 1) : UIColor(red: 67/255, green: 79/255, blue: 168/255, alpha: 1)) : NativeAppearanceColors.secondary
+    content.secondaryTextProperties.numberOfLines = primary ? 0 : lines
     cell.contentConfiguration = content
-    if let value = data["time"] as? String, !value.isEmpty {
+    if primary {
+      cell.accessoryType = .disclosureIndicator
+      cell.accessibilityHint = data["draft"] as? Bool == true ? "Opens your draft in FindEZ chat." : "Opens FindEZ chat."
+    } else if let value = data["time"] as? String, !value.isEmpty {
       let time = UILabel()
       time.text = value
       time.font = .systemFont(ofSize: detailSize)

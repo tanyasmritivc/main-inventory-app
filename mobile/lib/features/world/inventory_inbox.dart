@@ -464,20 +464,24 @@ class InventoryInbox extends StatelessWidget {
                   padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 16, 4),
                   child: Column(
                     children: [
-                      InboxChatRow(
-                        primary: true,
-                        petalDelay: const Duration(milliseconds: 600),
-                        id: primaryChat?.id,
-                        title: 'FindEZ',
-                        preview: 'Talk to your inventory',
-                        draftCount: drafts[primaryChat?.id],
-                        time: '',
-                        onTap: drafts.containsKey(primaryChat?.id)
-                            ? () => onOpenDraft?.call(primaryChat!.id)
-                            : onChat,
-                        onDelete: primaryChat == null || onDeleteChat == null
-                            ? null
-                            : () => onDeleteChat!(primaryChat!),
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        margin: EdgeInsets.zero,
+                        child: InboxChatRow(
+                          primary: true,
+                          petalDelay: const Duration(milliseconds: 600),
+                          id: primaryChat?.id,
+                          title: 'FindEZ',
+                          preview: 'Talk to your inventory',
+                          draftCount: drafts[primaryChat?.id],
+                          time: '',
+                          onTap: drafts.containsKey(primaryChat?.id)
+                              ? () => onOpenDraft?.call(primaryChat!.id)
+                              : onChat,
+                          onDelete: primaryChat == null || onDeleteChat == null
+                              ? null
+                              : () => onDeleteChat!(primaryChat!),
+                        ),
                       ),
                       if (otherChats.isNotEmpty)
                         Padding(

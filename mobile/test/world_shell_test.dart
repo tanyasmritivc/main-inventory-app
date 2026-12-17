@@ -1476,6 +1476,13 @@ void main() {
       final leading = tester.widget<ListTile>(row).leading;
       if (primary) {
         expect((leading as HomePetal).art, HomePetalArt.mark);
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.byIcon(Icons.arrow_forward_ios_rounded),
+          ),
+          findsOneWidget,
+        );
       } else {
         expect(leading, isNull);
       }
