@@ -1,5 +1,82 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FindEZ Search Intelligence</title>
-<style>:root{color-scheme:light dark;font:15px/1.5 system-ui;--line:#8894a54d;--muted:#68788a}*{box-sizing:border-box}body{max-width:1240px;margin:0 auto;padding:36px 24px 60px}h1{margin:0}h2{font-size:1.15rem;margin-top:2rem}.filters,.metrics{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}.filters label{display:grid;gap:3px}input,select,button{font:inherit;border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:inherit;background:Canvas}button{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:.91rem}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}th{white-space:nowrap}.scroll{overflow-x:auto}.metrics div{border-left:3px solid #5978b8;padding:0 12px}.metrics strong{font-size:1.4rem;display:block}summary{cursor:pointer}small{color:var(--muted)}a{color:LinkText}</style>
+<style>:root{color-scheme:light dark;font:15px/1.5 system-ui;--line:#8894a54d;--muted:#68788a}*{box-sizing:border-box}body{max-width:1240px;margin:0 auto;padding:36px 24px 60px}h1{margin:0}h2{font-size:1.15rem;margin-top:2rem}.filters,.metrics{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}.filters label{display:grid;gap:3px}input,select,button{font:inherit;border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:inherit;background:Canvas}button{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:.91rem}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}th{white-space:nowrap}.scroll{overflow-x:auto}.metrics div{border-left:3px solid #5978b8;padding:0 12px}.metrics strong{font-size:1.4rem;display:block}summary{cursor:pointer}small{color:var(--muted)}a{color:LinkText}
+body{max-width:1530px}
+.report-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,300px);align-items:start;gap:clamp(20px,3vw,46px)}
+main{min-width:0}
+#freq,#cases details{overflow-x:auto}
+.guide{grid-column:2;grid-row:1;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:Canvas}
+.guide h2{margin:0;font-size:1.05rem}
+.guide h3{font-size:.95rem;margin:16px 0 4px}
+.guide p,.guide dd{margin:4px 0 10px}
+.guide .reading{border-inline-start:3px solid #7391cf;padding-inline-start:10px}
+.guide details{border-top:1px solid var(--line);padding:9px 0;font-size:.91rem}
+.guide summary{font-weight:550}
+.guide dt{margin-top:8px;font-weight:550}
+.guide dl{margin:0}
+.guide-toggle{display:none}
+@media(max-width:950px){
+  body{padding:20px 14px 40px}
+  .report-layout{display:flex;flex-direction:column;gap:14px}
+  main,.guide{width:100%}
+  .guide{position:static;max-height:none;padding:12px 16px}
+  .guide-toggle{display:block;width:100%;text-align:start}
+  .guide h2{display:none}
+  .guide-toggle[aria-expanded="false"] ~ .guide-body{display:none}
+}
+</style>
+
+<div class="report-layout">
+<aside class="guide" aria-label="Dashboard guide">
+  <h2>Dashboard guide</h2>
+  <button class="guide-toggle" id="guide-toggle" aria-controls="guide-body" aria-expanded="false">Show dashboard guide</button>
+  <div class="guide-body" id="guide-body">
+    <h3>How to read one row</h3>
+    <p class="reading" id="guide-example"></p>
+    <details><summary>What do the top numbers mean?</summary>
+      <dl>
+        <dt>Logged searches</dt><dd>Search attempts FindEZ recorded during the selected dates. Typing or repeating a search can add another attempt.</dd>
+        <dt>Returned results / Zero results</dt><dd>The share of attempts that found at least one item or found none. A result can still be the wrong item.</dd>
+        <dt>Replay requests</dt><dd>Past searches we could run again to compare methods on the same inventory.</dd>
+        <dt>GPU utilization / VRAM</dt><dd>How busy the graphics processor was and how much of its memory it used. This report had no readings for either.</dd>
+      </dl>
+    </details>
+    <details><summary>Which method is A, B, C, D, E or F?</summary>
+      <dl>
+        <dt>A · Existing</dt><dd>The search FindEZ already uses. Compare the other rows with this one.</dd>
+        <dt>F · Deterministic</dt><dd>Updated rules for words, part numbers and sizes. This row shows what the rules can do on their own.</dd>
+        <dt>B · Qwen</dt><dd>Adds a search by meaning when the rules find nothing.</dd>
+        <dt>C · GLM</dt><dd>Can rewrite a difficult description using words the catalog may use.</dd>
+        <dt>D · Qwen + GLM</dt><dd>Tries meaning first. GLM can help if that still finds nothing.</dd>
+        <dt>E · Rerank</dt><dd>Can also ask GLM to move the most promising matches closer to the top.</dd>
+      </dl>
+      <p>A method can skip its model on easy searches. Matching scores across rows can come from the same rules finding the item.</p>
+    </details>
+    <details><summary>How good were the results?</summary>
+      <dl>
+        <dt>Cases / Judged</dt><dd>Cases counts searches tested. Judged counts those with a reference item to compare against. Some references come from earlier answers or catalog matches.</dd>
+        <dt>Recall@5 · Higher is better</dt><dd>If two items are known matches and one appears in the first five results, that search scores 50%. The table averages those scores.</dd>
+        <dt>MRR · Higher is better</dt><dd>How close the first known match was to the top. First place scores 1, second scores ½, and a miss scores 0. The table shows the average.</dd>
+        <dt>Empty / Errors · Lower is better</dt><dd>Empty counts searches that returned no items. Errors counts model failures. A fallback can still return items after an error.</dd>
+      </dl>
+    </details>
+    <details><summary>How fast was it?</summary>
+      <p><strong>Mean ms</strong> is the average time to find and rank items in the replay. A thousand milliseconds equals one second. A full chat reply also takes time to write.</p>
+      <p><strong>P50, P95 and P99</strong> show the times that 50%, 95% and 99% of searches finished within. P50 is typical. P95 and P99 help you spot slow searches. Lower is faster.</p>
+    </details>
+    <details><summary>Filters, dates and test searches</summary>
+      <p><strong>Ask</strong> means a search inside chat. <strong>Direct</strong> means an inventory search. Use Implementation to focus on one method.</p>
+      <p>The top production counts follow the Pacific dates. The replay table also follows method and surface. The snapshot code identifies the inventory copy used for the comparison.</p>
+      <p><strong>Daily production activity</strong> shows actual attempts by day. Its recall column comes from replays. A search tested by several methods can count several times there.</p>
+      <p><strong>Query categories</strong> groups similar searches. A receipt is one recorded request. <strong>Descriptive challenge</strong> uses four fixed test descriptions against the catalog. It follows the method filter and uses the same examples for every date range. GLM calls counts requests to that model.</p>
+    </details>
+    <details><summary>How do I inspect one search?</summary>
+      <p>Open a row under <strong>Individual replays and failures</strong>. Each method lists its matches in order. Rank 1 is first. The short record code lets you recognize the same item across methods.</p>
+      <p><strong>Evidence</strong> tells you why the item appeared. <strong>Lexical score</strong> measures word matching. <strong>Cosine</strong> measures similarity in meaning. Each score uses its own scale.</p>
+      <p><strong>Prior reference</strong> marks a known comparison item. A dash means no value is available for that cell. Use <strong>Download filtered CSV</strong> to save the replay rows you selected.</p>
+    </details>
+  </div>
+</aside>
+<main>
 <h1>Search intelligence</h1><p id="stamp"></p><div class="filters"><label>From (Pacific)<input id="start" type="date"></label><label>Through (Pacific)<input id="end" type="date"></label><label>Implementation<select id="arm"><option value="">All versions</option></select></label><label>Search surface<select id="route"><option value="">All surfaces</option><option value="ask">Ask</option><option value="direct">Direct</option></select></label></div>
 <div class="metrics" id="metrics"></div><p><button id="download">Download filtered CSV</button></p>
 <h2>Paired search performance</h2><div class="scroll" id="compare"></div>
@@ -7,10 +84,30 @@
 <h2>Query categories and frequency</h2><div id="freq"></div>
 <h2>Descriptive challenge</h2><p>Four held-out descriptions against the real catalog. These probes have no historical request dates.</p><div class="scroll" id="challenge"></div>
 <h2>Individual replays and failures</h2><p>Select a row to inspect candidate order, score, and timing. Record IDs are pseudonyms. Empty means zero returned records.</p><div id="cases"></div>
+</main></div>
 <script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});const table=(heads,rows)=>{let t=mk('table'),h=t.createTHead().insertRow();heads.forEach(v=>h.append(mk('th',v)));let b=t.createTBody();for(let a of rows){let r=b.insertRow();for(let x of a)r.append(mk('td',x??'—'))}return t};const rep=(id,...nodes)=>el(id).replaceChildren(...nodes);Object.entries(names).forEach(([k,v])=>el('arm').add(new Option(v,k)));const recorded=data.rows.map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
-function render(){const a=el('arm').value,rt=el('route').value,from=el('start').value,to=el('end').value;const within=d=>(!from||d>=from)&&(!to||d<=to);filtered=data.rows.filter(r=>(!a||r.arm===a)&&(!rt||rt===r.route)&&within(day(r)));const unique=[...by(filtered,r=>r.case).values()].map(v=>v[0]);const days=data.days.filter(d=>within(d.day)),total=k=>days.filter(v=>v.type.endsWith(k)).reduce((s,v)=>s+v.n,0);const n=total('performed');const meters=[['Logged searches',n],['Returned results',pct(total('succeeded')/n)],['Zero results',pct(total('failed')/n)],['Replay requests',unique.length],['GPU utilization / VRAM','Unavailable']];rep('metrics',...meters.map(([k,v])=>{let d=mk('div');d.append(mk('strong',v),mk('span',k));return d}));rep('compare',table(['Version','Cases','Judged','Recall@5','MRR','Empty','Mean ms','P50','P95','P99','Errors'],[...by(filtered,r=>r.arm)].sort().map(([v,rs])=>{let g=rs.filter(r=>r.quality.rr!==undefined),ms=rs.map(r=>r.ms);return[names[v],rs.length,g.length,pct(mean(g.map(r=>r.quality.r5))),fmt(mean(g.map(r=>r.quality.rr))),rs.filter(r=>!r.hits).length,fmt(mean(ms)),fmt(q(ms,.5)),fmt(q(ms,.95)),fmt(q(ms,.99)),rs.reduce((s,r)=>s+r.errors+(r.cache.embedding_failures||0),0)]})));
+function render(){const a=el('arm').value,rt=el('route').value,from=el('start').value,to=el('end').value;const within=d=>(!from||d>=from)&&(!to||d<=to);filtered=data.rows.filter(r=>(!a||r.arm===a)&&(!rt||rt===r.route)&&within(day(r)));const unique=[...by(filtered,r=>r.case).values()].map(v=>v[0]);const exampleArm=a||'A';
+const exampleRows=filtered.filter(r=>r.arm===exampleArm);
+const exampleGrades=exampleRows.filter(r=>r.quality.rr!==undefined);
+if(exampleRows.length){
+  const emptyCount=exampleRows.filter(r=>!r.hits).length;
+  const label=names[exampleArm].split(' · ')[1];
+  const sample=exampleGrades.length
+    ? ' On average, its first five results included '+pct(mean(exampleGrades.map(r=>r.quality.r5)))+' of the known matches across '+exampleGrades.length+' scored searches.'
+    : ' None of these searches has a known match to score.';
+  el('guide-example').textContent=label+' ran '+exampleRows.length+' searches and returned nothing on '+emptyCount+'.'+sample;
+}else{
+  el('guide-example').textContent='No replays match these filters. Widen the dates or choose All surfaces to see an example.';
+}
+const days=data.days.filter(d=>within(d.day)),total=k=>days.filter(v=>v.type.endsWith(k)).reduce((s,v)=>s+v.n,0);const n=total('performed');const meters=[['Logged searches',n],['Returned results',pct(total('succeeded')/n)],['Zero results',pct(total('failed')/n)],['Replay requests',unique.length],['GPU utilization / VRAM','Unavailable']];rep('metrics',...meters.map(([k,v])=>{let d=mk('div');d.append(mk('strong',v),mk('span',k));return d}));rep('compare',table(['Version','Cases','Judged','Recall@5','MRR','Empty','Mean ms','P50','P95','P99','Errors'],[...by(filtered,r=>r.arm)].sort().map(([v,rs])=>{let g=rs.filter(r=>r.quality.rr!==undefined),ms=rs.map(r=>r.ms);return[names[v],rs.length,g.length,pct(mean(g.map(r=>r.quality.r5))),fmt(mean(g.map(r=>r.quality.rr))),rs.filter(r=>!r.hits).length,fmt(mean(ms)),fmt(q(ms,.5)),fmt(q(ms,.95)),fmt(q(ms,.99)),rs.reduce((s,r)=>s+r.errors+(r.cache.embedding_failures||0),0)]})));
 rep('trends',table(['Date','Attempts','With results','Empty','Retrospective recall@5 (judged rows)'],[...by(days,d=>d.day)].sort().map(([d,vs])=>{let g=filtered.filter(r=>day(r)===d&&r.quality.rr!==undefined);return[d,...['performed','succeeded','failed'].map(k=>vs.find(v=>v.type.endsWith(k))?.n||0),pct(mean(g.map(r=>r.quality.r5)))+' ('+g.length+')']})));
 rep('freq',table(['Category','Requests','Queries · number of receipts'],[...by(unique,r=>r.category)].map(([k,rs])=>[k,rs.length,[...by(rs,r=>r.example||r.phrase_key.slice(0,8))].sort((a,b)=>b[1].length-a[1].length).map(([v,rr])=>v+' × '+rr.length).join(', ')])));
 rep('challenge',table(['Version','n','MRR','Mean ms','GLM calls','Model errors'],[...by(payload.probes.probes.filter(r=>r.fold==='held-out'&&(!a||r.arm===a)),r=>r.arm)].sort().map(([v,rs])=>[v,rs.length,fmt(mean(rs.map(r=>r.quality.rr))),fmt(mean(rs.map(r=>r.ms))),rs.reduce((s,r)=>s+r.glm,0),rs.reduce((s,r)=>s+r.errors,0)])));
 rep('cases',...[...by(filtered,r=>r.case)].map(([k,rs])=>{const r=rs[0];let d=mk('details');d.append(mk('summary',day(r)+' · '+r.route+' · '+(r.example||r.category)+' · '+k.slice(0,8)));for(const v of rs.toSorted((x,y)=>x.arm.localeCompare(y.arm))){d.append(mk('h3',names[v.arm]+' · '+v.method+' · '+(v.hits||'Empty')),mk('p',v.label+' · '+fmt(v.ms)+' ms · '+Object.entries(v.stages).map(([k,n])=>k+' '+fmt(n)+' ms').join(', ')),table(['Rank','Record','Evidence','Lexical score','Cosine','Prior reference'],v.candidates.map((c,i)=>[i+1,c.id,c.reason,c.base_word_score??'—',c.cosine??'—',v.references.includes(c.id)?'Yes':'—'])))}return d}))}
+el('guide-toggle').onclick=event=>{
+  const button=event.currentTarget;
+  const expanded=button.getAttribute('aria-expanded')==='true';
+  button.setAttribute('aria-expanded',String(!expanded));
+  button.textContent=expanded?'Show dashboard guide':'Hide dashboard guide';
+};
 for(const id of ['arm','route','start','end'])el(id).onchange=render;el('download').onclick=()=>{const keys=['case','at','arm','route','category','label','method','hits','ms','cpu_ms','glm','errors'];const csv=[keys,...filtered.map(r=>keys.map(k=>r[k]))].map(v=>v.map(s=>'"'+String(s??'').replaceAll('"','""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=mk('a');a.href=u;a.download='findez-filtered-searches.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};render();</script>
