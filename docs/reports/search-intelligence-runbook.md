@@ -4,7 +4,7 @@ The selected candidate is **B**, deterministic catalog evidence followed by a Qw
 
 ## Open the report
 
-Run `python3 backend/scripts/search_study/open_dashboard.py` on a Mac with the existing authorized FindEZ SSH connection. It copies the private HTML over SSH and opens it locally. Use the date and version selectors and expand a request to see its candidates. The historical snapshot, PDF, charts, and exports from this study are in the operator's private release-archive folder. Candidate IDs in exports are pseudonyms. The dashboard uses reviewed example text or a pseudonymous query key. The descriptive challenge stays fixed as historical traffic refreshes.
+Run `python3 backend/scripts/search_study/open_dashboard.py` on a Mac with the existing authorized FindEZ SSH connection. It copies the private HTML over SSH and opens it locally. Use the date and version selectors and expand a request to see its candidates. The historical snapshot, PDF, charts, and exports from this study are in the operator's private release-archive folder. Candidate IDs in exports are pseudonyms. The private hourly HTML includes retained user messages and nonempty direct search receipts for the preceding 30 days. Its Individual prompts section links to a replay by receipt when one exists. It matches a saved assistant reply by request ID in the same conversation. Automatic assistant notices are excluded. Keep this HTML private. Copy a single reviewed prompt breakdown to share. The standalone benchmark dashboard and CSV/JSON exports use reviewed examples or pseudonymous query keys. The descriptive challenge stays fixed as historical traffic refreshes.
 
 ## Reproduce the study
 

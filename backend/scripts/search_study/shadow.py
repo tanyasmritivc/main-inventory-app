@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from benchmark import main as compare
 from dashboard import build
 from snapshot import capture, save
+from prompt_history import load_history
 
 
 def publish(root):
@@ -46,7 +47,7 @@ def publish(root):
             output = json.loads((tmp / "out.json").read_text())
             output["study_input_sha256"] = stamp
         probe = json.loads((root / "probes-final.json").read_text())
-        build(output, probe, tmp / "dashboard.html")
+        build(output, probe, tmp / "dashboard.html", prompts=load_history())
         save(previous, output)
         (tmp / "dashboard.html").replace(public / "dashboard.html")
 

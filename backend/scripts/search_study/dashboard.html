@@ -23,6 +23,12 @@ main{min-width:0}
   .guide h2{display:none}
   .guide-toggle[aria-expanded="false"] ~ .guide-body{display:none}
 }
+#prompt-list{max-height:34rem;overflow:auto}
+#prompt-list details{border-top:1px solid var(--line);padding:10px 2px}
+#prompt-list summary{overflow-wrap:anywhere}
+#prompt-list summary small{display:block;margin-left:1.2em}
+#prompt-list blockquote{margin:12px 0;padding:8px 12px;border-left:3px solid #7391cf;white-space:pre-wrap;overflow-wrap:anywhere}
+#prompt-search{max-width:100%;width:24rem}
 </style>
 
 <div class="report-layout">
@@ -70,7 +76,7 @@ main{min-width:0}
       <p><strong>Query categories</strong> groups similar searches. A receipt is one recorded request. <strong>Descriptive challenge</strong> uses four fixed test descriptions against the catalog. It follows the method filter and uses the same examples for every date range. GLM calls counts requests to that model.</p>
     </details>
     <details><summary>How do I inspect one search?</summary>
-      <p>Open a row under <strong>Individual replays and failures</strong>. Each method lists its matches in order. Rank 1 is first. The short record code lets you recognize the same item across methods.</p>
+      <p>Open <strong>Individual prompts</strong> to find the original wording and copy one breakdown. The date and surface filters narrow this list. Implementation selects which replay to inspect. For replayed prompts, follow the link to <strong>Individual replays and failures</strong>. Each method lists its matches in order. Rank 1 is first. The short record code lets you recognize the same item across methods.</p>
       <p><strong>Evidence</strong> tells you why the item appeared. <strong>Lexical score</strong> measures word matching. <strong>Cosine</strong> measures similarity in meaning. Each score uses its own scale.</p>
       <p><strong>Prior reference</strong> marks a known comparison item. A dash means no value is available for that cell. Use <strong>Download filtered CSV</strong> to save the replay rows you selected.</p>
     </details>
@@ -79,13 +85,71 @@ main{min-width:0}
 <main>
 <h1>Search intelligence</h1><p id="stamp"></p><div class="filters"><label>From (Pacific)<input id="start" type="date"></label><label>Through (Pacific)<input id="end" type="date"></label><label>Implementation<select id="arm"><option value="">All versions</option></select></label><label>Search surface<select id="route"><option value="">All surfaces</option><option value="ask">Ask</option><option value="direct">Direct</option></select></label></div>
 <div class="metrics" id="metrics"></div><p><button id="download">Download filtered CSV</button></p>
+<section aria-labelledby="individual-prompts">
+<h2 id="individual-prompts">Individual prompts</h2>
+<p id="prompt-coverage"></p><label for="prompt-search">Find a prompt by its words</label><br>
+<input type="search" id="prompt-search" placeholder="e.g. screws">
+<p id="prompt-count" aria-live="polite"></p><div id="prompt-list"></div>
+</section>
 <h2>Paired search performance</h2><div class="scroll" id="compare"></div>
 <h2>Daily production activity</h2><small>Aggregate inventory events use the selected dates. These events cover all production surfaces and predate variant tags.</small><div class="scroll" id="trends"></div>
 <h2>Query categories and frequency</h2><div id="freq"></div>
 <h2>Descriptive challenge</h2><p>Four held-out descriptions against the real catalog. These probes have no historical request dates.</p><div class="scroll" id="challenge"></div>
 <h2>Individual replays and failures</h2><p>Select a row to inspect candidate order, score, and timing. Record IDs are pseudonyms. Empty means zero returned records.</p><div id="cases"></div>
 </main></div>
-<script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});const table=(heads,rows)=>{let t=mk('table'),h=t.createTHead().insertRow();heads.forEach(v=>h.append(mk('th',v)));let b=t.createTBody();for(let a of rows){let r=b.insertRow();for(let x of a)r.append(mk('td',x??'—'))}return t};const rep=(id,...nodes)=>el(id).replaceChildren(...nodes);Object.entries(names).forEach(([k,v])=>el('arm').add(new Option(v,k)));const recorded=data.rows.map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
+<script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});const table=(heads,rows)=>{let t=mk('table'),h=t.createTHead().insertRow();heads.forEach(v=>h.append(mk('th',v)));let b=t.createTBody();for(let a of rows){let r=b.insertRow();for(let x of a)r.append(mk('td',x??'—'))}return t};const rep=(id,...nodes)=>el(id).replaceChildren(...nodes);Object.entries(names).forEach(([k,v])=>el('arm').add(new Option(v,k)));const hasHistory=Array.isArray(payload.prompts);
+const history=hasHistory ? payload.prompts : [...by(data.rows,r=>r.case).values()].map(([r])=>({
+  at:r.at,route:r.route,text:r.example,case:r.case,reply_ms:r.live_reply_ms,hits:r.live_hits
+})).sort((a,b)=>b.at.localeCompare(a.at));
+const promptByCase=new Map(history.filter(p=>p.case).map(p=>[p.case,p]));
+el('prompt-coverage').textContent=hasHistory
+  ? 'Saved chat messages and direct searches from the past 30 days, newest first. Open a prompt to see its recorded steps and any replay. Automatic assistant notices and aggregate counts have no user prompt of their own.'
+  : 'This benchmark snapshot contains replayed requests. Open the private live dashboard for the full saved prompt history.';
+const recorded=[...data.rows,...history].map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
+function renderPrompts(){
+  const surface=el('route').value, term=el('prompt-search').value.trim().toLowerCase();
+  const replays=by(filtered,r=>r.case);
+  const list=history.filter(p=>(!surface||p.route===surface)
+    && (!el('start').value||day(p)>=el('start').value)
+    && (!el('end').value||day(p)<=el('end').value)
+    && (!term||(p.text||'').toLowerCase().includes(term)));
+  el('prompt-count').textContent=list.length+' individual requests';
+  const cards=list.map(p=>{
+    const rows=replays.get(p.case)||[];
+    const text=p.text||'Prompt text unavailable in this report';
+    const timestamp=new Date(p.at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'medium'});
+    const meta=timestamp+' Pacific · '+(p.route==='ask'?'Chat':'Direct search')+' · '+(rows.length?'Replayed':'Recorded only');
+    const card=mk('details'), summary=mk('summary',text);
+    summary.append(mk('small',meta));
+    card.append(summary,mk('blockquote',text));
+    const lines=[];
+    if(p.route==='ask'){
+      lines.push(p.reply_ms!=null?'Recorded reply time: '+(p.reply_ms/1000).toFixed(2)+' seconds.':'No reply timing linked to this message.');
+      lines.push(p.steps?.length?'Recorded tool calls, in order: '+p.steps.join(' → '):'No tool steps included in this record.');
+    }else if(p.hits!=null){
+      lines.push('Recorded results: '+p.hits+'.');
+    }
+    for(const line of lines)card.append(mk('p',line));
+    if(rows.length){
+      const link=mk('a','View item rankings and replay timings');
+      link.href='#replay-'+p.case;
+      link.onclick=()=>{el('replay-'+p.case).open=true};
+      card.append(link);
+    }
+    const copy=mk('button','Copy this breakdown');
+    copy.type='button';copy.style.display='block';copy.style.marginTop='10px';
+    copy.onclick=async()=>{
+      const report=[text,meta,...lines,...rows.map(r=>names[r.arm]+': '+r.hits+' results in '+fmt(r.ms)+' ms (replayed lookup).')].join('\n');
+      try{await navigator.clipboard.writeText(report);copy.textContent='Copied';}
+      catch{
+        const area=mk('textarea');area.value=report;area.setAttribute('aria-label','Breakdown to copy');
+        copy.replaceWith(area);area.focus();area.select();
+      }
+    };
+    card.append(copy);return card;
+  });
+  rep('prompt-list',...cards);
+}
 function render(){const a=el('arm').value,rt=el('route').value,from=el('start').value,to=el('end').value;const within=d=>(!from||d>=from)&&(!to||d<=to);filtered=data.rows.filter(r=>(!a||r.arm===a)&&(!rt||rt===r.route)&&within(day(r)));const unique=[...by(filtered,r=>r.case).values()].map(v=>v[0]);const exampleArm=a||'A';
 const exampleRows=filtered.filter(r=>r.arm===exampleArm);
 const exampleGrades=exampleRows.filter(r=>r.quality.rr!==undefined);
@@ -103,7 +167,8 @@ const days=data.days.filter(d=>within(d.day)),total=k=>days.filter(v=>v.type.end
 rep('trends',table(['Date','Attempts','With results','Empty','Retrospective recall@5 (judged rows)'],[...by(days,d=>d.day)].sort().map(([d,vs])=>{let g=filtered.filter(r=>day(r)===d&&r.quality.rr!==undefined);return[d,...['performed','succeeded','failed'].map(k=>vs.find(v=>v.type.endsWith(k))?.n||0),pct(mean(g.map(r=>r.quality.r5)))+' ('+g.length+')']})));
 rep('freq',table(['Category','Requests','Queries · number of receipts'],[...by(unique,r=>r.category)].map(([k,rs])=>[k,rs.length,[...by(rs,r=>r.example||r.phrase_key.slice(0,8))].sort((a,b)=>b[1].length-a[1].length).map(([v,rr])=>v+' × '+rr.length).join(', ')])));
 rep('challenge',table(['Version','n','MRR','Mean ms','GLM calls','Model errors'],[...by(payload.probes.probes.filter(r=>r.fold==='held-out'&&(!a||r.arm===a)),r=>r.arm)].sort().map(([v,rs])=>[v,rs.length,fmt(mean(rs.map(r=>r.quality.rr))),fmt(mean(rs.map(r=>r.ms))),rs.reduce((s,r)=>s+r.glm,0),rs.reduce((s,r)=>s+r.errors,0)])));
-rep('cases',...[...by(filtered,r=>r.case)].map(([k,rs])=>{const r=rs[0];let d=mk('details');d.append(mk('summary',day(r)+' · '+r.route+' · '+(r.example||r.category)+' · '+k.slice(0,8)));for(const v of rs.toSorted((x,y)=>x.arm.localeCompare(y.arm))){d.append(mk('h3',names[v.arm]+' · '+v.method+' · '+(v.hits||'Empty')),mk('p',v.label+' · '+fmt(v.ms)+' ms · '+Object.entries(v.stages).map(([k,n])=>k+' '+fmt(n)+' ms').join(', ')),table(['Rank','Record','Evidence','Lexical score','Cosine','Prior reference'],v.candidates.map((c,i)=>[i+1,c.id,c.reason,c.base_word_score??'—',c.cosine??'—',v.references.includes(c.id)?'Yes':'—'])))}return d}))}
+rep('cases',...[...by(filtered,r=>r.case)].map(([k,rs])=>{const r=rs[0];let d=mk('details');d.id='replay-'+k;d.append(mk('summary',day(r)+' · '+r.route+' · '+(promptByCase.get(k)?.text||r.example||r.category)+' · '+k.slice(0,8)));for(const v of rs.toSorted((x,y)=>x.arm.localeCompare(y.arm))){d.append(mk('h3',names[v.arm]+' · '+v.method+' · '+(v.hits||'Empty')),mk('p',v.label+' · '+fmt(v.ms)+' ms · '+Object.entries(v.stages).map(([k,n])=>k+' '+fmt(n)+' ms').join(', ')),table(['Rank','Record','Evidence','Lexical score','Cosine','Prior reference'],v.candidates.map((c,i)=>[i+1,c.id,c.reason,c.base_word_score??'—',c.cosine??'—',v.references.includes(c.id)?'Yes':'—'])))}return d}));renderPrompts()}
+el('prompt-search').oninput=renderPrompts;
 el('guide-toggle').onclick=event=>{
   const button=event.currentTarget;
   const expanded=button.getAttribute('aria-expanded')==='true';
