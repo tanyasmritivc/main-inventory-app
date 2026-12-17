@@ -24,11 +24,12 @@ test("the privacy page describes actual storage and photo limitations without cl
   expect(screen.getByText(/not agreement to Terms/)).toBeTruthy();
 });
 test("the storage notice can be dismissed without enabling tracking or accepting Terms", () => {
-  localStorage.removeItem("findez-cookie-notice");
+  localStorage.setItem("findez-cookie-notice", LEGAL_VERSION);
   render(<CookieNotice />);
   expect(screen.getByRole("link", { name: "Details" }).getAttribute("href")).toBe("/privacy#cookies");
+  expect(screen.getByText(/use saved search prompts to evaluate search quality and speed/i)).toBeTruthy();
   expect(screen.queryByRole("button", { name: /accept all/i })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Got it" }));
-  expect(localStorage.getItem("findez-cookie-notice")).toBe(LEGAL_VERSION);
+  expect(localStorage.getItem("findez-cookie-notice")).toBe(`${LEGAL_VERSION}-search-evaluation-1`);
   expect(screen.queryByLabelText("Cookies and device storage")).toBeNull();
 });
