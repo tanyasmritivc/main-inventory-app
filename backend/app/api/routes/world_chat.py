@@ -146,7 +146,8 @@ async def answer(actor, key, message, conversation_id, photo=None, *, supports_i
             yield encode({'type': 'status', 'message': 'Understanding your request…', 'conversation_id': cid})
             from app.services.chat_item_actions import use_photo, photo_facts
             from app.services import chat_capture
-            draft_row = await asyncio.to_thread(chat_capture.load, actor, key, cid) if supports_capture and not photo else None
+            with measurement('load_draft'):
+                draft_row = await asyncio.to_thread(chat_capture.load, actor, key, cid) if supports_capture and not photo else None
             draft = draft_row['answer_context']['chat_capture'] if draft_row else None
             retained = ({'items': [r['item'] for r in draft['items']], 'source_url': draft['source_url']} if draft else
                         None if photo else await asyncio.to_thread(world.latest_photo, actor, key, cid))
@@ -160,7 +161,8 @@ async def answer(actor, key, message, conversation_id, photo=None, *, supports_i
             if photo:
                 from app.services.storage import upload_image
                 yield encode({'type': 'status', 'message': 'Preparing your photo…'})
-                stored = await asyncio.to_thread(upload_image, user_id=actor, filename=f'ask-{uuid4().hex}.jpg', content=photo)
+                with measurement('photo_upload'):
+                    stored = await asyncio.to_thread(upload_image, user_id=actor, filename=f'ask-{uuid4().hex}.jpg', content=photo)
                 retained = {'items': [], 'source_url': stored.url}
                 if auto_extract:
                     stage = 'extract_photo'

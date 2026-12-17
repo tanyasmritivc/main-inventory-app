@@ -80,7 +80,9 @@ def _prepare_ask_conversation(*, user_id: str, message: str, conversation_id: st
         conversation_id = ((rows or [{}])[0]).get('id')
         if not conversation_id:
             raise RuntimeError('Conversation insert returned no identity')
-    client.table('messages').insert({'conversation_id': conversation_id, 'role': 'user', 'content': message}).execute()
+    from app.services.prompt_timing import saved_user
+    result = client.table('messages').insert({'conversation_id': conversation_id, 'role': 'user', 'content': message}).execute()
+    saved_user(result)
     return conversation_id
 
 
@@ -282,11 +284,13 @@ async def ai_command_route(
                     if not conv_id:
                         raise RuntimeError('Conversation insert returned no identity')
                 if conv_id:
-                    supabase.table("messages").insert({
+                    from app.services.prompt_timing import saved_user
+                    result = supabase.table("messages").insert({
                         "conversation_id": conv_id,
                         "role": "user",
                         "content": payload.message,
                     }).execute()
+                    saved_user(result)
             except HTTPException:
                 raise
             except Exception:
@@ -384,13 +388,17 @@ async def ai_command_route(
         raise bad_gateway("AI temporarily unavailable. Please try again.")
 
     try:
-        create_activity(
+        activity = create_activity(
             user_id=user.user_id,
             summary="Used Assist",
             metadata={"type": "ai_chat", "tool": out.get("tool"), "message": payload.message},
                     )
     except Exception:
         logger.exception("Failed to write ai_chat activity")
+    else:
+        if isinstance(activity, dict) and activity.get("activity_id"):
+            from app.services.prompt_timing import record, receipt_key
+            record("activity_receipt", key=receipt_key(activity["activity_id"]))
 
     assistant_message = out.get("assistant_message") or ""
     if not assistant_message:

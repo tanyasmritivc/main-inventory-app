@@ -20,7 +20,7 @@ def test_trace_measures_visible_content_and_errors_without_recording_prompts(cap
     caplog.set_level('INFO',logger='uvicorn.error')
     asyncio.run(PromptTimingMiddleware(app)({'type':'http','method':'POST','path':'/worlds/private/ai_command'},None,send))
     events = [json.loads(r.getMessage().split(' ',1)[1]) for r in caplog.records if r.getMessage().startswith('findez_prompt_v1')]
-    assert [e['stage'] for e in events] == ['request','headers','model','complete']
+    assert [e['stage'] for e in events] == ['request','headers','model','first_answer','complete']
     assert len({e['trace'] for e in events}) == 1
     assert events[-1]['first_answer_ms'] is not None and events[-1]['outcome']=='failed'
     assert 'private' not in caplog.text
@@ -56,3 +56,23 @@ def test_stream_model_timing_records_usage_without_response_text(caplog):
     data = json.loads(caplog.records[-1].getMessage().split(' ',1)[1])
     assert data['stage']=='model' and data['ok']
     assert data['reported_model']=='glm-5.3-flash-agent' and data['completion_tokens']==2
+
+def test_unfinished_prompt_can_be_linked_before_a_reply(caplog):
+    from types import SimpleNamespace
+    from app.services.prompt_timing import measurement, receipt_key, saved_user
+    async def interrupted(scope, receive, send):
+        with measurement('load_conversation'):
+            saved_user(SimpleNamespace(data=[{'id':'example-id','content':'private-example'}]))
+        raise asyncio.CancelledError
+    caplog.set_level('INFO',logger='uvicorn.error')
+    try:
+        asyncio.run(PromptTimingMiddleware(interrupted)(
+            {'type':'http','method':'POST','path':'/eezy/chat'},None,None))
+    except asyncio.CancelledError:
+        pass
+    events=[json.loads(r.getMessage().split(' ',1)[1]) for r in caplog.records]
+    assert [e['stage'] for e in events]==['request','begin','user_receipt','load_conversation','complete']
+    assert events[2]['key']==receipt_key('example-id')
+    assert events[-1]['outcome']=='interrupted'
+    assert all(e['elapsed_ms']>=0 for e in events)
+    assert 'private-example' not in caplog.text and 'example-id' not in caplog.text

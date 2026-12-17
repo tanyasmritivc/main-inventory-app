@@ -15,6 +15,7 @@ from app.services.completion_stream import async_iterate
 from app.services.item_photos import _jpeg_bytes
 from app.services.limits import check_and_increment_chat, ChatLimitExceeded, TeamSoftCapExceeded
 from app.services.supabase_client import get_supabase_admin
+from app.services.prompt_timing import measurement
 
 router = APIRouter(prefix='/space-chat/{space_id}', tags=['Space chat'])
 logger = logging.getLogger(__name__)
@@ -34,14 +35,17 @@ def _sources(sources):
 
 async def respond(space_id, question, conversation_id, sources, photo=None):
     _sources(sources)
-    evidence = await asyncio.to_thread(service.snapshot, space_id)
+    with measurement('resolve_sources'):
+        evidence = await asyncio.to_thread(service.snapshot, space_id)
     if conversation_id:
         await asyncio.to_thread(service.conversation, space_id, conversation_id)
     try:
-        await asyncio.to_thread(check_and_increment_chat, service.scope().actor_id)
+        with measurement('check_quota'):
+            await asyncio.to_thread(check_and_increment_chat, service.scope().actor_id)
     except (ChatLimitExceeded, TeamSoftCapExceeded):
         raise HTTPException(403, 'Your chat allowance has been reached.') from None
-    cid, history = await asyncio.to_thread(service.prepare, space_id, question, conversation_id)
+    with measurement('load_conversation'):
+        cid, history = await asyncio.to_thread(service.prepare, space_id, question, conversation_id)
 
     def event(value):
         return ('data: ' + json.dumps(value) + '\n\n').encode()
@@ -52,7 +56,8 @@ async def respond(space_id, question, conversation_id, sources, photo=None):
             async for item in async_iterate(service.answer(question, evidence, history, sources, photo)):
                 if item['type'] == 'answer':
                     try:
-                        done = await asyncio.to_thread(service.save, space_id, cid, item['text'], evidence)
+                        with measurement('save_answer'):
+                            done = await asyncio.to_thread(service.save, space_id, cid, item['text'], evidence)
                     except Exception:
                         logger.exception('Space answer history could not be saved')
                         yield event({'type': 'error', 'code': 'history_save_failed'})

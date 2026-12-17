@@ -40,11 +40,13 @@ async def ask_eezy(message: str, context: str = "") -> str:
     timeout = httpx.Timeout(connect=15.0, read=180.0, write=30.0, pool=15.0)
 
     async with httpx.AsyncClient(timeout=timeout) as client:
-        response = await client.post(
-            str(settings.findez_agent_base_url).rstrip("/") + "/chat/completions",
-            headers=headers,
-            json=payload,
-        )
-        response.raise_for_status()
+        from app.services.prompt_timing import measurement
+        with measurement('model', requested_model=settings.findez_agent_model):
+            response = await client.post(
+                str(settings.findez_agent_base_url).rstrip("/") + "/chat/completions",
+                headers=headers,
+                json=payload,
+            )
+            response.raise_for_status()
         data = response.json()
         return format_chat_reply(data["choices"][0]["message"].get("content") or "")

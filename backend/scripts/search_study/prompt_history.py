@@ -18,9 +18,10 @@ def linked_traces():
         logging.getLogger(__name__).warning("Prompt journal unavailable for this report")
         return {}
     fields = {
-        'authenticated': (), 'headers': ('ms',),
+        'authenticated': (), 'headers': ('ms',), 'query_embedding': ('ms','ok'),
+        'vector_scoring': ('ms','ok'),
         'authorize_world': ('ms','ok'), 'resolve_sources': ('ms','ok'),
-        'check_quota': ('ms','ok'), 'load_conversation': ('ms','ok'),
+        'load_draft': ('ms','ok'), 'photo_upload': ('ms','ok'), 'check_quota': ('ms','ok'), 'load_conversation': ('ms','ok'),
         'save_answer': ('ms','ok'), 'search_results': ('hits',),
         'model': ('requested_model','reported_model','ms','ok','prompt_tokens','completion_tokens'),
         'tool': ('operation','ms','ok'),
@@ -29,14 +30,13 @@ def linked_traces():
     }
     indexed = {}
     for events in traces:
-        receipts = {e['key'] for e in events if e.get('stage')=='receipt' and e.get('key')}
-        if len(receipts) != 1:
-            continue
-        receipt = receipts.pop()
         stages = [dict(stage=e['stage'], **{k:e[k] for k in fields[e['stage']] if k in e})
                   for e in events if e.get('stage') in fields]
-        # Ignore ambiguous retries instead of adding measurements across two runs.
-        indexed[receipt] = None if receipt in indexed else stages
+        for kind in ('user_receipt','receipt'):
+            keys = {e['key'] for e in events if e.get('stage')==kind and e.get('key')}
+            if len(keys)==1:
+                key=keys.pop()
+                indexed[key] = None if key in indexed else stages
     return indexed
 
 
@@ -46,7 +46,7 @@ def load_history(probe_dir=None):
     chat = sql("""
         SELECT json_build_object(
             'at', u.created_at, 'text', u.content, 'route', 'ask',
-            'reply_id', a.id, 'model',a.answer_context->'response_metadata'->>'model_version',
+            'user_id_key', u.id, 'reply_id', a.id, 'model',a.answer_context->'response_metadata'->>'model_version',
             'answer',left(a.content,650), 'reply_ms',
             round(extract(epoch FROM a.created_at - u.created_at) * 1000),
             'steps', ARRAY(
@@ -83,7 +83,9 @@ def load_history(probe_dir=None):
         receipt = row.pop('reply_id')
         digest = sha256(str(receipt).encode()).hexdigest() if receipt else ''
         row['case'] = digest[:20] or None
-        row['trace'] = traces.get(digest[:24])
+        user_key=row.pop('user_id_key',None)
+        user_digest=sha256(str(user_key).encode()).hexdigest()[:24] if user_key else ''
+        row['trace'] = traces.get(digest[:24]) or traces.get(user_digest)
         if row.get('answer'):
             row['answer'] = re.sub(r'\[([^\]]+)\]\(findez://[^)]*(?:\)|$)', r'\1',row['answer'])
         if digest and probe_dir:

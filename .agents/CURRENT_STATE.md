@@ -1,3 +1,7 @@
+## December 16 · Real-time prompt profiling
+
+The operator launcher follows API request traces over authenticated SSH, including in-progress and unsuccessful requests. Saved-user receipts allow correlation before a reply is available.
+
 ## December 16 · Pipeline profiling dashboard
 
 The operator dashboard displays receipt-linked request timings, milestones, nested inventory lookups and replay measurements. The cofounder snapshot includes only reviewed prompt examples.

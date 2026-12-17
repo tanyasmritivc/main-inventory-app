@@ -166,7 +166,12 @@ def prepare(actor, world, message, conversation_id=None, *, turn_id=None):
             'world_key': world, 'title': message[:80]}).execute()
     history = raw.table('messages').select('role,content,answer_context,id,created_at').eq('conversation_id', conversation_id).order('created_at', desc=True).limit(24).execute().data or []
     if not existing:
-        raw.table('messages').insert({**({'id': turn_id} if turn_id else {}), 'conversation_id': conversation_id, 'role': 'user', 'content': message}).execute()
+        from app.services.prompt_timing import saved_user
+        result = raw.table('messages').insert({**({'id': turn_id} if turn_id else {}), 'conversation_id': conversation_id, 'role': 'user', 'content': message}).execute()
+        saved_user(result, turn_id)
+    elif existing and turn_id:
+        from app.services.prompt_timing import saved_user
+        saved_user(None, turn_id)
     if existing and turn_id:
         receipts = raw.table('messages').select('role,content,answer_context,id,created_at').eq('conversation_id', conversation_id).contains('answer_context', {'direct_receipt': True, 'turn_id': turn_id}).execute().data or []
         known_ids = {row.get('id') for row in history}

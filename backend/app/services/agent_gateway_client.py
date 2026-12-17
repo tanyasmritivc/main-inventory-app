@@ -73,6 +73,7 @@ class _Completions:
         known = {'glm-5.3-flash-agent', 'deepseek-v4-flash-agent'}
         requested = kwargs.get('model')
         metrics = {'requested_model': requested if requested in known else 'other'}
+        record('begin', kind='model', **metrics)
         def usage(chunk):
             model = getattr(chunk, 'model', None)
             if isinstance(model, str) and model in known:

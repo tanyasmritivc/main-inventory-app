@@ -9,6 +9,7 @@ from time import perf_counter
 from uuid import uuid4
 
 trace_id = ContextVar('findez_prompt_trace', default=None)
+request_start = ContextVar('findez_prompt_start', default=None)
 logger = logging.getLogger('uvicorn.error')
 ENDPOINTS = {'ai_command', 'ai_photo_question', 'ai_upload', 'search_items'}
 
@@ -20,8 +21,18 @@ def receipt_key(value):
 def record(stage, **metrics):
     trace = trace_id.get()
     if trace:
+        start = request_start.get()
+        if start is not None:
+            metrics['elapsed_ms'] = round((perf_counter()-start)*1000, 2)
         logger.info('findez_prompt_v1 %s', json.dumps({'trace': trace, 'stage': stage,
             'at': datetime.now(timezone.utc).isoformat(), **metrics}, separators=(',', ':')))
+
+
+def saved_user(result, known_id=None):
+    rows = getattr(result, 'data', None)
+    identifier = known_id or (rows[0].get('id') if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None)
+    if identifier:
+        record('user_receipt', key=receipt_key(identifier))
 
 
 @contextmanager
@@ -30,6 +41,7 @@ def measurement(stage, **fields):
         yield
         return
     started = perf_counter()
+    record('begin', kind=stage, **fields)
     ok = False
     try:
         yield
@@ -44,11 +56,14 @@ class PromptTimingMiddleware:
 
     async def __call__(self, scope, receive, send):
         endpoint = scope.get('path', '').rstrip('/').rsplit('/', 1)[-1]
-        if scope['type'] != 'http' or scope.get('method') != 'POST' or endpoint not in ENDPOINTS:
+        if scope.get('path','').rstrip('/').endswith('/eezy/chat'):
+            endpoint = 'eezy_chat'
+        if scope['type'] != 'http' or scope.get('method') != 'POST' or endpoint not in ENDPOINTS | {'eezy_chat'}:
             return await self.app(scope, receive, send)
 
         token = trace_id.set(uuid4().hex)
         start = perf_counter()
+        clock_token = request_start.set(start)
         status, first, complete, stream, failed, receipt = 0, None, False, False, False, False
         buffer = bytearray()
         reset_count = 0
@@ -84,6 +99,7 @@ class PromptTimingMiddleware:
                         reset_count += kind == 'reset'
                         if first is None and (event.get('delta') or event.get('content') or kind in ('done','capture')):
                             first = round(1000*(perf_counter()-start), 2)
+                            record('first_answer', ms=first)
                     if len(buffer) > 2_000_000:
                         buffer.clear()
                 if not message.get('more_body', False):
@@ -98,4 +114,5 @@ class PromptTimingMiddleware:
                    status=status, endpoint=endpoint, resets=reset_count,
                    outcome=('interrupted' if not complete else 'failed' if failed or status>=400
                             else 'unconfirmed_stream' if stream and not receipt else 'complete'))
+            request_start.reset(clock_token)
             trace_id.reset(token)

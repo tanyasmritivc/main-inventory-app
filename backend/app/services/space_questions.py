@@ -149,7 +149,9 @@ def prepare(space_id, question, conversation_id=None):
             client.table('conversations').delete().eq('id', conversation_id).execute()
             raise
     history = messages(space_id, conversation_id)[-12:]
-    client.table('messages').insert({'conversation_id': str(conversation_id), 'role': 'user', 'content': question}).execute()
+    from app.services.prompt_timing import saved_user
+    result = client.table('messages').insert({'conversation_id': str(conversation_id), 'role': 'user', 'content': question}).execute()
+    saved_user(result)
     return str(conversation_id), [{'role': m['role'], 'content': m['content']} for m in history]
 
 

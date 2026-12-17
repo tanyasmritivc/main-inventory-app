@@ -128,7 +128,9 @@ def related(query, rows, key, limit=5, *, describe=document, min_score=0.54):
         return []
     if query_vector is None:
         try:
-            query_vector = vectors([prompt], key, 2)[0]
+            from app.services.prompt_timing import measurement
+            with measurement("query_embedding"):
+                query_vector = vectors([prompt], key, 2)[0]
             _store([(query_key, query_vector)])
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError) as exc:
             if stat is not None:
@@ -138,7 +140,9 @@ def related(query, rows, key, limit=5, *, describe=document, min_score=0.54):
                 _retry_at = monotonic() + 15
             return []
     started = monotonic()
-    scores = {digest: sum(map(mul, query_vector, vector)) for digest, vector in available.items()}
+    from app.services.prompt_timing import measurement
+    with measurement("vector_scoring"):
+        scores = {digest: sum(map(mul, query_vector, vector)) for digest, vector in available.items()}
     if stat is not None:
         stat['vector_ms'] += 1000*(monotonic()-started)
     ranked = [(scores[digest], row) for row, digest in candidates if scores.get(digest, 0) >= min_score]

@@ -173,6 +173,12 @@ button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-ra
 <div class="metrics" id="metrics"></div></section>
 <section class="panel" id="profiling"><h2>Pipeline profiling</h2>
 <p>Where the server spent time on an original request. A model call includes waiting for its service. Some steps run inside others.</p>
+<div id="live-profiles" hidden>
+<h3>Live requests</h3><p>The feed covers the last 30 days across prompts and direct searches. Expand a row to see the stages as they arrive. Prompt wording appears when a saved record can be linked.</p><p id="live-status" role="status"></p>
+<label for="live-search">Find a live or recent request</label>
+<input id="live-search" type="search" placeholder="Prompt, operation or request ID">
+<p id="live-count"></p><div id="live-list"></div>
+<button id="live-more" type="button" hidden>Show more requests</button></div>
 <p id="profile-count"></p><div id="profile-list"></div></section>
 <section class="panel" aria-labelledby="individual-prompts">
 <h2 id="individual-prompts">Individual prompts</h2>
@@ -188,6 +194,8 @@ button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-ra
 </main></div>
 <div id="keyword-help" role="tooltip" hidden></div>
 <script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});const glossary = new Map(Object.entries({
+  'Step duration':'Elapsed time inside this measured operation. Nested steps can overlap.',
+  'Since arrival':'Elapsed time since the server received the request. A milestone has no separate duration.',
   'Step':'The model or operation being measured in this part of the request.',
   'Pipeline profiling':'Measured steps from a real request. Missing measurements are unknown.',
   'Measurement':'Recorded evidence for this step. Replay timings describe a separate run.',
@@ -398,7 +406,7 @@ el('prompt-coverage').textContent=hasHistory
   : 'This benchmark snapshot contains replayed requests. Open the private live dashboard for the full saved prompt history.';
 const recorded=[...data.rows,...history].map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
 const stageNames={
-  authenticated:'Authentication finished', authorize_world:'Check workspace access',
+  load_draft:'Load inventory draft',photo_upload:'Upload photo',query_embedding:'Request Qwen query embedding',vector_scoring:'Score inventory vectors',authenticated:'Authentication finished', authorize_world:'Check workspace access',
   resolve_sources:'Resolve inventory sources', check_quota:'Check usage quota',
   load_conversation:'Load conversation', headers:'Response headers sent',
   model:'Model call', tool:'Run inventory tool', lookup:'Inventory lookup',
@@ -435,9 +443,9 @@ function renderProfiles(){
   const traced=scope.filter(p=>pipelineRows(p).length);
   el('profile-count').textContent=traced.length+' of '+scope.length+
     (hasHistory?' saved requests in these filters have linked pipeline measurements.':' shared examples in these filters have linked pipeline measurements.');
-  const cards=scope.filter(p=>p.trace?.length||p.probe).map(p=>{
-    const card=mk('details');card.open=true;
-    card.append(mk('summary',p.text),mk('p',day(p)+' Pacific · '+(p.route==='ask'?'Chat':'Direct search')));
+  const cards=scope.map(p=>{
+    const card=mk('details');card.open=Boolean(p.trace?.length||p.probe);
+    card.append(mk('summary',p.text||'Recorded request'),mk('p',day(p)+' Pacific · '+(p.route==='ask'?'Chat':'Direct search')));
     const steps=pipelineRows(p);
     if(steps.length){
       const scroll=mk('div');scroll.className='scroll';scroll.append(table(['Step','Measurement'],steps));card.append(scroll);
@@ -508,6 +516,78 @@ function promptModelDetails(p, rows){
   return groups;
 }
 
+function startLiveProfiles(){
+  if(!hasHistory)return;
+  const box=el('live-profiles'), status=el('live-status');
+  box.hidden=false;
+  if(location.protocol!=='http:' || location.hostname!=='127.0.0.1'){
+    status.textContent='For live updates, open “Open live dashboard.command” on the operator Mac.';
+    for(const id of ['live-search','live-count','live-list'])el(id).hidden=true;
+    box.querySelector('label').hidden=true;
+    return;
+  }
+  const traces=new Map(), opened=new Set();
+  let limit=25, scheduled=false;
+  const seen=new Map();
+  const endpointNames={ai_command:'Chat',ai_photo_question:'Photo question',ai_upload:'Upload',search_items:'Inventory search',eezy_chat:'EEZY chat'};
+  function paint(){
+    scheduled=false;
+    const term=el('live-search').value.trim().toLowerCase();
+    const rows=[...traces.values()].reverse().filter(r=>!r.browse&&
+      [r.text,r.id,r.endpoint,...r.steps.map(e=>e.operation||e.kind||e.stage)].join(' ').toLowerCase().includes(term));
+    el('live-count').textContent=rows.length+' requests · newest first';
+    el('live-more').hidden=rows.length<=limit;
+    const cards=rows.slice(0,limit).map(r=>{
+      const done=r.steps.find(e=>e.stage==='complete');
+      const age=Date.now()-Date.parse(r.steps.at(-1).at);
+      const state=done?done.outcome:(age>600000?'No completion recorded':'In progress');
+      const card=mk('details');card.open=opened.has(r.id);
+      const summary=mk('summary',r.text||endpointNames[r.endpoint]||'Request');
+      summary.append(mk('small',new Date(r.at).toLocaleString()+' · '+state+' · '+r.id.slice(0,8)));
+      card.append(summary);
+      const steps=r.steps.filter(e=>!['user_receipt','receipt','activity_receipt'].includes(e.stage)).map(e=>{
+        const label=e.stage==='begin'?'Started · '+(stageNames[e.kind]||e.kind):
+          stageNames[e.stage]||({request:'Request received',first_answer:'First answer event',complete:'Server finished'})[e.stage]||e.stage;
+        const ms=e.live_ms??e.ms;
+        const details=[e.operation,e.reported_model||e.requested_model,e.ok===false?'Failed':''].filter(Boolean).join(' · ');
+        const checkpoint=['request','first_answer','headers','complete'].includes(e.stage);
+        const offset=e.elapsed_ms??(checkpoint?ms:null)??(Date.parse(e.at)-Date.parse(r.at));
+        return [label+(details?' · '+details:''),checkpoint||ms==null?'—':fmt(ms)+' ms',fmt(offset)+' ms'];
+      });
+      if(done?.first_answer_ms!=null&&!r.steps.some(e=>e.stage==='first_answer'))
+        steps.push(['First answer event','—',fmt(done.first_answer_ms)+' ms']);
+      const scroll=mk('div');scroll.className='scroll';
+      scroll.append(table(['Step','Step duration','Since arrival'],steps));card.append(scroll);
+      summary.onclick=()=>{if(card.open)opened.delete(r.id);else opened.add(r.id)};
+      return card;
+    });
+    rep('live-list',...cards);
+  }
+  function schedule(){if(!scheduled){scheduled=true;setTimeout(paint,150)}}
+  status.textContent='Connecting to the FindEZ host…';
+  const events=new EventSource('events');
+  events.onmessage=msg=>{
+    if(seen.has(msg.lastEventId))return;
+    const e=JSON.parse(msg.data);
+    seen.set(msg.lastEventId,Date.parse(e.at));
+    if(!traces.has(e.trace))traces.set(e.trace,{id:e.trace,at:e.at,steps:[]});
+    const r=traces.get(e.trace);r.steps.push(e);
+    if(e.endpoint)r.endpoint=e.endpoint;
+    if(e.text)r.text=e.text;
+    if(e.stage==='search_results'&&e.is_query===false)r.browse=true;
+    status.textContent='Connected · stage updates arrive from the server as they are recorded.';
+    schedule();
+  };
+  setInterval(()=>{
+    const cutoff=Date.now()-30*86400000;
+    for(const [id,r] of traces)if(Date.parse(r.steps.at(-1).at)<cutoff){traces.delete(id);opened.delete(id)}
+    for(const [cursor,at] of seen)if(at<cutoff)seen.delete(cursor);
+    if(!document.hidden)schedule();
+  },60000);
+  events.onerror=()=>{status.textContent='Connection interrupted. Reconnecting from the last event…'};
+  el('live-search').oninput=()=>{limit=25;paint()};
+  el('live-more').onclick=()=>{limit+=25;paint()};
+}
 function renderPrompts(){
   closeHelp();
   const surface=el('route').value, term=el('prompt-search').value.trim().toLowerCase();
@@ -640,6 +720,7 @@ for(const label of document.querySelectorAll('.guide dt')){
   for(const term of terms) if(glossary.has(term))label.append(info(term));
 }
 el('prompt-search').oninput=renderPrompts;
+startLiveProfiles();
 el('guide-toggle').onclick=event=>{
   const button=event.currentTarget;
   const expanded=button.getAttribute('aria-expanded')==='true';
