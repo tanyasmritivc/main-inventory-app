@@ -5,6 +5,7 @@ export 'inventory_object.dart';
 import 'inventory_object.dart';
 import 'inbox_chat_row.dart';
 import 'home_petal.dart';
+import 'home_suggestions.dart';
 import '../../core/api_client.dart' show ConversationSummary;
 import 'user_context.dart';
 import 'dart:async';
@@ -44,7 +45,11 @@ class InventoryTitle extends StatelessWidget {
 String _inboxDate(BuildContext context, DateTime value) {
   final date = value.toLocal();
   final now = DateTime.now();
-  if (DateUtils.isSameDay(now, date)) return 'Today';
+  if (DateUtils.isSameDay(now, date)) {
+    return MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(TimeOfDay.fromDateTime(date));
+  }
   return MaterialLocalizations.of(context).formatShortMonthDay(date);
 }
 
@@ -114,23 +119,6 @@ class InventoryOptions extends StatelessWidget {
                   user.example,
                 ),
               };
-              if (!welcome) {
-                return _SuggestionRow(
-                  art: switch (action) {
-                    FirstSpaceAction.extract => HomePetalArt.camera,
-                    FirstSpaceAction.spreadsheet => HomePetalArt.sheet,
-                    FirstSpaceAction.chat => HomePetalArt.chat,
-                  },
-                  title: title,
-                  detail: action == FirstSpaceAction.extract
-                      ? 'Suggested by FindEZ'
-                      : subtitle,
-                  date: MaterialLocalizations.of(
-                    context,
-                  ).formatShortMonthDay(DateTime.now()),
-                  onTap: () => onAction(action),
-                );
-              }
               return ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -189,15 +177,11 @@ class _SuggestionRow extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.onTap,
-    this.highlight = false,
-    this.date,
     this.onHide,
   });
   final HomePetalArt art;
   final String title, detail;
   final VoidCallback onTap;
-  final bool highlight;
-  final String? date;
   final VoidCallback? onHide;
 
   @override
@@ -248,30 +232,6 @@ class _SuggestionRow extends StatelessWidget {
                     child: Text('Show less like this'),
                   ),
                 ],
-              )
-            else if (!largeText && (date != null || highlight))
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (date != null)
-                    Text(
-                      date!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  if (highlight)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: inventoryBlue(context),
-                        ),
-                        child: const SizedBox.square(dimension: 7),
-                      ),
-                    ),
-                ],
               ),
           ],
         ),
@@ -300,14 +260,15 @@ class InventoryInbox extends StatelessWidget {
     required this.onOpenThread,
     required this.onStockAction,
     this.recentSpace,
+    this.low = const [],
+    this.hasAlerts,
+    this.hasLoans,
+    this.shared = false,
+    this.drafts = const {},
+    this.onOpenDraft,
+    this.onRestock,
     this.onRecentSpace,
-    this.onReviewDraft,
-    this.draftCount,
-    this.draftTime,
     this.hiddenGoal,
-    this.nextTitle,
-    this.nextPrompt,
-    this.onAskNext,
     this.onHideGoal,
     required this.canEditStock,
   });
@@ -316,12 +277,13 @@ class InventoryInbox extends StatelessWidget {
   final Future<void> Function(ConversationSummary)? onDeleteChat;
   final ValueChanged<StockSuggestion> onStockAction;
   final bool canEditStock;
-  final String? recentSpace, hiddenGoal, nextTitle, nextPrompt;
-  final ValueChanged<String>? onAskNext;
-  final VoidCallback? onHideGoal;
-  final VoidCallback? onRecentSpace, onReviewDraft;
-  final int? draftCount;
-  final DateTime? draftTime;
+  final String? recentSpace, hiddenGoal;
+  final List<String> low;
+  final bool? hasAlerts, hasLoans;
+  final bool shared;
+  final Map<String, int> drafts;
+  final ValueChanged<String>? onOpenDraft;
+  final VoidCallback? onHideGoal, onRecentSpace, onRestock;
   final String organization;
   final int? items, spaces;
   final bool? hasStock;
@@ -338,40 +300,38 @@ class InventoryInbox extends StatelessWidget {
     final secondaryStyle = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final setupCount = FirstSpaceAction.values
-        .where((a) => done.contains(a.name))
-        .length;
-    final suggestion = UserContext.of(
-      context,
-    ).stockSuggestion(canEdit: canEditStock);
-    final goal = UserContext.of(context).answers['main_need'] ?? 'setup';
-    final hasSuggestion = hiddenGoal != goal && suggestion != null;
-    final hasNext =
-        hiddenGoal != goal &&
-        nextTitle != null &&
-        nextPrompt != null &&
-        onAskNext != null;
-    final showSuggestions =
-        onReviewDraft != null ||
-        recentSpace != null ||
-        hasNext ||
-        hasSuggestion ||
-        (canEditStock ? setupCount < 3 : !done.contains("chat"));
-    final baseActions = FirstSpaceAction.values
-        .where(
-          (a) =>
-              (canEditStock || a == FirstSpaceAction.chat) &&
-              !done.contains(a.name),
-        )
-        .length;
-    final suggestionCount = !showSuggestions
-        ? 0
-        : canEditStock && onReviewDraft != null
-        ? 2
-        : ((onReviewDraft != null || recentSpace != null ? 1 : 0) +
-                  (hasNext || hasSuggestion ? 1 : 0) +
-                  baseActions)
-              .clamp(0, 2);
+    final suggestions = homeSuggestions(
+      user: UserContext.of(context),
+      canEdit: canEditStock,
+      hasStock: hasStock,
+      done: done,
+      low: low,
+      hasAlerts: hasAlerts,
+      hasLoans: hasLoans,
+      shared: shared,
+      recentSpace: recentSpace,
+      hiddenGoal: hiddenGoal,
+    );
+    final showSuggestions = suggestions.isNotEmpty;
+    void open(HomeAction action) {
+      switch (action) {
+        case HomeAction.restock:
+          onRestock?.call();
+        case HomeAction.alerts:
+          onStockAction(StockSuggestion.lowStock);
+        case HomeAction.loans:
+          onStockAction(StockSuggestion.loans);
+        case HomeAction.beforeBuying:
+          onStockAction(StockSuggestion.beforeBuying);
+        case HomeAction.recentImport:
+          onRecentSpace?.call();
+        case HomeAction.sheet:
+          onAction(FirstSpaceAction.spreadsheet);
+        case HomeAction.camera:
+          onAction(FirstSpaceAction.extract);
+      }
+    }
+
     return HomePetalIntro(
       child: ColoredBox(
         color: theme.brightness == Brightness.dark
@@ -415,19 +375,17 @@ class InventoryInbox extends StatelessWidget {
                           start: 4,
                           bottom: 4,
                         ),
-                        child: Row(
+                        child: OverflowBar(
+                          alignment: MainAxisAlignment.spaceBetween,
+                          overflowAlignment: OverflowBarAlignment.start,
                           children: [
-                            Expanded(
-                              child: showSuggestions
-                                  ? Semantics(
-                                      header: true,
-                                      child: Text(
-                                        'Suggested',
-                                        style: secondaryStyle,
-                                      ),
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
+                            if (showSuggestions)
+                              Semantics(
+                                header: true,
+                                child: Text('Suggested', style: secondaryStyle),
+                              )
+                            else
+                              const SizedBox.shrink(),
                             TextButton(
                               onPressed: () => showModalBottomSheet<void>(
                                 context: context,
@@ -469,53 +427,34 @@ class InventoryInbox extends StatelessWidget {
                         ),
                       ),
                       if (showSuggestions) ...[
-                        InventoryOptions(
-                          onAction: onAction,
-                          showShelfShortcut:
-                              canEditStock && onReviewDraft != null,
-                          done: done,
-                          canAdd: canEditStock,
-                          recentAction: onReviewDraft != null
-                              ? _SuggestionRow(
-                                  art: HomePetalArt.mark,
-                                  title: 'Review your draft',
-                                  detail: draftCount == null
-                                      ? 'Choose which items to save'
-                                      : '$draftCount ${draftCount == 1 ? "item" : "items"} to save',
-                                  date: draftTime == null
-                                      ? null
-                                      : _inboxDate(context, draftTime!),
-                                  highlight: true,
-                                  onTap: onReviewDraft!,
-                                )
-                              : recentSpace == null
-                              ? null
-                              : _SuggestionRow(
-                                  art: HomePetalArt.mark,
-                                  title: 'View imported items',
-                                  detail: recentSpace!,
-                                  onTap: onRecentSpace!,
+                        Card(
+                          margin: EdgeInsets.zero,
+                          clipBehavior: Clip.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          child: Column(
+                            children: [
+                              for (final (i, s) in suggestions.indexed)
+                                SuggestedPetalOrder(
+                                  index: i,
+                                  child: _SuggestionRow(
+                                    art: s.art,
+                                    title: s.title,
+                                    detail: s.detail,
+                                    onTap: () => open(s.action),
+                                    onHide:
+                                        const {
+                                          HomeAction.alerts,
+                                          HomeAction.loans,
+                                          HomeAction.beforeBuying,
+                                        }.contains(s.action)
+                                        ? onHideGoal
+                                        : null,
+                                  ),
                                 ),
-                          stockAction: hasNext
-                              ? _SuggestionRow(
-                                  art: HomePetalArt.chat,
-                                  title: nextTitle!,
-                                  detail: nextPrompt!,
-                                  onHide: onHideGoal,
-                                  onTap: () => onAskNext!(nextPrompt!),
-                                )
-                              : hasSuggestion
-                              ? _SuggestionRow(
-                                  onHide: onHideGoal,
-                                  art:
-                                      suggestion == StockSuggestion.beforeBuying
-                                      ? HomePetalArt.chat
-                                      : HomePetalArt.mark,
-                                  title: suggestion.title,
-                                  detail: suggestion.detail,
-                                  onTap: () => onStockAction(suggestion),
-                                )
-                              : null,
+                            ],
+                          ),
                         ),
                       ],
                     ],
@@ -527,38 +466,45 @@ class InventoryInbox extends StatelessWidget {
                     children: [
                       InboxChatRow(
                         primary: true,
-                        petalDelay: const Duration(milliseconds: 700),
+                        petalDelay: const Duration(milliseconds: 600),
                         id: primaryChat?.id,
                         title: 'FindEZ',
                         preview: 'Talk to your inventory',
+                        draftCount: drafts[primaryChat?.id],
                         time: '',
-                        onTap: onChat,
+                        onTap: drafts.containsKey(primaryChat?.id)
+                            ? () => onOpenDraft?.call(primaryChat!.id)
+                            : onChat,
                         onDelete: primaryChat == null || onDeleteChat == null
                             ? null
                             : () => onDeleteChat!(primaryChat!),
                       ),
-                      for (final (i, chat) in otherChats.indexed) ...[
-                        Divider(
-                          indent: 46,
-                          height: 8,
-                          thickness: 0.5,
-                          color: theme.dividerColor,
+                      if (otherChats.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12, bottom: 4),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text('Recent', style: secondaryStyle),
+                          ),
                         ),
+                      for (final (i, chat) in otherChats.indexed) ...[
+                        if (i > 0)
+                          Divider(
+                            height: 1,
+                            thickness: 0.5,
+                            color: theme.dividerColor,
+                          ),
                         InboxChatRow(
                           key: ValueKey(chat.id),
-                          petalDelay: Duration(
-                            milliseconds:
-                                700 +
-                                150 * (i + 1).clamp(0, 5 - suggestionCount),
-                          ),
+                          draftCount: drafts[chat.id],
                           id: chat.id,
                           title: chat.title.isEmpty
                               ? 'Conversation'
                               : chat.title,
-                          time: MaterialLocalizations.of(
-                            context,
-                          ).formatCompactDate(chat.updatedAt.toLocal()),
-                          onTap: () => onOpenThread(chat.id),
+                          time: _inboxDate(context, chat.updatedAt),
+                          onTap: () => drafts.containsKey(chat.id)
+                              ? onOpenDraft?.call(chat.id)
+                              : onOpenThread(chat.id),
                           onDelete: onDeleteChat == null
                               ? null
                               : () => onDeleteChat!(chat),

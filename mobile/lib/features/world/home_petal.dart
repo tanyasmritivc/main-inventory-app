@@ -7,14 +7,22 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 enum HomePetalArt {
+  low,
+  bell,
+  people,
   chat,
+  tag,
   sheet,
   camera,
   mark;
 
-  String path(Brightness brightness) => brightness == Brightness.light
-      ? 'assets/home_glass/light/home_icon_${name}_light'
-      : 'assets/home_glass/home_icon_$name';
+  String path(Brightness brightness) {
+    if (this == mark) {
+      return 'assets/home_v4/logo/home_findez_glass_${brightness.name}';
+    }
+    final suffix = brightness == Brightness.light ? '_light' : '';
+    return 'assets/home_v4/suggestions/home_sugg_$name$suffix';
+  }
 }
 
 class _Frames {
@@ -227,7 +235,7 @@ class HomePetal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = chatDelay == null ? 96.0 : 72.0;
+    final size = chatDelay == null ? 96.0 : 86.0;
     final index =
         context
             .dependOnInheritedWidgetOfExactType<SuggestedPetalOrder>()

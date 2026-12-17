@@ -820,7 +820,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
   private let channel: FlutterMethodChannel
   private var data: [String: Any]
   // The shared Flutter petal paints through this slot. UIKit owns row actions.
-  private static let avatarSlot = UIGraphicsImageRenderer(size: CGSize(width: 36, height: 36)).image { _ in }
+  private static let avatarSlot = UIGraphicsImageRenderer(size: CGSize(width: 54, height: 54)).image { _ in }
 
   init(frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger, args: Any?) {
     table = UITableView(frame: frame, style: .plain)
@@ -859,18 +859,19 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     var content = cell.defaultContentConfiguration()
     content.textProperties.color = NativeAppearanceColors.primary
     content.axesPreservingSuperviewLayoutMargins = []
-    content.image = Self.avatarSlot
-    content.imageProperties.maximumSize = CGSize(width: 36, height: 36)
+    let primary = data["primary"] as? Bool == true
+    content.image = primary ? Self.avatarSlot : nil
+    content.imageProperties.maximumSize = CGSize(width: 54, height: 54)
     content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 4)
     content.imageToTextPadding = 10
     content.text = data["title"] as? String
-    content.textProperties.font = .systemFont(ofSize: titleSize)
+    content.textProperties.font = .systemFont(ofSize: titleSize, weight: primary ? .semibold : .regular)
     let lines = data["lines"] as? Int ?? 1
-    content.textProperties.numberOfLines = lines
+    content.textProperties.numberOfLines = 1
     let preview = data["preview"] as? String
     content.secondaryText = preview?.isEmpty == false ? preview : nil
     content.secondaryTextProperties.font = .systemFont(ofSize: detailSize)
-    content.secondaryTextProperties.color = NativeAppearanceColors.secondary
+    content.secondaryTextProperties.color = data["draft"] as? Bool == true ? (dark ? UIColor(red: 165/255, green: 180/255, blue: 252/255, alpha: 1) : UIColor(red: 67/255, green: 79/255, blue: 168/255, alpha: 1)) : NativeAppearanceColors.secondary
     content.secondaryTextProperties.numberOfLines = lines
     cell.contentConfiguration = content
     if let value = data["time"] as? String, !value.isEmpty {

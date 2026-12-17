@@ -109,7 +109,8 @@ class ChatPage extends StatefulWidget {
   final String? assistantId;
   final ValueChanged<String?>? onBindAssistant;
   final ValueChanged<FirstSpaceAction>? onSetupDone;
-  final void Function(Future<bool> Function(String?, bool))? onResumeReady;
+  final void Function(Future<bool> Function(String?, bool, [String?]))?
+  onResumeReady;
   final void Function(ValueChanged<String>)? registerForgetChat;
   final void Function(VoidCallback)? registerInboxBack;
   final ValueChanged<String?>? onLeaveDraft;
@@ -2650,12 +2651,16 @@ class _ChatPageState extends State<ChatPage>
     widget.registerForgetChat?.call((id) {
       if (mounted && id == _currentConversationId) _resetChat();
     });
-    widget.onResumeReady?.call((id, assistant) async {
-      if (id != null && id != _currentConversationId) {
+    widget.onResumeReady?.call((id, assistant, [captureId]) async {
+      if (id != null && (id != _currentConversationId || captureId != null)) {
         final generation = _conversationLoad + 1;
         setState(() => _openingInboxThread = true);
         widget.onChatStateChanged?.call(true);
-        final opened = await _loadConversation(id, assistant: assistant);
+        final opened = await _loadConversation(
+          id,
+          assistant: assistant,
+          captureId: captureId,
+        );
         if (!mounted || generation != _conversationLoad) return false;
         setState(() => _openingInboxThread = false);
         if (!opened) widget.onBack?.call();
@@ -2869,7 +2874,50 @@ class _ChatPageState extends State<ChatPage>
     }
   }
 
-  Future<bool> _loadConversation(String id, {bool? assistant}) async {
+  Future<void> _revealHomeDraft(
+    String conversation,
+    String captureId,
+    int load,
+  ) async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted ||
+        _currentConversationId != conversation ||
+        load != _conversationLoad ||
+        !_scrollController.hasClients) {
+      return;
+    }
+    _scrollController.jumpTo(0);
+    while (mounted &&
+        _currentConversationId == conversation &&
+        load == _conversationLoad) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted ||
+          _currentConversationId != conversation ||
+          load != _conversationLoad ||
+          !_scrollController.hasClients) {
+        return;
+      }
+      final target = _captureKeys[captureId]?.currentContext;
+      if (target != null && target.mounted) {
+        await Scrollable.ensureVisible(target, alignment: 0.22);
+        return;
+      }
+      final pos = _scrollController.position;
+      if (pos.extentAfter < 1 || pos.viewportDimension <= 0) return;
+      _scrollController.jumpTo(
+        (pos.pixels + pos.viewportDimension * .8).clamp(
+          0.0,
+          pos.maxScrollExtent,
+        ),
+      );
+    }
+  }
+
+  Future<bool> _loadConversation(
+    String id, {
+    bool? assistant,
+    String? captureId,
+  }) async {
     final load = ++_conversationLoad;
     final generation = _requestGeneration;
     final owner = Supabase.instance.client.auth.currentUser?.id;
@@ -2918,7 +2966,11 @@ class _ChatPageState extends State<ChatPage>
       });
       unawaited(_loadRatings(id));
       widget.onChatStateChanged?.call(true);
-      _scrollToBottom();
+      if (captureId == null) {
+        _scrollToBottom();
+      } else {
+        unawaited(_revealHomeDraft(id, captureId, load));
+      }
       return true;
     } catch (e) {
       if (!mounted ||

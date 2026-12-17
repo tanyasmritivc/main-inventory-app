@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/ui/native_presentation.dart';
 import 'inventory_object.dart';
+import '../../core/ui/app_colors.dart';
 import 'home_petal.dart';
 
 Widget inboxAvatar(bool primary, double size, {bool thinking = false}) {
@@ -46,10 +47,12 @@ class InboxChatRow extends StatelessWidget {
     this.petalDelay = const Duration(milliseconds: 700),
     required this.title,
     this.preview,
+    this.draftCount,
     required this.time,
     required this.onTap,
     this.onDelete,
   });
+  final int? draftCount;
   final Duration petalDelay;
   final bool primary;
   final String? id, preview;
@@ -63,22 +66,41 @@ class InboxChatRow extends StatelessWidget {
     final lines = scale.scale(16) > 20 ? 2 : 1;
     final avatar = HomePetal(
       HomePetalArt.mark,
-      slot: 36,
+      slot: 54,
       chatDelay: petalDelay,
     );
+    final theme = Theme.of(context);
+    final subtitle = draftCount == null
+        ? preview
+        : '●  $draftCount ${draftCount == 1 ? "item" : "items"} not saved';
+    final titleStyle = primary
+        ? theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)
+        : null;
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
       contentPadding: const EdgeInsetsDirectional.only(end: 6),
-      minTileHeight: preview == null ? 54 : 62,
+      minTileHeight: primary ? 76 : 54,
       minVerticalPadding: 4,
-      minLeadingWidth: 36,
-      leading: usesNativePresentation
-          ? const SizedBox.square(dimension: 36)
-          : avatar,
-      title: Text(title, maxLines: lines, overflow: TextOverflow.ellipsis),
-      subtitle: preview == null
+      minLeadingWidth: 54,
+      leading: !primary
           ? null
-          : Text(preview!, maxLines: lines, overflow: TextOverflow.ellipsis),
+          : usesNativePresentation
+          ? const SizedBox.square(dimension: 54)
+          : avatar,
+      title: Text(
+        title,
+        style: titleStyle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle,
+              style: draftCount == null
+                  ? null
+                  : TextStyle(color: AppColors.link(theme.brightness)),
+            ),
       trailing: time.isEmpty ? null : Text(time),
       onTap: onTap,
     );
@@ -86,13 +108,16 @@ class InboxChatRow extends StatelessWidget {
       final theme = Theme.of(context);
       final args = <String, Object>{
         'title': title,
-        'preview': preview ?? '',
+        'preview': subtitle ?? '',
+        'draft': draftCount != null,
         'time': time,
         'primary': primary,
         'lines': lines,
         'deletable': onDelete != null,
         'dark': theme.brightness == Brightness.dark,
-        'titleSize': scale.scale(theme.textTheme.bodyMedium?.fontSize ?? 16),
+        'titleSize': scale.scale(
+          titleStyle?.fontSize ?? theme.textTheme.bodyMedium?.fontSize ?? 16,
+        ),
         'detailSize': scale.scale(theme.textTheme.bodySmall?.fontSize ?? 13),
       };
       return Stack(
@@ -106,12 +131,13 @@ class InboxChatRow extends StatelessWidget {
               child: tile,
             ),
           ),
-          PositionedDirectional(
-            start: 0,
-            top: 0,
-            bottom: 0,
-            child: Center(child: avatar),
-          ),
+          if (primary)
+            PositionedDirectional(
+              start: 0,
+              top: 0,
+              bottom: 0,
+              child: Center(child: avatar),
+            ),
           Positioned.fill(
             child: _NativeRow(args: args, onTap: onTap, onDelete: onDelete),
           ),

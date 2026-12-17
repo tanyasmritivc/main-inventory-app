@@ -144,7 +144,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _openAttention(String title, List<InventoryItem> items) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => _AttentionItemsPage(
+        builder: (_) => AttentionItemsPage(
           title: title,
           api: widget.api,
           items: items,
@@ -237,25 +237,30 @@ class _HomePageState extends State<HomePage> {
   );
 }
 
-class _AttentionItemsPage extends StatefulWidget {
-  const _AttentionItemsPage({
+class AttentionItemsPage extends StatefulWidget {
+  const AttentionItemsPage({
+    super.key,
+    this.itemApis = const {},
     required this.title,
     required this.api,
     required this.items,
     required this.thresholds,
   });
+  final Map<String, ApiClient> itemApis;
   final String title;
   final ApiClient api;
   final List<InventoryItem> items;
   final Map<String, int> thresholds;
   @override
-  State<_AttentionItemsPage> createState() => _AttentionItemsPageState();
+  State<AttentionItemsPage> createState() => _AttentionItemsPageState();
 }
 
-class _AttentionItemsPageState extends State<_AttentionItemsPage> {
+class _AttentionItemsPageState extends State<AttentionItemsPage> {
   late final List<InventoryItem> _items = List.of(widget.items);
   late final Map<String, int> _thresholds = Map.of(widget.thresholds);
-  bool _matches(InventoryItem item) => widget.title == 'Out of stock'
+  bool _matches(InventoryItem item) => widget.itemApis.isNotEmpty
+      ? item.quantity <= (_thresholds[item.itemId] ?? 0)
+      : widget.title == 'Out of stock'
       ? item.quantity <= 0
       : item.quantity > 0 && item.quantity <= (_thresholds[item.itemId] ?? 0);
   void _updateItem(InventoryItem updated) {
@@ -308,7 +313,7 @@ class _AttentionItemsPageState extends State<_AttentionItemsPage> {
                 onTap: () => showItemDetailSheet(
                   context,
                   item: item,
-                  api: widget.api,
+                  api: widget.itemApis[item.itemId] ?? widget.api,
                   spaceName: item.location,
                   initialThreshold: _thresholds[item.itemId],
                   onItemUpdated: _updateItem,

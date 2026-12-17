@@ -108,7 +108,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   SharedPreferences? _inboxPrefs;
   String get _assistantKey => 'inbox-assistant:${_chatApi.accountId}:$_world';
   Map<String, dynamic>? _workspaceMetadata;
-  Map<String, dynamic>? _nextAction;
 
   Future<void> _savePreference(String field, Object? value) async {
     final scope = _chatApi;
@@ -145,8 +144,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     }
     setState(() {
       _assistantId = id;
-      _pendingDraftCount = null;
-      _pendingDraftTime = null;
     });
     unawaited(_savePreference('primary', id ?? ''));
     if (id == null) {
@@ -175,12 +172,24 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   List<ConversationSummary> _conversations = [];
   ConversationSummary? get _assistantChat =>
       _conversations.where((chat) => chat.id == _assistantId).firstOrNull;
-  String? _pendingDraftId;
-  int? _pendingDraftCount;
-  DateTime? _pendingDraftTime;
+  final _homeDrafts = <String, ({String id, int count})>{};
+  List<InventoryItem> _lowItems = [];
+  Map<String, ApiClient> _lowApis = {};
+  Map<String, int> _lowThresholds = {};
+  bool? _hasAlerts, _hasLoans;
+  bool _multipleOrgMembers = false;
+  bool get _sharesItems => _multipleOrgMembers || _sharingAnswer;
+  bool get _sharingAnswer {
+    final members = widget.session.organization?['member_count'];
+    final answers = _contextAnswers();
+    return answers['collaboration'] == 'others' ||
+        const {'team', 'household', 'org'}.contains(answers['used_by']) ||
+        members is num && members > 1;
+  }
+
   List<SpreadsheetReceipt> _receipts = [];
   ValueChanged<String>? _sendSpaceQuestion;
-  Future<bool> Function(String?, bool)? _resumeChat;
+  Future<bool> Function(String?, bool, [String?])? _resumeChat;
 
   Future<void> _loadInbox(ApiClient api) async {
     final generation = _loadGeneration;
@@ -223,7 +232,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             _assistantId = primary.isEmpty ? null : primary;
           }
         }
-        _nextAction = handoff['next_action'] as Map<String, dynamic>?;
         final value = handoff['recent_import'];
         if (value is Map<String, dynamic>) {
           final remote = SpreadsheetReceipt.fromJson(value);
@@ -282,37 +290,57 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
           !_workspaceMetadata!.containsKey('findez_primary_$world')) {
         unawaited(_savePreference('primary', last.id));
       }
-      final hasHandoff = handoff?['world'] == world;
-      final candidate = hasHandoff
-          ? (handoff?['review_conversation_id'] as String?)
-          : _pendingDraftId ?? last?.id;
-      setState(() {
-        _conversations = conversations;
-        if (candidate != _pendingDraftId) {
-          _pendingDraftId = null;
-          _pendingDraftCount = null;
-          _pendingDraftTime = null;
-        }
-      });
-      if (candidate == null) return;
-      // Capture saves can update a message without changing the chat timestamp.
-      final detail = await api.getConversation(candidate);
-      if (!current()) return;
-      final draft = detail.messages
-          .map((message) => message.answerContext?.chatCapture)
-          .whereType<Map<String, dynamic>>()
-          .where((capture) => capture['status'] == 'draft')
-          .lastOrNull;
-      setState(() {
-        _pendingDraftId = draft == null ? null : candidate;
-        _pendingDraftCount = (draft?['items'] as List?)
-            ?.whereType<Map>()
-            .where((r) => r['selected'] == true)
-            .length;
-        _pendingDraftTime = draft == null
-            ? null
-            : detail.conversation.updatedAt;
-      });
+      setState(() => _conversations = conversations);
+      final ids = {
+        if (last != null) last.id,
+        ...conversations
+            .where((c) => c.id != _assistantId)
+            .take(2)
+            .map((c) => c.id),
+      };
+      await Future.wait(
+        ids.map((id) async {
+          try {
+            final detail = await api.getConversation(id);
+            if (!current()) return;
+            final captures = <String, Map<String, dynamic>>{};
+            for (final m in detail.messages) {
+              final c = m.answerContext?.chatCapture;
+              final key = c?['id'];
+              if (c == null || key is! String) continue;
+              final previous = captures[key];
+              if (previous == null ||
+                  (previous['status'] != 'saved' &&
+                      (m.id == key ||
+                          c['status'] == 'saved' ||
+                          (c['revision'] as int? ?? 0) >
+                              (previous['revision'] as int? ?? 0)))) {
+                captures[key] = c;
+              }
+            }
+            final pending = captures.values.where(
+              (c) =>
+                  c['status'] == 'draft' &&
+                  (c['items'] as List?)?.isNotEmpty == true,
+            );
+            setState(() {
+              if (pending.isEmpty) {
+                _homeDrafts.remove(id);
+              } else {
+                _homeDrafts[id] = (
+                  id: pending.last['id'] as String,
+                  count: pending.fold<int>(
+                    0,
+                    (sum, c) => sum + (c['items'] as List).length,
+                  ),
+                );
+              }
+            });
+          } catch (_) {
+            /* A failed detail read should not hide the chat row. */
+          }
+        }),
+      );
     } catch (_) {
       // Chat history remains available with its own retry and error UI.
     }
@@ -503,18 +531,21 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     _assistantId = null;
     _inboxPrefs = null;
     _workspaceMetadata = null;
-    _nextAction = null;
     _welcome = false;
     _checkedWelcome = false;
     _setup = {};
     _conversations = [];
-    _pendingDraftCount = null;
-    _pendingDraftTime = null;
+
     _restoreHome();
     _forgetChat = null;
     _backFromChat = null;
     _resumeChat = null;
-    _pendingDraftId = null;
+    _homeDrafts.clear();
+    _multipleOrgMembers = false;
+    _lowItems = [];
+    _lowApis = {};
+    _lowThresholds = {};
+    _hasAlerts = _hasLoans = null;
     _receipts = [];
     _sendSpaceQuestion = null;
     _history = null;
@@ -543,7 +574,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
               _refreshSpaceHints();
               _spacesError = null;
             });
-            if (_tab == 1) unawaited(_loadSpacePreviews());
+            unawaited(_loadSpacePreviews());
             unawaited(_loadInbox(_chatApi));
           }
         } catch (error) {
@@ -563,9 +594,11 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
             _spaceHints.clear();
             _exampleItem = null;
             _conversations = [];
-            _pendingDraftId = null;
-            _pendingDraftCount = null;
-            _pendingDraftTime = null;
+            _homeDrafts.clear();
+            _lowItems = [];
+            _lowApis = {};
+            _lowThresholds = {};
+            _hasAlerts = _hasLoans = null;
           }
         });
       }
@@ -1222,7 +1255,18 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
   SpreadsheetReceipt? get _recentImport {
     if (_receipts.isEmpty) return null;
     final receipt = _receipts.last;
-    return _visibleReceipt(receipt) ? receipt : null;
+    if (_setup.contains(
+      'asked-import:${receipt.inventoryId}:${receipt.timestamp}',
+    )) {
+      return null;
+    }
+    return _visibleReceipt(receipt) &&
+            DateTime.now().difference(
+                  DateTime.fromMillisecondsSinceEpoch(receipt.timestamp),
+                ) <=
+                const Duration(hours: 24)
+        ? receipt
+        : null;
   }
 
   bool _visibleReceipt(SpreadsheetReceipt receipt) {
@@ -1301,28 +1345,104 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     final generation = _loadGeneration;
     if (groups == null || generation == _previewGeneration) return;
     _previewGeneration = generation;
+    final lows = <InventoryItem>[];
+    final apis = <String, ApiClient>{};
+    final thresholds = await LowStockPrefs.loadAll();
+    final effective = <String, int>{};
+    var complete = true, alerts = false, loansKnown = true, loans = false;
+    var shared = _sharingAnswer;
+    final org = widget.session.organizationId;
+    if (!shared && org != null) {
+      try {
+        final info = await widget.session.api.collaboration(
+          '/organizations/${Uri.encodeComponent(org)}',
+        );
+        if (!mounted || generation != _loadGeneration) return;
+        if (info['organization']?['organization_id'] == org &&
+            info['members'] is List) {
+          shared =
+              placeRows(
+                info['members'],
+              ).where((m) => m['role'] != 'none').length >
+              1;
+        }
+      } catch (_) {
+        // Membership is optional for Home; a known onboarding choice still applies.
+      }
+    }
+    String? example;
+    final directory = placeRows(_directory?['inventories']);
     for (final group in groups) {
       if (!mounted || generation != _loadGeneration) return;
       final id = group['inventory_id'];
       final spaces = placeRows(group['spaces']);
-      if (id is! String || !spaces.any((s) => s['item_count'] != 0)) continue;
+      final expected = directory
+          .where((row) => row['inventory_id'] == id)
+          .firstOrNull?['item_count'];
+      if (expected == 0) continue;
       try {
         final api = await _inventory(group);
         final result = await api.searchItems(query: '');
-        final thresholds = await LowStockPrefs.loadAll();
         if (!mounted || generation != _loadGeneration) return;
         api.assertCurrentContext();
+        complete = complete && expected == result.items.length;
+        for (final item in result.items) {
+          if (item.displayName.trim().isNotEmpty) example ??= item.displayName;
+          final threshold = item.reorderEnabled
+              ? item.reorderThreshold
+              : thresholds[item.itemId];
+          alerts = alerts || item.reorderEnabled || threshold != null;
+          if (item.quantity <= (threshold ?? 0)) {
+            lows.add(item);
+            effective[item.itemId] = threshold ?? 0;
+            apis[item.itemId] = api;
+          }
+        }
         setState(
-          () => _spaceHints[id] = UserContext.spaceHints(
+          () => _spaceHints[id as String] = UserContext.spaceHints(
             result.items,
             spaces,
             thresholds: thresholds,
           ),
         );
+        if (shared) {
+          try {
+            loans = loans || (await api.getActiveCheckouts()).isNotEmpty;
+          } catch (_) {
+            loansKnown = false;
+          }
+        }
       } catch (_) {
-        // The directory still has its authoritative item count and fallback art.
+        complete = false;
+        loansKnown = false;
       }
     }
+    if (!mounted || generation != _loadGeneration) return;
+    complete =
+        complete &&
+        directory.every(
+          (r) =>
+              r['item_count'] == 0 ||
+              groups.any((g) => g['inventory_id'] == r['inventory_id']),
+        );
+    lows.sort(
+      (a, b) => a.quantity.compareTo(b.quantity) != 0
+          ? a.quantity.compareTo(b.quantity)
+          : a.displayName.compareTo(b.displayName),
+    );
+    setState(() {
+      _lowItems = lows;
+      _lowApis = apis;
+      _lowThresholds = effective;
+      _hasAlerts = alerts
+          ? true
+          : complete
+          ? false
+          : null;
+      _multipleOrgMembers = shared && org != null;
+      _hasLoans = shared && loansKnown && complete ? loans : null;
+      _exampleItem = example ?? _exampleItem;
+    });
   }
 
   void _refreshSpaceHints() {
@@ -1546,19 +1666,47 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                     _resumeChat?.call(id, false),
                                 done: _setup,
                                 canEditStock: _canAdd,
-                                onReviewDraft: _pendingDraftId == null
-                                    ? null
-                                    : () => _resumeChat?.call(
-                                        _pendingDraftId,
-                                        _pendingDraftId == _assistantId,
-                                      ),
-                                draftCount: _pendingDraftCount,
-                                draftTime: _pendingDraftTime,
+                                drafts: _homeDrafts.map(
+                                  (id, d) => MapEntry(id, d.count),
+                                ),
+                                onOpenDraft: (id) => _resumeChat?.call(
+                                  id,
+                                  id == _assistantId,
+                                  _homeDrafts[id]?.id,
+                                ),
+                                low: _lowItems
+                                    .map((i) => i.displayName)
+                                    .toList(),
+                                hasAlerts: _hasAlerts,
+                                hasLoans: _hasLoans,
+                                shared: _sharesItems,
+                                onRestock: () {
+                                  if (_lowItems.isEmpty) return;
+                                  _push(
+                                    AttentionItemsPage(
+                                      title: 'Low stock',
+                                      api: _lowApis.values.first,
+                                      items: _lowItems,
+                                      thresholds: _lowThresholds,
+                                      itemApis: _lowApis,
+                                    ),
+                                  );
+                                },
                                 recentSpace: _recentImport?.space,
                                 onRecentSpace: () {
-                                  final link = _recentImport?.link;
-                                  if (link != null) {
-                                    unawaited(_openChatResource(link.toJson()));
+                                  final receipt = _recentImport;
+                                  if (receipt != null) {
+                                    _push(
+                                      ChatPage(
+                                        api: _chatApi,
+                                        initialDraft:
+                                            "What's in ${receipt.space}?",
+                                        onMessageSent: () => _markSuggestion(
+                                          'asked-import:${receipt.inventoryId}:${receipt.timestamp}',
+                                        ),
+                                        onOpenDestination: _openChatResource,
+                                      ),
+                                    );
                                   }
                                 },
                                 hiddenGoal:
@@ -1567,13 +1715,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                                   'hidden_goal',
                                   _contextAnswers()['main_need'] ?? 'setup',
                                 ),
-                                nextTitle: _nextAction?['title'] as String?,
-                                nextPrompt: _nextAction?['prompt'] as String?,
-                                onAskNext: (prompt) async {
-                                  if (await _openAssistant()) {
-                                    _sendSpaceQuestion?.call(prompt);
-                                  }
-                                },
                                 onStockAction: _openStockSuggestion,
                                 onAction: _startInboxAction,
                                 onChat: _openAssistant,
@@ -1613,12 +1754,6 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
                               .toList(),
                           registerSpaceQuestion: (send) =>
                               _sendSpaceQuestion = send,
-                          onLeaveDraft: (id) {
-                            ++_inboxRevision;
-                            _pendingDraftId = id;
-                            _pendingDraftCount = null;
-                            _pendingDraftTime = null;
-                          },
                           registerInboxBack: (callback) =>
                               _backFromChat = callback,
                           registerForgetChat: (forget) => _forgetChat = forget,

@@ -207,6 +207,12 @@ void main() {
           return {
             'conversation': chat,
             'messages': [
+              for (var i = 0; i < 18; i++)
+                {
+                  'id': 'before-$i',
+                  'role': 'user',
+                  'content': 'Earlier message $i',
+                },
               {
                 'id': id,
                 'role': 'assistant',
@@ -221,13 +227,25 @@ void main() {
                   'chat_capture': {...capture, 'status': 'draft'},
                 },
               },
+              for (var i = 0; i < 18; i++)
+                {
+                  'id': 'after-$i',
+                  'role': 'user',
+                  'content': 'Later message $i',
+                },
             ],
           };
         }
         return fallback(r);
       };
       await mount(tester);
-      expect(find.text('Review your draft'), findsOneWidget);
+      expect(find.textContaining('1 item not saved'), findsOneWidget);
+      expect(find.text('Review your draft'), findsNothing);
+      await tester.tap(find.textContaining('1 item not saved'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatCaptureCard).hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       status = 'saved';
       final refresh = tester
           .widget<InventoryInbox>(find.byType(InventoryInbox))
@@ -235,7 +253,7 @@ void main() {
       await tester.pumpAndSettle();
       await refresh;
       await tester.pumpAndSettle();
-      expect(find.text('Review your draft'), findsNothing);
+      expect(find.textContaining('1 item not saved'), findsNothing);
     },
   );
 
@@ -282,9 +300,7 @@ void main() {
             final style = tester.widget<Text>(label).style!;
             expect(style.color, theme.colorScheme.onSurfaceVariant);
             expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
-            final prompt = find.text(
-              'Where can I find M4x40mm Half Threaded Screw?',
-            );
+            final prompt = find.text('Add a shelf from a photo');
             final card = tester.getRect(
               find.ancestor(of: prompt, matching: find.byType(Card)).first,
             );
@@ -343,9 +359,7 @@ void main() {
           hasStock: true,
           done: const {},
           canEditStock: true,
-          onReviewDraft: () {},
-          draftCount: 12,
-          draftTime: now,
+          drafts: const {'Show me two timing pulleys': 12},
           onAction: (_) {},
           onChat: () {},
           onOverview: () {},
@@ -370,7 +384,7 @@ void main() {
     final countStyle = Theme.of(
       tester.element(find.text('Suggested')),
     ).textTheme.headlineSmall!;
-    for (final title in ['Review your draft', 'Snap a shelf']) {
+    for (final title in ['Snap a shelf']) {
       final label = find.text(title);
       final style = tester.widget<Text>(label).style!;
       expect(style.fontWeight, FontWeight.w400);
@@ -392,10 +406,10 @@ void main() {
     final nextChat = tester.getRect(
       find.byKey(const ValueKey('inbox-thread-What items do I have?')),
     );
-    expect(nextChat.top - firstChat.bottom, closeTo(8, .1));
+    expect(nextChat.top - firstChat.bottom, greaterThan(12));
     expect(find.text('My inventory'), findsNothing);
     expect(find.text('Chat history'), findsNothing);
-    expect(find.text('12 items to save'), findsOneWidget);
+    expect(find.textContaining('12 items not saved'), findsOneWidget);
     expect(
       tester
           .widget<ListTile>(
@@ -466,7 +480,10 @@ void main() {
     testWidgets('stocked Home opens the right destination for $need', (
       tester,
     ) async {
-      fixture.onboarding = {'used_by': 'team', 'main_need': need};
+      fixture.onboarding = {
+        'used_by': need == 'shared' ? 'team' : 'solo',
+        'main_need': need,
+      };
       await fixture.signIn(fixture.account);
       addTearDown(() async {
         fixture.onboarding = {};
@@ -474,7 +491,14 @@ void main() {
       });
       final fallback = fixture.respond;
       fixture.respond = (r) {
-        if (r.path.endsWith('/directory')) return {'has_items': true};
+        if (r.path.endsWith('/directory')) {
+          return {
+            'has_items': true,
+            'inventories': [
+              {'inventory_id': 'inv', 'item_count': 3},
+            ],
+          };
+        }
         if (r.path.endsWith('/worlds/personal/spaces')) {
           return {
             'inventories': [
@@ -498,13 +522,20 @@ void main() {
               {
                 'item_id': 'a',
                 'name': 'Bottle',
+                'quantity': 4,
                 'space_id': 'shelf',
                 'location': 'Old shelf',
               },
-              {'item_id': 'b', 'name': 'Box', 'location': 'Shelf 4'},
+              {
+                'item_id': 'b',
+                'name': 'Box',
+                'quantity': 2,
+                'location': 'Shelf 4',
+              },
               {
                 'item_id': 'c',
                 'name': 'Other item',
+                'quantity': 1,
                 'space_id': 'other',
                 'location': 'Shelf 4',
               },
@@ -1442,9 +1473,12 @@ void main() {
         ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),
       );
       await revealInboxRow(tester, row);
-      final leading = tester.widget<ListTile>(row).leading!;
-      expect(leading, isA<HomePetal>());
-      expect((leading as HomePetal).art, HomePetalArt.mark);
+      final leading = tester.widget<ListTile>(row).leading;
+      if (primary) {
+        expect((leading as HomePetal).art, HomePetalArt.mark);
+      } else {
+        expect(leading, isNull);
+      }
       await tester.tap(row);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 70));
@@ -1754,7 +1788,9 @@ void main() {
       // This navigation check exercises the import handoff with static artwork.
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       const inventoryId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
       const spaceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
       final prefs = await SharedPreferences.getInstance();
