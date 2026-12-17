@@ -1,3 +1,7 @@
+## December 16 · Home chat button spacing, build 325
+
+The primary chat row uses an 18-point gap between the FindEZ mark and its text in the native and Flutter layouts.
+
 ## December 16 · Medium titles and Regular body, build 324
 
 The Flutter interface and native iPhone views use two text weights at their existing sizes. Home uses Medium for the FindEZ heading, suggestion titles and conversations, and Regular for section labels and supporting text.

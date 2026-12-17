@@ -87,6 +87,7 @@ class InboxChatRow extends StatelessWidget {
       minTileHeight: primary ? 76 : 54,
       minVerticalPadding: 4,
       minLeadingWidth: 54,
+      horizontalTitleGap: primary ? 18 : null,
       leading: !primary
           ? null
           : usesNativePresentation

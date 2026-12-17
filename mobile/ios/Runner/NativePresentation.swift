@@ -876,7 +876,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     content.image = primary ? Self.avatarSlot : nil
     content.imageProperties.maximumSize = CGSize(width: 54, height: 54)
     content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: primary ? 14 : 0, bottom: 2, trailing: 4)
-    content.imageToTextPadding = 10
+    if primary { content.imageToTextPadding = 18 }
     content.text = data["title"] as? String
     content.textProperties.font = .systemFont(ofSize: titleSize, weight: .medium)
     let lines = data["lines"] as? Int ?? 1
