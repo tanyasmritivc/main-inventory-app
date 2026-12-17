@@ -157,7 +157,14 @@ class InboxChatRow extends StatelessWidget {
         ],
       );
     }
-    if (onDelete == null) return tile;
+    final chatTile = Theme(
+      data: theme.copyWith(
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+      ),
+      child: tile,
+    );
+    if (onDelete == null) return chatTile;
     return Dismissible(
       key: ValueKey('swipe-$id'),
       direction: DismissDirection.endToStart,
@@ -175,7 +182,7 @@ class InboxChatRow extends StatelessWidget {
         await onDelete!();
         return false;
       },
-      child: tile,
+      child: chatTile,
     );
   }
 }

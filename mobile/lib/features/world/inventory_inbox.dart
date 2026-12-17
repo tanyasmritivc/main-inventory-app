@@ -191,6 +191,8 @@ class _SuggestionRow extends StatelessWidget {
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
     return InkWell(
       onTap: onTap,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         child: Row(

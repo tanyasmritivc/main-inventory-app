@@ -863,6 +863,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+    cell.selectionStyle = .none
     cell.backgroundColor = .clear
     let dark = data["dark"] as? Bool == true
     let titleSize = CGFloat((data["titleSize"] as? NSNumber)?.doubleValue ?? 16)
@@ -900,7 +901,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     return cell
   }
   func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-    tableView.deselectRow(at: indexPath, animated: true)
+    tableView.deselectRow(at: indexPath, animated: false)
     channel.invokeMethod("open", arguments: nil)
   }
   func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {

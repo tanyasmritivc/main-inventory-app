@@ -1,3 +1,7 @@
+## December 16 · Home tap feedback, build 323
+
+Home suggestions and chat rows open without a pressed background. The iOS inbox still uses its native row selection and swipe actions.
+
 ## December 16 · SF Pro Light, build 322
 
 The shared Flutter theme, chat Markdown, onboarding and app-owned UIKit views use light-weight system typography. Printed label templates retain their document formatting.
