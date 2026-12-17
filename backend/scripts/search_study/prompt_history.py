@@ -18,9 +18,13 @@ def linked_traces():
         logging.getLogger(__name__).warning("Prompt journal unavailable for this report")
         return {}
     fields = {
+        'authenticated': (), 'headers': ('ms',),
+        'authorize_world': ('ms','ok'), 'resolve_sources': ('ms','ok'),
+        'check_quota': ('ms','ok'), 'load_conversation': ('ms','ok'),
+        'save_answer': ('ms','ok'), 'search_results': ('hits',),
         'model': ('requested_model','reported_model','ms','ok','prompt_tokens','completion_tokens'),
         'tool': ('operation','ms','ok'),
-        'lookup': ('baseline_ms','extra_ms','fallback_calls','keyword_hits','related_hits'),
+        'lookup': ('live_ms','ok','baseline_ms','extra_ms','fallback_calls','keyword_hits','related_hits'),
         'complete': ('ms','first_answer_ms','outcome'),
     }
     indexed = {}

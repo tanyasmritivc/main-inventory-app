@@ -1,3 +1,7 @@
+## December 16 · Pipeline profiling dashboard
+
+The operator dashboard displays receipt-linked request timings, milestones, nested inventory lookups and replay measurements. The cofounder snapshot includes only reviewed prompt examples.
+
 ## December 16 · Search intelligence shadow comparison
 
 An hourly read-only worker now compares the installed search, Qwen fallback, GLM interpretation, their combination, optional reranking, and a deterministic control. The customer API continues serving its existing search. The December study covers 37 eligible recorded requests, 21 paired direct API calls per variant, and a separate descriptive challenge. The operator runbook is in `docs/reports/search-intelligence-runbook.md`. Production GPU hardware counters and broad human relevance labels remain unavailable.

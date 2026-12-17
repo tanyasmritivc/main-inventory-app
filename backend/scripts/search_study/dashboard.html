@@ -112,7 +112,7 @@ button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-ra
   <button id="download">Download filtered CSV</button>
 </header>
 <nav aria-label="Report sections">
-  <a href="#overview">Overview</a><a href="#individual-prompts">Prompts</a>
+  <a href="#overview">Overview</a><a href="#profiling">Pipeline profiling</a><a href="#individual-prompts">Prompts</a>
   <a href="#performance">Method comparison</a><a href="#daily-activity">Daily activity</a>
   <a href="#categories">Query categories</a><a href="#descriptions">Descriptive challenge</a>
   <a href="#replay-details">Replay details</a>
@@ -171,6 +171,9 @@ button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-ra
 <main>
 <section class="panel" id="overview"><h2>Overview</h2><div class="filters"><label>From (Pacific)<input id="start" type="date"></label><label>Through (Pacific)<input id="end" type="date"></label><label>Implementation<select id="arm"><option value="">All versions</option></select></label><label>Search surface<select id="route"><option value="">All surfaces</option><option value="ask">Ask</option><option value="direct">Direct</option></select></label></div>
 <div class="metrics" id="metrics"></div></section>
+<section class="panel" id="profiling"><h2>Pipeline profiling</h2>
+<p>Where the server spent time on an original request. A model call includes waiting for its service. Some steps run inside others.</p>
+<p id="profile-count"></p><div id="profile-list"></div></section>
 <section class="panel" aria-labelledby="individual-prompts">
 <h2 id="individual-prompts">Individual prompts</h2>
 <p id="prompt-coverage"></p><label for="prompt-search">Find a prompt by its words</label>
@@ -186,6 +189,7 @@ button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-ra
 <div id="keyword-help" role="tooltip" hidden></div>
 <script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});const glossary = new Map(Object.entries({
   'Step':'The model or operation being measured in this part of the request.',
+  'Pipeline profiling':'Measured steps from a real request. Missing measurements are unknown.',
   'Measurement':'Recorded evidence for this step. Replay timings describe a separate run.',
   'Overview':'Counts for the selected dates. The replay count also follows the method and search surface filters.',
   'Dashboard guide':'Open a question here for a longer explanation. The example follows your current filters.',
@@ -393,6 +397,63 @@ el('prompt-coverage').textContent=hasHistory
   ? 'Saved chat messages and direct searches from the past 30 days, newest first. Open a prompt to see its recorded steps and any replay. Automatic assistant notices and aggregate counts have no user prompt of their own.'
   : 'This benchmark snapshot contains replayed requests. Open the private live dashboard for the full saved prompt history.';
 const recorded=[...data.rows,...history].map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
+const stageNames={
+  authenticated:'Authentication finished', authorize_world:'Check workspace access',
+  resolve_sources:'Resolve inventory sources', check_quota:'Check usage quota',
+  load_conversation:'Load conversation', headers:'Response headers sent',
+  model:'Model call', tool:'Run inventory tool', lookup:'Inventory lookup',
+  search_results:'Search results ready', save_answer:'Save answer'
+};
+function pipelineRows(p){
+  const trace=p.trace||[], rows=[];
+  for(const e of trace){
+    if(e.stage==='complete'){
+      if(e.first_answer_ms!=null)rows.push(['First answer event',fmt(e.first_answer_ms)+' ms from request start']);
+      rows.push(['Total server time',fmt(e.ms)+' ms · '+e.outcome]);
+      continue;
+    }
+    if(!stageNames[e.stage])continue;
+    let name=stageNames[e.stage];
+    if(e.stage==='model')name+=' · '+(e.reported_model||e.requested_model||'unspecified model');
+    if(e.stage==='tool')name+=' · '+(e.operation||'unspecified tool');
+    const elapsed=e.stage==='lookup'?e.live_ms:e.ms;
+    let value=elapsed==null?'Recorded event · duration unavailable':fmt(elapsed)+' ms';
+    if(e.stage==='headers')value+=' from request start';
+    if(e.ok===false)value+=' · failed';
+    rows.push([name,value]);
+    if(e.stage==='lookup'){
+      if(e.baseline_ms!=null)rows.push(['Within lookup · baseline',fmt(e.baseline_ms)+' ms']);
+      if(e.extra_ms!=null)rows.push(['Within lookup · fallback',fmt(e.extra_ms)+' ms · '+e.fallback_calls+' attempts']);
+    }
+  }
+  return rows;
+}
+function renderProfiles(){
+  const included=p=>(!el('route').value||p.route===el('route').value)
+    && (!el('start').value||day(p)>=el('start').value)&&(!el('end').value||day(p)<=el('end').value);
+  const scope=(hasHistory?history:(payload.reviewProfiles||[])).filter(included);
+  const traced=scope.filter(p=>pipelineRows(p).length);
+  el('profile-count').textContent=traced.length+' of '+scope.length+
+    (hasHistory?' saved requests in these filters have linked pipeline measurements.':' shared examples in these filters have linked pipeline measurements.');
+  const cards=scope.filter(p=>p.trace?.length||p.probe).map(p=>{
+    const card=mk('details');card.open=true;
+    card.append(mk('summary',p.text),mk('p',day(p)+' Pacific · '+(p.route==='ask'?'Chat':'Direct search')));
+    const steps=pipelineRows(p);
+    if(steps.length){
+      const scroll=mk('div');scroll.className='scroll';scroll.append(table(['Step','Measurement'],steps));card.append(scroll);
+    }else{
+      card.append(mk('p','Original request · '+(p.reply_ms!=null?(p.reply_ms/1000).toFixed(2)+' seconds to saved reply. ':'')+'Per-step times unavailable.'));
+      if(p.steps?.length)card.append(mk('p','Recorded tool order · '+p.steps.join(' → ')));
+    }
+    if(p.probe){
+      const [title,entries]=promptModelDetails(p,[]).find(([name])=>name==='Measured lookup comparison');
+      const scroll=mk('div');scroll.className='scroll';scroll.append(table(['Step','Measurement'],entries));
+      card.append(mk('h3',title+' · later replay'),scroll);
+    }
+    return card;
+  });
+  rep('profile-list',...cards);
+}
 function promptModelDetails(p, rows){
   const groups=[];
   const trace=p.trace||[];
@@ -417,6 +478,8 @@ function promptModelDetails(p, rows){
   const complete=trace.find(e=>e.stage==='complete');
   if(complete)live.push(['Server request',fmt(complete.ms)+' ms'+(complete.first_answer_ms!=null?' · first answer event at '+fmt(complete.first_answer_ms)+' ms':'')]);
   groups.push(['Original request',live]);
+  const pipeline=pipelineRows(p);
+  if(pipeline.length)groups.push(['Pipeline profiling',pipeline]);
   if(p.probe){
     const s=p.probe, q=s.qwen, g=s.words, c=s.combined;
     const result=r=>r.reference_rank?'originally linked item at rank '+r.reference_rank:r.returned+' candidates; no linked item in the top five';
@@ -551,7 +614,7 @@ rep('cases',...[...by(filtered,r=>r.case)].map(([key,rows])=>{
   }
   return card;
 }));
-renderPrompts()}
+renderProfiles();renderPrompts()}
 for(const heading of document.querySelectorAll('.panel h2,.guide h2')){
   heading.append(info(heading.textContent));
 }
