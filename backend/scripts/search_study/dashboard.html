@@ -95,6 +95,15 @@ details[open]>summary{color:var(--accent)}
  .page-header button,button,input,select{min-height:44px}
  nav{gap:2px;margin:14px 0}nav a{padding:7px 9px}
 }
+
+button.info-dot{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;min-height:0;margin-inline:3px;padding:0;background:transparent;border:0;color:#485577;vertical-align:middle;font:600 0/1 system-ui;cursor:help;position:relative}
+button.info-dot::before{content:'i';font:600 11px/14px Georgia,serif;display:block;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;text-align:center}
+button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-radius:50%;color:#282875}
+#keyword-help{position:fixed;z-index:1000;width:max-content;max-width:min(18rem,calc(100vw - 16px));padding:10px 13px;background:#fff;color:#202b43;border:1px solid #bac6d9;border-radius:9px;box-shadow:0 5px 18px #23345422;font-size:.88rem;line-height:1.4;pointer-events:auto}
+#keyword-help strong,#keyword-help span{display:block}
+#keyword-help strong{margin-bottom:4px}
+.filter-field{display:grid;gap:4px;min-width:0}
+@media(pointer:coarse){button.info-dot{width:25px;height:25px}}
 </style>
 
 <header class="page-header">
@@ -173,15 +182,194 @@ details[open]>summary{color:var(--accent)}
 <section class="panel" id="descriptions"><h2>Descriptive challenge</h2><p>Four held-out descriptions against the real catalog. These probes have no historical request dates.</p><div class="scroll" id="challenge"></div></section>
 <section class="panel" id="replay-details"><h2>Individual replays and failures</h2><p>Select a row to inspect candidate order, score, and timing. Record IDs are pseudonyms. Empty means zero returned records.</p><div id="cases"></div></section>
 </main></div>
-<script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});function methodTag(arm){
+<div id="keyword-help" role="tooltip" hidden></div>
+<script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});const glossary = new Map(Object.entries({
+  'Overview':'Counts for the selected dates. The replay count also follows the method and search surface filters.',
+  'Dashboard guide':'Open a question here for a longer explanation. The example follows your current filters.',
+  'Snapshot':'This code identifies the inventory copy that all methods searched during this comparison.',
+  'From (Pacific)':'First day included in the report, using Pacific time.',
+  'Through (Pacific)':'Last day included in the report, using Pacific time.',
+  'Implementation':'Choose which search method to inspect. All versions shows them side by side.',
+  'Search surface':'Choose where a search started: in chat (Ask) or in inventory search (Direct).',
+  'Download filtered CSV':'Saves the selected replay rows as a spreadsheet file, one row per request and method.',
+  'Logged searches':'The number of recorded search attempts during these dates. A repeat counts again.',
+  'Returned results':'The percentage of recorded attempts that found at least one item. A returned item can still be the wrong one.',
+  'Zero results':'The percentage of recorded attempts that found no items.',
+  'Replay requests':'How many distinct past requests were tested again. Running six methods on one request still counts as one here.',
+  'GPU utilization / VRAM':'How busy the model’s graphics processor was and how much of its memory it used. Unavailable means no hardware reading was collected.',
+  'Individual prompts':'Each entry is one saved chat message or direct search. Open it to inspect that request.',
+  'Find a prompt by its words':'Type part of the original message to narrow just the prompt list.',
+  'Individual requests':'Number of entries left in the prompt list after applying the dates, surface and text search.',
+  'Chat':'The user sent this message through FindEZ chat.',
+  'Direct search':'The user typed this into inventory search.',
+  'Replayed':'This request has a benchmark. Open its item rankings to compare the methods.',
+  'Recorded only':'The request was recorded, but this view has no benchmark results for it.',
+  'Recorded reply time':'Time between saving the user message and saving its linked assistant reply. This includes more than finding the items.',
+  'Recorded tool calls':'Actions chat asked FindEZ to perform, listed in order. Seeing a call here does not establish that it succeeded.',
+  'Recorded results':'How many items the original inventory search returned.',
+  'Copy this breakdown':'Copies this prompt, its recorded details and the visible replay timings so you can share one example.',
+  'Paired search performance':'Each row tests a different method on the same requests. Compare the rows to see what changed.',
+  'Version':'The search method used for this row.',
+  'Cases':'How many requests this method tested under the selected filters.',
+  'Judged':'How many tested requests had a known comparison item so we could score them.',
+  'Recall@5':'How many known matches appeared in the first five results, averaged across scored searches. Finding one of two known matches scores 50%.',
+  'MRR':'How early the first known match appeared. First place scores 1, second place 0.5, and a miss 0. Higher is better.',
+  'Empty':'Number of searches that returned no items. In the daily table this counts recorded attempts; in the comparison it counts replays.',
+  'Mean ms':'Average time this method took to find and rank items. 1,000 milliseconds is one second.',
+  'P50':'The time that half of these lookups finished within. It gives you the typical wait.',
+  'P95':'95% of these lookups finished within this time. Use it to see how slow the longer waits were.',
+  'P99':'99% of these lookups finished within this time. With 37 lookups, this is the slowest one measured.',
+  'Errors':'Number of recorded model failures. A fallback can still return items after a failure.',
+  'A · Existing':'The existing FindEZ search. Use this row as the starting point for comparisons.',
+  'B · Qwen':'Uses the updated rules first, then can look for similar meanings with Qwen if the rules find nothing.',
+  'C · GLM':'Uses the updated rules and can ask GLM to rewrite a difficult description into catalog terms.',
+  'D · Qwen + GLM':'Uses rules first, then can try meaning with Qwen and a rewrite with GLM if needed.',
+  'E · Rerank':'Can also ask GLM to reorder the leading candidates and put a better match first.',
+  'F · Deterministic':'Uses the updated matching rules alone. Compare it with B–E to see what the models added.',
+  'Daily production activity':'Actual inventory search activity grouped by day. The last column scores replays of recorded searches.',
+  'Date':'Calendar day in Pacific time.',
+  'Attempts':'How many search attempts FindEZ recorded that day. Repeated attempts count separately.',
+  'With results':'Number of recorded attempts that returned at least one item that day.',
+  'Retrospective recall@5 (judged rows)':'Top-five match coverage when these searches were replayed. The number in brackets counts scored rows across the methods selected.',
+  'Query categories and frequency':'Groups replayed requests by what the user typed. Repetitions count here.',
+  'Category':'The kind of lookup, such as a part code, a size or an item description.',
+  'Requests':'How many recorded requests in this category were replayed.',
+  'Queries · number of receipts':'The search text or its private code, followed by how many times it was recorded.',
+  'Descriptive challenge':'Four fixed descriptions tested against real catalog items. Their results let you compare how methods handle everyday wording.',
+  'n':'Number of challenge descriptions tested for this method.',
+  'GLM calls':'How many times the test asked GLM for help. A method that supports GLM can still show zero on easy inputs.',
+  'Model errors':'How many model failures were recorded during these challenge tests.',
+  'Individual replays and failures':'Open a request to see the items each method returned, their order, and the time spent finding them.',
+  'Case ID':'A short private code for this request. It distinguishes separate searches even when they used identical words.',
+  'Rank':'The position of this item in the results. Rank 1 is the first result.',
+  'Record':'A private code for an inventory item. The same code across methods means they found the same item.',
+  'Evidence':'The recorded reason this item appeared, such as a match in one of its saved fields.',
+  'Lexical score':'Points from matching the search words or codes against the item. A value like 800 is a ranking score, not a percentage.',
+  'Cosine':'A score for similarity in meaning. A higher value means the search and item descriptions were closer in the model. A dash means no score was recorded.',
+  'Prior reference':'Yes means this item was a known comparison item for the request. Other returned items may still be relevant.',
+  'ms':'Milliseconds: 1,000 ms equals one second. A stage time covers only that part of the lookup.',
+  'Hits':'Number of items this method returned on this replay.',
+  'Catalog identifier':'The benchmark used an inventory identifier, such as a part number, to establish a comparison item.',
+  'Human':'A person reviewed the expected match for this request.',
+  'Prior reply link':'An earlier chat reply linked this item. That link is a clue to relevance, rather than a human rating.',
+  'Unjudged':'No comparison item was recorded. The request can still be used to measure time and empty results.',
+  'lexical':'Matches words or part codes against saved inventory fields. This lookup can finish without calling a model.',
+  'semantic':'Compares meaning using embeddings. It can find related items even when their names use different words.',
+  'identifier':'Matches a saved code, such as an SKU, barcode or part number.',
+  'dimensions':'Checks a thread size and length together, for example M4 and 25 mm.',
+  'preprocess':'Prepares the query for matching, for example by separating words or recognizing a size.',
+  'interpret':'Asks GLM to turn the description into a shorter lookup phrase.',
+  'expanded':'Found candidates using the rewritten lookup phrase.',
+  'expanded_lexical':'Matches the rewritten phrase against the inventory fields.',
+  'rerank':'Asks GLM to reorder candidates already found.',
+  'semantic_reranked':'Found items by meaning, then reordered the leading matches.',
+  'expanded_reranked':'Found items using a rewritten phrase, then reordered the leading matches.',
+  'saved field match':'The item matched text stored in its inventory record.',
+  'Code or typed prefix':'The user entered an identifier or only the start of one.',
+  'Dimensions':'The user searched by size or measurement.',
+  'Follow-up':'The request refers back to an earlier chat turn.',
+  'Item words':'The user entered words naming or describing an item.',
+  'Location':'The user searched by a place, box or storage area.',
+  'Misspelling':'The search text contained a spelling variation.',
+  'Natural language':'The user described the search in ordinary words.',
+  'findez-question':'Asked the user a follow-up question.',
+  'world_add_items':'Requested adding items to inventory.',
+  'world_adjust_quantity':'Requested a change to an item count.',
+  'world_attach_item_photo':'Requested attaching a photo to an item.',
+  'world_compare_item_photo':'Compared a photo with an inventory item.',
+  'world_create_task':'Requested creating a task.',
+  'world_destination_options':'Looked for places where the items could go.',
+  'world_directory':'Looked up the inventories available to the user.',
+  'world_draft_items':'Prepared items for the user to review before saving.',
+  'world_edit_item':'Requested a change to a saved item.',
+  'world_imports':'Looked up inventory imports.',
+  'world_inventory':'Looked up inventory details.',
+  'world_projects':'Looked up project information.',
+  'world_purchase_check':'Checked purchase information.',
+  'world_purchases':'Looked up purchases.',
+  'world_query':'Asked a structured question about saved inventory.',
+  'world_recall':'Looked for previously saved context.',
+  'world_refine_capture':'Requested a revision to an item draft.',
+  'world_search':'Looked for matching inventory items.',
+  'world_spaces':'Looked up storage spaces.',
+  'world_supplier_orders':'Looked up supplier orders.'
+}));
+function info(term){
+  const button=mk('button','i');
+  button.type='button';
+  button.className='info-dot';
+  button.dataset.term=term;
+  button.setAttribute('aria-label','About '+term);
+  return button;
+}
+function termLabel(value,key=value){
+  const span=mk('span',value);
+  if(glossary.has(key)) span.append(info(key));
+  return span;
+}
+const tip=el('keyword-help');
+let activeInfo=null, pinned=false, leaveTimer;
+function closeHelp(){
+  clearTimeout(leaveTimer);
+  activeInfo?.removeAttribute('aria-describedby');
+  tip.hidden=true;
+  activeInfo=null;
+  pinned=false;
+}
+function showHelp(button){
+  clearTimeout(leaveTimer);
+  if(activeInfo!==button) closeHelp();
+  activeInfo=button;
+  const key=button.dataset.term;
+  tip.replaceChildren(mk('strong',key),mk('span',glossary.get(key)));
+  tip.hidden=false;
+  button.setAttribute('aria-describedby',tip.id);
+  placeHelp();
+}
+function placeHelp(){
+  if(!activeInfo) return;
+  const rect=activeInfo.getBoundingClientRect(), box=tip.getBoundingClientRect();
+  if(!activeInfo.isConnected||rect.bottom<0||rect.top>innerHeight||rect.right<0||rect.left>innerWidth){closeHelp();return;}
+  const top=rect.bottom+box.height+8<innerHeight?rect.bottom+5:Math.max(6,rect.top-box.height-5);
+  tip.style.top=top+'px';
+  tip.style.left=Math.max(6,Math.min(rect.left,innerWidth-box.width-6))+'px';
+}
+document.addEventListener('pointerover',event=>{
+  if(event.pointerType==='touch') return;
+  const button=event.target.closest('.info-dot');
+  if(button) showHelp(button);
+  if(tip.contains(event.target)) clearTimeout(leaveTimer);
+});
+document.addEventListener('pointerout',event=>{
+  if(!activeInfo||pinned||document.activeElement===activeInfo) return;
+  if(event.target===activeInfo||tip.contains(event.target)) leaveTimer=setTimeout(closeHelp,220);
+});
+document.addEventListener('focusin',event=>{
+  if(event.target.matches('.info-dot')) showHelp(event.target);
+  else if(activeInfo) closeHelp();
+});
+document.addEventListener('click',event=>{
+  const button=event.target.closest('.info-dot');
+  if(button){
+    event.preventDefault();
+    if(activeInfo===button&&pinned) closeHelp();
+    else {showHelp(button);pinned=true;}
+  } else if(!tip.contains(event.target)) closeHelp();
+},true);
+document.addEventListener('keydown',event=>{if(event.key==='Escape') closeHelp()});
+document.addEventListener('scroll',placeHelp,true);
+window.addEventListener('resize',placeHelp);
+
+function methodTag(arm){
   const label=mk('span',names[arm]);
   label.className='method-tag';
   label.dataset.method=arm;
+  label.append(info(names[arm]));
   return label;
 }
 function table(heads,rows){
   const t=mk('table'), header=t.createTHead().insertRow(), body=t.createTBody();
-  heads.forEach(title=>header.append(mk('th',title)));
+  heads.forEach(title=>{const th=mk('th');th.scope='col';th.append(termLabel(title));header.append(th)});
   for(const values of rows){
     const row=body.insertRow();
     for(const value of values){
@@ -202,6 +390,7 @@ el('prompt-coverage').textContent=hasHistory
   : 'This benchmark snapshot contains replayed requests. Open the private live dashboard for the full saved prompt history.';
 const recorded=[...data.rows,...history].map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
 function renderPrompts(){
+  closeHelp();
   const surface=el('route').value, term=el('prompt-search').value.trim().toLowerCase();
   const replays=by(filtered,r=>r.case);
   const list=history.filter(p=>(!surface||p.route===surface)
@@ -209,13 +398,17 @@ function renderPrompts(){
     && (!el('end').value||day(p)<=el('end').value)
     && (!term||(p.text||'').toLowerCase().includes(term)));
   el('prompt-count').textContent=list.length+' individual requests';
+  el('prompt-count').append(info('Individual requests'));
   const cards=list.map(p=>{
     const rows=replays.get(p.case)||[];
     const text=p.text||'Prompt text unavailable in this report';
     const timestamp=new Date(p.at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'medium'});
     const meta=timestamp+' Pacific · '+(p.route==='ask'?'Chat':'Direct search')+' · '+(rows.length?'Replayed':'Recorded only');
     const card=mk('details'), summary=mk('summary',text);
-    summary.append(mk('small',meta));
+    const source=p.route==='ask'?'Chat':'Direct search', status=rows.length?'Replayed':'Recorded only';
+    const detailsMeta=mk('small',timestamp+' Pacific · ');
+    detailsMeta.append(termLabel(source),' · ',termLabel(status));
+    summary.append(detailsMeta);
     card.append(summary,mk('blockquote',text));
     const lines=[];
     if(p.route==='ask'){
@@ -224,7 +417,16 @@ function renderPrompts(){
     }else if(p.hits!=null){
       lines.push('Recorded results: '+p.hits+'.');
     }
-    for(const line of lines)card.append(mk('p',line));
+    for(const line of lines){
+      const detail=mk('p');
+      if(p.steps?.length && line.startsWith('Recorded tool calls')){
+        detail.append(termLabel('Recorded tool calls'),', in order: ');
+        p.steps.forEach((step,index)=>{if(index)detail.append(' → ');detail.append(termLabel(step))});
+      } else {
+        detail.append(line,info(p.route==='direct'?'Recorded results':line.includes('tool steps')?'Recorded tool calls':'Recorded reply time'));
+      }
+      card.append(detail);
+    }
     if(rows.length){
       const link=mk('a','View item rankings and replay timings');
       link.href='#replay-'+p.case;
@@ -232,7 +434,7 @@ function renderPrompts(){
       card.append(link);
     }
     const copy=mk('button','Copy this breakdown');
-    copy.type='button';copy.style.display='block';copy.style.marginTop='10px';
+    copy.type='button';
     copy.onclick=async()=>{
       const report=[text,meta,...lines,...rows.map(r=>names[r.arm]+': '+r.hits+' results in '+fmt(r.ms)+' ms (replayed lookup).')].join('\n');
       try{await navigator.clipboard.writeText(report);copy.textContent='Copied';}
@@ -241,7 +443,7 @@ function renderPrompts(){
         copy.replaceWith(area);area.focus();area.select();
       }
     };
-    card.append(copy);return card;
+    const actions=mk('p');actions.append(copy,info('Copy this breakdown'));card.append(actions);return card;
   });
   rep('prompt-list',...cards);
 }
@@ -258,11 +460,53 @@ if(exampleRows.length){
 }else{
   el('guide-example').textContent='No replays match these filters. Widen the dates or choose All surfaces to see an example.';
 }
-const days=data.days.filter(d=>within(d.day)),total=k=>days.filter(v=>v.type.endsWith(k)).reduce((s,v)=>s+v.n,0);const n=total('performed');const meters=[['Logged searches',n],['Returned results',pct(total('succeeded')/n)],['Zero results',pct(total('failed')/n)],['Replay requests',unique.length],['GPU utilization / VRAM','Unavailable']];rep('metrics',...meters.map(([k,v])=>{let d=mk('div');d.append(mk('strong',v),mk('span',k));return d}));rep('compare',table(['Version','Cases','Judged','Recall@5','MRR','Empty','Mean ms','P50','P95','P99','Errors'],[...by(filtered,r=>r.arm)].sort().map(([v,rs])=>{let g=rs.filter(r=>r.quality.rr!==undefined),ms=rs.map(r=>r.ms);return[methodTag(v),rs.length,g.length,pct(mean(g.map(r=>r.quality.r5))),fmt(mean(g.map(r=>r.quality.rr))),rs.filter(r=>!r.hits).length,fmt(mean(ms)),fmt(q(ms,.5)),fmt(q(ms,.95)),fmt(q(ms,.99)),rs.reduce((s,r)=>s+r.errors+(r.cache.embedding_failures||0),0)]})));
+const days=data.days.filter(d=>within(d.day)),total=k=>days.filter(v=>v.type.endsWith(k)).reduce((s,v)=>s+v.n,0);const n=total('performed');const meters=[['Logged searches',n],['Returned results',pct(total('succeeded')/n)],['Zero results',pct(total('failed')/n)],['Replay requests',unique.length],['GPU utilization / VRAM','Unavailable']];rep('metrics',...meters.map(([k,v])=>{let d=mk('div');d.append(mk('strong',v),termLabel(k));return d}));rep('compare',table(['Version','Cases','Judged','Recall@5','MRR','Empty','Mean ms','P50','P95','P99','Errors'],[...by(filtered,r=>r.arm)].sort().map(([v,rs])=>{let g=rs.filter(r=>r.quality.rr!==undefined),ms=rs.map(r=>r.ms);return[methodTag(v),rs.length,g.length,pct(mean(g.map(r=>r.quality.r5))),fmt(mean(g.map(r=>r.quality.rr))),rs.filter(r=>!r.hits).length,fmt(mean(ms)),fmt(q(ms,.5)),fmt(q(ms,.95)),fmt(q(ms,.99)),rs.reduce((s,r)=>s+r.errors+(r.cache.embedding_failures||0),0)]})));
 rep('trends',table(['Date','Attempts','With results','Empty','Retrospective recall@5 (judged rows)'],[...by(days,d=>d.day)].sort().map(([d,vs])=>{let g=filtered.filter(r=>day(r)===d&&r.quality.rr!==undefined);return[d,...['performed','succeeded','failed'].map(k=>vs.find(v=>v.type.endsWith(k))?.n||0),pct(mean(g.map(r=>r.quality.r5)))+' ('+g.length+')']})));
-rep('freq',table(['Category','Requests','Queries · number of receipts'],[...by(unique,r=>r.category)].map(([k,rs])=>[k,rs.length,[...by(rs,r=>r.example||r.phrase_key.slice(0,8))].sort((a,b)=>b[1].length-a[1].length).map(([v,rr])=>v+' × '+rr.length).join(', ')])));
+rep('freq',table(['Category','Requests','Queries · number of receipts'],[...by(unique,r=>r.category)].map(([k,rs])=>[termLabel(k),rs.length,[...by(rs,r=>r.example||r.phrase_key.slice(0,8))].sort((a,b)=>b[1].length-a[1].length).map(([v,rr])=>v+' × '+rr.length).join(', ')])));
 rep('challenge',table(['Version','n','MRR','Mean ms','GLM calls','Model errors'],[...by(payload.probes.probes.filter(r=>r.fold==='held-out'&&(!a||r.arm===a)),r=>r.arm)].sort().map(([v,rs])=>[methodTag(v),rs.length,fmt(mean(rs.map(r=>r.quality.rr))),fmt(mean(rs.map(r=>r.ms))),rs.reduce((s,r)=>s+r.glm,0),rs.reduce((s,r)=>s+r.errors,0)])));
-rep('cases',...[...by(filtered,r=>r.case)].map(([k,rs])=>{const r=rs[0];let d=mk('details');d.id='replay-'+k;d.append(mk('summary',day(r)+' · '+r.route+' · '+(promptByCase.get(k)?.text||r.example||r.category)+' · '+k.slice(0,8)));for(const v of rs.toSorted((x,y)=>x.arm.localeCompare(y.arm))){const heading=mk('h3');heading.append(methodTag(v.arm),' · '+v.method+' · '+(v.hits||'Empty'));d.append(heading,mk('p',v.label+' · '+fmt(v.ms)+' ms · '+Object.entries(v.stages).map(([k,n])=>k+' '+fmt(n)+' ms').join(', ')),table(['Rank','Record','Evidence','Lexical score','Cosine','Prior reference'],v.candidates.map((c,i)=>[i+1,c.id,c.reason,c.base_word_score??'—',c.cosine??'—',v.references.includes(c.id)?'Yes':'—'])))}return d}));renderPrompts()}
+rep('cases',...[...by(filtered,r=>r.case)].map(([key,rows])=>{
+  const r=rows[0], card=mk('details'), summary=mk('summary',day(r)+' · ');
+  card.id='replay-'+key;
+  summary.append(termLabel(r.route,r.route==='ask'?'Chat':'Direct search'),' · ',
+    promptByCase.get(key)?.text||r.example||r.category,' · ',termLabel(key.slice(0,8),'Case ID'));
+  card.append(summary);
+  for(const v of rows.toSorted((x,y)=>x.arm.localeCompare(y.arm))){
+    const heading=mk('h3'), timing=mk('p');
+    heading.append(methodTag(v.arm),' · ',termLabel(v.method),' · ',termLabel(v.hits||'Empty',v.hits?'Hits':'Empty'));
+    timing.append(termLabel(v.label),' · ',termLabel(fmt(v.ms)+' ms','ms'));
+    for(const [stage,ms] of Object.entries(v.stages)){
+      timing.append(' · ',termLabel(stage),' '+fmt(ms)+' ms');
+    }
+    card.append(heading,timing,table(['Rank','Record','Evidence','Lexical score','Cosine','Prior reference'],
+      v.candidates.map((c,i)=>[i+1,c.id,termLabel(c.reason),c.base_word_score??'—',c.cosine??'—',v.references.includes(c.id)?'Yes':'—'])));
+  }
+  return card;
+}));
+renderPrompts()}
+for(const heading of document.querySelectorAll('.panel h2,.guide h2')){
+  heading.append(info(heading.textContent));
+}
+for(const field of document.querySelectorAll('.filters label')){
+  const control=field.querySelector('input,select'), name=field.firstChild.textContent;
+  const wrapper=mk('div'), caption=mk('span');
+  wrapper.className='filter-field';
+  field.before(wrapper);
+  field.htmlFor=control.id;
+  caption.append(field,info(name));
+  wrapper.append(caption,control);
+  field.style.display='inline';
+}
+const exportControls=mk('div'), downloadButton=el('download');
+downloadButton.before(exportControls);
+exportControls.append(downloadButton,info('Download filtered CSV'));
+el('stamp').append(info('Snapshot'));
+document.querySelector('label[for="prompt-search"]').after(info('Find a prompt by its words'));
+for(const label of document.querySelectorAll('.guide dt')){
+  const key=label.textContent.split(' · Higher')[0].split(' · Lower')[0];
+  const terms=key==='Returned results / Zero results'?['Returned results','Zero results']:
+    key==='Cases / Judged'?['Cases','Judged']:key==='Empty / Errors'?['Empty','Errors']:[key];
+  for(const term of terms) if(glossary.has(term))label.append(info(term));
+}
 el('prompt-search').oninput=renderPrompts;
 el('guide-toggle').onclick=event=>{
   const button=event.currentTarget;
