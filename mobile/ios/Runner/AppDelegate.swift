@@ -443,6 +443,20 @@ private final class NativeTabsContainer: UIView {
     addSubview(bar)
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+  func updateLabelFonts() {
+    let font = UIFont.findezLight(forTextStyle: .caption2, size: 10, compatibleWith: traitCollection)
+    for item in bar.items ?? [] {
+      for state: UIControl.State in [.normal, .selected, .disabled] {
+        item.setTitleTextAttributes([.font: font], for: state)
+      }
+    }
+  }
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+      updateLabelFonts()
+    }
+  }
   override func layoutSubviews() {
     super.layoutSubviews()
     bar.frame = bounds
@@ -473,6 +487,7 @@ private final class NativeTabsView: NSObject, FlutterPlatformView, UITabBarDeleg
       }
       return item
     }
+    container.updateLabelFonts()
     bar.delegate = self
     bar.tintColor = .label
     configure(args)

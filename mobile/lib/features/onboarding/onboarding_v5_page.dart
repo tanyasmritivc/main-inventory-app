@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../world/inventory_goals.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -309,7 +310,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
     String value, {
     double size = 15,
     Color? color,
-    FontWeight weight = FontWeight.w400,
+    FontWeight weight = AppTypography.weight,
     TextAlign? align,
   }) => Text(
     value,
@@ -381,7 +382,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
         textStyle: const TextStyle(
           fontFamily: 'CupertinoSystemText',
           fontSize: 15,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
       ),
       child: Stack(
@@ -528,7 +529,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                       choice.title,
                       size: 14,
                       color: selected ? _surface : _ink,
-                      weight: FontWeight.w400,
+                      weight: AppTypography.weight,
                     )
                   : Row(
                       children: [
@@ -558,7 +559,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                               _text(
                                 choice.title,
                                 size: 15.5,
-                                weight: FontWeight.w400,
+                                weight: AppTypography.weight,
                               ),
                               if (choice.subtitle != null) ...[
                                 const SizedBox(height: 3),
@@ -609,7 +610,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                       _text(
                         'Memory for\nphysical things.',
                         size: 34,
-                        weight: FontWeight.w400,
+                        weight: AppTypography.weight,
                         align: TextAlign.center,
                       ),
                       0,
@@ -672,7 +673,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                                 text: 'Sign in',
                                 style: TextStyle(
                                   color: _ink,
-                                  fontWeight: FontWeight.w400,
+                                  fontWeight: AppTypography.weight,
                                 ),
                               ),
                             ],
@@ -705,7 +706,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                 _text(
                   "You're all set",
                   size: 26,
-                  weight: FontWeight.w400,
+                  weight: AppTypography.weight,
                   align: TextAlign.center,
                 ),
                 1,
@@ -741,7 +742,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Semantics(
               header: true,
-              child: _text(title, size: 28, weight: FontWeight.w400),
+              child: _text(title, size: 28, weight: AppTypography.weight),
             ),
           ),
           0,
@@ -878,7 +879,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                 child: _text(
                   choices.first.title,
                   size: 14,
-                  weight: FontWeight.w400,
+                  weight: AppTypography.weight,
                   align: TextAlign.right,
                 ),
               ),
@@ -907,29 +908,31 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
       );
     }
     return Theme(
-      data: ThemeData(
-        brightness: _dark ? Brightness.dark : Brightness.light,
-        fontFamily: 'CupertinoSystemText',
-        platform: Theme.of(context).platform,
-        colorScheme:
-            (_dark ? const ColorScheme.dark() : const ColorScheme.light())
-                .copyWith(primary: _ink, secondary: _ink, surface: _surface),
-        scaffoldBackgroundColor: _surface,
-        textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(foregroundColor: _ink),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: _surface,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: _line),
+      data: AppTypography.applyTo(
+        ThemeData(
+          brightness: _dark ? Brightness.dark : Brightness.light,
+          fontFamily: 'CupertinoSystemText',
+          platform: Theme.of(context).platform,
+          colorScheme:
+              (_dark ? const ColorScheme.dark() : const ColorScheme.light())
+                  .copyWith(primary: _ink, secondary: _ink, surface: _surface),
+          scaffoldBackgroundColor: _surface,
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(foregroundColor: _ink),
           ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: _ink,
-            foregroundColor: _surface,
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: _surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: _line),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: _ink,
+              foregroundColor: _surface,
+            ),
           ),
         ),
       ),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoTheme;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/app_theme.dart';
@@ -67,12 +68,12 @@ void main() {
           tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
         );
         await tester.pumpWidget(_app(brightness: brightness));
-        expect(_weight(tester, 'Heading'), FontWeight.w400);
-        expect(_weight(tester, 'Supporting text'), FontWeight.w400);
-        expect(_weight(tester, 'Framework body'), FontWeight.w400);
-        expect(_weight(tester, 'Framework toolbar'), FontWeight.w400);
-        expect(_weight(tester, 'Framework button'), FontWeight.w400);
-        expect(_weight(tester, 'Field hint'), FontWeight.w400);
+        expect(_weight(tester, 'Heading'), FontWeight.w300);
+        expect(_weight(tester, 'Supporting text'), FontWeight.w300);
+        expect(_weight(tester, 'Framework body'), FontWeight.w300);
+        expect(_weight(tester, 'Framework toolbar'), FontWeight.w300);
+        expect(_weight(tester, 'Framework button'), FontWeight.w300);
+        expect(_weight(tester, 'Field hint'), FontWeight.w300);
         for (final label in [
           'Heading',
           'Supporting text',
@@ -96,6 +97,17 @@ void main() {
           );
           expect(text.text.style?.letterSpacing, 0, reason: label);
         }
+        final context = tester.element(find.byType(TextField));
+        final cupertino = CupertinoTheme.of(context).textTheme;
+        for (final style in [
+          cupertino.actionTextStyle,
+          cupertino.navTitleTextStyle,
+          cupertino.navLargeTitleTextStyle,
+          cupertino.pickerTextStyle,
+        ]) {
+          expect(style.fontWeight, FontWeight.w300);
+          expect(style.fontFamily, AppTypography.systemFont(style.fontSize));
+        }
         await tester.enterText(find.byType(TextField), 'Retained input');
         expect(
           tester
@@ -109,14 +121,14 @@ void main() {
               .widget<EditableText>(find.byType(EditableText))
               .style
               .fontWeight,
-          FontWeight.w400,
+          FontWeight.w300,
         );
         tester.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(boldText: false);
         await tester.pumpAndSettle();
-        expect(_weight(tester, 'Supporting text'), FontWeight.w400);
-        expect(_weight(tester, 'Framework body'), FontWeight.w400);
-        expect(_weight(tester, 'Heading'), FontWeight.w400);
+        expect(_weight(tester, 'Supporting text'), FontWeight.w300);
+        expect(_weight(tester, 'Framework body'), FontWeight.w300);
+        expect(_weight(tester, 'Heading'), FontWeight.w300);
         expect(find.text('Retained input'), findsOneWidget);
         await typographyCapture?.call(tester, brightness.name);
         expect(tester.takeException(), isNull);
@@ -185,7 +197,7 @@ void main() {
       ),
     );
     final text = tester.widget<Text>(find.text('Visible code'));
-    expect(text.style?.fontWeight, FontWeight.w400);
+    expect(text.style?.fontWeight, FontWeight.w300);
     expect(text.style?.color, Colors.orange);
     expect(text.style?.fontFamily, 'CupertinoSystemText');
     expect(text.style?.letterSpacing, 0);

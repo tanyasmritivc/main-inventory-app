@@ -706,7 +706,7 @@ void main() {
             greaterThanOrEqualTo(4.5),
           );
         }
-        expect(text.text.style!.fontWeight, FontWeight.w400);
+        expect(text.text.style!.fontWeight, FontWeight.w300);
       },
     );
     testWidgets(

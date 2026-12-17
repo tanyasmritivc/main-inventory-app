@@ -250,7 +250,7 @@ void main() {
           expect(find.text('Listening'), findsOneWidget);
           final statusStyle = t.widget<Text>(find.text('Listening')).style!;
           expect(statusStyle.fontFamily, 'CupertinoSystemText');
-          expect(statusStyle.fontWeight, FontWeight.w400);
+          expect(statusStyle.fontWeight, FontWeight.w300);
           expect(t.takeException(), isNull);
           Future<void> capture(String state) async {
             if (voiceComposerCapture == null) return;

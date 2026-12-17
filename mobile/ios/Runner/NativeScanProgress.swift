@@ -101,8 +101,8 @@ private final class NativeScanProgressView: NSObject, FlutterPlatformView {
   private var shown = 0
   private var reveal: Timer?
   private var reduced: Bool { photo.reduced || UIAccessibility.isReduceMotionEnabled }
-  private func font(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont {
-    .systemFont(ofSize: size * scale, weight: weight)
+  private func font(_ size: CGFloat) -> UIFont {
+    .systemFont(ofSize: size * scale, weight: .light)
   }
 
   init(frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger, args: Any?) {
@@ -208,7 +208,7 @@ private final class NativeScanProgressView: NSObject, FlutterPlatformView {
     if !items.isEmpty { fraction = max(fraction, 0.875) }
     if !done && !failed && fraction == 0 && model["steps"] as? [String] == ["Reading your photo..."] { stage = 0 }
     stage = max(stage, fraction >= 0.875 ? 3 : fraction >= 0.5 ? 2 : fraction >= 0.25 ? 1 : 0)
-    status.font = font(19, .semibold)
+    status.font = font(19)
     status.textColor = .label
     let count = items.count
     let unit = count == 1 ? "item" : "items"
@@ -234,7 +234,7 @@ private final class NativeScanProgressView: NSObject, FlutterPlatformView {
     bar.accessibilityLabel = done ? "Scan complete" : stages[stage]
     primary.backgroundColor = .label
     primary.setTitleColor(.systemBackground, for: .normal)
-    primary.titleLabel?.font = font(17, .semibold)
+    primary.titleLabel?.font = font(17)
     primary.setTitle(failed ? "Retry" : "Review \(count) \(unit)", for: .normal)
     primary.isHidden = !(done || failed)
     again.isHidden = !done

@@ -127,7 +127,7 @@ class _ItemEditorSheetState extends State<ItemEditorSheet> {
                     style: TextStyle(
                       color: AppTheme.textPrimary(context),
                       fontSize: 17,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -310,9 +310,7 @@ class _ItemEditorSheetState extends State<ItemEditorSheet> {
                                           const Color(0x73FFFFFF),
                                         ),
                                   fontSize: 12,
-                                  fontWeight: isActive
-                                      ? FontWeight.w400
-                                      : FontWeight.w400,
+                                  fontWeight: AppTypography.weight,
                                 ),
                               ),
                             ),
@@ -451,9 +449,7 @@ class _ItemEditorSheetState extends State<ItemEditorSheet> {
                                                 const Color(0x73FFFFFF),
                                               ),
                                         fontSize: 12,
-                                        fontWeight: _location.text == loc
-                                            ? FontWeight.w400
-                                            : FontWeight.w400,
+                                        fontWeight: AppTypography.weight,
                                       ),
                                     ),
                                   ),
@@ -629,7 +625,7 @@ class _ItemEditorSheetState extends State<ItemEditorSheet> {
                                             ctx,
                                             Colors.white,
                                           ),
-                                          fontWeight: FontWeight.w400,
+                                          fontWeight: AppTypography.weight,
                                         ),
                                       ),
                                     ),
@@ -690,7 +686,7 @@ class _ItemEditorSheetState extends State<ItemEditorSheet> {
                           'Save',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                           ),
                         ),
                       ),
@@ -709,7 +705,7 @@ class _ItemEditorSheetState extends State<ItemEditorSheet> {
                             Color(0x73FFFFFF),
                           ),
                           fontSize: 15,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppTypography.weight,
                         ),
                       ),
                     ),

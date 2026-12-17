@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../../core/app_theme.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -493,7 +494,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           style: const TextStyle(
             fontFamily: 'CupertinoSystemDisplay',
             fontSize: 34,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             letterSpacing: 0,
             height: 1.04,
             color: worldInk,
@@ -545,7 +546,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                 const TextStyle(
                   fontFamily: 'CupertinoSystemText',
                   fontSize: 13,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                 ),
                 math.min(300, width - 48) - 38,
               ),
@@ -562,7 +563,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           style: const TextStyle(
             fontFamily: 'CupertinoSystemText',
             fontSize: 14.5,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             letterSpacing: 0,
           ),
         ),
@@ -597,7 +598,7 @@ class _OnboardingPageState extends State<OnboardingPage>
               const TextStyle(
                 fontFamily: 'CupertinoSystemText',
                 fontSize: 16,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
                 letterSpacing: 0,
               ),
               width,
@@ -649,7 +650,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           const TextStyle(
             fontFamily: 'CupertinoSystemDisplay',
             fontSize: 34,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             letterSpacing: 0,
             height: 1.04,
           ),
@@ -1090,7 +1091,7 @@ class _OnboardingPageState extends State<OnboardingPage>
         style: const TextStyle(
           fontFamily: 'CupertinoSystemDisplay',
           fontSize: 22,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
           letterSpacing: 0,
           height: 1.2,
           color: worldInk,
@@ -1139,7 +1140,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           style: const TextStyle(
             fontFamily: 'CupertinoSystemText',
             fontSize: 18,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             color: worldInk,
           ),
           cursorColor: worldOrange,
@@ -1284,7 +1285,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                       style: const TextStyle(
                         fontFamily: 'CupertinoSystemText',
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                         letterSpacing: 0,
                       ),
                     ),
@@ -1324,7 +1325,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                 style: const TextStyle(
                   fontFamily: 'CupertinoSystemText',
                   fontSize: 10.5,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   letterSpacing: 0,
                   color: Color(0xFF979797),
                 ),
@@ -1335,7 +1336,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                 style: const TextStyle(
                   fontFamily: 'CupertinoSystemText',
                   fontSize: 16,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   letterSpacing: 0,
                   color: worldInk,
                 ),
@@ -1374,7 +1375,7 @@ class _OnboardingPageState extends State<OnboardingPage>
               style: const TextStyle(
                 fontFamily: 'CupertinoSystemText',
                 fontSize: 17,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
                 letterSpacing: 0,
               ),
             ),

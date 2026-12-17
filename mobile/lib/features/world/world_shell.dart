@@ -1,3 +1,4 @@
+import '../../core/ui/app_text.dart';
 import 'space_choice_sheet.dart';
 import '../../core/ui/utility_page.dart';
 import '../../core/ui/navigation_motion.dart';
@@ -1291,18 +1292,18 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
     final goal = await showCupertinoModalPopup<String>(
       context: context,
       builder: (context) => CupertinoActionSheet(
-        title: Text('Your focus in ${widget.session.organizationName}'),
+        title: AppText('Your focus in ${widget.session.organizationName}'),
         actions: [
           for (final option in inventoryGoals)
             CupertinoActionSheetAction(
               isDefaultAction: option.$1 == _contextAnswers()['main_need'],
               onPressed: () => Navigator.pop(context, option.$1),
-              child: Text(option.$2),
+              child: AppText(option.$2),
             ),
         ],
         cancelButton: CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: const AppText('Cancel'),
         ),
       ),
     );
@@ -1494,7 +1495,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         onAccount: _account,
         labelStyle: const TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
           letterSpacing: 0,
         ),
         onSelected: widget.session.selectOrganization,

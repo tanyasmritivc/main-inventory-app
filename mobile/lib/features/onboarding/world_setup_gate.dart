@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -89,6 +90,7 @@ class _WorldSetupGateState extends State<WorldSetupGate> {
     setup.ignore();
     return setup;
   }
+
   Future<bool?> _choose(PendingWorld setup) async {
     if (!mounted || widget.api.accountId != setup.owner) return null;
     return showModalBottomSheet<bool>(
@@ -112,7 +114,7 @@ class _WorldSetupGateState extends State<WorldSetupGate> {
               style: const TextStyle(
                 fontFamily: 'CupertinoSystemDisplay',
                 fontSize: 22,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const SizedBox(height: 24),

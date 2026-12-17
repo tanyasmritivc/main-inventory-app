@@ -3135,7 +3135,7 @@ class _ChatPageState extends State<ChatPage>
       style: TextStyle(
         color: AppTheme.foreground(context, Color(0xFFF2F2F2)),
         fontSize: 18,
-        fontWeight: FontWeight.w400,
+        fontWeight: AppTypography.weight,
         letterSpacing: 0,
         height: 1.2,
       ),
@@ -3237,7 +3237,7 @@ class _ChatPageState extends State<ChatPage>
           style: TextStyle(
             color: AppTheme.textPrimary(context),
             fontSize: widget.worldHeading == null ? 22 : 24,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             fontFamily: 'CupertinoSystemText',
             letterSpacing: 0,
             height: 1.25,
@@ -4613,7 +4613,7 @@ class _ChatPageState extends State<ChatPage>
                       'Auto extract',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontSize: 17,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppTypography.weight,
                       ),
                     ),
                   ),

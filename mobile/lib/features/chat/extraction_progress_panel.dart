@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../../core/ui/photo_scan_hint.dart';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
@@ -267,7 +268,7 @@ class _ScanPhotoFrameState extends State<ScanPhotoFrame>
                           style: const TextStyle(
                             color: Colors.black,
                             fontSize: 11,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                           ),
                         ),
                       ),

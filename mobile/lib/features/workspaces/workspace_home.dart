@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../../core/account_refresh.dart';
 import 'dart:async';
 import '../notifications/notification_bell.dart';
@@ -564,7 +565,7 @@ class _WorkspaceHomeState extends State<WorkspaceHome>
                             'Inventories',
                             style: PlacePalette.of(
                               context,
-                            ).text(20, weight: FontWeight.w400),
+                            ).text(20, weight: AppTypography.weight),
                           ),
                         ),
                         IconButton(

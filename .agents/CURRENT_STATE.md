@@ -1,3 +1,7 @@
+## December 16 · SF Pro Light, build 322
+
+The shared Flutter theme, chat Markdown, onboarding and app-owned UIKit views use light-weight system typography. Printed label templates retain their document formatting.
+
 ## December 16 · Draft Space picker, build 319
 
 Text drafts with destination suggestions use a single Choose a Space action. Its reply sheet offers suggested destinations, a custom reply, and access to the full Space directory.

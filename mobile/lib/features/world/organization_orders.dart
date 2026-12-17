@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../../core/ui/utility_page.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -169,7 +170,7 @@ class _OrganizationOrdersState extends State<OrganizationOrders> {
     final firstOrder =
         result != null && lines.isEmpty && query.isEmpty && offset == 0;
     final sectionTitle = theme.textTheme.titleMedium?.copyWith(
-      fontWeight: FontWeight.w600,
+      fontWeight: AppTypography.weight,
     );
 
     final pageTitle = widget.spaceName == null

@@ -276,22 +276,22 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                             : AppColors.link(Theme.of(context).brightness),
                       ),
                       h1: markdownTheme.h1?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppTypography.weight,
                       ),
                       h2: markdownTheme.h2?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppTypography.weight,
                       ),
                       h3: markdownTheme.h3?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppTypography.weight,
                       ),
                       h4: markdownTheme.h4?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppTypography.weight,
                       ),
                       h5: markdownTheme.h5?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppTypography.weight,
                       ),
                       h6: markdownTheme.h6?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppTypography.weight,
                       ),
                       code: const TextStyle(fontFamily: 'CupertinoSystemText'),
                       p: AppTypography.styleOf(
@@ -301,7 +301,7 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                           fontSize: widget.refined ? 16 : 17,
                           height: 1.5,
                           letterSpacing: 0,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppTypography.weight,
                         ),
                       ),
                       strong: AppTypography.styleOf(
@@ -310,7 +310,7 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                           color: primary,
                           fontSize: widget.refined ? 16 : 17,
                         ),
-                      ).copyWith(fontWeight: FontWeight.w600),
+                      ),
                       listBullet: AppTypography.styleOf(
                         context,
                         TextStyle(
@@ -326,6 +326,10 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                           ? 14
                           : 10,
                       listIndent: 20,
+                      tableHead: AppTypography.styleOf(
+                        context,
+                        markdownTheme.tableHead,
+                      ),
                       tableBorder: TableBorder(
                         horizontalInside: BorderSide(color: palette.divider),
                       ),

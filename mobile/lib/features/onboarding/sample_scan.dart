@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -236,7 +237,7 @@ class _SampleScanCardState extends State<SampleScanCard>
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
-                                fontWeight: FontWeight.w400,
+                                fontWeight: AppTypography.weight,
                               ),
                             ),
                           ],
@@ -267,7 +268,7 @@ class _SampleScanCardState extends State<SampleScanCard>
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w400,
+                                  fontWeight: AppTypography.weight,
                                 ),
                               ),
                             ],

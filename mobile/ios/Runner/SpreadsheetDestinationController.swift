@@ -35,6 +35,10 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
     title = "Save to a space"
     navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
     navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Save", style: .done, target: self, action: #selector(save))
+    for item in [navigationItem.leftBarButtonItem, navigationItem.rightBarButtonItem] {
+      item?.setTitleTextAttributes([.font: UIFont.findezLight(forTextStyle: .body)], for: .normal)
+    }
+    navigationController?.navigationBar.titleTextAttributes = [.font: UIFont.findezLight(forTextStyle: .headline)]
     if light {
       let backdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterialLight))
       backdrop.contentView.backgroundColor = UIColor.white.withAlphaComponent(0.92)
@@ -43,7 +47,7 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
       tableView.tintColor = ink
       name.textColor = ink
       navigationController?.navigationBar.tintColor = ink
-      navigationController?.navigationBar.titleTextAttributes = [.foregroundColor: ink]
+      navigationController?.navigationBar.titleTextAttributes?[.foregroundColor] = ink
       if #available(iOS 26.0, *) {
         navigationItem.rightBarButtonItem?.style = .prominent
         navigationItem.rightBarButtonItem?.tintColor = ink
@@ -55,12 +59,12 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
     name.placeholder = "Space name"
     name.accessibilityLabel = "Space name"
     name.clearButtonMode = .whileEditing
-    name.font = .preferredFont(forTextStyle: .body)
+    name.font = .findezLight(forTextStyle: .body)
     name.adjustsFontForContentSizeCategory = true
     name.returnKeyType = .done
     name.delegate = self
     name.addTarget(self, action: #selector(nameChanged), for: .editingChanged)
-    validation.font = .preferredFont(forTextStyle: .footnote)
+    validation.font = .findezLight(forTextStyle: .footnote)
     validation.adjustsFontForContentSizeCategory = true
     validation.textColor = .systemRed
     validation.numberOfLines = 0
@@ -137,6 +141,14 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
     section == 0 ? "Sheet quantities replace the counts of matching items in this space. Blank counts keep the current quantity." : nil
   }
 
+  override func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
+    (view as? UITableViewHeaderFooterView)?.textLabel?.font = .findezLight(forTextStyle: .footnote)
+  }
+
+  override func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView, forSection section: Int) {
+    (view as? UITableViewHeaderFooterView)?.textLabel?.font = .findezLight(forTextStyle: .footnote)
+  }
+
   private func isNameSection(_ section: Int) -> Bool {
     creating && section == (spaces.isEmpty ? 1 : 2)
   }
@@ -149,6 +161,8 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
   override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
     var content = cell.defaultContentConfiguration()
+    content.textProperties.font = .findezLight(forTextStyle: .body)
+    content.secondaryTextProperties.font = .findezLight(forTextStyle: .subheadline)
     if light {
       cell.backgroundColor = UIColor.black.withAlphaComponent(0.045)
       content.textProperties.color = ink

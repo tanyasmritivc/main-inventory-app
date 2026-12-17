@@ -313,7 +313,7 @@ void main() {
             final overviewStyle = tester
                 .widget<Text>(find.text('Overview'))
                 .style!;
-            expect(overviewStyle.fontWeight, FontWeight.w500);
+            expect(overviewStyle.fontWeight, FontWeight.w300);
             expect(
               overviewStyle.color,
               mode == Brightness.dark
@@ -343,7 +343,7 @@ void main() {
     },
   );
 
-  testWidgets('Ask home uses regular display headings above spaced chats', (
+  testWidgets('Ask home uses light display headings above spaced chats', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -387,7 +387,7 @@ void main() {
     for (final title in ['Snap a shelf']) {
       final label = find.text(title);
       final style = tester.widget<Text>(label).style!;
-      expect(style.fontWeight, FontWeight.w400);
+      expect(style.fontWeight, FontWeight.w300);
       expect(style.fontFamily, countStyle.fontFamily);
       expect(style.letterSpacing, countStyle.letterSpacing);
       expect(
@@ -1086,7 +1086,7 @@ void main() {
       final heading = tester.widget<Text>(
         find.text("Let's fill your inventory."),
       );
-      expect(heading.style?.fontWeight, FontWeight.w400);
+      expect(heading.style?.fontWeight, FontWeight.w300);
       expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
       expect(heading.style?.letterSpacing, 0);
       await tester.binding.handlePopRoute();
@@ -1099,7 +1099,7 @@ void main() {
             .widget<EditableText>(find.byType(EditableText).first)
             .style
             .fontWeight,
-        FontWeight.w400,
+        FontWeight.w300,
       );
       expect(
         MediaQuery.textScalerOf(

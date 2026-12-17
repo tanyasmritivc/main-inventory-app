@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../../core/app_theme.dart';
 import 'dart:async';
 import 'dart:developer' as developer;
@@ -495,7 +496,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
       ),
     );
     final themed = Theme(
-      data: theme,
+      data: AppTypography.applyTo(theme),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
         child: Scaffold(
@@ -711,7 +712,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
         style: TextStyle(
           fontSize: 36,
           height: 1.05,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
           letterSpacing: 0,
         ),
       ),
@@ -735,7 +736,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
           style: TextStyle(
             fontSize: 36,
             height: 1.05,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             letterSpacing: 0,
           ),
         ),
@@ -776,7 +777,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                   text: 'Sign in',
                   style: TextStyle(
                     color: trialInk,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                   ),
                 ),
               ],
@@ -795,7 +796,10 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
         icon: Icon(icon, size: 14),
         label: Text(
           title,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: AppTypography.weight,
+          ),
         ),
         style: OutlinedButton.styleFrom(
           foregroundColor: trialInk,
@@ -912,7 +916,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                   message.location!,
                   style: const TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                     color: Color(0xFF595959),
                   ),
                 ),
@@ -930,7 +934,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
         (e) => TextSpan(
           text: e.value,
           style: e.key.isOdd
-              ? const TextStyle(fontWeight: FontWeight.w400)
+              ? const TextStyle(fontWeight: AppTypography.weight)
               : null,
         ),
       )
@@ -953,7 +957,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                 child: Text(
                   _draft.space,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                     fontSize: 14,
                   ),
                 ),
@@ -1179,7 +1183,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                   : 'Keep these ${_draft.items.length} items',
               style: const TextStyle(
                 fontSize: 28,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
                 letterSpacing: 0,
               ),
             ),
@@ -1247,7 +1251,10 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
               : Icon(icon, size: 20),
           label: Text(
             label,
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w400),
+            style: const TextStyle(
+              fontSize: 15.5,
+              fontWeight: AppTypography.weight,
+            ),
           ),
         ),
       );
@@ -1509,7 +1516,10 @@ class _TrialChipState extends State<TrialChip>
         ),
         child: Text(
           widget.text,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: AppTypography.weight,
+          ),
         ),
       ),
     ),

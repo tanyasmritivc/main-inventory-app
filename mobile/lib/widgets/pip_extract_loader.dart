@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
@@ -239,7 +240,7 @@ class _PipExtractLoaderState extends State<PipExtractLoader>
       textAlign: TextAlign.center,
       style: const TextStyle(
         fontFamily: 'CupertinoSystemText',
-        fontWeight: FontWeight.w400,
+        fontWeight: AppTypography.weight,
         fontSize: 16,
         color: Colors.white,
       ),

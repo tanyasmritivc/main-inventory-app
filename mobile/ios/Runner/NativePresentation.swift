@@ -2,6 +2,28 @@ import ImageIO
 import CoreImage
 import Flutter
 import UIKit
+import CoreText
+
+extension UIFont {
+  /// Keep the SF Pro light face while following the user's Dynamic Type size.
+  static func findezLight(forTextStyle style: TextStyle, size: CGFloat? = nil,
+                          compatibleWith traits: UITraitCollection? = nil) -> UIFont {
+    let standard = UITraitCollection(preferredContentSizeCategory: .large)
+    let baseSize = size ?? preferredFont(forTextStyle: style, compatibleWith: standard).pointSize
+    return UIFontMetrics(forTextStyle: style).scaledFont(
+      for: systemFont(ofSize: baseSize, weight: .light), compatibleWith: traits)
+  }
+}
+
+extension UIConfigurationTextAttributesTransformer {
+  static func findezLight(_ style: UIFont.TextStyle) -> Self {
+    Self { incoming in
+      var attributes = incoming
+      attributes.font = UIFont.findezLight(forTextStyle: style)
+      return attributes
+    }
+  }
+}
 
 // Shared appearance roles for native controls and their Flutter surroundings.
 enum NativeAppearanceColors {
@@ -10,7 +32,6 @@ enum NativeAppearanceColors {
   static let secondary = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 146/255, green: 146/255, blue: 150/255, alpha: 1) : UIColor(red: 112/255, green: 117/255, blue: 125/255, alpha: 1) }
   static let primary = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 245/255, green: 245/255, blue: 247/255, alpha: 1) : UIColor(red: 32/255, green: 34/255, blue: 38/255, alpha: 1) }
 }
-import CoreText
 
 /// System presentations only. Dart remains responsible for data and permissions.
 final class NativePresentation: NSObject, UIAdaptivePresentationControllerDelegate, UIPopoverPresentationControllerDelegate {
@@ -394,13 +415,11 @@ private final class NativeListController: UITableViewController, UISearchResults
       statusView = visibleSections.allSatisfy { ($0["rows"] as? [[String: Any]] ?? []).isEmpty } ? label : nil
     }
     tableView.backgroundView = statusView
-    if page["textSizeFactor"] != nil {
-      navigationController?.navigationBar.titleTextAttributes = [
-        .font: appFont(17, style: .headline, weight: .regular)
-      ]
-      search?.searchBar.searchTextField.font = appFont(15, style: .body)
-      search?.searchBar.searchTextField.adjustsFontForContentSizeCategory = true
-    }
+    navigationController?.navigationBar.titleTextAttributes = [.font: appFont(17, style: .headline)]
+    navigationController?.navigationBar.largeTitleTextAttributes = [.font: appFont(34, style: .largeTitle)]
+    navigationItem.leftBarButtonItem?.setTitleTextAttributes([.font: appFont(17, style: .body)], for: .normal)
+    search?.searchBar.searchTextField.font = appFont(15, style: .body)
+    search?.searchBar.searchTextField.adjustsFontForContentSizeCategory = true
     if traitCollection.userInterfaceStyle != .dark {
       var titleStyle = navigationController?.navigationBar.titleTextAttributes ?? [:]
       titleStyle[.foregroundColor] = NativeAppearanceColors.primary
@@ -413,17 +432,9 @@ private final class NativeListController: UITableViewController, UISearchResults
   }
   // Match Flutter's 15pt body / 13pt detail at the same app-size factor.
   // UIFontMetrics applies the system Dynamic Type curve exactly once.
-  private func appFont(_ size: CGFloat, style: UIFont.TextStyle,
-                       weight: UIFont.Weight = .regular) -> UIFont {
+  private func appFont(_ size: CGFloat, style: UIFont.TextStyle) -> UIFont {
     let factor = min(1.3, max(0.8, (page["textSizeFactor"] as? NSNumber)?.doubleValue ?? 1))
-    let pointSize = size * CGFloat(factor)
-    let base = UIFont.systemFont(ofSize: pointSize, weight: .regular)
-    let descriptor = base.fontDescriptor.addingAttributes([
-      .traits: [UIFontDescriptor.TraitKey.weight: weight]
-    ])
-    return UIFontMetrics(forTextStyle: style).scaledFont(
-      for: UIFont(descriptor: descriptor, size: pointSize),
-      compatibleWith: traitCollection)
+    return .findezLight(forTextStyle: style, size: size * CGFloat(factor), compatibleWith: traitCollection)
   }
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
     super.traitCollectionDidChange(previousTraitCollection)
@@ -433,13 +444,13 @@ private final class NativeListController: UITableViewController, UISearchResults
   }
   override func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
     if traitCollection.userInterfaceStyle != .dark { (view as? UITableViewHeaderFooterView)?.textLabel?.textColor = NativeAppearanceColors.secondary }
-    guard page["textSizeFactor"] != nil, let header = view as? UITableViewHeaderFooterView else { return }
-    header.textLabel?.font = appFont(13, style: .footnote, weight: .regular)
+    guard let header = view as? UITableViewHeaderFooterView else { return }
+    header.textLabel?.font = appFont(13, style: .footnote)
     header.textLabel?.adjustsFontForContentSizeCategory = true
   }
   override func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView, forSection section: Int) {
     if traitCollection.userInterfaceStyle != .dark { (view as? UITableViewHeaderFooterView)?.textLabel?.textColor = NativeAppearanceColors.secondary }
-    guard page["textSizeFactor"] != nil, let footer = view as? UITableViewHeaderFooterView else { return }
+    guard let footer = view as? UITableViewHeaderFooterView else { return }
     footer.textLabel?.font = appFont(12, style: .footnote)
     footer.textLabel?.adjustsFontForContentSizeCategory = true
   }
@@ -497,9 +508,9 @@ private final class NativeListController: UITableViewController, UISearchResults
     }
     var content = cell.defaultContentConfiguration()
     content.text = data["title"] as? String; content.secondaryText = data["subtitle"] as? String
+    content.textProperties.font = appFont(15, style: .body)
+    content.secondaryTextProperties.font = appFont(13, style: .subheadline)
     if page["textSizeFactor"] != nil {
-      content.textProperties.font = appFont(15, style: .body)
-      content.secondaryTextProperties.font = appFont(13, style: .subheadline)
       content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
     }
     content.textProperties.numberOfLines = 0
@@ -526,7 +537,7 @@ private final class NativeListController: UITableViewController, UISearchResults
       }
     }
     if data["announcementPlan"] as? Bool == true {
-      content.textProperties.font = appFont(16, style: .body, weight: .medium)
+      content.textProperties.font = appFont(16, style: .body)
       content.secondaryTextProperties.font = appFont(13, style: .subheadline)
       content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 14)
       content.image = announcementTile()
@@ -541,7 +552,7 @@ private final class NativeListController: UITableViewController, UISearchResults
       if let badge = data["badge"] as? String {
         let label = UILabel()
         label.text = "  \(badge)  "
-        label.font = appFont(12.5, style: .caption1, weight: .medium)
+        label.font = appFont(12.5, style: .caption1)
         label.textColor = NativeAppearanceColors.secondary
         label.layer.cornerRadius = 13
         label.layer.borderWidth = 1
@@ -555,7 +566,7 @@ private final class NativeListController: UITableViewController, UISearchResults
       content.image = UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32)).image { _ in
         UIColor.tertiarySystemFill.setFill()
         UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: 32, height: 32)).fill()
-        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 16), .foregroundColor: NativeAppearanceColors.primary]
+        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 16, weight: .light), .foregroundColor: NativeAppearanceColors.primary]
         let text = initial.uppercased() as NSString
         let size = text.size(withAttributes: attributes)
         text.draw(at: CGPoint(x: (32-size.width)/2, y: (32-size.height)/2), withAttributes: attributes)
@@ -712,7 +723,7 @@ private final class NativeControl: NSObject, FlutterPlatformView {
       configuration.showsActivityIndicator = data["loading"] as? Bool == true
       if !configuration.showsActivityIndicator {
         var title = AttributedString(monogram)
-        title.font = .preferredFont(forTextStyle: .headline)
+        title.font = UIFont.findezLight(forTextStyle: .headline)
         configuration.attributedTitle = title
       }
       button.titleLabel?.adjustsFontSizeToFitWidth = true
@@ -763,12 +774,12 @@ private final class NativePhotoSourceController: UIViewController {
     for (id, title, symbol) in [("camera", "Take photo", "camera"), ("photos", "Choose photo", "photo.on.rectangle")] {
       let button = UIButton(type: .system)
       var configuration = UIButton.Configuration.plain()
+      configuration.titleTextAttributesTransformer = .findezLight(.body)
       configuration.title = title; configuration.image = UIImage(systemName: symbol)
       configuration.imagePadding = 16
       configuration.contentInsets = .init(top: 14, leading: 16, bottom: 14, trailing: 16)
       button.configuration = configuration
       button.contentHorizontalAlignment = .leading
-      button.titleLabel?.font = .preferredFont(forTextStyle: .body)
       button.titleLabel?.adjustsFontForContentSizeCategory = true
       button.titleLabel?.numberOfLines = 0
       button.tintColor = NativeAppearanceColors.primary
@@ -780,13 +791,13 @@ private final class NativePhotoSourceController: UIViewController {
     }
     if let message = message {
       let label = UILabel(); label.text = message; label.numberOfLines = 0
-      label.font = .preferredFont(forTextStyle: .footnote); label.adjustsFontForContentSizeCategory = true
+      label.font = UIFont.findezLight(forTextStyle: .footnote); label.adjustsFontForContentSizeCategory = true
       label.textColor = NativeAppearanceColors.secondary
       stack.addArrangedSubview(label)
     }
     let cancel = UIButton(type: .system)
     cancel.setTitle("Cancel", for: .normal); cancel.tintColor = NativeAppearanceColors.primary
-    cancel.titleLabel?.font = .preferredFont(forTextStyle: .body)
+    cancel.titleLabel?.font = UIFont.findezLight(forTextStyle: .body)
     cancel.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
     cancel.addAction(UIAction { [weak self] _ in self?.completion(nil) }, for: .touchUpInside)
     stack.addArrangedSubview(cancel)
@@ -865,12 +876,12 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: primary ? 14 : 0, bottom: 2, trailing: 4)
     content.imageToTextPadding = 10
     content.text = data["title"] as? String
-    content.textProperties.font = .systemFont(ofSize: titleSize, weight: primary ? .semibold : .regular)
+    content.textProperties.font = .systemFont(ofSize: titleSize, weight: .light)
     let lines = data["lines"] as? Int ?? 1
     content.textProperties.numberOfLines = 1
     let preview = data["preview"] as? String
     content.secondaryText = preview?.isEmpty == false ? preview : nil
-    content.secondaryTextProperties.font = .systemFont(ofSize: detailSize)
+    content.secondaryTextProperties.font = .systemFont(ofSize: detailSize, weight: .light)
     content.secondaryTextProperties.color = (primary || data["draft"] as? Bool == true) ? (dark ? UIColor(red: 165/255, green: 180/255, blue: 252/255, alpha: 1) : UIColor(red: 67/255, green: 79/255, blue: 168/255, alpha: 1)) : NativeAppearanceColors.secondary
     content.secondaryTextProperties.numberOfLines = primary ? 0 : lines
     cell.contentConfiguration = content
@@ -880,7 +891,7 @@ private final class InboxRowView: NSObject, FlutterPlatformView, UITableViewDele
     } else if let value = data["time"] as? String, !value.isEmpty {
       let time = UILabel()
       time.text = value
-      time.font = .systemFont(ofSize: detailSize)
+      time.font = .systemFont(ofSize: detailSize, weight: .light)
       time.textColor = dark && !UIAccessibility.isDarkerSystemColorsEnabled ? UIColor(red: 119/255, green: 119/255, blue: 124/255, alpha: 1) : .secondaryLabel
       time.sizeToFit()
       cell.accessoryView = time

@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'inventory_object.dart';
 import 'user_context.dart';
 import 'dart:math' as math;
@@ -106,7 +107,7 @@ class FirstSpaceAskLanding extends StatelessWidget {
                             style: theme.textTheme.titleLarge?.copyWith(
                               color: dark ? null : _lightInk,
                               fontSize: 20,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: AppTypography.weight,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -215,7 +216,7 @@ class _StartButton extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: light || wide ? Colors.white : Colors.black,
                   fontSize: wide ? 17 : 16,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppTypography.weight,
                 ),
               ),
             ),
@@ -324,7 +325,7 @@ class FirstSpaceDirectory extends StatelessWidget {
                     style: theme.textTheme.headlineMedium?.copyWith(
                       color: dark ? null : _lightInk,
                       fontSize: 26,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppTypography.weight,
                       letterSpacing: -.5,
                     ),
                   ),
@@ -442,7 +443,7 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(
               label,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: ink,
-                fontWeight: FontWeight.w600,
+                fontWeight: AppTypography.weight,
               ),
             ),
             trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
@@ -538,7 +539,7 @@ Future<FirstSpaceAction?> showFirstSpaceSheet(
                                     style: theme.textTheme.titleLarge?.copyWith(
                                       color: ink,
                                       fontSize: 20,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: AppTypography.weight,
                                     ),
                                   ),
                                 ),

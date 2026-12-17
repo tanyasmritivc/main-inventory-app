@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'package:flutter/material.dart';
 import '../../core/ui/findez_wordmark.dart';
 import '../onboarding/onboarding_prefs.dart';
@@ -54,7 +55,7 @@ class _WorldWelcomeState extends State<WorldWelcome> {
                         style: TextStyle(
                           fontFamily: 'CupertinoSystemDisplay',
                           fontSize: 34,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppTypography.weight,
                         ),
                       ),
                       const SizedBox(height: 20),

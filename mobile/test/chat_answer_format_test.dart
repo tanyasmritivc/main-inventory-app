@@ -7,7 +7,7 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final scale in [1.0, 2.6]) {
       testWidgets(
-        '${brightness.name} inventory table and bold heading at $scale',
+        '${brightness.name} inventory table and light Markdown headings at $scale',
         (tester) async {
           tester.view.physicalSize = const Size(320, 640);
           tester.view.devicePixelRatio = 1;
@@ -99,8 +99,8 @@ void main() {
           ]) {
             expect(
               weights[label],
-              FontWeight.w600,
-              reason: '$label must render with semantic emphasis',
+              FontWeight.w300,
+              reason: '$label must use the app’s light weight',
             );
           }
           expect(tester.takeException(), isNull);

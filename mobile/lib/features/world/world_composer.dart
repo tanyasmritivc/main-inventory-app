@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../chat/chat_design.dart';
 import 'package:mobile/core/ui/app_colors.dart';
 import '../../core/ui/native_menu_button.dart';
@@ -250,7 +251,7 @@ class _WorldComposerState extends State<WorldComposer>
           ? AppColors.muted
           : const Color(0xFF737780),
       fontSize: 14,
-      fontWeight: FontWeight.w400,
+      fontWeight: AppTypography.weight,
       letterSpacing: 0,
       height: 1.4,
     );
@@ -289,7 +290,7 @@ class _WorldComposerState extends State<WorldComposer>
             onTapOutside: (_) => widget.focusNode.unfocus(),
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               letterSpacing: 0,
               height: 1.4,
             ),

@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'ui/page_arrival.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -92,38 +93,41 @@ class AppTheme {
           const TextTheme(
             headlineSmall: TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               letterSpacing: 0,
             ),
             titleLarge: TextStyle(
               fontSize: 20,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               letterSpacing: 0,
             ),
             titleMedium: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               letterSpacing: 0,
             ),
-            titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
+            titleSmall: TextStyle(
+              fontSize: 14,
+              fontWeight: AppTypography.weight,
+            ),
             bodyLarge: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               height: 1.35,
             ),
             bodyMedium: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               height: 1.35,
             ),
             bodySmall: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               height: 1.35,
             ),
             labelLarge: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               letterSpacing: 0,
             ),
           ).apply(
@@ -144,7 +148,7 @@ class AppTheme {
         actionsIconTheme: IconThemeData(color: adapt(AppColors.muted)),
         titleTextStyle: TextStyle(
           fontSize: 17,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
           color: adapt(Colors.white),
           letterSpacing: 0,
         ),
@@ -209,14 +213,14 @@ class AppTheme {
             return TextStyle(
               color: navigationForegroundFor(brightness),
               fontSize: 11,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               letterSpacing: 0,
             );
           }
           return TextStyle(
             color: adapt(AppColors.muted),
             fontSize: 11,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
@@ -234,7 +238,7 @@ class AppTheme {
         backgroundColor: surface2,
         contentTextStyle: TextStyle(
           color: adapt(Colors.white),
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
@@ -247,7 +251,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             letterSpacing: 0,
           ),
         ).copyWith(backgroundBuilder: glassBackground),
@@ -276,7 +280,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: adapt(AppColors.primaryText),
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             letterSpacing: 0,
           ),
         ),
@@ -291,7 +295,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: adapt(Colors.white),
           fontSize: 20,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
         contentTextStyle: TextStyle(
           color: adapt(AppColors.muted),
@@ -320,7 +324,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: adapt(Colors.white),
           fontSize: 15,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
         subtitleTextStyle: TextStyle(
           color: adapt(AppColors.muted),
@@ -339,7 +343,7 @@ class AppTheme {
         textStyle: TextStyle(
           color: adapt(Colors.white),
           fontSize: 14,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -352,10 +356,10 @@ class AppTheme {
         unselectedLabelColor: adapt(AppColors.muted),
         indicatorColor: accentForegroundFor(brightness),
         dividerColor: adapt(AppColors.border),
-        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w400),
+        labelStyle: TextStyle(fontSize: 13, fontWeight: AppTypography.weight),
         unselectedLabelStyle: TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
       ),
       chipTheme: ChipThemeData(
@@ -369,12 +373,12 @@ class AppTheme {
         labelStyle: TextStyle(
           color: adapt(Colors.white),
           fontSize: 13,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
         secondaryLabelStyle: TextStyle(
           color: adapt(Colors.white),
           fontSize: 13,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
       ),
     );

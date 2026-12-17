@@ -192,24 +192,24 @@ void main() {
   ) async {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(_overview(items: [_item('Soldering iron')]));
-    expect(renderedWeight(tester, 'My home'), FontWeight.w400);
-    expect(renderedWeight(tester, 'need identifying'), FontWeight.w400);
+    expect(renderedWeight(tester, 'My home'), FontWeight.w300);
+    expect(renderedWeight(tester, 'need identifying'), FontWeight.w300);
 
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         FakeAccessibilityFeatures(boldText: true);
     await tester.pumpAndSettle();
-    expect(renderedWeight(tester, 'My home'), FontWeight.w400);
-    expect(renderedWeight(tester, '123456'), FontWeight.w400);
-    expect(renderedWeight(tester, 'Needs a decision'), FontWeight.w400);
-    expect(renderedWeight(tester, 'need identifying'), FontWeight.w400);
-    expect(renderedWeight(tester, 'Soldering iron?'), FontWeight.w400);
+    expect(renderedWeight(tester, 'My home'), FontWeight.w300);
+    expect(renderedWeight(tester, '123456'), FontWeight.w300);
+    expect(renderedWeight(tester, 'Needs a decision'), FontWeight.w300);
+    expect(renderedWeight(tester, 'need identifying'), FontWeight.w300);
+    expect(renderedWeight(tester, 'Soldering iron?'), FontWeight.w300);
     expect(
       renderedWeight(tester, 'Where is the soldering iron?'),
-      FontWeight.w400,
+      FontWeight.w300,
     );
     expect(
       tester.widget<TextField>(find.byType(TextField)).style?.fontWeight,
-      FontWeight.w400,
+      FontWeight.w300,
     );
     // The app suppresses only automatic weight changes.
     expect(
@@ -220,8 +220,8 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         FakeAccessibilityFeatures(boldText: false);
     await tester.pumpAndSettle();
-    expect(renderedWeight(tester, 'My home'), FontWeight.w400);
-    expect(renderedWeight(tester, 'need identifying'), FontWeight.w400);
+    expect(renderedWeight(tester, 'My home'), FontWeight.w300);
+    expect(renderedWeight(tester, 'need identifying'), FontWeight.w300);
   });
 
   for (final brightness in Brightness.values) {
@@ -270,7 +270,7 @@ void main() {
           scrollable: scrollable,
         );
         await tester.pumpAndSettle();
-        expect(renderedWeight(tester, 'Shelf'), FontWeight.w400);
+        expect(renderedWeight(tester, 'Shelf'), FontWeight.w300);
         expect(tester.takeException(), isNull);
       });
     }

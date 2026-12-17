@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -44,7 +45,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
     final choice = await showCupertinoModalPopup<EmailOption>(
       context: context,
       builder: (sheet) => CupertinoTheme(
-        data: const CupertinoThemeData(brightness: Brightness.dark),
+        data: CupertinoTheme.of(sheet).copyWith(brightness: Brightness.dark),
         child: CupertinoActionSheet(
           actions: [
             for (final entry in const {
@@ -57,12 +58,18 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
                     ? const Key('auth-email-option')
                     : null,
                 onPressed: () => Navigator.pop(sheet, entry.key),
-                child: Text(entry.value),
+                child: Text(
+                  entry.value,
+                  style: const TextStyle(fontWeight: AppTypography.weight),
+                ),
               ),
           ],
           cancelButton: CupertinoActionSheetAction(
             onPressed: () => Navigator.pop(sheet),
-            child: const Text('Cancel'),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(fontWeight: AppTypography.weight),
+            ),
           ),
         ),
       ),
@@ -80,7 +87,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
   static const button = TextStyle(
     fontFamily: 'CupertinoSystemText',
     fontSize: 18,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppTypography.weight,
   );
   static const link = TextStyle(
     color: Color(0xffd2d2d6),
@@ -91,7 +98,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
     const style = TextStyle(
       fontFamily: 'CupertinoSystemDisplay',
       fontSize: 24,
-      fontWeight: FontWeight.w400,
+      fontWeight: AppTypography.weight,
       color: Colors.white,
     );
     // Keep the longest word intact on narrow screens at accessibility sizes.
@@ -242,7 +249,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
                               style: TextStyle(
                                 fontFamily: 'CupertinoSystemText',
                                 fontSize: 16,
-                                fontWeight: FontWeight.w400,
+                                fontWeight: AppTypography.weight,
                                 color: Colors.white,
                               ),
                             ),

@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../../core/ui/photo_scan_hint.dart';
 import '../../core/ui/native_presentation.dart';
 import '../../core/appearance_controller.dart';
@@ -326,7 +327,7 @@ class _SourceMenuState extends State<_SourceMenu> {
                                       choice.$3,
                                       style: const TextStyle(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w400,
+                                        fontWeight: AppTypography.weight,
                                       ),
                                     ),
                                     trailing: choice.$4

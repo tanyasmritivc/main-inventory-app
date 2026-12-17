@@ -27,7 +27,7 @@ abstract final class PlaceTokens {
       ownerText = Color(0xFF4C4C4C);
   static TextStyle text(
     double size, {
-    FontWeight weight = FontWeight.w400,
+    FontWeight weight = AppTypography.weight,
     Color color = primary,
     double? spacing,
   }) => TextStyle(
@@ -38,16 +38,22 @@ abstract final class PlaceTokens {
     height: 1.25,
     letterSpacing: 0,
   );
-  static TextStyle get title =>
-      text(24, weight: FontWeight.w400, spacing: -.6).copyWith(height: 1.2);
-  static TextStyle get rowTitle =>
-      text(16, weight: FontWeight.w400, spacing: -.24).copyWith(height: 1.2);
+  static TextStyle get title => text(
+    24,
+    weight: AppTypography.weight,
+    spacing: -.6,
+  ).copyWith(height: 1.2);
+  static TextStyle get rowTitle => text(
+    16,
+    weight: AppTypography.weight,
+    spacing: -.24,
+  ).copyWith(height: 1.2);
   static TextStyle get subtitle =>
       text(13, color: secondary).copyWith(height: 1.2);
   static TextStyle get section => const TextStyle(
     fontFamily: 'CupertinoSystemText',
     fontSize: 11,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppTypography.weight,
     letterSpacing: 0,
     height: 1.4,
     color: label,
@@ -118,7 +124,7 @@ class PlacePalette {
   Color get darkOrange => PlaceTokens.darkOrange;
   TextStyle text(
     double size, {
-    FontWeight weight = FontWeight.w400,
+    FontWeight weight = AppTypography.weight,
     Color? color,
     double? spacing,
   }) => PlaceTokens.text(
@@ -161,7 +167,7 @@ class PlaceTheme extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: p.darkOrange,
             foregroundColor: Colors.white,
-            textStyle: p.text(14, weight: FontWeight.w400),
+            textStyle: p.text(14, weight: AppTypography.weight),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -173,7 +179,7 @@ class PlaceTheme extends StatelessWidget {
             foregroundColor: p.primary,
             backgroundColor: p.card,
             side: BorderSide(color: p.outline),
-            textStyle: p.text(14, weight: FontWeight.w400),
+            textStyle: p.text(14, weight: AppTypography.weight),
           ),
         ),
         appBarTheme: AppBarTheme(
@@ -282,7 +288,7 @@ class PlaceBadge extends StatelessWidget {
         textScaler: TextScaler.noScaling,
         style: PlaceTokens.text(
           14,
-          weight: FontWeight.w400,
+          weight: AppTypography.weight,
           color: type == 'personal'
               ? PlaceTokens.greenText
               : type == 'organization'
@@ -316,7 +322,7 @@ class RoleTag extends StatelessWidget {
       ),
       child: Text(
         name,
-        style: PlaceTokens.text(12, weight: FontWeight.w400, color: fg),
+        style: PlaceTokens.text(12, weight: AppTypography.weight, color: fg),
       ),
     );
   }
@@ -350,7 +356,7 @@ class PlaceAvatar extends StatelessWidget {
         child: Text(
           name.isEmpty ? '' : name.characters.first.toUpperCase(),
           textScaler: TextScaler.noScaling,
-          style: PlaceTokens.text(13, weight: FontWeight.w400, color: fg),
+          style: PlaceTokens.text(13, weight: AppTypography.weight, color: fg),
         ),
       ),
     );

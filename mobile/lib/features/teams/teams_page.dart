@@ -150,7 +150,7 @@ class _TeamsPageState extends State<TeamsPage> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 15,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const SizedBox(height: 10),
@@ -220,7 +220,7 @@ class _TeamAction extends StatelessWidget {
               Expanded(
                 child: AppText(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.w400),
+                  style: const TextStyle(fontWeight: AppTypography.weight),
                 ),
               ),
             ],
@@ -253,7 +253,7 @@ class _TeamRow extends StatelessWidget {
       ),
       title: AppText(
         team['name']?.toString() ?? 'Team',
-        style: const TextStyle(fontWeight: FontWeight.w400),
+        style: const TextStyle(fontWeight: AppTypography.weight),
       ),
       subtitle: AppText(
         [
@@ -293,7 +293,10 @@ class _TeamsMessage extends StatelessWidget {
           AppText(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: AppTypography.weight,
+            ),
           ),
           const SizedBox(height: 8),
           AppText(

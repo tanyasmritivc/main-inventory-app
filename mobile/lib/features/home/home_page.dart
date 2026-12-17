@@ -169,7 +169,10 @@ class _HomePageState extends State<HomePage> {
               padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: AppText(
                 'Spaces',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: AppTypography.weight,
+                ),
               ),
             ),
             Flexible(

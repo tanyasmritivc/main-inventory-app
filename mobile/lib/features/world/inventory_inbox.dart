@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../chat/chat_design.dart';
 import '../chat/chat_progress.dart';
 import 'package:mobile/core/ui/app_colors.dart';
@@ -21,7 +22,7 @@ Color inventoryBlue(BuildContext context) =>
 
 TextStyle? _inboxHeading(TextTheme text, {double? fontSize}) => text
     .headlineSmall
-    ?.copyWith(fontWeight: FontWeight.w400, fontSize: fontSize);
+    ?.copyWith(fontWeight: AppTypography.weight, fontSize: fontSize);
 
 class InventoryTitle extends StatelessWidget {
   const InventoryTitle(this.text, {super.key, this.style});
@@ -419,7 +420,7 @@ class InventoryInbox extends StatelessWidget {
                                 'Overview',
                                 style: secondaryStyle.copyWith(
                                   color: AppColors.link(theme.brightness),
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: AppTypography.weight,
                                 ),
                               ),
                             ),

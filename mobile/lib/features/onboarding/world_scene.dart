@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'pending_world.dart';
@@ -194,7 +195,7 @@ class _TagContents extends StatelessWidget {
               fontFamily: 'CupertinoSystemText',
               color: Color(0xFF111112),
               fontSize: 13,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
             ),
           ),
         ),

@@ -79,9 +79,7 @@ private final class NotificationListController: UITableViewController {
   }
   private func font(_ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
     let factor = min(1.3, max(0.8, (model["textSizeFactor"] as? NSNumber)?.doubleValue ?? 1))
-    let base = UIFont.systemFont(ofSize: size * CGFloat(factor), weight: .regular)
-    let descriptor = base.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.regular]])
-    return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size * CGFloat(factor)), compatibleWith: traitCollection)
+    return .findezLight(forTextStyle: style, size: size * CGFloat(factor), compatibleWith: traitCollection)
   }
   override func viewDidLoad() {
     super.viewDidLoad()

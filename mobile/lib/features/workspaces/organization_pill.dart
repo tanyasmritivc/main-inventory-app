@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import '../../core/api_client.dart';
@@ -185,7 +186,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
             name.isEmpty ? '?' : name.characters.first.toUpperCase(),
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -195,10 +196,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
       Expanded(
         child: Text(
           name,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-          ),
+          style: TextStyle(fontSize: 15, fontWeight: AppTypography.weight),
         ),
       ),
       if (selected)
@@ -411,7 +409,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
                       : widget.name.characters.first.toUpperCase(),
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -428,7 +426,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
                       widget.labelStyle ??
                       const TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                       ),
                 ),
               ),

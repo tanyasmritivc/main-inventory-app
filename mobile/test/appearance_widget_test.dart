@@ -208,7 +208,7 @@ void main() {
         MediaQuery.boldTextOf(tester.element(find.byType(_Probe))),
         isFalse,
       );
-      expect(await renderedDraftWeight(), FontWeight.w400);
+      expect(await renderedDraftWeight(), FontWeight.w300);
       await controller.setTextSize(AppTextSize.larger);
       await tester.pumpAndSettle();
       expect(media().textScaler.scale(15), closeTo(33.15, .001));
@@ -219,11 +219,11 @@ void main() {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           FakeAccessibilityFeatures(boldText: false);
       await tester.pumpAndSettle();
-      expect(await renderedDraftWeight(), FontWeight.w400);
+      expect(await renderedDraftWeight(), FontWeight.w300);
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           FakeAccessibilityFeatures(boldText: true);
       await tester.pumpAndSettle();
-      expect(await renderedDraftWeight(), FontWeight.w400);
+      expect(await renderedDraftWeight(), FontWeight.w300);
       expect(
         tester.state<NavigatorState>(find.byType(Navigator).first),
         same(navigator),

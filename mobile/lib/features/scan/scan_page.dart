@@ -549,7 +549,7 @@ class _ScanPageState extends State<ScanPage> {
                 style: TextStyle(
                   color: AppTheme.foreground(ctx, Colors.white),
                   fontSize: 21,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                 ),
               ),
               const SizedBox(height: 8),
@@ -621,7 +621,7 @@ class _ScanPageState extends State<ScanPage> {
           style: TextStyle(
             color: AppTheme.foreground(ctx, Colors.white),
             fontSize: 17,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
           ),
         ),
         content: AppText(
@@ -650,7 +650,7 @@ class _ScanPageState extends State<ScanPage> {
               'Retry',
               style: TextStyle(
                 color: AppTheme.foreground(ctx, Color(0xFF6997DD)),
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
           ),
@@ -912,7 +912,7 @@ class _ScanPageState extends State<ScanPage> {
                 style: TextStyle(
                   color: AppTheme.foreground(ctx, Colors.white),
                   fontSize: 18,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                 ),
               ),
               const SizedBox(height: 4),
@@ -930,7 +930,7 @@ class _ScanPageState extends State<ScanPage> {
                   style: TextStyle(
                     color: AppTheme.foreground(ctx, Color(0x4DFFFFFF)),
                     fontSize: 10,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                     letterSpacing: 0,
                   ),
                 ),
@@ -963,9 +963,7 @@ class _ScanPageState extends State<ScanPage> {
                                       ? AppTheme.accentForeground(ctx)
                                       : AppTheme.foreground(ctx, Colors.white),
                                   fontSize: 13,
-                                  fontWeight: _defaultLocation.text == space
-                                      ? FontWeight.w400
-                                      : FontWeight.w400,
+                                  fontWeight: AppTypography.weight,
                                 ),
                               ),
                             ),
@@ -981,7 +979,7 @@ class _ScanPageState extends State<ScanPage> {
                 style: TextStyle(
                   color: AppTheme.foreground(ctx, Color(0x4DFFFFFF)),
                   fontSize: 10,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   letterSpacing: 0,
                 ),
               ),
@@ -1074,7 +1072,7 @@ class _ScanPageState extends State<ScanPage> {
                           'Create',
                           style: TextStyle(
                             color: AppTheme.textPrimary(ctx),
-                            fontWeight: FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                             fontSize: 14,
                           ),
                         ),
@@ -1123,7 +1121,7 @@ class _ScanPageState extends State<ScanPage> {
           style: TextStyle(
             color: AppTheme.foreground(ctx, Colors.white),
             fontSize: 17,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
           ),
         ),
         content: Column(
@@ -1582,7 +1580,7 @@ class _ScanPageState extends State<ScanPage> {
                       style: TextStyle(
                         color: AppTheme.foreground(context, Color(0xFF1C1C1E)),
                         fontSize: 14,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                       ),
                     ),
                   ),
@@ -1621,7 +1619,7 @@ class _ScanPageState extends State<ScanPage> {
                               return 'Plan a purchase for "$cat"?$locPart';
                             }(),
                             style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w400),
+                                ?.copyWith(fontWeight: AppTypography.weight),
                           ),
                         ),
                         TextButton(
@@ -1735,7 +1733,7 @@ class _ScanPageState extends State<ScanPage> {
                                                     const Color(0x8CFFFFFF),
                                                   ),
                                             fontSize: 14,
-                                            fontWeight: FontWeight.w400,
+                                            fontWeight: AppTypography.weight,
                                           ),
                                           child: const AppText(
                                             'Scan Barcode',
@@ -1796,7 +1794,7 @@ class _ScanPageState extends State<ScanPage> {
                                                     const Color(0x8CFFFFFF),
                                                   ),
                                             fontSize: 14,
-                                            fontWeight: FontWeight.w400,
+                                            fontWeight: AppTypography.weight,
                                           ),
                                           child: const AppText(
                                             'Auto Extract',
@@ -1936,7 +1934,7 @@ class _ScanPageState extends State<ScanPage> {
                                     )
                                   : AppTheme.foreground(context, Colors.white),
                               fontSize: 14,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: AppTypography.weight,
                             ),
                           ),
                         ),
@@ -2002,7 +2000,7 @@ class _ScanPageState extends State<ScanPage> {
                                         context,
                                         Color(0xFFAEAEB2),
                                       ),
-                                      fontWeight: FontWeight.w400,
+                                      fontWeight: AppTypography.weight,
                                     ),
                                   ),
                                   const SizedBox(height: 12),

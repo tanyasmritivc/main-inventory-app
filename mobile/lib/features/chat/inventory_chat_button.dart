@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
@@ -179,7 +180,7 @@ class InventoryChatButton extends StatelessWidget {
                       'Ask FindEZ',
                       style: TextStyle(
                         color: colors.onSurface.withValues(alpha: .65),
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                       ),
                     ),
                   ),
@@ -247,7 +248,7 @@ class _InventoryChatSheet extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
             color: CupertinoColors.secondaryLabel.resolveFrom(context),
           ),
         ),

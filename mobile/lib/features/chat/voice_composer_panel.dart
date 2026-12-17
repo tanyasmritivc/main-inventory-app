@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
@@ -46,7 +47,7 @@ class VoiceComposerPanel extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'CupertinoSystemText',
                         fontSize: 13,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                         color: secondary,
                       ),
                     ),
@@ -196,7 +197,7 @@ class VoiceComposerPanel extends StatelessWidget {
                       fontFamily: 'CupertinoSystemText',
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                       fontSize: 13,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                       color: secondary,
                     ),
                   ),

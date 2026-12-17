@@ -14,19 +14,15 @@ class WorldStyle extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final ink = dark ? AppColors.primaryText : const Color(0xff0b0b0c);
     final muted = dark ? AppColors.muted : AppTheme.lightTextSecondary;
-    TextStyle text(
-      double size, {
-      FontWeight weight = FontWeight.w400,
-      bool secondary = false,
-    }) => TextStyle(
+    TextStyle text(double size, {bool secondary = false}) => TextStyle(
       fontFamily: AppTypography.systemFont(size),
       fontSize: size,
-      fontWeight: weight,
+      fontWeight: AppTypography.weight,
       letterSpacing: 0,
       height: 1.35,
       color: secondary ? muted : ink,
     );
-    final title = text(30, weight: FontWeight.w400).copyWith(
+    final title = text(30).copyWith(
       fontFamily: 'CupertinoSystemDisplay',
       letterSpacing: 0,
       height: 1.15,
@@ -40,86 +36,84 @@ class WorldStyle extends StatelessWidget {
         width: dark ? .7 : 1,
       ),
     );
-    return AppTypography(
-      child: Theme(
-        data: theme.copyWith(
-          scaffoldBackgroundColor: dark
-              ? AppColors.background
-              : const Color(0xfff2f2f4),
-          cardTheme: CardThemeData(
-            color: dark ? AppColors.surface : Colors.white,
-            elevation: dark ? 0 : 1,
-            shadowColor: Colors.black12,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-              side: BorderSide(color: ink.withValues(alpha: .07)),
-            ),
-          ),
-          textSelectionTheme: TextSelectionThemeData(
-            cursorColor: dark
-                ? const Color(0xff8c9cf0)
-                : const Color(0xff4257c9),
-          ),
-          textTheme: theme.textTheme.copyWith(
-            headlineLarge: title,
-            headlineMedium: title.copyWith(fontSize: 26),
-            titleLarge: text(20, weight: FontWeight.w400),
-            titleMedium: text(17, weight: FontWeight.w400),
-            titleSmall: text(15, weight: FontWeight.w400),
-            bodyLarge: text(16),
-            bodyMedium: text(15),
-            bodySmall: text(13, secondary: true),
-            labelLarge: text(15, weight: FontWeight.w400),
-          ),
-          iconTheme: IconThemeData(color: ink, size: 22),
-          listTileTheme: ListTileThemeData(
-            titleTextStyle: text(16),
-            subtitleTextStyle: text(13, secondary: true),
-            iconColor: muted,
-            minVerticalPadding: 12,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          ),
-          inputDecorationTheme: theme.inputDecorationTheme.copyWith(
-            hintStyle: text(16, secondary: true),
-            border: border,
-            enabledBorder: border,
-            focusedBorder: border.copyWith(borderSide: BorderSide(color: ink)),
-            fillColor: dark ? AppColors.composer : AppTheme.lightSurface,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: 14,
-            ),
-          ),
-          textButtonTheme: TextButtonThemeData(
-            style: TextButton.styleFrom(
-              foregroundColor: ink,
-              textStyle: text(15),
-              minimumSize: const Size(44, 44),
-              shape: const StadiumBorder(),
-            ),
-          ),
-          popupMenuTheme: PopupMenuThemeData(
-            color: dark ? AppColors.surface : AppTheme.lightSurface,
-            surfaceTintColor: Colors.transparent,
-            textStyle: text(16),
-            elevation: 12,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-          ),
-          bottomSheetTheme: theme.bottomSheetTheme.copyWith(
-            backgroundColor: dark ? AppColors.surface : AppTheme.lightSurface,
-            surfaceTintColor: Colors.transparent,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-            ),
-          ),
-          dividerTheme: DividerThemeData(
-            color: dark ? AppColors.border : AppTheme.border(context),
-            thickness: dark ? .5 : 1,
-            space: 24,
+    return Theme(
+      data: theme.copyWith(
+        scaffoldBackgroundColor: dark
+            ? AppColors.background
+            : const Color(0xfff2f2f4),
+        cardTheme: CardThemeData(
+          color: dark ? AppColors.surface : Colors.white,
+          elevation: dark ? 0 : 1,
+          shadowColor: Colors.black12,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: ink.withValues(alpha: .07)),
           ),
         ),
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: dark ? const Color(0xff8c9cf0) : const Color(0xff4257c9),
+        ),
+        textTheme: theme.textTheme.copyWith(
+          headlineLarge: title,
+          headlineMedium: title.copyWith(fontSize: 26),
+          titleLarge: text(20),
+          titleMedium: text(17),
+          titleSmall: text(15),
+          bodyLarge: text(16),
+          bodyMedium: text(15),
+          bodySmall: text(13, secondary: true),
+          labelLarge: text(15),
+        ),
+        iconTheme: IconThemeData(color: ink, size: 22),
+        listTileTheme: ListTileThemeData(
+          titleTextStyle: text(16),
+          subtitleTextStyle: text(13, secondary: true),
+          iconColor: muted,
+          minVerticalPadding: 12,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          hintStyle: text(16, secondary: true),
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border.copyWith(borderSide: BorderSide(color: ink)),
+          fillColor: dark ? AppColors.composer : AppTheme.lightSurface,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 14,
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: ink,
+            textStyle: text(15),
+            minimumSize: const Size(44, 44),
+            shape: const StadiumBorder(),
+          ),
+        ),
+        popupMenuTheme: PopupMenuThemeData(
+          color: dark ? AppColors.surface : AppTheme.lightSurface,
+          surfaceTintColor: Colors.transparent,
+          textStyle: text(16),
+          elevation: 12,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+        ),
+        bottomSheetTheme: theme.bottomSheetTheme.copyWith(
+          backgroundColor: dark ? AppColors.surface : AppTheme.lightSurface,
+          surfaceTintColor: Colors.transparent,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          ),
+        ),
+        dividerTheme: DividerThemeData(
+          color: dark ? AppColors.border : AppTheme.border(context),
+          thickness: dark ? .5 : 1,
+          space: 24,
+        ),
+      ),
+      child: AppTypography(
         child: ColoredBox(
           color: dark ? AppColors.background : const Color(0xfff2f2f4),
           child: child,

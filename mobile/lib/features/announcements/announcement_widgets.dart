@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'dart:math' as math;
 import '../../core/app_theme.dart';
 import 'package:flutter/cupertino.dart';
@@ -97,7 +98,7 @@ class _Chip extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 12.5,
-          fontWeight: FontWeight.w500,
+          fontWeight: AppTypography.weight,
           color: c.secondary,
         ),
       ),
@@ -142,7 +143,7 @@ class AnnouncementPlanRow extends StatelessWidget {
                     access['name'] as String,
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: AppTypography.weight,
                       color: c.text,
                     ),
                   ),
@@ -238,7 +239,7 @@ class AnnouncementPlanBody extends StatelessWidget {
                     DefaultTextStyle(
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: AppTypography.weight,
                         color: c.secondary,
                       ),
                       child: row(
@@ -480,7 +481,7 @@ class AnnouncementSheet extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 26,
                                     height: 1.15,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: AppTypography.weight,
                                     letterSpacing: -.65,
                                   ),
                                 ),
@@ -602,7 +603,7 @@ class _PrimaryState extends State<_Primary> {
               textStyle: const TextStyle(
                 fontFamily: 'CupertinoSystemText',
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontWeight: AppTypography.weight,
               ),
             ),
             child: Text(widget.label),
@@ -853,7 +854,9 @@ class AnnouncementBanner extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: planName,
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          fontWeight: AppTypography.weight,
+                        ),
                       ),
                       TextSpan(
                         text: ' · Free right now',

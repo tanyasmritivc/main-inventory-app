@@ -592,7 +592,7 @@ class _TooltipCard extends StatelessWidget {
                           config.title,
                           style: TextStyle(
                             fontSize: 18,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                             color: AppTheme.textPrimary(context),
                           ),
                         ),

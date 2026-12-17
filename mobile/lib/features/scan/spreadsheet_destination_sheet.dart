@@ -312,7 +312,7 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
                           style: TextStyle(
                             color: ink,
                             fontSize: 20,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: AppTypography.weight,
                           ),
                         ),
                       ),
@@ -475,7 +475,10 @@ class _DestinationState extends State<SpreadsheetDestinationSheet> {
               ),
               child: const AppText(
                 'Save to space',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: AppTypography.weight,
+                ),
               ),
             ),
           ],
@@ -564,7 +567,7 @@ class _SpaceOption extends StatelessWidget {
                           style: TextStyle(
                             color: ink,
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: AppTypography.weight,
                           ),
                         ),
                         if (subtitle.isNotEmpty)

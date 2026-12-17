@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -74,7 +75,9 @@ class InboxChatRow extends StatelessWidget {
         ? preview
         : '●  $draftCount ${draftCount == 1 ? "item" : "items"} not saved';
     final titleStyle = primary
-        ? theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)
+        ? theme.textTheme.titleMedium?.copyWith(
+            fontWeight: AppTypography.weight,
+          )
         : null;
     final tile = ListTile(
       key: ValueKey(primary ? 'open-inbox-chat' : 'inbox-thread-$id'),

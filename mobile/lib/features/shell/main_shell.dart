@@ -874,7 +874,7 @@ class _ProfileControlCenterState extends State<_ProfileControlCenter> {
   TextStyle? _sectionTitleStyle(BuildContext context) {
     return Theme.of(context).textTheme.labelLarge?.copyWith(
       color: AppTheme.adaptive(context, Colors.white.withValues(alpha: 0.70)),
-      fontWeight: FontWeight.w400,
+      fontWeight: AppTypography.weight,
     );
   }
 
@@ -903,7 +903,7 @@ class _ProfileControlCenterState extends State<_ProfileControlCenter> {
                 context,
                 Colors.white.withValues(alpha: 0.70),
               ),
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
             ),
           ),
         ],
@@ -954,7 +954,7 @@ class _ProfileSupportSection extends StatelessWidget {
   TextStyle? _sectionTitleStyle(BuildContext context) {
     return Theme.of(context).textTheme.labelLarge?.copyWith(
       color: AppTheme.adaptive(context, Colors.white.withValues(alpha: 0.70)),
-      fontWeight: FontWeight.w400,
+      fontWeight: AppTypography.weight,
     );
   }
 
@@ -1078,7 +1078,7 @@ class _ProfilePage extends StatelessWidget {
                   context,
                   Colors.white.withValues(alpha: 0.70),
                 ),
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const SizedBox(height: 10),
@@ -1136,7 +1136,7 @@ class _ProfilePage extends StatelessWidget {
                             name,
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(
-                                  fontWeight: FontWeight.w400,
+                                  fontWeight: AppTypography.weight,
                                   letterSpacing: 0,
                                 ),
                           );
@@ -1157,7 +1157,7 @@ class _ProfilePage extends StatelessWidget {
                   context,
                   Colors.white.withValues(alpha: 0.70),
                 ),
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const SizedBox(height: 10),
@@ -1276,7 +1276,7 @@ class _ProfilePage extends StatelessWidget {
                   context,
                   Colors.white.withValues(alpha: 0.70),
                 ),
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const SizedBox(height: 10),

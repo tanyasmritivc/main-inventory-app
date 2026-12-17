@@ -212,7 +212,7 @@ class _ProjectKitsPageState extends State<ProjectKitsPage> {
                 kit.name,
                 style: TextStyle(
                   color: AppTheme.foreground(context, Colors.white),
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                 ),
               ),
               subtitle: AppText(
@@ -509,7 +509,10 @@ class _ProjectKitDetailPageState extends State<ProjectKitDetailPage> {
               isThreeLine: identity.isNotEmpty,
               trailing: AppText(
                 '${item.availableQuantity}/${item.requiredQuantity}',
-                style: TextStyle(color: color, fontWeight: FontWeight.w400),
+                style: TextStyle(
+                  color: color,
+                  fontWeight: AppTypography.weight,
+                ),
               ),
             );
           }),

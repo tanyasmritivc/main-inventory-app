@@ -1,3 +1,4 @@
+import 'package:mobile/core/ui/app_typography.dart';
 import '../world/user_context.dart';
 import '../world/space_choice_sheet.dart';
 import 'extraction_details_sheet.dart';
@@ -464,7 +465,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                     'How many ${row['item']['name']}?',
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1548,7 +1549,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                           ? "Saved to ${_draft['location'] ?? 'your Space'}"
                           : 'Sent to Review',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
+                        fontWeight: AppTypography.weight,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1661,7 +1662,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                       row['item']['name'] as String,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                         height: 1.25,
                       ),
                     ),
@@ -1688,7 +1689,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                           'Needs Review',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                             color: AppTheme.textSecondary(context),
                           ),
                         ),

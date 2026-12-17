@@ -266,7 +266,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         TextStyle(
           color: AppTheme.foreground(context, HomeColors.text),
           fontSize: 17,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
       ),
       decoration: InputDecoration(
@@ -276,7 +276,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
           context,
           TextStyle(
             color: AppTheme.foreground(context, HomeColors.secondary),
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
           ),
         ),
         filled: false,
@@ -347,7 +347,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
           leading: BackButton(onPressed: _close),
           title: const AppText(
             'Edit profile',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w400),
+            style: TextStyle(fontSize: 20, fontWeight: AppTypography.weight),
           ),
         ),
         body: !_loaded
@@ -404,7 +404,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                                       HomeColors.secondary,
                                     ),
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w400,
+                                    fontWeight: AppTypography.weight,
                                   ),
                                 ),
                             ],
@@ -423,7 +423,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                               HomeColors.secondary,
                             ),
                             fontSize: 14,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -450,7 +450,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                                 HomeColors.secondary,
                               ),
                               fontSize: 12,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: AppTypography.weight,
                             ),
                           ),
                         ),
@@ -463,7 +463,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                                 context,
                                 HomeColors.secondary,
                               ),
-                              fontWeight: FontWeight.w400,
+                              fontWeight: AppTypography.weight,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -523,7 +523,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                           ),
                           child: AppText(
                             _saving ? 'Saving...' : 'Save changes',
-                            style: const TextStyle(fontWeight: FontWeight.w400),
+                            style: const TextStyle(
+                              fontWeight: AppTypography.weight,
+                            ),
                           ),
                         ),
                       ],

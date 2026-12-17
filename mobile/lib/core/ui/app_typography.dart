@@ -1,8 +1,9 @@
+import 'package:flutter/cupertino.dart' show CupertinoTheme;
 import 'package:flutter/material.dart';
 
 /// Native iOS SF Pro (Flutter's Apple system-font alias) for every app surface.
 /// One weight policy for app text, framework controls and editable text.
-/// Weights stay regular regardless of OS Bold Text. Other
+/// Weights stay light regardless of OS Bold Text. Other
 /// accessibility preferences and text scaling stay intact.
 class AppTypography extends StatelessWidget {
   const AppTypography({super.key, required this.child});
@@ -14,32 +15,23 @@ class AppTypography extends StatelessWidget {
   static String systemFont(double? size) =>
       (size ?? 17) >= 20 ? 'CupertinoSystemDisplay' : 'CupertinoSystemText';
 
-  static FontWeight _weight(TextStyle style, {bool body = false}) {
-    return FontWeight.w400;
-  }
+  static const weight = FontWeight.w300;
 
   static TextStyle styleOf(BuildContext context, TextStyle? style) {
     final effective = DefaultTextStyle.of(context).style.merge(style);
-    final result = (style ?? const TextStyle()).copyWith(
-      fontWeight: _weight(effective),
-      fontFamily: systemFont(effective.fontSize),
-      letterSpacing: 0,
-    );
-    return result;
-  }
-
-  static TextStyle bodyStyleOf(BuildContext context, [TextStyle? style]) {
-    final effective = DefaultTextStyle.of(context).style.merge(style);
     return (style ?? const TextStyle()).copyWith(
-      fontWeight: _weight(effective, body: true),
+      fontWeight: weight,
       fontFamily: systemFont(effective.fontSize),
       letterSpacing: 0,
     );
   }
 
-  static ThemeData _theme(ThemeData theme) {
-    TextStyle? adapt(TextStyle? style, {bool body = false}) => style?.copyWith(
-      fontWeight: _weight(style, body: body),
+  static TextStyle bodyStyleOf(BuildContext context, [TextStyle? style]) =>
+      styleOf(context, style);
+
+  static ThemeData applyTo(ThemeData theme) {
+    TextStyle? adapt(TextStyle? style) => style?.copyWith(
+      fontWeight: weight,
       fontFamily: systemFont(style.fontSize),
       letterSpacing: 0,
     );
@@ -53,9 +45,9 @@ class AppTypography extends StatelessWidget {
       titleLarge: adapt(text.titleLarge),
       titleMedium: adapt(text.titleMedium),
       titleSmall: adapt(text.titleSmall),
-      bodyLarge: adapt(text.bodyLarge, body: true),
-      bodyMedium: adapt(text.bodyMedium, body: true),
-      bodySmall: adapt(text.bodySmall, body: true),
+      bodyLarge: adapt(text.bodyLarge),
+      bodyMedium: adapt(text.bodyMedium),
+      bodySmall: adapt(text.bodySmall),
       labelLarge: adapt(text.labelLarge),
       labelMedium: adapt(text.labelMedium),
       labelSmall: adapt(text.labelSmall),
@@ -65,8 +57,23 @@ class AppTypography extends StatelessWidget {
         (states) => adapt(style.textStyle?.resolve(states)),
       ),
     );
+    final cupertino = MaterialBasedCupertinoThemeData(materialTheme: theme);
+    final cupertinoText = cupertino.textTheme;
     final input = theme.inputDecorationTheme;
     return theme.copyWith(
+      cupertinoOverrideTheme: cupertino.copyWith(
+        textTheme: cupertinoText.copyWith(
+          textStyle: adapt(cupertinoText.textStyle),
+          actionTextStyle: adapt(cupertinoText.actionTextStyle),
+          actionSmallTextStyle: adapt(cupertinoText.actionSmallTextStyle),
+          tabLabelTextStyle: adapt(cupertinoText.tabLabelTextStyle),
+          navTitleTextStyle: adapt(cupertinoText.navTitleTextStyle),
+          navLargeTitleTextStyle: adapt(cupertinoText.navLargeTitleTextStyle),
+          navActionTextStyle: adapt(cupertinoText.navActionTextStyle),
+          pickerTextStyle: adapt(cupertinoText.pickerTextStyle),
+          dateTimePickerTextStyle: adapt(cupertinoText.dateTimePickerTextStyle),
+        ),
+      ),
       textTheme: textTheme(theme.textTheme),
       filledButtonTheme: FilledButtonThemeData(
         style: buttonStyle(theme.filledButtonTheme.style),
@@ -94,35 +101,28 @@ class AppTypography extends StatelessWidget {
         toolbarTextStyle: adapt(theme.appBarTheme.toolbarTextStyle),
       ),
       inputDecorationTheme: input.copyWith(
-        labelStyle: adapt(input.labelStyle, body: true),
-        floatingLabelStyle: adapt(input.floatingLabelStyle, body: true),
-        helperStyle: adapt(input.helperStyle, body: true),
-        hintStyle: adapt(input.hintStyle, body: true),
-        errorStyle: adapt(input.errorStyle, body: true),
-        counterStyle: adapt(input.counterStyle, body: true),
-        prefixStyle: adapt(input.prefixStyle, body: true),
-        suffixStyle: adapt(input.suffixStyle, body: true),
+        labelStyle: adapt(input.labelStyle),
+        floatingLabelStyle: adapt(input.floatingLabelStyle),
+        helperStyle: adapt(input.helperStyle),
+        hintStyle: adapt(input.hintStyle),
+        errorStyle: adapt(input.errorStyle),
+        counterStyle: adapt(input.counterStyle),
+        prefixStyle: adapt(input.prefixStyle),
+        suffixStyle: adapt(input.suffixStyle),
       ),
       dialogTheme: theme.dialogTheme.copyWith(
         titleTextStyle: adapt(theme.dialogTheme.titleTextStyle),
-        contentTextStyle: adapt(theme.dialogTheme.contentTextStyle, body: true),
+        contentTextStyle: adapt(theme.dialogTheme.contentTextStyle),
       ),
       listTileTheme: theme.listTileTheme.copyWith(
         titleTextStyle: adapt(theme.listTileTheme.titleTextStyle),
-        subtitleTextStyle: adapt(
-          theme.listTileTheme.subtitleTextStyle,
-          body: true,
-        ),
+        subtitleTextStyle: adapt(theme.listTileTheme.subtitleTextStyle),
         leadingAndTrailingTextStyle: adapt(
           theme.listTileTheme.leadingAndTrailingTextStyle,
-          body: true,
         ),
       ),
       snackBarTheme: theme.snackBarTheme.copyWith(
-        contentTextStyle: adapt(
-          theme.snackBarTheme.contentTextStyle,
-          body: true,
-        ),
+        contentTextStyle: adapt(theme.snackBarTheme.contentTextStyle),
       ),
       popupMenuTheme: theme.popupMenuTheme.copyWith(
         textStyle: adapt(theme.popupMenuTheme.textStyle),
@@ -139,8 +139,17 @@ class AppTypography extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(boldText: false),
-    child: Theme(data: _theme(Theme.of(context)), child: child),
-  );
+  Widget build(BuildContext context) {
+    final theme = applyTo(Theme.of(context));
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(boldText: false),
+      child: Theme(
+        data: theme,
+        child: CupertinoTheme(
+          data: MaterialBasedCupertinoThemeData(materialTheme: theme),
+          child: child,
+        ),
+      ),
+    );
+  }
 }

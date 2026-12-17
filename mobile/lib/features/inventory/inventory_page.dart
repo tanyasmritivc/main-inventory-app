@@ -408,7 +408,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                         style: TextStyle(
                           color: AppTheme.foreground(context, Colors.white),
                           fontSize: 15,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppTypography.weight,
                         ),
                       ),
                       if (borrower != null)
@@ -435,7 +435,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                     child: Text(
                       item.quantity == 0 ? 'Out' : 'Low',
                       style: TextStyle(
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                         color: item.quantity == 0
                             ? (AppTheme.isDark(context)
                                   ? const Color(0xffff8a80)
@@ -1568,7 +1568,7 @@ class _LocationItemsPageState extends State<LocationItemsPage>
                     style: TextStyle(
                       color: AppTheme.foreground(context, Colors.white),
                       fontSize: 14,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                   ),
                 ),
@@ -2644,7 +2644,7 @@ class _InventoryPageState extends State<InventoryPage>
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 16,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
             ),
           ),
           const SizedBox(height: 8),
@@ -2838,7 +2838,7 @@ class _InventoryPageState extends State<InventoryPage>
                           style: TextStyle(
                             color: AppTheme.foreground(context, Colors.white),
                             fontSize: 14,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                           ),
                         ),
                       ],
@@ -2926,7 +2926,7 @@ class _InventoryPageState extends State<InventoryPage>
                                             ),
                                             fontSize: 16,
                                             height: 1.2,
-                                            fontWeight: FontWeight.w400,
+                                            fontWeight: AppTypography.weight,
                                             letterSpacing: 0,
                                           ),
                                           maxLines: 2,
@@ -2943,7 +2943,8 @@ class _InventoryPageState extends State<InventoryPage>
                                                   Colors.white,
                                                 ),
                                                 fontSize: 12,
-                                                fontWeight: FontWeight.w400,
+                                                fontWeight:
+                                                    AppTypography.weight,
                                               ),
                                             ),
                                             if (onOrder > 0)
@@ -2975,7 +2976,8 @@ class _InventoryPageState extends State<InventoryPage>
                                                         context,
                                                       ),
                                                   fontSize: 12,
-                                                  fontWeight: FontWeight.w400,
+                                                  fontWeight:
+                                                      AppTypography.weight,
                                                 ),
                                               ),
                                             ],
@@ -3114,7 +3116,7 @@ class _InventoryPageState extends State<InventoryPage>
                 'JOINED SPACES',
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
                   letterSpacing: 0,
                 ),
@@ -3173,7 +3175,7 @@ class _InventoryPageState extends State<InventoryPage>
                                         Colors.white,
                                       ),
                                       fontSize: 16,
-                                      fontWeight: FontWeight.w400,
+                                      fontWeight: AppTypography.weight,
                                       letterSpacing: 0,
                                     ),
                                     maxLines: 2,
@@ -3264,7 +3266,7 @@ class _InventoryPageState extends State<InventoryPage>
                                 AppColors.muted,
                               ),
                               fontSize: 9,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: AppTypography.weight,
                             ),
                           ),
                         ),
@@ -3393,7 +3395,7 @@ class _InventoryPageState extends State<InventoryPage>
                       style: TextStyle(
                         color: AppTheme.foreground(context, Colors.white),
                         fontSize: 17,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -3762,7 +3764,7 @@ class _InventoryPageState extends State<InventoryPage>
                 style: TextStyle(
                   color: AppTheme.foreground(context, Colors.white),
                   fontSize: 20,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   letterSpacing: 0,
                 ),
               ),
@@ -3793,7 +3795,7 @@ class _InventoryPageState extends State<InventoryPage>
                                 style: TextStyle(
                                   color: AppTheme.onAction,
                                   fontSize: 9,
-                                  fontWeight: FontWeight.w400,
+                                  fontWeight: AppTypography.weight,
                                 ),
                               ),
                             ),
@@ -3916,7 +3918,7 @@ class _InventoryPageState extends State<InventoryPage>
                                             onOrder: _onOrderCount(),
                                             style: const TextStyle(
                                               fontSize: 13,
-                                              fontWeight: FontWeight.w400,
+                                              fontWeight: AppTypography.weight,
                                             ),
                                           ),
                                   ),
@@ -4286,7 +4288,7 @@ class _ReviewExtractedSheetState extends State<_ReviewExtractedSheet> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 17,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
           ),
@@ -4539,7 +4541,7 @@ class _BarcodeConfirmSheetState extends State<_BarcodeConfirmSheet> {
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 17,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
             ),
             textAlign: TextAlign.center,
           ),
@@ -4626,7 +4628,10 @@ class _BarcodeConfirmSheetState extends State<_BarcodeConfirmSheet> {
               ),
               child: const AppText(
                 'Save',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppTypography.weight,
+                ),
               ),
             ),
           ),

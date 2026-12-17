@@ -452,7 +452,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
             onPressed: () => Navigator.pop(ctx, true),
             child: const AppText(
               'Return',
-              style: TextStyle(fontWeight: FontWeight.w400),
+              style: TextStyle(fontWeight: AppTypography.weight),
             ),
           ),
         ],
@@ -825,9 +825,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                                     const Color(0x73FFFFFF),
                                   ),
                             fontSize: 13,
-                            fontWeight: isActive
-                                ? FontWeight.w400
-                                : FontWeight.w400,
+                            fontWeight: AppTypography.weight,
                           ),
                         ),
                       ),
@@ -867,7 +865,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                     style: TextStyle(
                       color: AppTheme.foreground(context, Colors.white),
                       fontSize: 15,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1161,7 +1159,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                     style: TextStyle(
                       color: AppTheme.foreground(context, Colors.white),
                       fontSize: 14,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                   ),
                 ],
@@ -1250,7 +1248,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                     style: TextStyle(
                       color: AppTheme.foreground(context, Colors.white),
                       fontSize: 17,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                   ),
                   SizedBox(height: 3),
@@ -1302,7 +1300,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                   style: TextStyle(
                     color: AppTheme.foreground(sheetContext, Colors.white),
                     fontSize: 20,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                   ),
                 ),
                 subtitle: AppText(
@@ -1432,7 +1430,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                 style: TextStyle(
                   color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
                   fontSize: 10,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   letterSpacing: 0,
                 ),
               ),
@@ -1484,7 +1482,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                   style: TextStyle(
                     color: AppTheme.foreground(context, Colors.white),
                     fontSize: 14,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1514,7 +1512,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                                   const Color(0x73FFFFFF),
                                 ),
                           fontSize: 10,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppTypography.weight,
                         ),
                       ),
                     ),
@@ -1574,7 +1572,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                             Color(0xFFFF453A),
                           ),
                           fontSize: 12,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppTypography.weight,
                         ),
                       ),
                     ),
@@ -1612,7 +1610,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 17,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const SizedBox(height: 6),
@@ -1677,7 +1675,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
         style: TextStyle(
           color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
           fontSize: 10,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
           letterSpacing: 0,
         ),
       ),
@@ -1734,7 +1732,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                   color: isReturned
                       ? AppTheme.foreground(context, const Color(0x99FFFFFF))
                       : AppTheme.foreground(context, Colors.white),
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   fontSize: 14,
                 ),
               ),
@@ -1752,7 +1750,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                         ? AppTheme.foreground(context, const Color(0x99FFFFFF))
                         : AppTheme.foreground(context, Colors.white),
                     fontSize: 14,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1770,7 +1768,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                     style: TextStyle(
                       color: AppTheme.foreground(context, Color(0xFF30D158)),
                       fontSize: 11,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                   ),
                 ] else if (!isReturned && dueBackAt != null) ...[
@@ -1790,7 +1788,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                               const Color(0xFFFBBF24),
                             ),
                       fontSize: 11,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: AppTypography.weight,
                     ),
                   ),
                 ],
@@ -1822,7 +1820,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                   style: TextStyle(
                     color: AppTheme.foreground(context, Colors.white),
                     fontSize: 12,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                   ),
                 ),
               ),
@@ -1857,7 +1855,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 17,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             SizedBox(height: 6),
@@ -1888,7 +1886,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
                 style: TextStyle(
                   color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
                   fontSize: 10,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   letterSpacing: 0,
                 ),
               ),
@@ -2085,11 +2083,11 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
           ),
           labelStyle: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
           ),
           unselectedLabelStyle: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w400,
+            fontWeight: AppTypography.weight,
           ),
           dividerColor: AppTheme.adaptive(context, const Color(0x14FFFFFF)),
           tabs: [
@@ -2157,7 +2155,7 @@ class _SharedInventoryPageState extends State<SharedInventoryPage>
         style: TextStyle(
           color: textColor,
           fontSize: 11,
-          fontWeight: FontWeight.w400,
+          fontWeight: AppTypography.weight,
         ),
       ),
     );
@@ -2347,7 +2345,7 @@ class _SharedAddItemSheetState extends State<_SharedAddItemSheet> {
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 17,
-              fontWeight: FontWeight.w400,
+              fontWeight: AppTypography.weight,
             ),
             textAlign: TextAlign.center,
           ),
@@ -2438,7 +2436,10 @@ class _SharedAddItemSheetState extends State<_SharedAddItemSheet> {
               ),
               child: const AppText(
                 'Save',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppTypography.weight,
+                ),
               ),
             ),
           ),
@@ -2485,7 +2486,7 @@ class _SharedItemDetailContent extends StatelessWidget {
               style: TextStyle(
                 color: AppTheme.foreground(context, Color(0x73FFFFFF)),
                 fontSize: 14,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const Spacer(),
@@ -2495,7 +2496,7 @@ class _SharedItemDetailContent extends StatelessWidget {
                 style: TextStyle(
                   color: AppTheme.foreground(context, Colors.white),
                   fontSize: 14,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                 ),
                 textAlign: TextAlign.right,
                 maxLines: 2,
@@ -2597,7 +2598,7 @@ class _SharedItemDetailContent extends StatelessWidget {
                 style: TextStyle(
                   color: AppTheme.foreground(context, Colors.white),
                   fontSize: 20,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: AppTypography.weight,
                   letterSpacing: 0,
                 ),
               ),
@@ -2679,7 +2680,7 @@ class _SharedItemDetailContent extends StatelessWidget {
                       style: TextStyle(
                         color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
                         fontSize: 11,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                         letterSpacing: 0,
                       ),
                     ),
@@ -2742,7 +2743,7 @@ class _SharedItemDetailContent extends StatelessWidget {
                       'Edit',
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                       ),
                     ),
                   ),
@@ -2774,7 +2775,7 @@ class _SharedItemDetailContent extends StatelessWidget {
                       'Check Out',
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: AppTypography.weight,
                       ),
                     ),
                   ),
@@ -2923,7 +2924,7 @@ class _SharedEditItemSheetState extends State<_SharedEditItemSheet> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 17,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
               textAlign: TextAlign.center,
             ),
@@ -3057,7 +3058,7 @@ class _SharedEditItemSheetState extends State<_SharedEditItemSheet> {
                         'Save',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppTypography.weight,
                         ),
                       ),
               ),

@@ -1,3 +1,7 @@
+## December 16 · iPhone interface typography
+
+Use SF Pro Light (weight 300) for app-owned interface text in both appearances, including when iOS Bold Text is enabled. Preserve Dynamic Type scaling. Use size, spacing and color to distinguish headings, links and actions.
+
 ## December 2 · Mobile label print settings
 
 Use the same template paper, margins, orientation and assignment order on the mobile and web print paths. The editor owns paper changes. Saving for printing confirms the assignment and returns to selection. Native print receives a PDF with one label per physical page. A later whole-Space assignment supersedes earlier item assignments, and a subsequent item save can override that Space. Printer media imported into mobile is local to the signed-in account on the device.

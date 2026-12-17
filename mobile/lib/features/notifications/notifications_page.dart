@@ -715,7 +715,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                 title: AppText(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: unread ? FontWeight.w400 : FontWeight.w400,
+                    fontWeight: AppTypography.weight,
                   ),
                 ),
                 subtitle: details.isEmpty

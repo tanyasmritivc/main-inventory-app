@@ -229,7 +229,7 @@ Future<String?> _chooseUnknownBarcodeAction(BuildContext context) async {
               style: TextStyle(
                 color: AppTheme.foreground(ctx, Colors.white),
                 fontSize: 21,
-                fontWeight: FontWeight.w400,
+                fontWeight: AppTypography.weight,
               ),
             ),
             const SizedBox(height: 8),
