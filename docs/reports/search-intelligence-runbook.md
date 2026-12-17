@@ -42,3 +42,9 @@ For a customer canary, build the candidate commit on a separate API instance and
 ## Audit scope
 
 The backend surfaces reviewed include scoped and legacy item search, World Chat discovery, structured inventory queries, conversation reference resolution, saved-photo search, the agent/tool gateway and query analytics. Web and mobile inventory transports use scoped POST search; empty-list/overview loads and local screen filtering are separate. Photo search, barcode enrichment, user edits, and structured stock totals have distinct evidence requirements and were not benchmarked as free-text discovery. Search succeeds operationally when records return. Correctness is separately assessed with catalog identifiers, the user's one human judgment, earlier item links, and labeled diagnostic probes.
+
+### Model details for one prompt
+
+The private prompt card reads the saved reply model and joins measured model/tool events only by the hashed receipt key. Older turns may retain the reply and tool names without per-call measurements. Timestamps alone are insufficient to match a trace. A saved reply excerpt shows what FindEZ told the user. Original chat time and lookup replay times have different measurement boundaries.
+
+For a read-only Ask turn with a linked reply, run `prompt_probe.py CASE_KEY prompt-probes/CASE_KEY.json` from the isolated worker environment in a fresh process. Use the 20-character case key. The script reloads records under the actor's current authorized scope and prepares document embeddings once. It tests the original question with Qwen, a GLM rewrite with word search, and the same rewrite with Qwen. It stores single-run lookup timings and the rank of a previously linked item. The next private dashboard refresh attaches the measurement to that case. These supplemental measurements stay outside the fixed historical benchmark and the shared exports.
