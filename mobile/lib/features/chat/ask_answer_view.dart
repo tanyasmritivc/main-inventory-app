@@ -276,22 +276,22 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                             : AppColors.link(Theme.of(context).brightness),
                       ),
                       h1: markdownTheme.h1?.copyWith(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                       h2: markdownTheme.h2?.copyWith(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                       h3: markdownTheme.h3?.copyWith(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                       h4: markdownTheme.h4?.copyWith(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                       h5: markdownTheme.h5?.copyWith(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                       h6: markdownTheme.h6?.copyWith(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                       code: const TextStyle(fontFamily: 'CupertinoSystemText'),
                       p: AppTypography.styleOf(
@@ -301,12 +301,13 @@ class _AskAnswerViewState extends State<AskAnswerView> {
                           fontSize: widget.refined ? 16 : 17,
                           height: 1.5,
                           letterSpacing: 0,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.regular,
                         ),
                       ),
                       strong: AppTypography.styleOf(
                         context,
                         TextStyle(
+                          fontWeight: AppTypography.medium,
                           color: primary,
                           fontSize: widget.refined ? 16 : 17,
                         ),

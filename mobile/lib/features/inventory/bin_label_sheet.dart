@@ -136,7 +136,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                       style: TextStyle(
                         color: AppTheme.foreground(context, Colors.white),
                         fontSize: 20,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                     ),
                     const Spacer(),
@@ -216,7 +216,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                               style: TextStyle(
                                 color: Color(0xFF999999),
                                 fontSize: 8,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                               ),
                             ),
                           ],
@@ -231,7 +231,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                                 style: TextStyle(
                                   color: Colors.black,
                                   fontSize: 22,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.regular,
                                   letterSpacing: 0,
                                 ),
                               ),
@@ -241,7 +241,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                                 style: TextStyle(
                                   color: Color(0xFF666666),
                                   fontSize: 12,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.regular,
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -270,7 +270,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                                                 color: Colors.black,
                                                 fontSize: 11,
                                                 fontWeight:
-                                                    AppTypography.weight,
+                                                    AppTypography.regular,
                                               ),
                                             ),
                                           ),
@@ -303,7 +303,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                                     style: TextStyle(
                                       color: Color(0xFF999999),
                                       fontSize: 9,
-                                      fontWeight: AppTypography.weight,
+                                      fontWeight: AppTypography.regular,
                                       letterSpacing: 0,
                                     ),
                                   ),
@@ -397,7 +397,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                                             context,
                                             Colors.white,
                                           ),
-                                          fontWeight: AppTypography.weight,
+                                          fontWeight: AppTypography.regular,
                                           fontSize: 14,
                                         ),
                                       ),
@@ -434,7 +434,7 @@ class _BinLabelSheetState extends State<BinLabelSheet> {
                           style: TextStyle(
                             color: AppTheme.foreground(context, Colors.white),
                             fontSize: 14,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                           ),
                         ),
                       ),

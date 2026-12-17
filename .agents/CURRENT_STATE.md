@@ -1,3 +1,7 @@
+## December 16 · Medium titles and Regular body, build 324
+
+The Flutter interface and native iPhone views use two text weights at their existing sizes. Home uses Medium for the FindEZ heading, suggestion titles and conversations, and Regular for section labels and supporting text.
+
 ## December 16 · Home tap feedback, build 323
 
 Home suggestions and chat rows open without a pressed background. The iOS inbox still uses its native row selection and swipe actions.

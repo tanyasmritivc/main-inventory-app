@@ -444,7 +444,7 @@ private final class NativeTabsContainer: UIView {
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
   func updateLabelFonts() {
-    let font = UIFont.findezLight(forTextStyle: .caption2, size: 10, compatibleWith: traitCollection)
+    let font = UIFont.findezFont(forTextStyle: .caption2, size: 10, compatibleWith: traitCollection)
     func applyFont(to appearance: UITabBarAppearance) {
       for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
                      appearance.compactInlineLayoutAppearance] {

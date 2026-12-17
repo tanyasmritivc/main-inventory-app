@@ -55,7 +55,7 @@ class QrOfferSheet extends StatelessWidget {
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 17,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
           const SizedBox(height: 6),
@@ -129,7 +129,7 @@ class QrOfferSheet extends StatelessWidget {
                           style: TextStyle(
                             color: AppTheme.textPrimary(context),
                             fontSize: 15,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                           ),
                         ),
                       ),
@@ -225,7 +225,7 @@ class _QrDisplaySheetState extends State<QrDisplaySheet> {
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 17,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
           const SizedBox(height: 20),
@@ -273,7 +273,7 @@ class _QrDisplaySheetState extends State<QrDisplaySheet> {
                           style: TextStyle(
                             color: Colors.black,
                             fontSize: 18,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                             letterSpacing: 0,
                           ),
                         ),
@@ -303,7 +303,7 @@ class _QrDisplaySheetState extends State<QrDisplaySheet> {
                               style: TextStyle(
                                 color: Color(0xFF999999),
                                 fontSize: 9,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                                 letterSpacing: 0,
                               ),
                             ),
@@ -490,7 +490,7 @@ class _BulkQrOfferSheetState extends State<BulkQrOfferSheet> {
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 17,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
           const SizedBox(height: 6),
@@ -594,7 +594,7 @@ class _BulkQrOfferSheetState extends State<BulkQrOfferSheet> {
                         ? AppTheme.foreground(context, const Color(0x4DFFFFFF))
                         : AppTheme.foreground(context, Colors.black),
                     fontSize: 15,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
               ),
@@ -680,7 +680,7 @@ class BulkQrDisplaySheet extends StatelessWidget {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 17,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
               ),
             ),
             const SizedBox(height: 6),
@@ -731,7 +731,7 @@ class BulkQrDisplaySheet extends StatelessWidget {
                       style: TextStyle(
                         color: AppTheme.textPrimary(context),
                         fontSize: 15,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                       ),
                     ),
                   ),
@@ -837,7 +837,7 @@ class _ItemQrCardState extends State<_ItemQrCard> {
                           style: TextStyle(
                             color: Colors.black,
                             fontSize: 18,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                             letterSpacing: 0,
                           ),
                         ),
@@ -867,7 +867,7 @@ class _ItemQrCardState extends State<_ItemQrCard> {
                               style: TextStyle(
                                 color: Color(0xFF999999),
                                 fontSize: 9,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                                 letterSpacing: 0,
                               ),
                             ),

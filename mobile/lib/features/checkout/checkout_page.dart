@@ -166,7 +166,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         style: TextStyle(
                           color: AppTheme.textPrimary(context),
                           fontSize: 14,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.regular,
                         ),
                       ),
                     ),
@@ -206,7 +206,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       style: TextStyle(
         color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
         fontSize: 10,
-        fontWeight: AppTypography.weight,
+        fontWeight: AppTypography.regular,
         letterSpacing: 0,
       ),
     ),
@@ -260,7 +260,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 checkedOutBy.isNotEmpty ? checkedOutBy[0].toUpperCase() : '?',
                 style: TextStyle(
                   color: AppTheme.foreground(context, Colors.white),
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   fontSize: 16,
                 ),
               ),
@@ -276,7 +276,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   style: TextStyle(
                     color: AppTheme.textPrimary(context),
                     fontSize: 14,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.medium,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -312,7 +312,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       style: TextStyle(
                         color: AppTheme.foreground(context, Color(0x73FFFFFF)),
                         fontSize: 10,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                       ),
                     ),
                   ),
@@ -340,7 +340,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                 : const Color(0xFF9A5B10))
                           : AppTheme.textSecondary(context),
                       fontSize: 11,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.regular,
                     ),
                   ),
               ],
@@ -360,7 +360,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 style: TextStyle(
                   color: AppTheme.textPrimary(context),
                   fontSize: 12,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                 ),
               ),
             ),

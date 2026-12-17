@@ -712,7 +712,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
         style: TextStyle(
           fontSize: 36,
           height: 1.05,
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.medium,
           letterSpacing: 0,
         ),
       ),
@@ -736,7 +736,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
           style: TextStyle(
             fontSize: 36,
             height: 1.05,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
             letterSpacing: 0,
           ),
         ),
@@ -777,7 +777,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                   text: 'Sign in',
                   style: TextStyle(
                     color: trialInk,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
               ],
@@ -798,7 +798,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
           title,
           style: const TextStyle(
             fontSize: 13,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.regular,
           ),
         ),
         style: OutlinedButton.styleFrom(
@@ -916,7 +916,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                   message.location!,
                   style: const TextStyle(
                     fontSize: 12.5,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                     color: Color(0xFF595959),
                   ),
                 ),
@@ -934,7 +934,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
         (e) => TextSpan(
           text: e.value,
           style: e.key.isOdd
-              ? const TextStyle(fontWeight: AppTypography.weight)
+              ? const TextStyle(fontWeight: AppTypography.medium)
               : null,
         ),
       )
@@ -957,7 +957,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                 child: Text(
                   _draft.space,
                   style: const TextStyle(
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.medium,
                     fontSize: 14,
                   ),
                 ),
@@ -1183,7 +1183,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
                   : 'Keep these ${_draft.items.length} items',
               style: const TextStyle(
                 fontSize: 28,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
                 letterSpacing: 0,
               ),
             ),
@@ -1253,7 +1253,7 @@ class _ChatOnboardingPageState extends State<ChatOnboardingPage>
             label,
             style: const TextStyle(
               fontSize: 15.5,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.regular,
             ),
           ),
         ),
@@ -1518,7 +1518,7 @@ class _TrialChipState extends State<TrialChip>
           widget.text,
           style: const TextStyle(
             fontSize: 14,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.regular,
           ),
         ),
       ),

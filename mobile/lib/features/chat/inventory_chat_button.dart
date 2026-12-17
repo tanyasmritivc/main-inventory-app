@@ -180,7 +180,7 @@ class InventoryChatButton extends StatelessWidget {
                       'Ask FindEZ',
                       style: TextStyle(
                         color: colors.onSurface.withValues(alpha: .65),
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                       ),
                     ),
                   ),
@@ -248,7 +248,7 @@ class _InventoryChatSheet extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.regular,
             color: CupertinoColors.secondaryLabel.resolveFrom(context),
           ),
         ),

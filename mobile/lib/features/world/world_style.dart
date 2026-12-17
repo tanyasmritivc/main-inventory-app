@@ -17,7 +17,7 @@ class WorldStyle extends StatelessWidget {
     TextStyle text(double size, {bool secondary = false}) => TextStyle(
       fontFamily: AppTypography.systemFont(size),
       fontSize: size,
-      fontWeight: AppTypography.weight,
+      fontWeight: AppTypography.regular,
       letterSpacing: 0,
       height: 1.35,
       color: secondary ? muted : ink,

@@ -160,7 +160,7 @@ class _ProfileHubPageState extends State<ProfileHubPage>
                 style: TextStyle(
                   color: AppTheme.foreground(context, HomeColors.text),
                   fontSize: 28,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                 ),
               ),
               const SizedBox(height: 24),

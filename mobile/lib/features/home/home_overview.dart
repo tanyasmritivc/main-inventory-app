@@ -171,7 +171,7 @@ class _HomeOverviewState extends State<HomeOverview> {
                                 style: TextStyle(
                                   fontSize: 28,
                                   height: 1.15,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.medium,
                                   letterSpacing: 0,
                                   color: AppTheme.foreground(
                                     context,
@@ -213,7 +213,7 @@ class _HomeOverviewState extends State<HomeOverview> {
                 context,
                 TextStyle(
                   fontSize: 17,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   color: AppTheme.foreground(context, HomeColors.text),
                 ),
               ),
@@ -223,7 +223,7 @@ class _HomeOverviewState extends State<HomeOverview> {
                   context,
                   TextStyle(
                     fontSize: 14,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                     color: AppTheme.textMuted(context),
                   ),
                 ),
@@ -370,7 +370,7 @@ class _HomeOverviewState extends State<HomeOverview> {
               'No Spaces yet',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
                 color: AppTheme.foreground(context, HomeColors.hint),
               ),
             )
@@ -396,7 +396,7 @@ class _HomeOverviewState extends State<HomeOverview> {
                                 (space['name'] ?? '').toString(),
                                 style: TextStyle(
                                   fontSize: 16,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.medium,
                                   color: AppTheme.foreground(
                                     context,
                                     HomeColors.text,
@@ -409,7 +409,7 @@ class _HomeOverviewState extends State<HomeOverview> {
                               '${(space['item_count'] as num?)?.toInt() ?? 0}',
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                                 color: AppTheme.foreground(
                                   context,
                                   HomeColors.hint,
@@ -446,7 +446,7 @@ class _SectionLabel extends StatelessWidget {
     label,
     style: TextStyle(
       fontSize: 14,
-      fontWeight: AppTypography.weight,
+      fontWeight: AppTypography.regular,
       color: AppTheme.foreground(context, HomeColors.secondary),
     ),
   );
@@ -475,7 +475,7 @@ class _Suggestion extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
               color: AppTheme.textMuted(context),
             ),
           ),
@@ -516,7 +516,7 @@ class _DecisionTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 32,
                   height: 1.1,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                   color: count == null
                       ? AppTheme.textMuted(context)
                       : AppTheme.foreground(context, color),
@@ -529,7 +529,7 @@ class _DecisionTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 height: 1.25,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
                 color: AppTheme.foreground(context, HomeColors.secondary),
               ),
             ),
@@ -581,7 +581,7 @@ class _CaptureCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               height: 1.3,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.regular,
               color: AppTheme.foreground(context, HomeColors.secondary),
             ),
           ),

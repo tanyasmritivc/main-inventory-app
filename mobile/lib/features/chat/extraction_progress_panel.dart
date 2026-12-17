@@ -268,7 +268,7 @@ class _ScanPhotoFrameState extends State<ScanPhotoFrame>
                           style: const TextStyle(
                             color: Colors.black,
                             fontSize: 11,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                           ),
                         ),
                       ),

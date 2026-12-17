@@ -556,7 +556,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                         item.displayName,
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.medium,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -699,7 +699,7 @@ class _InventoryPickerState extends State<_InventoryPicker> {
                   'Choose an inventory item',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.medium,
                   ),
                 ),
               ),

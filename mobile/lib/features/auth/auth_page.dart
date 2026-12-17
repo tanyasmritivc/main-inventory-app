@@ -930,7 +930,7 @@ class _AuthPageState extends State<AuthPage> {
       textStyle: const TextStyle(
         fontFamily: 'CupertinoSystemText',
         fontSize: 18,
-        fontWeight: AppTypography.weight,
+        fontWeight: AppTypography.regular,
       ),
     ),
   );
@@ -974,7 +974,7 @@ class _AuthPageState extends State<AuthPage> {
           style: TextStyle(
             fontFamily: 'CupertinoSystemDisplay',
             fontSize: 30,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
             letterSpacing: 0,
             height: 1.12,
             color: Theme.of(context).colorScheme.onSurface,
@@ -1507,7 +1507,7 @@ class _AuthPageState extends State<AuthPage> {
                                 style: TextStyle(
                                   fontFamily: 'CupertinoSystemText',
                                   fontSize: 18,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.regular,
                                 ),
                               ),
                             ),
@@ -1525,7 +1525,7 @@ class _AuthPageState extends State<AuthPage> {
                               style: TextStyle(
                                 fontFamily: 'CupertinoSystemText',
                                 fontSize: 18,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),

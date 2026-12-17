@@ -169,7 +169,7 @@ void showItemSortSheet(
               style: TextStyle(
                 color: AppTheme.foreground(ctx, Colors.white),
                 fontSize: 15,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
               ),
             ),
           ),
@@ -202,7 +202,7 @@ void showItemSortSheet(
                                   const Color(0xCCFFFFFF),
                                 ),
                           fontSize: 15,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.regular,
                         ),
                       ),
                     ),

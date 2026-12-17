@@ -95,7 +95,7 @@ class _LimitSheet extends StatelessWidget {
                     style: TextStyle(
                       color: AppTheme.textPrimary(context),
                       fontSize: 20,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.medium,
                       letterSpacing: 0,
                     ),
                   ),
@@ -165,7 +165,7 @@ class _LimitSheet extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppTheme.foreground(context, Colors.white),
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                     fontSize: 15,
                   ),
                 ),
@@ -274,7 +274,7 @@ class _JoinCodeDialogState extends State<_JoinCodeDialog> {
         'Join a team',
         style: TextStyle(
           color: AppTheme.foreground(context, Colors.white),
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.medium,
         ),
       ),
       content: Column(
@@ -356,7 +356,7 @@ class _JoinCodeDialogState extends State<_JoinCodeDialog> {
                   'Join',
                   style: TextStyle(
                     color: AppTheme.foreground(context, Color(0xFFA78BFA)),
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
         ),

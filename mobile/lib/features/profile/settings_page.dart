@@ -38,7 +38,7 @@ class _SettingsPageState extends State<SettingsPage> {
       style: TextStyle(
         color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
         fontSize: 10,
-        fontWeight: AppTypography.weight,
+        fontWeight: AppTypography.regular,
         letterSpacing: 0.6,
       ),
     ),
@@ -87,7 +87,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     style: TextStyle(
                       color: labelColor,
                       fontSize: 15,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.medium,
                     ),
                   ),
                 ),
@@ -238,7 +238,7 @@ class _SettingsPageState extends State<SettingsPage> {
           style: TextStyle(
             color: AppTheme.foreground(context, Colors.white),
             fontSize: 17,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
           ),
         ),
         actions: [if (widget.api != null) NotificationBell(api: widget.api!)],

@@ -38,7 +38,7 @@ class MemberAvatar extends StatelessWidget {
             style: TextStyle(
               color: Colors.white,
               fontSize: size * 0.4,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.regular,
             ),
           ),
         ),

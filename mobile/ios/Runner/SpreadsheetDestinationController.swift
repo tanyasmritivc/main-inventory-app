@@ -36,9 +36,9 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
     navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
     navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Save", style: .done, target: self, action: #selector(save))
     for item in [navigationItem.leftBarButtonItem, navigationItem.rightBarButtonItem] {
-      item?.setTitleTextAttributes([.font: UIFont.findezLight(forTextStyle: .body)], for: .normal)
+      item?.setTitleTextAttributes([.font: UIFont.findezFont(forTextStyle: .body)], for: .normal)
     }
-    navigationController?.navigationBar.titleTextAttributes = [.font: UIFont.findezLight(forTextStyle: .headline)]
+    navigationController?.navigationBar.titleTextAttributes = [.font: UIFont.findezFont(forTextStyle: .headline)]
     if light {
       let backdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterialLight))
       backdrop.contentView.backgroundColor = UIColor.white.withAlphaComponent(0.92)
@@ -59,12 +59,12 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
     name.placeholder = "Space name"
     name.accessibilityLabel = "Space name"
     name.clearButtonMode = .whileEditing
-    name.font = .findezLight(forTextStyle: .body)
+    name.font = .findezFont(forTextStyle: .body)
     name.adjustsFontForContentSizeCategory = true
     name.returnKeyType = .done
     name.delegate = self
     name.addTarget(self, action: #selector(nameChanged), for: .editingChanged)
-    validation.font = .findezLight(forTextStyle: .footnote)
+    validation.font = .findezFont(forTextStyle: .footnote)
     validation.adjustsFontForContentSizeCategory = true
     validation.textColor = .systemRed
     validation.numberOfLines = 0
@@ -142,11 +142,11 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
   }
 
   override func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
-    (view as? UITableViewHeaderFooterView)?.textLabel?.font = .findezLight(forTextStyle: .footnote)
+    (view as? UITableViewHeaderFooterView)?.textLabel?.font = .findezFont(forTextStyle: .footnote)
   }
 
   override func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView, forSection section: Int) {
-    (view as? UITableViewHeaderFooterView)?.textLabel?.font = .findezLight(forTextStyle: .footnote)
+    (view as? UITableViewHeaderFooterView)?.textLabel?.font = .findezFont(forTextStyle: .footnote)
   }
 
   private func isNameSection(_ section: Int) -> Bool {
@@ -161,8 +161,8 @@ final class SpreadsheetDestinationController: UITableViewController, UITextField
   override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
     var content = cell.defaultContentConfiguration()
-    content.textProperties.font = .findezLight(forTextStyle: .body)
-    content.secondaryTextProperties.font = .findezLight(forTextStyle: .subheadline)
+    content.textProperties.font = .findezFont(forTextStyle: .body, weight: .medium)
+    content.secondaryTextProperties.font = .findezFont(forTextStyle: .subheadline)
     if light {
       cell.backgroundColor = UIColor.black.withAlphaComponent(0.045)
       content.textProperties.color = ink

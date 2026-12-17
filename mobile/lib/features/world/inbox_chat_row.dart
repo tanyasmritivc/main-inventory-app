@@ -76,7 +76,7 @@ class InboxChatRow extends StatelessWidget {
         : '●  $draftCount ${draftCount == 1 ? "item" : "items"} not saved';
     final titleStyle = primary
         ? theme.textTheme.titleMedium?.copyWith(
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
           )
         : null;
     final tile = ListTile(

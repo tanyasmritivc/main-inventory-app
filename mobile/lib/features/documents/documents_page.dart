@@ -841,7 +841,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           style: TextStyle(
             color: AppTheme.foreground(context, HomeColors.text),
             fontSize: 16,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
           ),
         ),
         subtitle: AppText(
@@ -850,7 +850,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           style: TextStyle(
             color: AppTheme.foreground(context, HomeColors.secondary),
             fontSize: 12,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.regular,
           ),
         ),
         onTap: busy ? null : () => _openDocument(document),
@@ -928,13 +928,13 @@ class _DocumentsPageState extends State<DocumentsPage> {
                   title,
                   style: const TextStyle(
                     fontSize: 14,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.medium,
                   ),
                 ),
               ),
               AppText(
                 documents.length.toString(),
-                style: const TextStyle(fontWeight: AppTypography.weight),
+                style: const TextStyle(fontWeight: AppTypography.regular),
               ),
               const SizedBox(width: 10),
               Icon(open ? Icons.expand_more : Icons.chevron_right, size: 18),
@@ -978,7 +978,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           style: TextStyle(
             color: AppTheme.foreground(context, HomeColors.secondary),
             fontSize: 15,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.regular,
           ),
         ),
         if (retry) TextButton(onPressed: _load, child: const AppText('Retry')),
@@ -1056,7 +1056,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 TextStyle(
                   color: AppTheme.foreground(context, HomeColors.text),
                   fontSize: 16,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                 ),
               ),
               decoration: InputDecoration(
@@ -1065,7 +1065,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                   context,
                   TextStyle(
                     color: AppTheme.foreground(context, HomeColors.hint),
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
                 filled: true,
@@ -1307,7 +1307,7 @@ class _LinkSheetState extends State<_LinkSheet> {
               AppText(
                 'Link to inventory item',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                 ),
                 textAlign: TextAlign.center,
               ),

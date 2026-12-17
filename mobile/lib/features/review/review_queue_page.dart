@@ -205,7 +205,7 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
             AppText(
               'Nothing needs review',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 20, fontWeight: AppTypography.weight),
+              style: TextStyle(fontSize: 20, fontWeight: AppTypography.medium),
             ),
             SizedBox(height: 8),
             AppText(
@@ -285,7 +285,7 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontWeight: AppTypography.weight,
+                              fontWeight: AppTypography.medium,
                               fontSize: 15,
                             ),
                           ),
@@ -569,7 +569,7 @@ class _ReviewDetailSheetState extends State<_ReviewDetailSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 19,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.medium,
                         ),
                       ),
                     ),
@@ -595,7 +595,7 @@ class _ReviewDetailSheetState extends State<_ReviewDetailSheet> {
                       'Review capture',
                       style: TextStyle(
                         fontSize: 19,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -645,7 +645,7 @@ class _ReviewDetailSheetState extends State<_ReviewDetailSheet> {
                     style: TextStyle(
                       color: AppTheme.foreground(context, Colors.white38),
                       fontSize: 11,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.regular,
                       letterSpacing: 0,
                     ),
                   ),
@@ -682,7 +682,7 @@ class _ReviewDetailSheetState extends State<_ReviewDetailSheet> {
                             '$_quantity',
                             style: const TextStyle(
                               fontSize: 18,
-                              fontWeight: AppTypography.weight,
+                              fontWeight: AppTypography.regular,
                             ),
                           ),
                         ),

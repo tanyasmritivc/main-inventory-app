@@ -1,3 +1,7 @@
+## December 16 · Mobile typography roles, build 324
+
+Use SF Pro Medium (500) for screen, card and conversation titles. Use Regular (400) for descriptions, dates, section labels and input. Keep the existing sizes and Dynamic Type scaling. This supersedes the single-weight decision below.
+
 ## December 16 · iPhone interface typography
 
 Use SF Pro Light (weight 300) for app-owned interface text in both appearances, including when iOS Bold Text is enabled. Preserve Dynamic Type scaling. Use size, spacing and color to distinguish headings, links and actions.

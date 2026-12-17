@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 /// Native iOS SF Pro (Flutter's Apple system-font alias) for every app surface.
 /// One weight policy for app text, framework controls and editable text.
-/// Weights stay light regardless of OS Bold Text. Other
+/// Titles use Medium and supporting text uses Regular. Other
 /// accessibility preferences and text scaling stay intact.
 class AppTypography extends StatelessWidget {
   const AppTypography({super.key, required this.child});
@@ -15,36 +15,40 @@ class AppTypography extends StatelessWidget {
   static String systemFont(double? size) =>
       (size ?? 17) >= 20 ? 'CupertinoSystemDisplay' : 'CupertinoSystemText';
 
-  static const weight = FontWeight.w300;
+  static const regular = FontWeight.w400;
+  static const medium = FontWeight.w500;
 
   static TextStyle styleOf(BuildContext context, TextStyle? style) {
     final effective = DefaultTextStyle.of(context).style.merge(style);
     return (style ?? const TextStyle()).copyWith(
-      fontWeight: weight,
+      fontWeight: (effective.fontWeight ?? regular).value >= medium.value
+          ? medium
+          : regular,
       fontFamily: systemFont(effective.fontSize),
       letterSpacing: 0,
     );
   }
 
   static TextStyle bodyStyleOf(BuildContext context, [TextStyle? style]) =>
-      styleOf(context, style);
+      styleOf(context, style).copyWith(fontWeight: regular);
 
   static ThemeData applyTo(ThemeData theme) {
-    TextStyle? adapt(TextStyle? style) => style?.copyWith(
-      fontWeight: weight,
-      fontFamily: systemFont(style.fontSize),
-      letterSpacing: 0,
-    );
+    TextStyle? adapt(TextStyle? style, [FontWeight weight = regular]) =>
+        style?.copyWith(
+          fontWeight: weight,
+          fontFamily: systemFont(style.fontSize),
+          letterSpacing: 0,
+        );
     TextTheme textTheme(TextTheme text) => TextTheme(
-      displayLarge: adapt(text.displayLarge),
-      displayMedium: adapt(text.displayMedium),
-      displaySmall: adapt(text.displaySmall),
-      headlineLarge: adapt(text.headlineLarge),
-      headlineMedium: adapt(text.headlineMedium),
-      headlineSmall: adapt(text.headlineSmall),
-      titleLarge: adapt(text.titleLarge),
-      titleMedium: adapt(text.titleMedium),
-      titleSmall: adapt(text.titleSmall),
+      displayLarge: adapt(text.displayLarge, medium),
+      displayMedium: adapt(text.displayMedium, medium),
+      displaySmall: adapt(text.displaySmall, medium),
+      headlineLarge: adapt(text.headlineLarge, medium),
+      headlineMedium: adapt(text.headlineMedium, medium),
+      headlineSmall: adapt(text.headlineSmall, medium),
+      titleLarge: adapt(text.titleLarge, medium),
+      titleMedium: adapt(text.titleMedium, medium),
+      titleSmall: adapt(text.titleSmall, medium),
       bodyLarge: adapt(text.bodyLarge),
       bodyMedium: adapt(text.bodyMedium),
       bodySmall: adapt(text.bodySmall),
@@ -67,8 +71,11 @@ class AppTypography extends StatelessWidget {
           actionTextStyle: adapt(cupertinoText.actionTextStyle),
           actionSmallTextStyle: adapt(cupertinoText.actionSmallTextStyle),
           tabLabelTextStyle: adapt(cupertinoText.tabLabelTextStyle),
-          navTitleTextStyle: adapt(cupertinoText.navTitleTextStyle),
-          navLargeTitleTextStyle: adapt(cupertinoText.navLargeTitleTextStyle),
+          navTitleTextStyle: adapt(cupertinoText.navTitleTextStyle, medium),
+          navLargeTitleTextStyle: adapt(
+            cupertinoText.navLargeTitleTextStyle,
+            medium,
+          ),
           navActionTextStyle: adapt(cupertinoText.navActionTextStyle),
           pickerTextStyle: adapt(cupertinoText.pickerTextStyle),
           dateTimePickerTextStyle: adapt(cupertinoText.dateTimePickerTextStyle),
@@ -97,7 +104,7 @@ class AppTypography extends StatelessWidget {
       ),
       primaryTextTheme: textTheme(theme.primaryTextTheme),
       appBarTheme: theme.appBarTheme.copyWith(
-        titleTextStyle: adapt(theme.appBarTheme.titleTextStyle),
+        titleTextStyle: adapt(theme.appBarTheme.titleTextStyle, medium),
         toolbarTextStyle: adapt(theme.appBarTheme.toolbarTextStyle),
       ),
       inputDecorationTheme: input.copyWith(
@@ -111,11 +118,11 @@ class AppTypography extends StatelessWidget {
         suffixStyle: adapt(input.suffixStyle),
       ),
       dialogTheme: theme.dialogTheme.copyWith(
-        titleTextStyle: adapt(theme.dialogTheme.titleTextStyle),
+        titleTextStyle: adapt(theme.dialogTheme.titleTextStyle, medium),
         contentTextStyle: adapt(theme.dialogTheme.contentTextStyle),
       ),
       listTileTheme: theme.listTileTheme.copyWith(
-        titleTextStyle: adapt(theme.listTileTheme.titleTextStyle),
+        titleTextStyle: adapt(theme.listTileTheme.titleTextStyle, medium),
         subtitleTextStyle: adapt(theme.listTileTheme.subtitleTextStyle),
         leadingAndTrailingTextStyle: adapt(
           theme.listTileTheme.leadingAndTrailingTextStyle,

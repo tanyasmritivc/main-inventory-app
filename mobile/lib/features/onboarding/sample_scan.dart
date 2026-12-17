@@ -237,7 +237,7 @@ class _SampleScanCardState extends State<SampleScanCard>
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                               ),
                             ),
                           ],
@@ -268,7 +268,7 @@ class _SampleScanCardState extends State<SampleScanCard>
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 14,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.regular,
                                 ),
                               ),
                             ],

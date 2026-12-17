@@ -132,7 +132,7 @@ class _InvitationDialogState extends State<InvitationDialog> {
                 name ?? 'Your invitation',
                 style: const TextStyle(
                   fontSize: 26,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                   letterSpacing: 0,
                 ),
               ),

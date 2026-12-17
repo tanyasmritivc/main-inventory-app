@@ -635,7 +635,7 @@ class _WorkspaceRow extends StatelessWidget {
         ),
         title: AppText(
           title,
-          style: const TextStyle(fontWeight: AppTypography.weight),
+          style: const TextStyle(fontWeight: AppTypography.medium),
         ),
         subtitle: AppText(subtitle),
         trailing: Icon(
@@ -692,7 +692,7 @@ class _InviteCodeCard extends StatelessWidget {
                   style: TextStyle(
                     color: AppTheme.foreground(context, AppColors.muted),
                     fontSize: 11,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                     letterSpacing: 0,
                   ),
                 ),
@@ -701,7 +701,7 @@ class _InviteCodeCard extends StatelessWidget {
                   code,
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                     letterSpacing: 0,
                   ),
                 ),
@@ -1078,7 +1078,7 @@ class _TeamSpaceInventoryPageState
                 'Add Item',
                 style: TextStyle(
                   fontSize: 22,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                 ),
               ),
               const SizedBox(height: 18),
@@ -1268,7 +1268,7 @@ class _TeamSpaceInventoryPageState
                         trailing: AppText(
                           '${item.quantity}',
                           style: const TextStyle(
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                           ),
                         ),
                         onTap: () => _open(item),
@@ -1420,7 +1420,7 @@ class _TeamPeoplePageState extends State<_TeamPeoplePage> {
                           style: TextStyle(
                             color: AppTheme.foreground(context, Colors.white),
                             fontSize: 22,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.medium,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -1543,7 +1543,7 @@ class _MemberProfileDetail extends StatelessWidget {
         style: TextStyle(
           color: AppTheme.foreground(context, Color(0x80FFFFFF)),
           fontSize: 13,
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.regular,
         ),
       ),
       const SizedBox(height: 3),
@@ -1681,7 +1681,7 @@ class _WorkspaceMessage extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 20,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
           ),
         ),
         const SizedBox(height: 8),

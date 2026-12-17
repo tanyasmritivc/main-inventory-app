@@ -101,8 +101,8 @@ private final class NativeScanProgressView: NSObject, FlutterPlatformView {
   private var shown = 0
   private var reveal: Timer?
   private var reduced: Bool { photo.reduced || UIAccessibility.isReduceMotionEnabled }
-  private func font(_ size: CGFloat) -> UIFont {
-    .systemFont(ofSize: size * scale, weight: .light)
+  private func font(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont {
+    .systemFont(ofSize: size * scale, weight: weight)
   }
 
   init(frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger, args: Any?) {
@@ -208,7 +208,7 @@ private final class NativeScanProgressView: NSObject, FlutterPlatformView {
     if !items.isEmpty { fraction = max(fraction, 0.875) }
     if !done && !failed && fraction == 0 && model["steps"] as? [String] == ["Reading your photo..."] { stage = 0 }
     stage = max(stage, fraction >= 0.875 ? 3 : fraction >= 0.5 ? 2 : fraction >= 0.25 ? 1 : 0)
-    status.font = font(19)
+    status.font = font(19, .medium)
     status.textColor = .label
     let count = items.count
     let unit = count == 1 ? "item" : "items"
@@ -276,7 +276,7 @@ private final class NativeScanProgressView: NSObject, FlutterPlatformView {
       for (index, name) in stages.enumerated() {
         let title = UILabel()
         title.text = name
-        title.font = font(15)
+        title.font = font(15, .medium)
         title.textColor = index > stage ? .secondaryLabel : .label
         let marker: UIView
         if index == stage {
@@ -304,7 +304,7 @@ private final class NativeScanProgressView: NSObject, FlutterPlatformView {
       for (index, item) in items.prefix(shown).suffix(3).reversed().enumerated() {
         let name = UILabel()
         name.text = item["name"] as? String
-        name.font = font(16)
+        name.font = font(16, .medium)
         let count = UILabel()
         if let n = item["quantity"] as? NSNumber { count.text = "Qty \(n)" }
         count.font = font(14)

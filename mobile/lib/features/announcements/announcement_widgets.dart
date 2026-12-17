@@ -98,7 +98,7 @@ class _Chip extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 12.5,
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.regular,
           color: c.secondary,
         ),
       ),
@@ -143,7 +143,7 @@ class AnnouncementPlanRow extends StatelessWidget {
                     access['name'] as String,
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.medium,
                       color: c.text,
                     ),
                   ),
@@ -239,7 +239,7 @@ class AnnouncementPlanBody extends StatelessWidget {
                     DefaultTextStyle(
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                         color: c.secondary,
                       ),
                       child: row(
@@ -481,7 +481,7 @@ class AnnouncementSheet extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 26,
                                     height: 1.15,
-                                    fontWeight: AppTypography.weight,
+                                    fontWeight: AppTypography.medium,
                                     letterSpacing: -.65,
                                   ),
                                 ),
@@ -603,7 +603,7 @@ class _PrimaryState extends State<_Primary> {
               textStyle: const TextStyle(
                 fontFamily: 'CupertinoSystemText',
                 fontSize: 16,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
               ),
             ),
             child: Text(widget.label),
@@ -855,7 +855,7 @@ class AnnouncementBanner extends StatelessWidget {
                       TextSpan(
                         text: planName,
                         style: const TextStyle(
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.medium,
                         ),
                       ),
                       TextSpan(

@@ -392,7 +392,7 @@ class _DocumentRow extends StatelessWidget {
           _filename,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: AppTypography.weight),
+          style: const TextStyle(fontWeight: AppTypography.medium),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,7 +464,7 @@ class _EmptyState extends StatelessWidget {
       const AppText(
         'No files yet',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 22, fontWeight: AppTypography.weight),
+        style: TextStyle(fontSize: 22, fontWeight: AppTypography.medium),
       ),
       const SizedBox(height: 8),
       AppText(
@@ -501,7 +501,7 @@ class _ErrorState extends StatelessWidget {
         children: [
           const AppText(
             'Couldn’t load files',
-            style: TextStyle(fontSize: 20, fontWeight: AppTypography.weight),
+            style: TextStyle(fontSize: 20, fontWeight: AppTypography.medium),
           ),
           const SizedBox(height: 8),
           AppText(

@@ -60,7 +60,7 @@ FontWeight? _weight(WidgetTester tester, String label) => tester
 void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
-      '${brightness.name} text weights stay light when OS Bold Text changes',
+      '${brightness.name} text keeps its title and body weights when OS Bold Text changes',
       (tester) async {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(boldText: true);
@@ -68,12 +68,12 @@ void main() {
           tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
         );
         await tester.pumpWidget(_app(brightness: brightness));
-        expect(_weight(tester, 'Heading'), FontWeight.w300);
-        expect(_weight(tester, 'Supporting text'), FontWeight.w300);
-        expect(_weight(tester, 'Framework body'), FontWeight.w300);
-        expect(_weight(tester, 'Framework toolbar'), FontWeight.w300);
-        expect(_weight(tester, 'Framework button'), FontWeight.w300);
-        expect(_weight(tester, 'Field hint'), FontWeight.w300);
+        expect(_weight(tester, 'Heading'), FontWeight.w500);
+        expect(_weight(tester, 'Supporting text'), FontWeight.w400);
+        expect(_weight(tester, 'Framework body'), FontWeight.w400);
+        expect(_weight(tester, 'Framework toolbar'), FontWeight.w500);
+        expect(_weight(tester, 'Framework button'), FontWeight.w400);
+        expect(_weight(tester, 'Field hint'), FontWeight.w400);
         for (final label in [
           'Heading',
           'Supporting text',
@@ -101,12 +101,17 @@ void main() {
         final cupertino = CupertinoTheme.of(context).textTheme;
         for (final style in [
           cupertino.actionTextStyle,
-          cupertino.navTitleTextStyle,
-          cupertino.navLargeTitleTextStyle,
           cupertino.pickerTextStyle,
         ]) {
-          expect(style.fontWeight, FontWeight.w300);
+          expect(style.fontWeight, FontWeight.w400);
           expect(style.fontFamily, AppTypography.systemFont(style.fontSize));
+        }
+        for (final title in [
+          cupertino.navTitleTextStyle,
+          cupertino.navLargeTitleTextStyle,
+        ]) {
+          expect(title.fontWeight, FontWeight.w500);
+          expect(title.fontFamily, AppTypography.systemFont(title.fontSize));
         }
         await tester.enterText(find.byType(TextField), 'Retained input');
         expect(
@@ -121,14 +126,14 @@ void main() {
               .widget<EditableText>(find.byType(EditableText))
               .style
               .fontWeight,
-          FontWeight.w300,
+          FontWeight.w400,
         );
         tester.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(boldText: false);
         await tester.pumpAndSettle();
-        expect(_weight(tester, 'Supporting text'), FontWeight.w300);
-        expect(_weight(tester, 'Framework body'), FontWeight.w300);
-        expect(_weight(tester, 'Heading'), FontWeight.w300);
+        expect(_weight(tester, 'Supporting text'), FontWeight.w400);
+        expect(_weight(tester, 'Framework body'), FontWeight.w400);
+        expect(_weight(tester, 'Heading'), FontWeight.w500);
         expect(find.text('Retained input'), findsOneWidget);
         await typographyCapture?.call(tester, brightness.name);
         expect(tester.takeException(), isNull);
@@ -197,7 +202,7 @@ void main() {
       ),
     );
     final text = tester.widget<Text>(find.text('Visible code'));
-    expect(text.style?.fontWeight, FontWeight.w300);
+    expect(text.style?.fontWeight, FontWeight.w400);
     expect(text.style?.color, Colors.orange);
     expect(text.style?.fontFamily, 'CupertinoSystemText');
     expect(text.style?.letterSpacing, 0);

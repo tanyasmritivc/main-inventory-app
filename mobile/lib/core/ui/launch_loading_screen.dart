@@ -29,7 +29,7 @@ class LaunchLoadingScreen extends StatelessWidget {
                   Colors.white.withValues(alpha: 0.45),
                 ),
                 fontSize: 14,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
               ),
             ),
             const SizedBox(height: 16),

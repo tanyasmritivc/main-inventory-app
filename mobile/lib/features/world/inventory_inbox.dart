@@ -22,7 +22,7 @@ Color inventoryBlue(BuildContext context) =>
 
 TextStyle? _inboxHeading(TextTheme text, {double? fontSize}) => text
     .headlineSmall
-    ?.copyWith(fontWeight: AppTypography.weight, fontSize: fontSize);
+    ?.copyWith(fontWeight: AppTypography.medium, fontSize: fontSize);
 
 class InventoryTitle extends StatelessWidget {
   const InventoryTitle(this.text, {super.key, this.style});
@@ -341,7 +341,9 @@ class InventoryInbox extends StatelessWidget {
             ? const Color(0xff0d0d10)
             : const Color(0xfff2f2f5),
         child: ListTileTheme.merge(
-          titleTextStyle: theme.textTheme.bodyMedium,
+          titleTextStyle: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: AppTypography.medium,
+          ),
           subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -422,7 +424,7 @@ class InventoryInbox extends StatelessWidget {
                                 'Overview',
                                 style: secondaryStyle.copyWith(
                                   color: AppColors.link(theme.brightness),
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.regular,
                                 ),
                               ),
                             ),

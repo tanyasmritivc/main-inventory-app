@@ -160,7 +160,7 @@ void _showSaveFailureSummary({
         style: TextStyle(
           color: AppTheme.foreground(ctx, Colors.white),
           fontSize: 17,
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.medium,
         ),
       ),
       content: Column(

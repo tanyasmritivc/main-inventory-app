@@ -327,7 +327,7 @@ class _SourceMenuState extends State<_SourceMenu> {
                                       choice.$3,
                                       style: const TextStyle(
                                         fontSize: 15,
-                                        fontWeight: AppTypography.weight,
+                                        fontWeight: AppTypography.medium,
                                       ),
                                     ),
                                     trailing: choice.$4

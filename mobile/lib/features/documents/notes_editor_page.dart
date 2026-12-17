@@ -230,7 +230,7 @@ class _NotesEditorPageState extends State<NotesEditorPage> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 20,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
           actions: [
@@ -242,7 +242,7 @@ class _NotesEditorPageState extends State<NotesEditorPage> {
                 _saving ? 'Saving...' : 'Save',
                 style: TextStyle(
                   color: AppTheme.foreground(context, HomeColors.text),
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                 ),
               ),
             ),
@@ -261,7 +261,7 @@ class _NotesEditorPageState extends State<NotesEditorPage> {
                 TextStyle(
                   color: AppTheme.foreground(context, HomeColors.text),
                   fontSize: 17,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   height: 1.5,
                 ),
               ),
@@ -275,7 +275,7 @@ class _NotesEditorPageState extends State<NotesEditorPage> {
                   context,
                   TextStyle(
                     color: AppTheme.foreground(context, HomeColors.hint),
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
                 filled: false,

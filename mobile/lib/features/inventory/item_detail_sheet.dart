@@ -665,7 +665,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
             style: TextStyle(
               color: AppTheme.foreground(ctx, Colors.white),
               fontSize: 16,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
           content: Column(
@@ -782,7 +782,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                             style: TextStyle(
                               color: AppTheme.foreground(ctx, Colors.white),
                               fontSize: 15,
-                              fontWeight: AppTypography.weight,
+                              fontWeight: AppTypography.regular,
                             ),
                           ),
                         ),
@@ -943,7 +943,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                       'Check Out',
                       style: TextStyle(
                         color: AppTheme.foreground(ctx, Colors.white),
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                       ),
                     ),
             ),
@@ -1034,7 +1034,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                 style: TextStyle(
                   color: AppTheme.foreground(ctx, Colors.white),
                   fontSize: 16,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                 ),
               ),
             ),
@@ -1343,7 +1343,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
       style: TextStyle(
         color: AppTheme.foreground(context, const Color(0x73FFFFFF)),
         fontSize: 14,
-        fontWeight: AppTypography.weight,
+        fontWeight: AppTypography.regular,
       ),
     );
     final valueText = AppText(
@@ -1351,7 +1351,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
       style: TextStyle(
         color: AppTheme.foreground(context, Colors.white),
         fontSize: 14,
-        fontWeight: AppTypography.weight,
+        fontWeight: AppTypography.regular,
       ),
       textAlign: largeText ? TextAlign.left : TextAlign.right,
     );
@@ -1416,7 +1416,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                   style: TextStyle(
                     color: AppTheme.foreground(context, Color(0xFF30D158)),
                     fontSize: 14,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
               ],
@@ -1450,7 +1450,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                 style: TextStyle(
                   color: AppTheme.foreground(context, Color(0x8030D158)),
                   fontSize: 10,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   letterSpacing: 0,
                 ),
               ),
@@ -1488,7 +1488,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                   style: TextStyle(
                     color: AppTheme.foreground(context, Color(0xFF30D158)),
                     fontSize: 12,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
               ),
@@ -1522,7 +1522,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Color(0xFF64D2FF)),
                 fontSize: 11,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
                 letterSpacing: 0,
               ),
             ),
@@ -1575,7 +1575,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                                         Colors.white,
                                       ),
                                       fontSize: 13,
-                                      fontWeight: AppTypography.weight,
+                                      fontWeight: AppTypography.regular,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -1692,7 +1692,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                   style: TextStyle(
                     color: AppTheme.foreground(context, Color(0x99FFFFFF)),
                     fontSize: 14,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                   ),
                 ),
                 if (canEdit) ...[
@@ -1967,7 +1967,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
     final photo = _photos.isEmpty ? item.imageUrl : _photos.first.imageUrl;
     final quantityStyle = Theme.of(
       context,
-    ).textTheme.headlineLarge?.copyWith(fontWeight: AppTypography.weight);
+    ).textTheme.headlineLarge?.copyWith(fontWeight: AppTypography.medium);
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.bg(context),
@@ -2382,7 +2382,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                   children: [
                     const AppText(
                       'Price, expiry and reordering',
-                      style: TextStyle(fontWeight: AppTypography.weight),
+                      style: TextStyle(fontWeight: AppTypography.regular),
                     ),
                     const SizedBox(height: 8),
                     if (item.unitPrice != null)
@@ -2422,7 +2422,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                               Color(0x99FFFFFF),
                             ),
                             fontSize: 13,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                             letterSpacing: 0,
                           ),
                         ),
@@ -2564,7 +2564,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                                     Color(0xFFFBBF24),
                                   ),
                                   fontSize: 12,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.regular,
                                 ),
                               ),
                             ),
@@ -2581,7 +2581,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                                       Colors.white,
                                     ),
                                     fontSize: 12,
-                                    fontWeight: AppTypography.weight,
+                                    fontWeight: AppTypography.regular,
                                   ),
                                 ),
                               ),
@@ -2606,7 +2606,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                     style: TextStyle(
                       color: AppTheme.foreground(context, Color(0x99FFFFFF)),
                       fontSize: 13,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.regular,
                       letterSpacing: 0,
                     ),
                   ),
@@ -2654,7 +2654,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                                   style: TextStyle(
                                     color: Colors.black,
                                     fontSize: 13,
-                                    fontWeight: AppTypography.weight,
+                                    fontWeight: AppTypography.regular,
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -2689,7 +2689,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                                   style: TextStyle(
                                     color: Colors.black,
                                     fontSize: 13,
-                                    fontWeight: AppTypography.weight,
+                                    fontWeight: AppTypography.regular,
                                     letterSpacing: 0,
                                   ),
                                 ),
@@ -2789,7 +2789,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                               Color(0x99FFFFFF),
                             ),
                             fontSize: 13,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                             letterSpacing: 0,
                           ),
                         ),
@@ -2958,7 +2958,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                             Color(0x99FFFFFF),
                           ),
                           fontSize: 13,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.regular,
                           letterSpacing: 0,
                         ),
                       ),
@@ -2977,7 +2977,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                                       Colors.white,
                                     ),
                                     fontSize: 13,
-                                    fontWeight: AppTypography.weight,
+                                    fontWeight: AppTypography.regular,
                                   ),
                                 ),
                               )
@@ -3100,7 +3100,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                               Color(0x99FFFFFF),
                             ),
                             fontSize: 13,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                             letterSpacing: 0,
                           ),
                         ),
@@ -3307,7 +3307,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                   style: TextStyle(
                     color: AppTheme.foreground(context, Color(0x99FFFFFF)),
                     fontSize: 13,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                     letterSpacing: 0,
                   ),
                 ),
@@ -3401,7 +3401,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                       style: TextStyle(
                         color: AppTheme.foreground(context, Color(0x73FFFFFF)),
                         fontSize: 15,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                       ),
                     ),
                   ),

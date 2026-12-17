@@ -251,7 +251,7 @@ class _WorldComposerState extends State<WorldComposer>
           ? AppColors.muted
           : const Color(0xFF737780),
       fontSize: 14,
-      fontWeight: AppTypography.weight,
+      fontWeight: AppTypography.regular,
       letterSpacing: 0,
       height: 1.4,
     );
@@ -290,7 +290,7 @@ class _WorldComposerState extends State<WorldComposer>
             onTapOutside: (_) => widget.focusNode.unfocus(),
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.regular,
               letterSpacing: 0,
               height: 1.4,
             ),

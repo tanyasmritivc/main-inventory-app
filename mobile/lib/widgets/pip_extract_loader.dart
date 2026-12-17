@@ -240,7 +240,7 @@ class _PipExtractLoaderState extends State<PipExtractLoader>
       textAlign: TextAlign.center,
       style: const TextStyle(
         fontFamily: 'CupertinoSystemText',
-        fontWeight: AppTypography.weight,
+        fontWeight: AppTypography.regular,
         fontSize: 16,
         color: Colors.white,
       ),

@@ -212,7 +212,7 @@ class _ProjectKitsPageState extends State<ProjectKitsPage> {
                 kit.name,
                 style: TextStyle(
                   color: AppTheme.foreground(context, Colors.white),
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                 ),
               ),
               subtitle: AppText(
@@ -511,7 +511,7 @@ class _ProjectKitDetailPageState extends State<ProjectKitDetailPage> {
                 '${item.availableQuantity}/${item.requiredQuantity}',
                 style: TextStyle(
                   color: color,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                 ),
               ),
             );

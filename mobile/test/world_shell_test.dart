@@ -299,6 +299,7 @@ void main() {
             final theme = Theme.of(tester.element(label));
             final style = tester.widget<Text>(label).style!;
             expect(style.color, theme.colorScheme.onSurfaceVariant);
+            expect(style.fontWeight, FontWeight.w400);
             expect(style.fontSize, theme.textTheme.bodySmall!.fontSize);
             final prompt = find.text('Add a shelf from a photo');
             final card = tester.getRect(
@@ -313,7 +314,7 @@ void main() {
             final overviewStyle = tester
                 .widget<Text>(find.text('Overview'))
                 .style!;
-            expect(overviewStyle.fontWeight, FontWeight.w300);
+            expect(overviewStyle.fontWeight, FontWeight.w400);
             expect(
               overviewStyle.color,
               mode == Brightness.dark
@@ -387,7 +388,7 @@ void main() {
     for (final title in ['Snap a shelf']) {
       final label = find.text(title);
       final style = tester.widget<Text>(label).style!;
-      expect(style.fontWeight, FontWeight.w300);
+      expect(style.fontWeight, FontWeight.w500);
       expect(style.fontFamily, countStyle.fontFamily);
       expect(style.letterSpacing, countStyle.letterSpacing);
       expect(
@@ -1086,7 +1087,7 @@ void main() {
       final heading = tester.widget<Text>(
         find.text("Let's fill your inventory."),
       );
-      expect(heading.style?.fontWeight, FontWeight.w300);
+      expect(heading.style?.fontWeight, FontWeight.w500);
       expect(heading.style?.fontFamily, 'CupertinoSystemDisplay');
       expect(heading.style?.letterSpacing, 0);
       await tester.binding.handlePopRoute();
@@ -1099,7 +1100,7 @@ void main() {
             .widget<EditableText>(find.byType(EditableText).first)
             .style
             .fontWeight,
-        FontWeight.w300,
+        FontWeight.w400,
       );
       expect(
         MediaQuery.textScalerOf(

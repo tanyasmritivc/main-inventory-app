@@ -465,7 +465,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                     'How many ${row['item']['name']}?',
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.medium,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1549,7 +1549,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                           ? "Saved to ${_draft['location'] ?? 'your Space'}"
                           : 'Sent to Review',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1662,7 +1662,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                       row['item']['name'] as String,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                         height: 1.25,
                       ),
                     ),
@@ -1689,7 +1689,7 @@ class ChatCaptureCardState extends State<ChatCaptureCard>
                           'Needs Review',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                             color: AppTheme.textSecondary(context),
                           ),
                         ),

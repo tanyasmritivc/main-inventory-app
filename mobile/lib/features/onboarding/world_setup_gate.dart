@@ -114,7 +114,7 @@ class _WorldSetupGateState extends State<WorldSetupGate> {
               style: const TextStyle(
                 fontFamily: 'CupertinoSystemDisplay',
                 fontSize: 22,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
               ),
             ),
             const SizedBox(height: 24),

@@ -186,7 +186,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
             name.isEmpty ? '?' : name.characters.first.toUpperCase(),
             style: TextStyle(
               fontSize: 13,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.regular,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -196,7 +196,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
       Expanded(
         child: Text(
           name,
-          style: TextStyle(fontSize: 15, fontWeight: AppTypography.weight),
+          style: TextStyle(fontSize: 15, fontWeight: AppTypography.medium),
         ),
       ),
       if (selected)
@@ -409,7 +409,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
                       : widget.name.characters.first.toUpperCase(),
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.regular,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -426,7 +426,7 @@ class _OrganizationPillState extends State<OrganizationPill> {
                       widget.labelStyle ??
                       const TextStyle(
                         fontSize: 13,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                       ),
                 ),
               ),

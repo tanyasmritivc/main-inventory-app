@@ -465,7 +465,7 @@ class _ReadyView extends StatelessWidget {
             style: TextStyle(
               color: AppTheme.textPrimary(context),
               fontSize: 24,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
         const SizedBox(height: 28),
@@ -541,7 +541,7 @@ class _UploadingView extends StatelessWidget {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 18,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
               ),
             ),
             const SizedBox(height: 8),

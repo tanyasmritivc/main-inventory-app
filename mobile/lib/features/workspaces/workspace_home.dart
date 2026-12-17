@@ -565,7 +565,7 @@ class _WorkspaceHomeState extends State<WorkspaceHome>
                             'Inventories',
                             style: PlacePalette.of(
                               context,
-                            ).text(20, weight: AppTypography.weight),
+                            ).text(20, weight: AppTypography.regular),
                           ),
                         ),
                         IconButton(

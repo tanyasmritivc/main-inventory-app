@@ -1351,7 +1351,7 @@ class _HierarchyPageState extends State<HierarchyPage>
                 'Leave workspace',
                 style: PlacePalette.of(context).text(
                   16,
-                  weight: AppTypography.weight,
+                  weight: AppTypography.regular,
                   color: PlacePalette.of(context).destructive,
                 ),
               ),

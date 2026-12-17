@@ -165,7 +165,7 @@ void main() {
   );
 
   testWidgets(
-    'root preserves scaling and light weights after Bold Text or text size changes',
+    'root preserves scaling and regular input weight after Bold Text or text size changes',
     (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.7;
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -208,7 +208,7 @@ void main() {
         MediaQuery.boldTextOf(tester.element(find.byType(_Probe))),
         isFalse,
       );
-      expect(await renderedDraftWeight(), FontWeight.w300);
+      expect(await renderedDraftWeight(), FontWeight.w400);
       await controller.setTextSize(AppTextSize.larger);
       await tester.pumpAndSettle();
       expect(media().textScaler.scale(15), closeTo(33.15, .001));
@@ -219,11 +219,11 @@ void main() {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           FakeAccessibilityFeatures(boldText: false);
       await tester.pumpAndSettle();
-      expect(await renderedDraftWeight(), FontWeight.w300);
+      expect(await renderedDraftWeight(), FontWeight.w400);
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           FakeAccessibilityFeatures(boldText: true);
       await tester.pumpAndSettle();
-      expect(await renderedDraftWeight(), FontWeight.w300);
+      expect(await renderedDraftWeight(), FontWeight.w400);
       expect(
         tester.state<NavigatorState>(find.byType(Navigator).first),
         same(navigator),

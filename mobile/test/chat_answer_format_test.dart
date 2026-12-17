@@ -99,8 +99,8 @@ void main() {
           ]) {
             expect(
               weights[label],
-              FontWeight.w300,
-              reason: '$label must use the app’s light weight',
+              FontWeight.w500,
+              reason: '$label must use the app’s medium heading weight',
             );
           }
           expect(tester.takeException(), isNull);

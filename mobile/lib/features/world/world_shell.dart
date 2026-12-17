@@ -1495,7 +1495,7 @@ class _WorldShellState extends State<WorldShell> with WidgetsBindingObserver {
         onAccount: _account,
         labelStyle: const TextStyle(
           fontSize: 13,
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.regular,
           letterSpacing: 0,
         ),
         onSelected: widget.session.selectOrganization,

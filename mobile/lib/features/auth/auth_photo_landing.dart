@@ -60,7 +60,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
                 onPressed: () => Navigator.pop(sheet, entry.key),
                 child: Text(
                   entry.value,
-                  style: const TextStyle(fontWeight: AppTypography.weight),
+                  style: const TextStyle(fontWeight: AppTypography.regular),
                 ),
               ),
           ],
@@ -68,7 +68,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
             onPressed: () => Navigator.pop(sheet),
             child: const Text(
               'Cancel',
-              style: TextStyle(fontWeight: AppTypography.weight),
+              style: TextStyle(fontWeight: AppTypography.regular),
             ),
           ),
         ),
@@ -87,7 +87,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
   static const button = TextStyle(
     fontFamily: 'CupertinoSystemText',
     fontSize: 18,
-    fontWeight: AppTypography.weight,
+    fontWeight: AppTypography.regular,
   );
   static const link = TextStyle(
     color: Color(0xffd2d2d6),
@@ -98,7 +98,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
     const style = TextStyle(
       fontFamily: 'CupertinoSystemDisplay',
       fontSize: 24,
-      fontWeight: AppTypography.weight,
+      fontWeight: AppTypography.medium,
       color: Colors.white,
     );
     // Keep the longest word intact on narrow screens at accessibility sizes.
@@ -249,7 +249,7 @@ class _AuthPhotoLandingState extends State<AuthPhotoLanding> {
                               style: TextStyle(
                                 fontFamily: 'CupertinoSystemText',
                                 fontSize: 16,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                                 color: Colors.white,
                               ),
                             ),

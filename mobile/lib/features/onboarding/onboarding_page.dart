@@ -494,7 +494,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           style: const TextStyle(
             fontFamily: 'CupertinoSystemDisplay',
             fontSize: 34,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
             letterSpacing: 0,
             height: 1.04,
             color: worldInk,
@@ -546,7 +546,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                 const TextStyle(
                   fontFamily: 'CupertinoSystemText',
                   fontSize: 13,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                 ),
                 math.min(300, width - 48) - 38,
               ),
@@ -563,7 +563,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           style: const TextStyle(
             fontFamily: 'CupertinoSystemText',
             fontSize: 14.5,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.regular,
             letterSpacing: 0,
           ),
         ),
@@ -598,7 +598,7 @@ class _OnboardingPageState extends State<OnboardingPage>
               const TextStyle(
                 fontFamily: 'CupertinoSystemText',
                 fontSize: 16,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
                 letterSpacing: 0,
               ),
               width,
@@ -650,7 +650,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           const TextStyle(
             fontFamily: 'CupertinoSystemDisplay',
             fontSize: 34,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.medium,
             letterSpacing: 0,
             height: 1.04,
           ),
@@ -1091,7 +1091,7 @@ class _OnboardingPageState extends State<OnboardingPage>
         style: const TextStyle(
           fontFamily: 'CupertinoSystemDisplay',
           fontSize: 22,
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.medium,
           letterSpacing: 0,
           height: 1.2,
           color: worldInk,
@@ -1140,7 +1140,7 @@ class _OnboardingPageState extends State<OnboardingPage>
           style: const TextStyle(
             fontFamily: 'CupertinoSystemText',
             fontSize: 18,
-            fontWeight: AppTypography.weight,
+            fontWeight: AppTypography.regular,
             color: worldInk,
           ),
           cursorColor: worldOrange,
@@ -1285,7 +1285,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                       style: const TextStyle(
                         fontFamily: 'CupertinoSystemText',
                         fontSize: 14.5,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                         letterSpacing: 0,
                       ),
                     ),
@@ -1325,7 +1325,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                 style: const TextStyle(
                   fontFamily: 'CupertinoSystemText',
                   fontSize: 10.5,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   letterSpacing: 0,
                   color: Color(0xFF979797),
                 ),
@@ -1336,7 +1336,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                 style: const TextStyle(
                   fontFamily: 'CupertinoSystemText',
                   fontSize: 16,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   letterSpacing: 0,
                   color: worldInk,
                 ),
@@ -1375,7 +1375,7 @@ class _OnboardingPageState extends State<OnboardingPage>
               style: const TextStyle(
                 fontFamily: 'CupertinoSystemText',
                 fontSize: 17,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
                 letterSpacing: 0,
               ),
             ),

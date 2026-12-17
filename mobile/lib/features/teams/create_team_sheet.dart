@@ -93,7 +93,7 @@ class _CreateTeamSheetState extends State<CreateTeamSheet> {
                   'Create Team',
                   style: TextStyle(
                     fontSize: 22,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.medium,
                   ),
                 ),
                 const SizedBox(height: 8),

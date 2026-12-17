@@ -77,9 +77,9 @@ private final class NotificationListController: UITableViewController {
   private func row(_ path: IndexPath) -> [String: Any] {
     (sections[path.section]["rows"] as? [[String: Any]] ?? [])[path.row]
   }
-  private func font(_ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
+  private func font(_ size: CGFloat, _ style: UIFont.TextStyle, weight: UIFont.Weight? = nil) -> UIFont {
     let factor = min(1.3, max(0.8, (model["textSizeFactor"] as? NSNumber)?.doubleValue ?? 1))
-    return .findezLight(forTextStyle: style, size: size * CGFloat(factor), compatibleWith: traitCollection)
+    return .findezFont(forTextStyle: style, size: size * CGFloat(factor), weight: weight, compatibleWith: traitCollection)
   }
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -140,7 +140,7 @@ private final class NotificationListController: UITableViewController {
     let data = row(indexPath), cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
     var content = cell.defaultContentConfiguration()
     content.text = data["title"] as? String; content.secondaryText = data["subtitle"] as? String
-    content.textProperties.font = font(15, .body); content.secondaryTextProperties.font = font(13, .subheadline)
+    content.textProperties.font = font(15, .body, weight: .medium); content.secondaryTextProperties.font = font(13, .subheadline)
     content.textProperties.numberOfLines = 0; content.secondaryTextProperties.numberOfLines = 0
     content.image = UIImage(systemName: data["symbol"] as? String ?? "bell")
     content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)

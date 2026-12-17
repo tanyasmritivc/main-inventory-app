@@ -139,7 +139,7 @@ class _TeamBoardPageState extends State<TeamBoardPage> {
                   'New task',
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: AppTypography.weight,
+                    fontWeight: AppTypography.medium,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -416,7 +416,7 @@ class _TeamBoardPageState extends State<TeamBoardPage> {
                       _team!['name']?.toString() ?? 'Team',
                       style: const TextStyle(
                         fontSize: 22,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -515,7 +515,7 @@ class _TeamBoardPageState extends State<TeamBoardPage> {
                     AppText(
                       task['title']?.toString() ?? 'Task',
                       style: TextStyle(
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.medium,
                         decoration: done ? TextDecoration.lineThrough : null,
                       ),
                     ),
@@ -570,7 +570,7 @@ class _TeamBoardPageState extends State<TeamBoardPage> {
                           ? AppTheme.foreground(context, AppColors.danger)
                           : AppTheme.foreground(context, AppColors.warning),
                       fontSize: 11,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.regular,
                     ),
                   ),
                 ),
@@ -651,7 +651,7 @@ class _TaskSection extends StatelessWidget {
             style: TextStyle(
               color: sectionColor,
               fontSize: 12,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.regular,
               letterSpacing: 0,
             ),
           ),
@@ -695,7 +695,7 @@ class _BoardEmpty extends StatelessWidget {
             completed ? 'Nothing completed yet' : 'No open tasks',
             style: const TextStyle(
               fontSize: 19,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
           const SizedBox(height: 7),
@@ -748,7 +748,7 @@ class _MessageState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 20,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
               ),
             ),
             const SizedBox(height: 8),

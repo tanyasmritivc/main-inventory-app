@@ -310,7 +310,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
     String value, {
     double size = 15,
     Color? color,
-    FontWeight weight = AppTypography.weight,
+    FontWeight weight = AppTypography.regular,
     TextAlign? align,
   }) => Text(
     value,
@@ -382,7 +382,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
         textStyle: const TextStyle(
           fontFamily: 'CupertinoSystemText',
           fontSize: 15,
-          fontWeight: AppTypography.weight,
+          fontWeight: AppTypography.regular,
         ),
       ),
       child: Stack(
@@ -529,7 +529,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                       choice.title,
                       size: 14,
                       color: selected ? _surface : _ink,
-                      weight: AppTypography.weight,
+                      weight: AppTypography.regular,
                     )
                   : Row(
                       children: [
@@ -559,7 +559,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                               _text(
                                 choice.title,
                                 size: 15.5,
-                                weight: AppTypography.weight,
+                                weight: AppTypography.medium,
                               ),
                               if (choice.subtitle != null) ...[
                                 const SizedBox(height: 3),
@@ -610,7 +610,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                       _text(
                         'Memory for\nphysical things.',
                         size: 34,
-                        weight: AppTypography.weight,
+                        weight: AppTypography.medium,
                         align: TextAlign.center,
                       ),
                       0,
@@ -673,7 +673,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                                 text: 'Sign in',
                                 style: TextStyle(
                                   color: _ink,
-                                  fontWeight: AppTypography.weight,
+                                  fontWeight: AppTypography.regular,
                                 ),
                               ),
                             ],
@@ -706,7 +706,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                 _text(
                   "You're all set",
                   size: 26,
-                  weight: AppTypography.weight,
+                  weight: AppTypography.medium,
                   align: TextAlign.center,
                 ),
                 1,
@@ -742,7 +742,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Semantics(
               header: true,
-              child: _text(title, size: 28, weight: AppTypography.weight),
+              child: _text(title, size: 28, weight: AppTypography.medium),
             ),
           ),
           0,
@@ -879,7 +879,7 @@ class _OnboardingV5PageState extends State<OnboardingV5Page>
                 child: _text(
                   choices.first.title,
                   size: 14,
-                  weight: AppTypography.weight,
+                  weight: AppTypography.medium,
                   align: TextAlign.right,
                 ),
               ),

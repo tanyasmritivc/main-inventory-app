@@ -75,7 +75,7 @@ class _SpaceMembersPageState extends State<SpaceMembersPage> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
                 fontSize: 10,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
                 letterSpacing: 0,
               ),
             ),
@@ -121,7 +121,7 @@ class _SpaceMembersPageState extends State<SpaceMembersPage> {
                                   Colors.white,
                                 ),
                                 fontSize: 14,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.medium,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -140,7 +140,7 @@ class _SpaceMembersPageState extends State<SpaceMembersPage> {
                                   style: TextStyle(
                                     color: AppTheme.textPrimary(context),
                                     fontSize: 9,
-                                    fontWeight: AppTypography.weight,
+                                    fontWeight: AppTypography.regular,
                                   ),
                                 ),
                               ),

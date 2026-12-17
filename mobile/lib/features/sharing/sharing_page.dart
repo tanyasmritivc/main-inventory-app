@@ -229,7 +229,7 @@ class _SharingPageState extends State<SharingPage> {
                                   Colors.white,
                                 ),
                                 fontSize: 15,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.medium,
                               ),
                             ),
                             const SizedBox(height: 6),
@@ -271,7 +271,7 @@ class _SharingPageState extends State<SharingPage> {
                                             Colors.white,
                                           ),
                                           fontSize: 16,
-                                          fontWeight: AppTypography.weight,
+                                          fontWeight: AppTypography.medium,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -312,7 +312,7 @@ class _SharingPageState extends State<SharingPage> {
                                                 ),
                                                 fontSize: 13,
                                                 fontWeight:
-                                                    AppTypography.weight,
+                                                    AppTypography.regular,
                                                 letterSpacing: 0,
                                               ),
                                             ),
@@ -430,7 +430,7 @@ class _SharingPageState extends State<SharingPage> {
                           '+ Create Share',
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: AppTypography.weight,
+                            fontWeight: AppTypography.regular,
                           ),
                         ),
                       ),
@@ -453,7 +453,7 @@ class _SharingPageState extends State<SharingPage> {
                                   Colors.white,
                                 ),
                                 fontSize: 15,
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -505,7 +505,7 @@ class _SharingPageState extends State<SharingPage> {
                         style: TextStyle(
                           color: AppTheme.foreground(context, Colors.white),
                           fontSize: 15,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.medium,
                         ),
                       ),
                     ),
@@ -534,7 +534,7 @@ class _SharingPageState extends State<SharingPage> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 15,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
               ),
             ),
             const SizedBox(height: 4),
@@ -650,7 +650,7 @@ class _SharingPageState extends State<SharingPage> {
                                   ctx,
                                   Color(0xFFEF4444),
                                 ),
-                                fontWeight: AppTypography.weight,
+                                fontWeight: AppTypography.regular,
                               ),
                             ),
                           ),
@@ -688,7 +688,7 @@ class _SharingPageState extends State<SharingPage> {
                     'Leave',
                     style: TextStyle(
                       color: AppTheme.foreground(context, Color(0xFFEF4444)),
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.regular,
                       fontSize: 13,
                     ),
                   ),
@@ -708,7 +708,7 @@ class _SharingPageState extends State<SharingPage> {
       style: TextStyle(
         color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
         fontSize: 11,
-        fontWeight: AppTypography.weight,
+        fontWeight: AppTypography.regular,
         letterSpacing: 0,
       ),
     ),
@@ -851,7 +851,7 @@ class _CreateShareSheetState extends State<_CreateShareSheet> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 17,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
               ),
             ),
             const SizedBox(height: 20),
@@ -947,7 +947,7 @@ class _CreateShareSheetState extends State<_CreateShareSheet> {
                         'Create Share',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.regular,
                         ),
                       ),
               ),
@@ -992,7 +992,7 @@ class _CreateShareSheetState extends State<_CreateShareSheet> {
                     ? AppTheme.foreground(context, Colors.white)
                     : AppTheme.foreground(context, const Color(0x73FFFFFF)),
                 fontSize: 14,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.regular,
               ),
             ),
             const SizedBox(height: 3),
@@ -1016,7 +1016,7 @@ class _CreateShareSheetState extends State<_CreateShareSheet> {
     style: TextStyle(
       color: AppTheme.foreground(context, Color(0x4DFFFFFF)),
       fontSize: 11,
-      fontWeight: AppTypography.weight,
+      fontWeight: AppTypography.regular,
       letterSpacing: 0,
     ),
   );
@@ -1050,7 +1050,7 @@ class _ShareCodeSheet extends StatelessWidget {
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 17,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.medium,
             ),
           ),
           const SizedBox(height: 6),
@@ -1082,7 +1082,7 @@ class _ShareCodeSheet extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'CupertinoSystemDisplay',
                   fontSize: 32,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   color: AppTheme.foreground(context, Colors.white),
                   letterSpacing: 0,
                 ),
@@ -1114,7 +1114,7 @@ class _ShareCodeSheet extends StatelessWidget {
                 'Copy Code',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                 ),
               ),
             ),
@@ -1138,7 +1138,7 @@ class _ShareCodeSheet extends StatelessWidget {
                 'Done',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                 ),
               ),
             ),
@@ -1248,7 +1248,7 @@ class _JoinShareSheetState extends State<_JoinShareSheet> {
               style: TextStyle(
                 color: AppTheme.foreground(context, Colors.white),
                 fontSize: 17,
-                fontWeight: AppTypography.weight,
+                fontWeight: AppTypography.medium,
               ),
             ),
             const SizedBox(height: 6),
@@ -1273,7 +1273,7 @@ class _JoinShareSheetState extends State<_JoinShareSheet> {
                 TextStyle(
                   fontFamily: 'CupertinoSystemDisplay',
                   fontSize: 28,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.regular,
                   color: AppTheme.foreground(context, Colors.white),
                   letterSpacing: 0,
                 ),
@@ -1350,7 +1350,7 @@ class _JoinShareSheetState extends State<_JoinShareSheet> {
                         'Join',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.regular,
                         ),
                       ),
               ),
@@ -1443,7 +1443,7 @@ class _MembersSheetState extends State<_MembersSheet> {
             style: TextStyle(
               color: AppTheme.foreground(context, Colors.white),
               fontSize: 17,
-              fontWeight: AppTypography.weight,
+              fontWeight: AppTypography.regular,
             ),
           ),
           const SizedBox(height: 16),

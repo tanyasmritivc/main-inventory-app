@@ -171,7 +171,7 @@ class _HomePageState extends State<HomePage> {
                 'Spaces',
                 style: TextStyle(
                   fontSize: 20,
-                  fontWeight: AppTypography.weight,
+                  fontWeight: AppTypography.medium,
                 ),
               ),
             ),

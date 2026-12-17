@@ -47,7 +47,7 @@ class VoiceComposerPanel extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'CupertinoSystemText',
                         fontSize: 13,
-                        fontWeight: AppTypography.weight,
+                        fontWeight: AppTypography.regular,
                         color: secondary,
                       ),
                     ),
@@ -197,7 +197,7 @@ class VoiceComposerPanel extends StatelessWidget {
                       fontFamily: 'CupertinoSystemText',
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                       fontSize: 13,
-                      fontWeight: AppTypography.weight,
+                      fontWeight: AppTypography.regular,
                       color: secondary,
                     ),
                   ),

@@ -170,7 +170,7 @@ class _OrganizationOrdersState extends State<OrganizationOrders> {
     final firstOrder =
         result != null && lines.isEmpty && query.isEmpty && offset == 0;
     final sectionTitle = theme.textTheme.titleMedium?.copyWith(
-      fontWeight: AppTypography.weight,
+      fontWeight: AppTypography.regular,
     );
 
     final pageTitle = widget.spaceName == null

@@ -232,7 +232,7 @@ private final class ScanCameraOverlay: UIView {
   init(frame: CGRect, showsBarcode: Bool) {
     super.init(frame: frame)
     var style = UIButton.Configuration.plain()
-    style.titleTextAttributesTransformer = .findezLight(.body)
+    style.titleTextAttributesTransformer = .findezFont(.body)
     style.title = "Photos"; style.image = UIImage(systemName: "photo.on.rectangle"); style.imagePadding = 6
     style.baseForegroundColor = .white
     photos.configuration = style; photos.accessibilityLabel = "Choose from Photos"
@@ -326,11 +326,11 @@ private final class PhotoBarcodeCameraController: UIViewController, AVCaptureMet
     shutter.addAction(UIAction { [weak self] _ in self?.takePhoto() }, for: .touchUpInside)
     let hint = UILabel()
     hint.text = "Photo or barcode"
-    hint.font = .findezLight(forTextStyle: .caption1)
+    hint.font = .findezFont(forTextStyle: .caption1)
     hint.adjustsFontForContentSizeCategory = true
     hint.textColor = .white; hint.numberOfLines = 0; hint.textAlignment = .center
     codeButton.isHidden = true
-    codeButton.titleLabel?.font = .findezLight(forTextStyle: .subheadline)
+    codeButton.titleLabel?.font = .findezFont(forTextStyle: .subheadline)
     codeButton.titleLabel?.numberOfLines = 2
     codeButton.backgroundColor = UIColor.black.withAlphaComponent(0.6)
     codeButton.layer.cornerRadius = 18

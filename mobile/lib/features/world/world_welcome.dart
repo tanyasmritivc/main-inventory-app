@@ -55,7 +55,7 @@ class _WorldWelcomeState extends State<WorldWelcome> {
                         style: TextStyle(
                           fontFamily: 'CupertinoSystemDisplay',
                           fontSize: 34,
-                          fontWeight: AppTypography.weight,
+                          fontWeight: AppTypography.medium,
                         ),
                       ),
                       const SizedBox(height: 20),
