@@ -13,6 +13,7 @@ from app.services import world_chat as world
 from app.services import chat_sources
 from app.services.supabase_client import get_supabase_raw
 from app.services.completion_stream import async_iterate
+from app.services.prompt_timing import measurement
 from app.services.limits import check_and_increment_chat, check_and_increment_scan, ChatLimitExceeded, ScanLimitExceeded, TeamSoftCapExceeded
 from app.api.routes.ai import _authorized_stream
 
@@ -123,14 +124,18 @@ def encode(event):
 
 
 async def answer(actor, key, message, conversation_id, photo=None, *, supports_item_management=False, supports_capture=False, auto_extract=False, sources=None, supports_photo_attachment=False, supports_task_actions=False, request_id=None):
-    key = await asyncio.to_thread(world.authorize, actor, key)
-    source_evidence = await asyncio.to_thread(chat_sources.resolve, actor, key, sources) if sources else []
+    with measurement('authorize_world'):
+        key = await asyncio.to_thread(world.authorize, actor, key)
+    with measurement('resolve_sources'):
+        source_evidence = await asyncio.to_thread(chat_sources.resolve, actor, key, sources) if sources else []
     try:
-        await asyncio.to_thread(check_and_increment_chat, actor)
+        with measurement('check_quota'):
+            await asyncio.to_thread(check_and_increment_chat, actor)
     except (ChatLimitExceeded, TeamSoftCapExceeded):
         raise HTTPException(403, 'Your chat allowance has been reached. Check your account settings.') from None
     turn_id = str(uuid5(NAMESPACE_URL, f'findez:request:{actor}:{key}:{request_id}')) if request_id else str(uuid4())
-    cid, history = await asyncio.to_thread(world.prepare, actor, key, message, conversation_id, **({'turn_id': turn_id} if supports_task_actions else {}))
+    with measurement('load_conversation'):
+        cid, history = await asyncio.to_thread(world.prepare, actor, key, message, conversation_id, **({'turn_id': turn_id} if supports_task_actions else {}))
     async def generate():
         stored = None
         saved = False
@@ -227,7 +232,8 @@ async def answer(actor, key, message, conversation_id, photo=None, *, supports_i
                             event['answer_context'].setdefault('sources', []).extend({'kind': {'space': 'spaces', 'item': 'inventory', 'file': 'document'}.get(s['kind'], s['kind']), 'label': s['name'], 'detail': 'Selected excerpt' if s.get('truncated') else 'Selected for this message'} for s in source_evidence)
                         stage = 'save_reply'
                         save_started = True
-                        await asyncio.to_thread(world.save_answer, actor, key, cid, event['assistant_message'], event['answer_context'])
+                        with measurement('save_answer'):
+                            await asyncio.to_thread(world.save_answer, actor, key, cid, event['assistant_message'], event['answer_context'])
                         saved = True
                         if supports_capture and capture['draft']:
                             event['answer_context']['chat_capture'] = capture['draft']
@@ -402,7 +408,8 @@ async def spreadsheet_draft(request: Request, world_id: str, file: UploadFile = 
     from app.services.spreadsheet_import import MAX_IMPORT_BYTES, parse_import_tables, build_import_items
     from app.services.limits import check_and_increment_import
     from app.services.usage_service import check_limit, increment_usage
-    key = await asyncio.to_thread(world.authorize, user.user_id, world.world_key(world_id))
+    with measurement('authorize_world'):
+        key = await asyncio.to_thread(world.authorize, user.user_id, world.world_key(world_id))
     if conversation_id:
         await asyncio.to_thread(world.conversation, user.user_id, key, str(conversation_id))
     raw = await file.read(MAX_IMPORT_BYTES + 1)
@@ -442,7 +449,8 @@ async def barcode_draft(request: Request, world_id: str, body: BarcodeDraft,
                         user: AuthenticatedUser = Depends(get_current_user)):
     from app.api.routes.items import lookup_barcode_product
     from app.services.usage_service import check_limit
-    key = await asyncio.to_thread(world.authorize, user.user_id, world.world_key(world_id))
+    with measurement('authorize_world'):
+        key = await asyncio.to_thread(world.authorize, user.user_id, world.world_key(world_id))
     if body.conversation_id:
         await asyncio.to_thread(world.conversation, user.user_id, key, str(body.conversation_id))
     code = body.barcode.strip()

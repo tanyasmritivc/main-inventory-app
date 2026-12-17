@@ -222,6 +222,8 @@ def create_app() -> FastAPI:
                 content={"status": "degraded", "database": "unreachable"},
             )
 
+    from app.services.prompt_timing import PromptTimingMiddleware
+    app.add_middleware(PromptTimingMiddleware)
     return app
 
 

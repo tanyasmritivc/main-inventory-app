@@ -1,3 +1,7 @@
+## December 16 · Search comparison and prompt timings
+
+Ask checks all permitted inventories for keyword matches before running a single Qwen fallback. Item descriptions contribute to semantic search. The private search comparison replays eligible saved read-only searches with GLM, reports synthetic answer correctness separately from historical link agreement, and exports CSV and JSON. The live response trace records stages and timings without prompt or answer text. Open `backend/scripts/open_search_report.py` on the operator Mac. The systemd units in `backend/ops/search-comparison` refresh the report every minute and process new replayable cases every five minutes. This workflow evaluates the existing models without updating their weights.
+
 ## December 14 · Live inventory search comparison
 
 World Chat measures keyword and semantic fallback costs on each nonempty discovery lookup. Operators can open `scripts/watch-search.command` for rolling median and 95th percentile timings, answer duration and result coverage. See the inventory search comparison report for the measurement boundaries.

@@ -419,13 +419,17 @@ def search_items_route(request: Request, payload: SearchItemsRequest, user: Auth
         if location:
             items = [i for i in items if (i.get("location") or "").lower() == str(location).lower()]
 
+        from app.services.prompt_timing import record, receipt_key
+        record('search_results', hits=len(items), is_query=bool(raw_query))
         if raw_query or not current_inventory.get():
             try:
-                create_activity(
+                activity = create_activity(
                     user_id=user.user_id,
                     summary=f"Searched inventory: {payload.query}",
                     metadata={"type": "search_items", "query": payload.query, "parsed": parsed, "results": len(items)},
                                 )
+                if isinstance(activity, dict) and activity.get('activity_id'):
+                    record('receipt', key=receipt_key(activity['activity_id']))
             except Exception:
                 logger.exception("Failed to write search activity")
 

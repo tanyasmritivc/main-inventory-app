@@ -24,9 +24,17 @@ _busy = False
 _retry_at = 0.0
 
 
-def document(item):
+def document_v1(item):
     return '\n'.join(f'{field}: {item[field]}' for field in
                      ('name', 'part_number', 'brand', 'category', 'subcategory') if item.get(field))[:600]
+
+
+def document(item):
+    identity = document_v1(item)
+    description = item.get('description')
+    if identity and isinstance(description, str) and description.strip():
+        return (identity + '\ndescription: ' + description.strip()[:240])[:800]
+    return identity
 
 
 def identifier(query):
@@ -76,7 +84,7 @@ def _index(missing, key):
             _busy = False
 
 
-def related(query, rows, key, limit=5):
+def related(query, rows, key, limit=5, *, describe=document):
     """Cold indexes fill in the background. Cached vectors never confer item access."""
     global _busy, _retry_at
     if not key or not query.strip() or identifier(query):
@@ -84,7 +92,7 @@ def related(query, rows, key, limit=5):
     candidates = []
     missing = {}
     for row in rows:
-        text = document(row)
+        text = describe(row)
         if text:
             digest = sha256(text.encode()).digest()
             candidates.append((row, digest))

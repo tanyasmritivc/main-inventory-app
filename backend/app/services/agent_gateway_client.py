@@ -65,6 +65,49 @@ class _Completions:
         self._owner = owner
 
     def create(self, **kwargs: Any):
+        from app.services.prompt_timing import record, trace_id
+        from time import perf_counter
+        if not trace_id.get():
+            return self._create(**kwargs)
+        start = perf_counter()
+        known = {'glm-5.3-flash-agent', 'deepseek-v4-flash-agent'}
+        requested = kwargs.get('model')
+        metrics = {'requested_model': requested if requested in known else 'other'}
+        def usage(chunk):
+            model = getattr(chunk, 'model', None)
+            if isinstance(model, str) and model in known:
+                metrics['reported_model'] = model
+            counts = getattr(chunk, 'usage', None)
+            for field in ('prompt_tokens','completion_tokens'):
+                count = getattr(counts, field, None)
+                if type(count) is int and count >= 0:
+                    metrics[field] = count
+        def finish(ok):
+            record('model', ms=round(1000*(perf_counter()-start), 2), ok=ok, **metrics)
+        try:
+            result = self._create(**kwargs)
+        except BaseException:
+            finish(False)
+            raise
+        if not kwargs.get('stream'):
+            usage(result)
+            finish(True)
+            return result
+        def observed():
+            ok = False
+            try:
+                for chunk in result:
+                    usage(chunk)
+                    yield chunk
+                ok = True
+            finally:
+                close = getattr(result, "close", None)
+                if close:
+                    close()
+                finish(ok)
+        return observed()
+
+    def _create(self, **kwargs: Any):
         extra_headers = dict(kwargs.pop("extra_headers", None) or {})
         from app.services.inventory_scope import current_inventory
         scope = current_inventory.get()

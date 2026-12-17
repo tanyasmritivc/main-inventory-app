@@ -3,7 +3,7 @@ import type { LegalSection } from "@/components/site/legal-document";
 export const LEGAL_VERSION = "2026-10-11";
 export const LEGAL_EFFECTIVE_DATE = "October 11, 2026";
 export const PRIVACY_EFFECTIVE_DATE = "October 12, 2026";
-export const COOKIE_NOTICE_TEXT = "FindEZ uses cookies for sign-in and saves preferences and drafts on this device. No analytics or advertising cookies are enabled.";
+export const COOKIE_NOTICE_TEXT = "FindEZ uses cookies for sign-in and saves drafts and preferences on this device. We use saved search prompts to evaluate search quality and speed. This evaluation does not train model weights. No analytics or advertising cookies are enabled.";
 
 export const privacySections: LegalSection[] = [
   {
@@ -44,6 +44,7 @@ export const privacySections: LegalSection[] = [
       "FindEZ's FIND vision pipeline and language model inference run on infrastructure operated for FindEZ. In-app AI requests are not sent to OpenAI for hosted inference. The service processes the image, question, and relevant account records needed for the requested answer.",
       "If you connect an external assistant through an API key or connector, that assistant can receive information allowed by the key's permissions. Its provider controls its own processing. You can revoke the key in Settings.",
       "Optional iOS voice input uses Apple's speech-recognition services; audio may be processed by Apple to transcribe it. FindEZ receives the transcription to perform your search or request. Typed input remains available.",
+      "For search quality checks, FindEZ can replay saved search prompts against inventory the original user can still access. Operator reports contain timings, match counts, and ratings. This evaluation does not train model weights.",
       "AI identifications, quantities, measurements, and inventory matches can be wrong. Review an answer and its source records before saving or acting on it."
     ]
   },

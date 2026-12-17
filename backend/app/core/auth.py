@@ -248,4 +248,6 @@ async def get_current_user(
 
     from app.services.resource_access import begin_actor
     begin_actor(str(user_id))
+    from app.services.prompt_timing import record as trace_prompt
+    trace_prompt('authenticated')
     return AuthenticatedUser(user_id=str(user_id), first_name=first_name)

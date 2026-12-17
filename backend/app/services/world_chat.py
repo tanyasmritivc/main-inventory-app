@@ -225,6 +225,12 @@ TOOLS = [
 
 
 def execute(actor, world, name, args):
+    from app.services.prompt_timing import measurement
+    with measurement('tool', operation=name if name in ARGUMENTS else 'unknown'):
+        return _measured_execute(actor, world, name, args)
+
+
+def _measured_execute(actor, world, name, args):
     if name != 'world_search' or not isinstance(args.get('query'), str) or not args['query']:
         return _execute(actor, world, name, args)
     timing = SearchTiming()
@@ -295,24 +301,29 @@ def _execute(actor, world, name, args, timing=None):
         for choice in choices:
             with in_inventory(actor, world, choice['inventory_id']) as inv:
                 rows = _current_items(user_id=inv['owner_user_id'], q=query)
-                if name == 'world_search' and query and not rows:
-                    from app.core.config import get_settings
-                    from app.services.semantic_search import identifier, related
-                    settings = get_settings()
-                    if settings.findez_semantic_search and settings.qwen_embedding_key and not identifier(query):
-                        from app.services.items_repo import list_items
-                        with timing.fallback():
-                            suggestions = related(query, list_items(user_id=inv['owner_user_id']),
-                                                  settings.qwen_embedding_key.get_secret_value())
-                            for score, row in suggestions:
-                                related_items.append((score, {'name': row.get('name'), 'part_number': row.get('part_number'),
-                                                              'location': row.get('location'), 'inventory_name': inv['name']}))
                 for row in rows[:100]:
                     found.append({**row, 'inventory_id': inv['inventory_id'], 'inventory_name': inv['name'], 'workspace_name': inv['workspace']['name']})
                 if name == 'world_inventory':
                     spaces = [{**space, 'inventory_id': inv['inventory_id']} for space in list_spaces(user_id=inv['owner_user_id'])]
             if len(found) >= 200:
                 break
+        if name == 'world_search' and query and not found:
+            from app.core.config import get_settings
+            from app.services.items_repo import list_items
+            from app.services.semantic_search import identifier, related
+            settings = get_settings()
+            if settings.findez_semantic_search and settings.qwen_embedding_key and not identifier(query):
+                # Materialize each authorized inventory inside its own scope. Rank once
+                # across those rows so all inventories share the same query embedding.
+                candidates = []
+                with timing.fallback():
+                    for choice in choices:
+                        with in_inventory(actor, world, choice['inventory_id']) as inv:
+                            candidates.extend({**row, 'inventory_name': inv['name']}
+                                              for row in list_items(user_id=inv['owner_user_id']))
+                    for score, row in related(query, candidates, settings.qwen_embedding_key.get_secret_value()):
+                        related_items.append((score, {field: row.get(field) for field in
+                                                      ('name', 'part_number', 'location', 'inventory_name')}))
         related_items.sort(key=lambda entry: -entry[0])
         return {'items': found[:200], 'spaces': spaces, 'complete': False,
             **({'possible_alternatives': [item for _, item in related_items[:5]],

@@ -9,6 +9,8 @@ MARKER = "findez_search_timing_v1 "
 
 
 def record(event, **values):
+    from app.services.prompt_timing import record as trace_record
+    trace_record(event, **values)
     logger.info("%s%s", MARKER, json.dumps({"event": event, **values}, separators=(",", ":")))
 
 
