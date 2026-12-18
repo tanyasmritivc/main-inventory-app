@@ -6,7 +6,7 @@ import sys
 
 MARKER = "findez_prompt_v1 "
 SAFE = {"trace", "stage", "at", "endpoint", "ms", "ok", "operation", "outcome", "status",
-        "requested_model", "reported_model", "prompt_tokens", "completion_tokens",
+        "glm_parts", "requested_model", "reported_model", "prompt_tokens", "completion_tokens",
         "first_answer_ms", "live_ms", "baseline_ms", "extra_ms", "fallback_calls",
         "hits", "is_query", "kind", "elapsed_ms"}
 

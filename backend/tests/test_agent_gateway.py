@@ -102,3 +102,42 @@ def test_connection_pool_reuses_connections_without_sharing_request_identity():
     finally:
         gateway._close_transport()
     assert real.is_closed
+
+
+def test_traced_glm_request_reports_boundaries_without_logging_content(caplog):
+    import httpx
+    import json
+    import logging
+    from app.services import agent_gateway_client as gateway
+    from app.services.prompt_timing import trace_id
+
+    def respond(req):
+        assert 'extensions' not in json.loads(req.content)
+        trace = req.extensions['trace']
+        for event in ('send_request_headers.started','send_request_body.complete',
+                      'receive_response_headers.complete','receive_response_body.complete'):
+            trace('http11.'+event,{})
+        return httpx.Response(200,json={'model':'glm-5.3-flash-agent','choices':[]})
+    token=trace_id.set('test')
+    try:
+        with httpx.Client(transport=httpx.MockTransport(respond),event_hooks={'request':[gateway._without_cookies]}) as client:
+            from contextlib import nullcontext
+            with patch.object(gateway,'_connection',return_value=nullcontext(client)), patch.object(gateway,'get_settings',return_value=_settings()),caplog.at_level(logging.INFO,logger='uvicorn.error'):
+                gateway.gateway_completion(conversation_id='test',messages=[{'role':'user','content':'private-phrase'}],model='glm-5.3-flash-agent')
+        event=json.loads(next(m.split('findez_prompt_v1 ')[1] for m in caplog.messages if '"stage":"model"' in m))
+        parts=event['glm_parts']
+        assert set(parts)=={'prepare','connect','send','wait','read','decode'}
+        assert abs(sum(parts.values())-event['ms'])<0.02
+        assert 'private-phrase' not in caplog.text
+    finally:
+        trace_id.reset(token)
+
+
+def test_glm_stream_milestones_measure_each_first_event_once():
+    from app.services.agent_gateway_client import _GLMTiming
+    with patch('app.services.agent_gateway_client.perf_counter',side_effect=[1,2,3,4]):
+        profile=_GLMTiming(0)
+        for delta in [SimpleNamespace(reasoning_content='x'),SimpleNamespace(tool_calls=[
+                SimpleNamespace(function=SimpleNamespace(arguments='y'))]),SimpleNamespace(content='z')]:
+            profile.output(SimpleNamespace(choices=[SimpleNamespace(delta=delta)]))
+        assert profile.measurements(5)=={'to_first_output_ms':1000,'first_output_to_args_ms':1000,'after_first_args_ms':3000}

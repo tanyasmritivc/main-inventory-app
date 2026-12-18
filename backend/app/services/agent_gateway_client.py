@@ -12,6 +12,7 @@ import json
 import atexit
 from contextlib import contextmanager
 from threading import Lock
+from time import perf_counter
 
 import httpx
 
@@ -26,6 +27,9 @@ _transport_client = None
 
 def _without_cookies(request):
     request.headers.pop('cookie', None)
+    profile = request.extensions.pop('findez_glm_profile', None)
+    if profile is not None:
+        profile.mark('built')
 
 
 @contextmanager
@@ -60,13 +64,57 @@ def _as_namespace(value: Any) -> Any:
     return value
 
 
+class _GLMTiming:
+    """Monotonic boundaries for a single gateway request. Only durations leave this object."""
+
+    def __init__(self, start):
+        self.at = {'start': start}
+
+    def mark(self, key):
+        if key not in self.at:
+            self.at[key] = perf_counter()
+
+    def transport(self, name, info):
+        event = name.partition('.')[2]
+        boundary = {
+            'send_request_headers.started': 'send',
+            'send_request_body.complete': 'sent',
+            'receive_response_headers.complete': 'headers',
+            'receive_response_body.complete': 'received',
+        }.get(event)
+        if boundary:
+            self.mark(boundary)
+
+    def output(self, chunk):
+        for choice in getattr(chunk, 'choices', None) or ():
+            delta = getattr(choice, 'delta', None)
+            args = any(getattr(getattr(call, 'function', None), 'arguments', None)
+                       for call in getattr(delta, 'tool_calls', None) or ())
+            if args or any(getattr(delta, k, None) for k in ('content', 'reasoning_content', 'reasoning')):
+                self.mark('first_output')
+            if args:
+                self.mark('first_args')
+
+    def measurements(self, end):
+        marks = dict(self.at, end=end)
+        spans = [
+            ('prepare', 'start', 'built'), ('connect', 'built', 'send'),
+            ('send', 'send', 'sent'), ('wait', 'sent', 'headers'),
+            ('read', 'headers', 'received'), ('decode', 'received', 'end'),
+            ('to_first_output_ms', 'start', 'first_output'),
+            ('first_output_to_args_ms', 'first_output', 'first_args'),
+            ('after_first_args_ms', 'first_args', 'end'),
+        ]
+        return {label: round((marks[b]-marks[a])*1000, 3) for label,a,b in spans
+                if a in marks and b in marks and marks[b]>=marks[a]}
+
+
 class _Completions:
     def __init__(self, owner: "AgentGatewayClient") -> None:
         self._owner = owner
 
     def create(self, **kwargs: Any):
         from app.services.prompt_timing import record, trace_id
-        from time import perf_counter
         if not trace_id.get():
             return self._create(**kwargs)
         start = perf_counter()
@@ -83,10 +131,14 @@ class _Completions:
                 count = getattr(counts, field, None)
                 if type(count) is int and count >= 0:
                     metrics[field] = count
+        profile = _GLMTiming(start) if requested == 'glm-5.3-flash-agent' else None
         def finish(ok):
-            record('model', ms=round(1000*(perf_counter()-start), 2), ok=ok, **metrics)
+            end = perf_counter()
+            if profile is not None:
+                metrics['glm_parts'] = profile.measurements(end)
+            record('model', ms=round(1000*(end-start), 2), ok=ok, **metrics)
         try:
-            result = self._create(**kwargs)
+            result = self._create(_profile=profile, **kwargs)
         except BaseException:
             finish(False)
             raise
@@ -99,6 +151,8 @@ class _Completions:
             try:
                 for chunk in result:
                     usage(chunk)
+                    if profile is not None:
+                        profile.output(chunk)
                     yield chunk
                 ok = True
             finally:
@@ -108,7 +162,8 @@ class _Completions:
                 finish(ok)
         return observed()
 
-    def _create(self, **kwargs: Any):
+    def _create(self, _profile=None, **kwargs: Any):
+        options = {'extensions': {'trace': _profile.transport, 'findez_glm_profile': _profile}} if _profile else {}
         extra_headers = dict(kwargs.pop("extra_headers", None) or {})
         from app.services.inventory_scope import current_inventory
         scope = current_inventory.get()
@@ -126,20 +181,20 @@ class _Completions:
             # buffers its final action. An explicit empty list requests a raw
             # streamed completion with no tools; supplied tool schemas stay intact.
             payload.setdefault("tools", [])
-            return self._stream(payload, extra_headers)
+            return self._stream(payload, extra_headers, options)
         with _connection() as client:
             response = client.post(
                 self._owner.url,
                 headers={**self._owner.headers, **extra_headers},
-                json=payload, timeout=self._owner.timeout,
+                json=payload, timeout=self._owner.timeout, **options,
             )
         response.raise_for_status()
         return _as_namespace(response.json())
 
-    def _stream(self, payload: dict, extra_headers: dict):
+    def _stream(self, payload: dict, extra_headers: dict, options: dict):
         with _connection() as client:
             with client.stream("POST", self._owner.url,
-                    headers={**self._owner.headers, **extra_headers}, json=payload, timeout=self._owner.timeout) as response:
+                    headers={**self._owner.headers, **extra_headers}, json=payload, timeout=self._owner.timeout, **options) as response:
                 response.raise_for_status()
                 if 'text/event-stream' not in response.headers.get('content-type', ''):
                     raise RuntimeError('The model gateway did not return an event stream')

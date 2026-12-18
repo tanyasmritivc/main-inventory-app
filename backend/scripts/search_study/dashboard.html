@@ -445,6 +445,32 @@ function pipelineRows(p){
   }
   return rows;
 }
+const glmPhases=[
+  ['prepare','Build the request'],
+  ['connect','Obtain connection and prepare to send'],
+  ['send','Send request headers and body'],
+  ['wait','Wait for gateway response headers'],
+  ['read','Receive the response body'],
+  ['decode','Finish processing the response'],
+];
+const streamPhases=[
+  ['to_first_output_ms','Until first observable model output'],
+  ['first_output_to_args_ms','First output to first ranking or tool argument'],
+  ['after_first_args_ms','First argument to completion'],
+];
+function glmRows(parts, phases){
+  return phases.filter(([key])=>Number.isFinite(parts?.[key])).map(([key,label])=>[label,parts[key].toFixed(3)+' ms']);
+}
+function callProfiles(trace){
+  return (trace||[]).filter(e=>e.stage==='model'&&e.glm_parts).map((e,i)=>{
+    const rows=glmRows(e.glm_parts,glmPhases);
+    rows.push(['Total gateway call',fmt(e.ms)+' ms']);
+    const stream=glmRows(e.glm_parts,streamPhases);
+    if(stream.length)rows.push(['Stream milestones','Within this same call; overlaps the transport timings'],...stream);
+    rows.push(['Model-server timing','Queue, prompt processing and GPU generation were not separately recorded.']);
+    return ['Inside GLM · recorded call '+(i+1),rows];
+  });
+}
 function profileGroups(p, replays=[]){
   const duration=ms=>Number.isFinite(ms)?fmt(ms)+' ms':'Timing unavailable';
   if(p.diagnostic){
@@ -463,10 +489,26 @@ function profileGroups(p, replays=[]){
     if(r.pool?.length)rows.push(['Order before GLM',r.pool.map(([id,name])=>id||name).join(' → ')]);
     if(r.reference_rank_qwen!=null)rows.push(['Rank using Qwen alone',String(r.reference_rank_qwen)]);
     if(r.glm_status!=='ok')rows.push(['GLM outcome',r.glm_status||'Unknown']);
-    return [['Measured two-model replay',rows],['Shared setup · once before the batch',[
+    const groups=[['Measured two-model replay',rows]];
+    const g=r.glm_detail;
+    if(g){
+      const timings=glmRows(g.parts,glmPhases);
+      timings.push(['Total GLM time in this replay',g.total_ms.toFixed(3)+' ms'],
+        ['Input / output tokens',g.meta.prompt_tokens+' / '+g.meta.completion_tokens],
+        ['Timing scope','Fresh GLM-only replay on the same shortlist. The original GLM row above has only a total.']);
+      groups.push(['Inside GLM · measured replay',timings]);
+      if(g.stream?.total_ms!=null){
+        const stream=glmRows(g.stream,streamPhases);
+        stream.push(['Total streaming call',g.stream.total_ms.toFixed(3)+' ms'],
+          ['Timing scope','Separate streaming replay. The gateway exposes output milestones; queue, prefill and GPU compute are not separately timed.']);
+        groups.push(['Inside GLM · streaming replay',stream]);
+      }
+    }
+    groups.push(['Shared setup · once before the batch',[
       ['Check access',duration(batch.access_ms)],['Load inventory',duration(batch.load_ms)],
       ['Load ranking context',duration(batch.context_ms)],['Embed catalog items',duration(batch.index_ms)]
-    ]]];
+    ]]);
+    return groups;
   }
   const checkpoint=p.trace?.findLast(e=>e.stage==='complete');
   const steps=pipelineRows(p).filter(([label])=>label!=='Total server time');
@@ -481,7 +523,7 @@ function profileGroups(p, replays=[]){
   if(p.reply_ms==null&&!checkpoint)steps.push(['Total server time','Timing unavailable']);
   const hits=p.hits??p.trace?.findLast(e=>e.stage==='search_results')?.hits;
   steps.push(['Result',hits!=null?hits+' inventory items returned':p.answer||p.trace?.findLast(e=>e.stage==='complete')?.outcome||'No linked outcome recorded']);
-  const groups=[['Original request · pipeline profile',steps]];
+  const groups=[['Original request · pipeline profile',steps],...callProfiles(p.trace)];
   for(const r of replays){
     const entries=Object.entries(r.stages||{}).map(([key,ms])=>[({
       preprocess:'Prepare query',lexical:'Match and rank by keyword',semantic:'Semantic lookup (includes embedding and vector scoring)',
@@ -499,7 +541,10 @@ function appendProfile(card,groups){
   for(const [title,entries] of groups){
     const scroll=mk('div');scroll.className='scroll model-details';
     scroll.append(table(['Pipeline step','Measurement'],entries));
-    card.append(mk('h3',title),scroll);
+    if(title.startsWith('Inside GLM')){
+      const zoom=mk('details');zoom.className='glm-detail';
+      zoom.append(mk('summary',title),scroll);card.append(zoom);
+    }else card.append(mk('h3',title),scroll);
   }
 }
 function mergeReviewed(records){
@@ -593,7 +638,7 @@ function startLiveProfiles(){
     box.querySelector('label').hidden=true;
     return;
   }
-  const traces=new Map(), opened=new Set();
+  const traces=new Map(), opened=new Set(), openCalls=new Map();
   let limit=25, scheduled=false;
   const seen=new Map();
   const endpointNames={ai_command:'Chat',ai_photo_question:'Photo question',ai_upload:'Upload',search_items:'Inventory search',eezy_chat:'EEZY chat'};
@@ -626,6 +671,14 @@ function startLiveProfiles(){
       const scroll=mk('div');scroll.className='scroll';
       scroll.append(table(['Step','Step duration','Since arrival'],steps));
       card.append(mk('h3','Original request · pipeline profile'),scroll);
+      appendProfile(card,callProfiles(r.steps));
+      card.querySelectorAll('.glm-detail').forEach((detail,i)=>{
+        detail.open=openCalls.get(r.id)?.has(i)||false;
+        detail.querySelector('summary').onclick=()=>{
+          if(!openCalls.has(r.id))openCalls.set(r.id,new Set());
+          if(detail.open)openCalls.get(r.id).delete(i);else openCalls.get(r.id).add(i);
+        };
+      });
       const hits=r.steps.findLast(e=>e.stage==='search_results')?.hits;
       card.append(mk('p','Total server time · '+(done?fmt(done.ms)+' ms':state)),
         mk('p','Result · '+(hits!=null?hits+' inventory items returned':done?.outcome||state)));
@@ -651,7 +704,7 @@ function startLiveProfiles(){
   };
   setInterval(()=>{
     const cutoff=Date.now()-30*86400000;
-    for(const [id,r] of traces)if(Date.parse(r.steps.at(-1).at)<cutoff){traces.delete(id);opened.delete(id)}
+    for(const [id,r] of traces)if(Date.parse(r.steps.at(-1).at)<cutoff){traces.delete(id);opened.delete(id);openCalls.delete(id)}
     for(const [cursor,at] of seen)if(at<cutoff)seen.delete(cursor);
     if(!document.hidden)schedule();
   },60000);
