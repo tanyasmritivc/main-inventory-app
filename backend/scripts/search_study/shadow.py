@@ -47,7 +47,9 @@ def publish(root):
             output = json.loads((tmp / "out.json").read_text())
             output["study_input_sha256"] = stamp
         probe = json.loads((root / "probes-final.json").read_text())
-        build(output, probe, tmp / "dashboard.html", prompts=load_history(root / "prompt-probes"))
+        diagnostics = [json.loads(file.read_text()) for file in sorted((root / "diagnostics").glob("*.json"))]
+        build(output, probe, tmp / "dashboard.html", prompts=load_history(root / "prompt-probes"),
+              diagnostics=diagnostics)
         save(previous, output)
         (tmp / "dashboard.html").replace(public / "dashboard.html")
 

@@ -1,3 +1,7 @@
+## December 17 · Individual prompt profiles
+
+The operator report shows ordered timings, totals and outcomes for individual saved prompts and benchmark replays. Dedicated two-model measurements are separate, dated runs. New inventory access, item loading, ranking context, keyword scoring and merge spans use the existing request trace. Older requests retain their measured coverage.
+
 ## December 16 · Real-time prompt profiling
 
 The operator launcher follows API request traces over authenticated SSH, including in-progress and unsuccessful requests. Saved-user receipts allow correlation before a reply is available.

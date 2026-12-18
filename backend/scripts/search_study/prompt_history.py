@@ -18,6 +18,8 @@ def linked_traces():
         logging.getLogger(__name__).warning("Prompt journal unavailable for this report")
         return {}
     fields = {
+        'inventory_access': ('ms','ok'), 'inventory_load': ('ms','ok'), 'keyword_rank': ('ms','ok'),
+        'ranking_context': ('ms','ok'), 'merge_matches': ('ms','ok'),
         'authenticated': (), 'headers': ('ms',), 'query_embedding': ('ms','ok'),
         'vector_scoring': ('ms','ok'),
         'authorize_world': ('ms','ok'), 'resolve_sources': ('ms','ok'),

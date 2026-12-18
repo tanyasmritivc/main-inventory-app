@@ -1,4 +1,5 @@
 """Pure scoring. Counts/locations are never reconstructed from these signals."""
+from app.services.prompt_timing import measurement
 from datetime import datetime, timezone
 import math
 
@@ -34,6 +35,7 @@ def interest_scores(events, now=None, *, half_life_days=HALF_LIFE_DAYS, weights=
     return scores
 
 
+@measurement('keyword_rank')
 def rank_rows(rows, query, aliases, scores):
     """Evidence class first, behavior only breaks ties. Never auto-select a mutation."""
     from app.services.item_search import score_item, normalize, match_basis

@@ -1,5 +1,6 @@
 """Workspace selection and an authorized boundary around existing inventory APIs."""
 
+from app.services.prompt_timing import measurement
 import asyncio
 from typing import Literal
 from uuid import UUID
@@ -36,6 +37,7 @@ def _workspace(workspace_id, actor_id):
     return {'workspace_id': workspace_id, 'kind': 'team', 'team_id': workspace_id, 'name': teams[0]['name'], 'owner_user_id': teams[0]['owner_user_id'], 'role': membership['role'], 'organization_role': membership.get('organization_role'), 'organization_id': teams[0].get('organization_id'), 'organization_name': orgs[0]['name'] if orgs else None}
 
 
+@measurement('inventory_access')
 def _inventory(inventory_id, actor_id, *, administration=False):
     try:
         inventory_id = str(UUID(inventory_id))

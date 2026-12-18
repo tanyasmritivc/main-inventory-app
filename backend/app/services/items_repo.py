@@ -1,4 +1,5 @@
 
+from app.services.prompt_timing import measurement
 from datetime import datetime, timezone
 import logging
 import json
@@ -215,6 +216,7 @@ def _execute_with_retry(fn, max_attempts: int = 3):
     raise last_error
 
 
+@measurement('inventory_load')
 def list_items(*, user_id: str) -> list[dict]:
     cached = _get_cached_inventory(user_id)
     if cached is not None:
@@ -715,6 +717,7 @@ def update_item_from_chat(*, user_id: str, item_id: str, updates: dict,
         invalidate_inventory_cache(user_id)
 
 
+@measurement('merge_matches')
 def _merge_by_item_id(primary: list[dict], secondary: list[dict]) -> list[dict]:
     """Append secondary items that are not already in primary, deduplicating by item_id."""
     seen = {i["item_id"] for i in primary if i.get("item_id")}

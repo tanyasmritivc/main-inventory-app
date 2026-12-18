@@ -1,4 +1,5 @@
 """Actor-owned storage. Optional reads fail closed, explicit writes fail visibly."""
+from app.services.prompt_timing import measurement
 import hashlib
 import json
 import logging
@@ -79,6 +80,7 @@ def signals(actor, inventory):
     return aliases, interest_scores(events)
 
 
+@measurement('ranking_context')
 def search_context():
     from app.services.inventory_scope import current_inventory
     from app.services.personalization.transport import client

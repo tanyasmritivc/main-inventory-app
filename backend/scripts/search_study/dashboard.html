@@ -179,7 +179,7 @@ button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-ra
 <input id="live-search" type="search" placeholder="Prompt, operation or request ID">
 <p id="live-count"></p><div id="live-list"></div>
 <button id="live-more" type="button" hidden>Show more requests</button></div>
-<p id="profile-count"></p><div id="profile-list"></div></section>
+<h3>Prompt profiles</h3><label for="profile-search">Find a prompt by its words</label><input type="search" id="profile-search" placeholder="e.g. M4 20mm screws"><p id="profile-count"></p><div id="profile-list"></div></section>
 <section class="panel" aria-labelledby="individual-prompts">
 <h2 id="individual-prompts">Individual prompts</h2>
 <p id="prompt-coverage"></p><label for="prompt-search">Find a prompt by its words</label>
@@ -194,6 +194,8 @@ button.info-dot:hover,button.info-dot:focus-visible{background:#e5e8fa;border-ra
 </main></div>
 <div id="keyword-help" role="tooltip" hidden></div>
 <script>const payload=/*DATA*/null;const data=payload.benchmark;const el=s=>document.getElementById(s);const names={A:'A · Existing',B:'B · Qwen',C:'C · GLM',D:'D · Qwen + GLM',E:'E · Rerank',F:'F · Deterministic'};const mk=(tag,s)=>{let e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e};const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;const q=(a,p)=>a.length?a.toSorted((x,y)=>x-y)[Math.ceil(a.length*p)-1]:NaN;const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';const pct=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';const by=(a,k)=>{const m=new Map();for(let r of a){let v=k(r);if(!m.has(v))m.set(v,[]);m.get(v).push(r)}return m};const day=r=>new Date(/[zZ]|[+-]\d\d:\d\d$/.test(r.at)?r.at:r.at+'Z').toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});const glossary = new Map(Object.entries({
+  'Pipeline step':'One operation measured during the search or reply. Some operations run inside others.',
+  'Measured two-model replay':'A separate test that explicitly ran Qwen and GLM. Its time covers retrieval and ranking.',
   'Step duration':'Elapsed time inside this measured operation. Nested steps can overlap.',
   'Since arrival':'Elapsed time since the server received the request. A milestone has no separate duration.',
   'Step':'The model or operation being measured in this part of the request.',
@@ -400,12 +402,19 @@ const rep=(id,...nodes)=>el(id).replaceChildren(...nodes);Object.entries(names).
 const history=hasHistory ? payload.prompts : [...by(data.rows,r=>r.case).values()].map(([r])=>({
   at:r.at,route:r.route,text:r.example,case:r.case,reply_ms:r.live_reply_ms,hits:r.live_hits
 })).sort((a,b)=>b.at.localeCompare(a.at));
+// Diagnostics are independent runs, even when their text matches a saved prompt.
+const diagnosticPrompts=(payload.diagnostics||[]).flatMap(batch=>batch.queries.map(run=>({
+  text:run.query,at:batch.at,route:'direct',diagnostic:run,setup:batch
+})));
 const promptByCase=new Map(history.filter(p=>p.case).map(p=>[p.case,p]));
 el('prompt-coverage').textContent=hasHistory
   ? 'Saved chat messages and direct searches from the past 30 days, newest first. Open a prompt to see its recorded steps and any replay. Automatic assistant notices and aggregate counts have no user prompt of their own.'
   : 'This benchmark snapshot contains replayed requests. Open the private live dashboard for the full saved prompt history.';
-const recorded=[...data.rows,...history].map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
+const recorded=[...data.rows,...history,...diagnosticPrompts,...(payload.reviewProfiles||[])].map(day).sort();el('start').value=[...data.days.map(d=>d.day),recorded[0]].sort()[0];el('end').value=[...data.days.map(d=>d.day),recorded.at(-1)].sort().at(-1);el('stamp').textContent='Frozen inventory snapshot '+data.snapshot_sha256.slice(0,16)+' · 30-day evaluation window';let filtered=[];
 const stageNames={
+  inventory_access:'Check inventory access',inventory_load:'Load visible inventory',
+  ranking_context:'Load aliases and ranking preferences',keyword_rank:'Match and rank by keyword',
+  merge_matches:'Merge matching inventory items',
   load_draft:'Load inventory draft',photo_upload:'Upload photo',query_embedding:'Request Qwen query embedding',vector_scoring:'Score inventory vectors',authenticated:'Authentication finished', authorize_world:'Check workspace access',
   resolve_sources:'Resolve inventory sources', check_quota:'Check usage quota',
   load_conversation:'Load conversation', headers:'Response headers sent',
@@ -436,28 +445,87 @@ function pipelineRows(p){
   }
   return rows;
 }
+function profileGroups(p, replays=[]){
+  const duration=ms=>Number.isFinite(ms)?fmt(ms)+' ms':'Timing unavailable';
+  if(p.diagnostic){
+    const r=p.diagnostic, t=r.times, batch=p.setup;
+    const rows=[
+      ['Search inventory by keyword',t.lexical_ms],
+      ['Qwen · embed the query',t.qwen_ms],
+      ['Compare the query with '+batch.visible+' inventory items',t.similarity_ms],
+      ['Combine matches and apply constraints',t.pool_ms],
+      ['GLM · rank the remaining candidates',t.glm_ms],
+      ['Total retrieval and ranking',t.retrieval_total_ms]
+    ].map(([name,ms])=>[name,duration(ms)]);
+    const results=(r.final||[]).map(([id,name],i)=>(i+1)+'. '+[id,name].filter(Boolean).join(' · '));
+    rows.push(['Result',results.join(' / ')||'No items returned']);
+    if(r.semantic_top?.length)rows.push(['First match using Qwen alone',r.semantic_top[0].slice(0,2).join(' · ')]);
+    if(r.pool?.length)rows.push(['Order before GLM',r.pool.map(([id,name])=>id||name).join(' → ')]);
+    if(r.reference_rank_qwen!=null)rows.push(['Rank using Qwen alone',String(r.reference_rank_qwen)]);
+    if(r.glm_status!=='ok')rows.push(['GLM outcome',r.glm_status||'Unknown']);
+    return [['Measured two-model replay',rows],['Shared setup · once before the batch',[
+      ['Check access',duration(batch.access_ms)],['Load inventory',duration(batch.load_ms)],
+      ['Load ranking context',duration(batch.context_ms)],['Embed catalog items',duration(batch.index_ms)]
+    ]]];
+  }
+  const checkpoint=p.trace?.findLast(e=>e.stage==='complete');
+  const steps=pipelineRows(p).filter(([label])=>label!=='Total server time');
+  if(!p.trace?.some(e=>e.stage==='query_embedding'||e.stage==='vector_scoring'))
+    steps.push(['Qwen embedding / vector comparison','No measured Qwen span on this request']);
+  if(!p.trace?.some(e=>e.stage==='model'&&/glm/i.test(e.reported_model||e.requested_model||'')))
+    steps.push(['GLM model call','No measured GLM span on this request']);
+  if(!p.trace?.length)steps.unshift(['Pipeline steps','Individual stage timings were not recorded for this request.']);
+  if(!p.trace?.some(e=>e.stage==='complete') && p.reply_ms!=null)
+    steps.push(['Time to saved reply',duration(p.reply_ms)]);
+  if(checkpoint)steps.push(['Total server time',duration(checkpoint.ms)+' · '+checkpoint.outcome]);
+  if(p.reply_ms==null&&!checkpoint)steps.push(['Total server time','Timing unavailable']);
+  const hits=p.hits??p.trace?.findLast(e=>e.stage==='search_results')?.hits;
+  steps.push(['Result',hits!=null?hits+' inventory items returned':p.answer||p.trace?.findLast(e=>e.stage==='complete')?.outcome||'No linked outcome recorded']);
+  const groups=[['Original request · pipeline profile',steps]];
+  for(const r of replays){
+    const entries=Object.entries(r.stages||{}).map(([key,ms])=>[({
+      preprocess:'Prepare query',lexical:'Match and rank by keyword',semantic:'Semantic lookup (includes embedding and vector scoring)',
+      interpret:'GLM · interpret query',expanded_lexical:'Match expanded query',rerank:'GLM · rerank candidates'})[key]||key,duration(ms)]);
+    const cache=r.cache||{};
+    if(cache.embedding_ms!=null)entries.push(['Within semantic lookup · embedding service',duration(cache.embedding_ms)]);
+    else if(cache.query_cache_hits)entries.push(['Within semantic lookup · query embedding','Reused cached embedding']);
+    if(cache.vector_ms!=null)entries.push(['Within semantic lookup · compare vectors',duration(cache.vector_ms)]);
+    entries.push(['Total retrieval and ranking',duration(r.ms)],['Result',r.hits+' inventory items returned']);
+    groups.push(['Benchmark replay · '+names[r.arm],entries]);
+  }
+  return groups;
+}
+function appendProfile(card,groups){
+  for(const [title,entries] of groups){
+    const scroll=mk('div');scroll.className='scroll model-details';
+    scroll.append(table(['Pipeline step','Measurement'],entries));
+    card.append(mk('h3',title),scroll);
+  }
+}
+function mergeReviewed(records){
+  const reviewed=payload.reviewProfiles||[], byCase=new Map(reviewed.filter(p=>p.case).map(p=>[p.case,p]));
+  return [...records.map(p=>byCase.has(p.case)?{...p,...byCase.get(p.case)}:p),
+    ...reviewed.filter(p=>!p.case||!promptByCase.has(p.case))];
+}
+function profileSource(p){return p.diagnostic?'Measured two-model replay':p.route==='ask'?'Chat':'Direct search'}
 function renderProfiles(){
-  const included=p=>(!el('route').value||p.route===el('route').value)
-    && (!el('start').value||day(p)>=el('start').value)&&(!el('end').value||day(p)<=el('end').value);
-  const scope=(hasHistory?history:(payload.reviewProfiles||[])).filter(included);
-  const traced=scope.filter(p=>pipelineRows(p).length);
-  el('profile-count').textContent=traced.length+' of '+scope.length+
-    (hasHistory?' saved requests in these filters have linked pipeline measurements.':' shared examples in these filters have linked pipeline measurements.');
+  const term=el('profile-search').value.trim().toLowerCase();
+  const scope=[...diagnosticPrompts,...(hasHistory?history:mergeReviewed(history))].filter(p=>
+    (!el('route').value||p.route===el('route').value) &&
+    (!el('start').value||day(p)>=el('start').value)&&(!el('end').value||day(p)<=el('end').value) &&
+    (!term||(p.text||'').toLowerCase().includes(term)));
+  const replays=by(filtered,r=>r.case);
+  el('profile-count').textContent=scope.length+' prompt profiles · '+scope.filter(p=>p.diagnostic).length+' dedicated two-model replays';
   const cards=scope.map(p=>{
-    const card=mk('details');card.open=Boolean(p.trace?.length||p.probe);
-    card.append(mk('summary',p.text||'Recorded request'),mk('p',day(p)+' Pacific · '+(p.route==='ask'?'Chat':'Direct search')));
-    const steps=pipelineRows(p);
-    if(steps.length){
-      const scroll=mk('div');scroll.className='scroll';scroll.append(table(['Step','Measurement'],steps));card.append(scroll);
-    }else{
-      card.append(mk('p','Original request · '+(p.reply_ms!=null?(p.reply_ms/1000).toFixed(2)+' seconds to saved reply. ':'')+'Per-step times unavailable.'));
-      if(p.steps?.length)card.append(mk('p','Recorded tool order · '+p.steps.join(' → ')));
-    }
-    if(p.probe){
-      const [title,entries]=promptModelDetails(p,[]).find(([name])=>name==='Measured lookup comparison');
-      const scroll=mk('div');scroll.className='scroll';scroll.append(table(['Step','Measurement'],entries));
-      card.append(mk('h3',title+' · later replay'),scroll);
-    }
+    const card=mk('details'),summary=mk('summary',p.text||'Recorded request');
+    summary.append(mk('small',profileSource(p)+' · '+day(p)+' Pacific'));
+    card.append(summary);
+    card.addEventListener('toggle',()=>{
+      if(!card.open||card.childElementCount>1)return;
+      const groups=profileGroups(p,replays.get(p.case)||[]);
+      if(p.probe)groups.push(promptModelDetails(p,[]).find(([name])=>name==='Measured lookup comparison'));
+      appendProfile(card,groups);
+    });
     return card;
   });
   rep('profile-list',...cards);
@@ -486,8 +554,7 @@ function promptModelDetails(p, rows){
   const complete=trace.find(e=>e.stage==='complete');
   if(complete)live.push(['Server request',fmt(complete.ms)+' ms'+(complete.first_answer_ms!=null?' · first answer event at '+fmt(complete.first_answer_ms)+' ms':'')]);
   groups.push(['Original request',live]);
-  const pipeline=pipelineRows(p);
-  if(pipeline.length)groups.push(['Pipeline profiling',pipeline]);
+
   if(p.probe){
     const s=p.probe, q=s.qwen, g=s.words, c=s.combined;
     const result=r=>r.reference_rank?'originally linked item at rank '+r.reference_rank:r.returned+' candidates; no linked item in the top five';
@@ -557,7 +624,11 @@ function startLiveProfiles(){
       if(done?.first_answer_ms!=null&&!r.steps.some(e=>e.stage==='first_answer'))
         steps.push(['First answer event','—',fmt(done.first_answer_ms)+' ms']);
       const scroll=mk('div');scroll.className='scroll';
-      scroll.append(table(['Step','Step duration','Since arrival'],steps));card.append(scroll);
+      scroll.append(table(['Step','Step duration','Since arrival'],steps));
+      card.append(mk('h3','Original request · pipeline profile'),scroll);
+      const hits=r.steps.findLast(e=>e.stage==='search_results')?.hits;
+      card.append(mk('p','Total server time · '+(done?fmt(done.ms)+' ms':state)),
+        mk('p','Result · '+(hits!=null?hits+' inventory items returned':done?.outcome||state)));
       summary.onclick=()=>{if(card.open)opened.delete(r.id);else opened.add(r.id)};
       return card;
     });
@@ -592,23 +663,28 @@ function renderPrompts(){
   closeHelp();
   const surface=el('route').value, term=el('prompt-search').value.trim().toLowerCase();
   const replays=by(filtered,r=>r.case);
-  const list=history.filter(p=>(!surface||p.route===surface)
+  const list=[...diagnosticPrompts,...(hasHistory?history:mergeReviewed(history))].filter(p=>(!surface||p.route===surface)
     && (!el('start').value||day(p)>=el('start').value)
     && (!el('end').value||day(p)<=el('end').value)
     && (!term||(p.text||'').toLowerCase().includes(term)));
-  el('prompt-count').textContent=list.length+' individual requests';
+  el('prompt-count').textContent=list.length+' prompt profiles';
   el('prompt-count').append(info('Individual requests'));
   const cards=list.map(p=>{
     const rows=replays.get(p.case)||[];
     const text=p.text||'Prompt text unavailable in this report';
     const timestamp=new Date(p.at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'medium'});
-    const meta=timestamp+' Pacific · '+(p.route==='ask'?'Chat':'Direct search')+' · '+(rows.length?'Replayed':p.probe?'Lookup comparison':'Recorded only');
+    const meta=timestamp+' Pacific · '+profileSource(p)+' · '+(p.diagnostic?'Diagnostic run':rows.length?'Replayed':p.probe?'Lookup comparison':'Recorded only');
     const card=mk('details'), summary=mk('summary',text);
-    const source=p.route==='ask'?'Chat':'Direct search', status=rows.length?'Replayed':p.probe?'Lookup comparison':'Recorded only';
+    const source=profileSource(p), status=p.diagnostic?'Diagnostic run':rows.length?'Replayed':p.probe?'Lookup comparison':'Recorded only';
     const detailsMeta=mk('small',timestamp+' Pacific · ');
     detailsMeta.append(termLabel(source),' · ',termLabel(status));
     summary.append(detailsMeta);
-    card.append(summary,mk('blockquote',text));
+    card.append(summary);
+    card.addEventListener('toggle',()=>{
+    if(!card.open||card.childElementCount>1)return;
+    card.append(mk('blockquote',text));
+    const primary=profileGroups(p,rows);
+    appendProfile(card,primary);
     const lines=[];
     if(p.route==='ask'){
       lines.push(p.reply_ms!=null?'Recorded reply time: '+(p.reply_ms/1000).toFixed(2)+' seconds.':'No reply timing linked to this message.');
@@ -626,7 +702,7 @@ function renderPrompts(){
       }
       card.append(detail);
     }
-    const groups=promptModelDetails(p,rows);
+    const groups=p.diagnostic?[]:promptModelDetails(p,rows);
     for(const [title,entries] of groups){
       card.append(mk('h3',title));
       const container=mk('div');
@@ -648,14 +724,16 @@ function renderPrompts(){
     const copy=mk('button','Copy this breakdown');
     copy.type='button';
     copy.onclick=async()=>{
-      const report=[text,meta,...lines,...groups.flatMap(([title,entries])=>[title,...entries.map(([k,v])=>k+': '+v)]),...(p.answer?['Saved reply excerpt: '+p.answer]:[])].join('\n');
+      const report=[text,meta,...lines,...[...primary,...groups].flatMap(([title,entries])=>[title,...entries.map(([k,v])=>k+': '+v)]),...(p.answer?['Saved reply excerpt: '+p.answer]:[])].join('\n');
       try{await navigator.clipboard.writeText(report);copy.textContent='Copied';}
       catch{
         const area=mk('textarea');area.value=report;area.setAttribute('aria-label','Breakdown to copy');
         copy.replaceWith(area);area.focus();area.select();
       }
     };
-    const actions=mk('p');actions.append(copy,info('Copy this breakdown'));card.append(actions);return card;
+    const actions=mk('p');actions.append(copy,info('Copy this breakdown'));card.append(actions);
+    });
+    return card;
   });
   rep('prompt-list',...cards);
 }
@@ -719,6 +797,7 @@ for(const label of document.querySelectorAll('.guide dt')){
     key==='Cases / Judged'?['Cases','Judged']:key==='Empty / Errors'?['Empty','Errors']:[key];
   for(const term of terms) if(glossary.has(term))label.append(info(term));
 }
+el('profile-search').oninput=renderProfiles;
 el('prompt-search').oninput=renderPrompts;
 startLiveProfiles();
 el('guide-toggle').onclick=event=>{
